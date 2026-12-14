@@ -6,57 +6,76 @@
         <p class="bw-hero__eyebrow"><i class="ri-draft-line"></i>{{ $t('招投标 · 项目工作台') }}</p>
         <h1>{{ $t('智能标书助手') }}</h1>
         <p class="bw-hero__sub">
-          {{ $t('填投标目标与目标投标网站，自动抓公告并拆成逐条要求；标书模板可以上传，不上传就从知识库里找；公司资料取自知识库，逐章成文后做废标风险自检，最后导出 Word / PDF 正式件。') }}
+          {{ $t('先选目标投标网站找到招标公告，自动拆成逐条要求并带出项目名称，再定投标目标；标书模板可以上传，不上传就从知识库里找；公司资料取自知识库，逐章成文后做废标风险自检，最后导出 Word / PDF 正式件。') }}
         </p>
       </div>
       <div class="bw-hero__actions">
       </div>
     </header>
 
-    <div class="bw-projects">
-      <span class="bw-muted">{{ $t('当前项目') }}</span>
-      <select :value="bw.state.value.currentId" :disabled="busy" @change="onSwitchProject">
-        <option v-for="p in bw.state.value.projects" :key="p.id" :value="p.id">
-          {{ p.name }}{{ p.notice?.projectCode ? ` · ${p.notice.projectCode}` : '' }}
-        </option>
-      </select>
-      <button type="button" class="bw-btn sm" :disabled="busy" @click="addProject"><i class="ri-add-line"></i>{{ $t('新建项目') }}</button>
-      <button type="button" class="bw-btn sm danger" :disabled="busy || bw.state.value.projects.length <= 1" @click="dropProject">
-        <i class="ri-delete-bin-line"></i>{{ $t('删除') }}
-      </button>
-      <span v-if="project" class="bw-muted">{{ $t('更新于 {t}', { t: fmtDateTime(project.updatedAt) }) }}</span>
-    </div>
+    <!-- 项目栏：当前项目一行；「标书存放位置」「我手填的信息」这两项不常改，收进「删除」后面的「设置」弹层
+         （2026-12-14 用户要求），页面顶上只留一行 -->
+    <section class="bw-setup" :aria-label="$t('项目设置')">
+      <div class="bw-setup__row">
+        <span class="bw-setup__label"><i class="ri-briefcase-4-line"></i>{{ $t('当前项目') }}</span>
+        <div class="bw-setup__ctrl">
+          <select class="bw-select" :value="bw.state.value.currentId" :disabled="busy" @change="onSwitchProject">
+            <option v-for="p in bw.state.value.projects" :key="p.id" :value="p.id">
+              {{ p.name }}{{ p.notice?.projectCode ? ` · ${p.notice.projectCode}` : '' }}
+            </option>
+          </select>
+          <button type="button" class="bw-btn sm" :disabled="busy" @click="addProject"><i class="ri-add-line"></i>{{ $t('新建项目') }}</button>
+          <button type="button" class="bw-btn sm danger" :disabled="busy || bw.state.value.projects.length <= 1" @click="dropProject">
+            <i class="ri-delete-bin-line"></i>{{ $t('删除') }}
+          </button>
+          <div ref="settingsRef" class="bw-settings">
+            <button
+              type="button" class="bw-btn sm" :class="{ on: settingsOpen }"
+              aria-haspopup="dialog" :aria-expanded="settingsOpen" @click="settingsOpen = !settingsOpen"
+            >
+              <i class="ri-settings-3-line"></i>{{ $t('设置') }}<i :class="settingsOpen ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
+            </button>
+            <div v-if="settingsOpen" class="bw-settings__pop" role="dialog" :aria-label="$t('设置')">
+              <div class="bw-setup__row">
+                <span class="bw-setup__label"><i class="ri-folder-3-line"></i>{{ $t('标书存放位置') }}</span>
+                <div class="bw-setup__ctrl">
+                  <span class="bw-path" :title="bw.docRoot.value" dir="ltr"><i class="ri-folder-line"></i><span class="bw-path__text">{{ bw.docRoot.value || $t('（读取中）') }}</span></span>
+                  <button type="button" class="bw-btn sm" :disabled="busy" @click="changeDocRoot">
+                    <i class="ri-folder-settings-line"></i>{{ $t('更换位置') }}
+                  </button>
+                  <button type="button" class="bw-btn sm" :disabled="!bw.docRoot.value" @click="openPath(projectFolder || bw.docRoot.value, true)">
+                    <i class="ri-folder-open-line"></i>{{ $t('打开目录') }}
+                  </button>
+                  <button v-if="rootChanged" type="button" class="bw-btn sm" :disabled="busy" @click="restoreDocRoot">
+                    <i class="ri-arrow-go-back-line"></i>{{ $t('恢复默认') }}
+                  </button>
+                </div>
+                <p class="bw-setup__hint">{{ $t('生成的 Word / PDF / 自检表按项目名建子目录放这里；换位置只影响以后导出的文件。') }}</p>
+              </div>
 
-    <div class="bw-projects">
-      <span class="bw-muted"><i class="ri-folder-3-line"></i>{{ $t('标书存放位置') }}</span>
-      <code class="bw-mono bw-path" :title="bw.docRoot.value" dir="ltr">{{ bw.docRoot.value || $t('（读取中）') }}</code>
-      <button type="button" class="bw-btn sm" :disabled="busy" @click="changeDocRoot">
-        <i class="ri-folder-settings-line"></i>{{ $t('更换位置') }}
-      </button>
-      <button type="button" class="bw-btn sm" :disabled="!bw.docRoot.value" @click="openPath(projectFolder || bw.docRoot.value, true)">
-        <i class="ri-folder-open-line"></i>{{ $t('打开目录') }}
-      </button>
-      <button v-if="rootChanged" type="button" class="bw-btn sm" :disabled="busy" @click="restoreDocRoot">
-        <i class="ri-arrow-go-back-line"></i>{{ $t('恢复默认') }}
-      </button>
-      <span class="bw-muted">{{ $t('生成的 Word / PDF / 自检表按项目名建子目录放这里；换位置只影响以后导出的文件。') }}</span>
-    </div>
-
-    <!-- 手填内容要不要沉淀成知识 —— 页面级开关，第 4 步的公司资料与第 5/6 步的缺料表都按它走 -->
-    <div class="bw-projects">
-      <span class="bw-muted"><i class="ri-database-2-line"></i>{{ $t('我手填的信息') }}</span>
-      <button
-        type="button" class="bw-chip" :class="{ on: rememberGaps }"
-        :title="$t('打开：手填的公司资料与缺料内容写进知识图谱，以后新项目自动带出；关闭：只在本次标书里生效。')"
-        @click="setRememberGaps(!rememberGaps)"
-      >
-        <i :class="rememberGaps ? 'ri-toggle-fill' : 'ri-toggle-line'"></i>
-        {{ rememberGaps ? $t('存入知识图谱（以后自动带出）') : $t('仅本次有效（不进知识图谱）') }}
-      </button>
-      <span class="bw-muted">{{ rememberGaps
-        ? $t('报价、工期这类一次性的信息建议关掉，免得污染知识库。')
-        : $t('公司名称、资质编号这类下次还要用的，建议打开存下来。') }}</span>
-    </div>
+              <!-- 手填内容要不要沉淀成知识 —— 页面级开关，公司资料与缺料表都按它走 -->
+              <div class="bw-setup__row">
+                <span class="bw-setup__label"><i class="ri-database-2-line"></i>{{ $t('我手填的信息') }}</span>
+                <div class="bw-setup__ctrl">
+                  <button
+                    type="button" role="switch" class="bw-switch" :class="{ on: rememberGaps }" :aria-checked="rememberGaps"
+                    :title="$t('打开：手填的公司资料与缺料内容写进知识图谱，以后新项目自动带出；关闭：只在本次标书里生效。')"
+                    @click="setRememberGaps(!rememberGaps)"
+                  >
+                    <span class="bw-switch__track"><span class="bw-switch__knob"></span></span>
+                    {{ rememberGaps ? $t('存入知识图谱（以后自动带出）') : $t('仅本次有效（不进知识图谱）') }}
+                  </button>
+                </div>
+                <p class="bw-setup__hint">{{ rememberGaps
+                  ? $t('报价、工期这类一次性的信息建议关掉，免得污染知识库。')
+                  : $t('公司名称、资质编号这类下次还要用的，建议打开存下来。') }}</p>
+              </div>
+            </div>
+          </div>
+          <span v-if="project" class="bw-setup__meta">{{ $t('更新于 {t}', { t: fmtDateTime(project.updatedAt) }) }}</span>
+        </div>
+      </div>
+    </section>
 
     <p v-if="!bw.llmReady.value" class="bw-note warn">
       <i class="ri-alert-line"></i>{{ $t('还没配置 AI 大脑：公告抽取只能走规则，逐章成文不可用。到「设置 → 模型配置」配好后回来重试。') }}
@@ -65,156 +84,168 @@
     <BwProgress :metas="bw.metas" :runtime="bw.runtime" :current-key="bw.currentKey.value" :live="bw.live.value" @jump="scrollToStep" />
 
     <div v-if="project" class="bw-steps">
-      <!-- ── 第 1 步：项目与投标目标 ── -->
+      <!-- ── 第 1 步：找招标公告（先有公告，再建项目） ── -->
       <BwStep
-        step-key="project" :index="0" :title="bw.metas[0].title" :hint="bw.metas[0].hint" :icon="bw.metas[0].icon"
-        :runtime="bw.runtime.project" :is-current="bw.currentKey.value === 'project'"
-      >
-        <div class="bw-form">
-          <label class="bw-field"><span>{{ $t('项目名称') }}</span>
-            <input v-model="project.name" type="text" :placeholder="$t('例：某某局智慧园区平台建设项目')" @change="bw.save()" />
-          </label>
-          <label class="bw-field"><span>{{ $t('投标人（我方公司）') }}</span>
-            <span class="bw-inline">
-              <input v-model="project.bidder" type="text" :placeholder="bw.defaultBidder.value || $t('填我方公司全称，或从知识库带出')" @change="bw.save()" />
-              <button type="button" class="bw-btn sm" :disabled="pullingBidder" :title="$t('从知识库读取公司名称')" @click="pullBidder">
-                <i :class="pullingBidder ? 'ri-loader-4-line bw-spin' : 'ri-database-2-line'"></i>{{ $t('从知识库带出') }}
-              </button>
-            </span>
-          </label>
-          <label class="bw-field"><span>{{ $t('标书语言') }}</span>
-            <select v-model="project.lang" @change="bw.save()">
-              <option value="zh-CN">{{ $t('简体中文') }}</option>
-              <option value="en-US">English</option>
-              <option value="ar">العربية</option>
-            </select>
-          </label>
-          <label class="bw-field"><span>{{ $t('目标投标网站') }}</span>
-            <input v-model="project.siteUrl" type="url" placeholder="https://" dir="ltr" @change="bw.save()" />
-          </label>
-          <label class="bw-field wide">
-            <span class="bw-field__head">
-              {{ $t('投标目标（想靠什么赢下这一标，会直接进写作要求）') }}
-              <em v-if="goalDrafting" class="bw-muted"><i class="ri-loader-4-line bw-spin"></i>{{ $t('先给了一版草稿，AI 正在润色…') }}</em>
-              <em v-else-if="goalFallback" class="bw-muted">{{ $t('大脑不可用，这句是本地拼的，请自行修改') }}</em>
-              <button
-                v-if="project.strategies.length" type="button" class="bw-btn sm"
-                :disabled="goalDrafting" @click="draftGoal(true)"
-              ><i class="ri-quill-pen-line"></i>{{ project.goal.trim() ? $t('按所选侧重重写') : $t('生成目标') }}</button>
-            </span>
-            <textarea
-              v-model="project.goal" rows="3"
-              :placeholder="$t('点下面的侧重标签会自动写一段；也可以直接自己写。')"
-              @change="onGoalEdited"
-            ></textarea>
-          </label>
-        </div>
-        <p v-if="knowledgeHint" class="bw-note warn">
-          <i class="ri-alert-line"></i><span>{{ knowledgeHint }}</span>
-          <button type="button" class="bw-btn sm" @click="goKnowledge"><i class="ri-book-2-line"></i>{{ $t('去知识库') }}</button>
-        </p>
-        <div class="bw-chips">
-          <button
-            v-for="opt in strategies" :key="opt.key" type="button"
-            class="bw-chip" :class="{ on: project.strategies.includes(opt.label) }"
-            :disabled="goalDrafting"
-            @click="toggleStrategy(opt.label)"
-          >{{ opt.label }}</button>
-        </div>
-        <p class="bw-note"><i class="ri-information-line"></i>{{ goalEdited
-          ? $t('目标已被你改过，点标签不会再覆盖；要按新选的侧重重写，点上面的「按所选侧重重写」。')
-          : $t('点标签即按所选侧重自动写一段目标；自己改过之后就不会再被覆盖。') }}</p>
-        <div class="bw-hero__actions">
-          <button type="button" class="bw-btn primary" :disabled="busy" @click="confirmProject">
-            <i class="ri-check-line"></i>{{ $t('确认，进入下一步') }}
-          </button>
-        </div>
-      </BwStep>
-
-      <!-- ── 第 2 步：招标公告 ── -->
-      <BwStep
-        step-key="notice" :index="1" :title="bw.metas[1].title" :hint="bw.metas[1].hint" :icon="bw.metas[1].icon"
+        step-key="notice" :index="0" :title="bw.metas[0].title" :hint="bw.metas[0].hint" :icon="bw.metas[0].icon"
         :runtime="bw.runtime.notice" :is-current="bw.currentKey.value === 'notice'"
       >
         <template #tools>
           <span v-if="requirements.length" class="bw-chip static ok"><i class="ri-list-check-2"></i>{{ $t('{n} 条要求', { n: requirements.length }) }}</span>
         </template>
 
-        <!-- 先按目标找到那一条公告：用户手上常常只有平台首页，抓首页只会得到一堆导航文字 -->
+        <!-- 先按关键词找到那一条公告：用户手上常常只有平台首页，抓首页只会得到一堆导航文字 -->
         <div class="bw-form">
+          <!-- 目标投标网站：中国官方招标 / 采购网站下拉（全国 + 各省 + 中央单位 + 计划单列市），清单里没有才自定义 -->
+          <label class="bw-field wide">
+            <span class="bw-field__head">{{ $t('目标投标网站') }}</span>
+            <span class="bw-inline">
+              <select class="bw-site-select" :value="siteSelectValue" @change="onPickSite">
+                <option value="">{{ $t('不限网站（全网检索）') }}</option>
+                <optgroup v-for="g in siteGroups" :key="g.id" :label="g.label">
+                  <option v-for="s in g.sites" :key="s.url" :value="s.url">{{ s.name }}</option>
+                </optgroup>
+                <optgroup :label="$t('清单里没有')">
+                  <option :value="CUSTOM_SITE">{{ $t('其他网站（自己填网址）…') }}</option>
+                </optgroup>
+              </select>
+              <button type="button" class="bw-btn sm" :disabled="!project.targetSite" :title="$t('在内置浏览器里打开这个网站，可以自己翻公告，也可以先登录')" @click="openTargetSite">
+                <i class="ri-external-link-line"></i>{{ $t('打开网站') }}
+              </button>
+            </span>
+          </label>
+          <label v-if="siteSelectValue === CUSTOM_SITE" class="bw-field wide">
+            <span>{{ $t('自定义网址（清单里找不到的网站才需要填）') }}</span>
+            <input
+              v-model="customSiteDraft" type="url" placeholder="https://" dir="ltr"
+              @change="applyCustomSite"
+            />
+          </label>
           <label class="bw-field wide">
             <span class="bw-field__head">
-              {{ $t('按投标目标检索招标公告') }}
+              {{ $t('按关键词检索，或直接粘贴公告网址') }}
               <em v-if="searching" class="bw-muted"><i class="ri-loader-4-line bw-spin"></i>{{ $t('检索中…') }}</em>
             </span>
             <span class="bw-inline">
               <input
                 v-model="searchKeywords" type="text"
-                :placeholder="$t('关键词，留空按项目名与投标目标自动取（可加地区、采购人）')"
-                @keyup.enter="searchNotices"
+                :placeholder="$t('关键词：项目名、采购人或地区，例如「智慧园区 平台 杭州」；也可以直接粘贴公告详情页网址')"
+                @keyup.enter="searchOrFetch"
               />
-              <button type="button" class="bw-btn primary" :disabled="searching" @click="searchNotices">
-                <i :class="searching ? 'ri-loader-4-line bw-spin' : 'ri-search-line'"></i>{{ $t('检索公告') }}
+              <!-- 输入的是网址就直接抓这条公告，是关键词就检索（原来单独的「招标公告网址」框和这里合并，2026-12-14 用户要求） -->
+              <button type="button" class="bw-btn primary" :disabled="searching || busy" @click="searchOrFetch">
+                <template v-if="pastedUrl"><i class="ri-download-cloud-2-line"></i>{{ $t('抓取这条公告') }}</template>
+                <template v-else><i :class="searching ? 'ri-loader-4-line bw-spin' : 'ri-search-line'"></i>{{ $t('检索公告') }}</template>
               </button>
             </span>
           </label>
         </div>
-
-        <div v-if="searchHits.length" class="bw-panel">
-          <header class="bw-panel__head">
-            <strong><i class="ri-list-check"></i>{{ $t('检索到 {n} 条公告', { n: searchHits.length }) }}</strong>
-            <span class="bw-muted">{{ $t('关键词：{k}', { k: searchUsedKeywords }) }}</span>
-            <span class="grow"></span>
-            <span v-if="searchVia === 'browser'" class="bw-chip static warn">{{ $t('内置浏览器检索') }}</span>
-          </header>
-          <div class="bw-panel__body">
-            <table class="bw-table">
-              <tbody>
-                <tr v-for="h in searchHits" :key="h.url">
-                  <td>
-                    <strong>{{ h.title }}</strong>
-                    <div class="bw-muted">{{ h.source }}<template v-if="h.publishedAt"> · {{ h.publishedAt }}</template></div>
-                    <div v-if="h.snippet" class="bw-muted">{{ h.snippet }}</div>
-                  </td>
-                  <td class="num">
-                    <button type="button" class="bw-btn sm primary" :disabled="busy" @click="useHit(h)">
-                      <i class="ri-download-cloud-2-line"></i>{{ $t('用这条并抓取') }}
-                    </button>
-                    <button type="button" class="bw-btn sm" @click="openInBrowser(h.url)">
-                      <i class="ri-external-link-line"></i>{{ $t('先看看') }}
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <p v-else-if="searchNote" class="bw-note warn"><i class="ri-alert-line"></i>{{ searchNote }}</p>
-
-        <div class="bw-form">
-          <label class="bw-field wide"><span>{{ $t('招标公告网址') }}</span>
-            <input v-model="project.siteUrl" type="url" placeholder="https://" dir="ltr" @change="bw.save()" />
-          </label>
-        </div>
-        <div class="bw-hero__actions">
-          <button type="button" class="bw-btn primary" :disabled="busy || !project.siteUrl.trim()" @click="fetchNotice">
-            <i class="ri-download-cloud-2-line"></i>{{ $t('抓取公告') }}
-          </button>
-          <button type="button" class="bw-btn" :disabled="busy || !project.siteUrl.trim()" @click="loginSite">
-            <i class="ri-login-box-line"></i>{{ $t('先去登录这个网站') }}
-          </button>
-          <button type="button" class="bw-btn" :disabled="busy" @click="importNoticeFile">
+        <!-- 另外两个入口：手上已经有招标文件 / 公告全文 -->
+        <div class="bw-alt-entry">
+          <span class="bw-muted">{{ $t('手上已经有招标文件？') }}</span>
+          <button type="button" class="bw-btn sm" :disabled="busy" @click="importNoticeFile">
             <i class="ri-file-upload-line"></i>{{ $t('上传招标文件') }}
           </button>
-          <span class="grow"></span>
-          <button type="button" class="bw-btn primary" :disabled="busy || noticeText.trim().length < 100" @click="extractNotice">
-            <i class="ri-scan-2-line"></i>{{ $t('抽取招标要点') }}
+          <button v-if="!showNoticeBody" type="button" class="bw-btn sm" @click="pasteMode = true">
+            <i class="ri-clipboard-line"></i>{{ $t('直接粘贴公告全文') }}
+          </button>
+          <button type="button" class="bw-btn sm" :disabled="busy || !project.targetSite" @click="loginSite">
+            <i class="ri-login-box-line"></i>{{ $t('先去登录目标网站') }}
           </button>
         </div>
-        <p class="bw-note">
-          <i class="ri-information-line"></i>
-          {{ $t('要登录才能看的招标平台：先点「先去登录这个网站」，在内置浏览器里登录一次，抓取会复用同一份登录状态。') }}
-        </p>
+
+        <!-- 公告列表（2026-12-14 用户要求）：像豆包那样把近期还能投的标都列出来；单选，选中哪条就对哪条「抽取要点」，
+             抽完下面才出现这条公告的正文、要点和逐条要求 -->
+        <!-- 检索过程（2026-12-14 用户要求「文字刷屏」）：每读一页一行，带上读到的标题；搜完收起成一行，可点开 -->
+        <div v-if="searchLog.length && (searching || searchLogOpen)" class="bw-searchlog">
+          <div class="bw-searchlog__head">
+            <i :class="searching ? 'ri-loader-4-line bw-spin' : 'ri-terminal-box-line'"></i>
+            <span>{{ searching ? (stoppingSearch ? $t('正在停止…') : $t('正在检索…')) : $t('检索过程（{n} 行）', { n: searchLog.length }) }}</span>
+            <span class="grow"></span>
+            <button v-if="searching" type="button" class="bw-searchlog__btn" :disabled="stoppingSearch" @click="stopSearch">
+              <i class="ri-stop-circle-line"></i>{{ $t('停止检索') }}
+            </button>
+            <button v-else type="button" class="bw-searchlog__btn" :aria-label="$t('关闭')" @click="searchLogOpen = false">
+              <i class="ri-close-line"></i>{{ $t('关闭') }}
+            </button>
+          </div>
+          <ol ref="searchLogRef" class="bw-searchlog__lines">
+            <li v-for="(line, i) in searchLog" :key="i" :class="{ sub: line.startsWith('  ·') }">{{ line }}</li>
+          </ol>
+        </div>
+
+        <div v-if="searchHits.length" class="bw-hitbox">
+          <header class="bw-hitbox__head">
+            <div class="bw-hitbox__title">
+              <strong v-if="searching"><i class="ri-loader-4-line bw-spin"></i>{{ $t('检索中，已找到 {n} 条…', { n: searchHits.length }) }}</strong>
+              <strong v-else>{{ $t('检索到 {n} 条公告', { n: searchHits.length }) }}</strong>
+              <span class="bw-hitbox__stat ok">{{ $t('还没截止 {n}', { n: hitCounts.open }) }}</span>
+              <span class="bw-hitbox__stat">{{ $t('截止待确认 {n}', { n: hitCounts.unknown }) }}</span>
+              <span v-if="searchVia === 'browser'" class="bw-hitbox__stat" :title="$t('这次是用内置浏览器搜的（AI 工具箱的搜索服务没启动），结果可能少一些。')">
+                <i class="ri-global-line"></i>{{ $t('内置浏览器检索') }}
+              </span>
+            </div>
+            <span class="bw-hitbox__tools">
+              <button v-if="!searching && searchLog.length && !searchLogOpen" type="button" class="bw-btn sm ghost" @click="searchLogOpen = true">
+                <i class="ri-terminal-box-line"></i>{{ $t('检索过程') }}
+              </button>
+              <label class="bw-check"><input v-model="onlyOpenHits" type="checkbox" />{{ $t('只看还能投的') }}</label>
+            </span>
+          </header>
+          <ol class="bw-hits" role="radiogroup" :aria-label="$t('招标公告')">
+            <li
+              v-for="(h, i) in pagedHits" :key="h.url" class="bw-hit"
+              :class="{ current: h.url === project.siteUrl, picked: h.url === pickedHitUrl, dim: h.status === 'closed' || h.status === 'result' }"
+              @click="pickedHitUrl = h.url"
+            >
+              <input type="radio" name="bw-hit" class="bw-hit__radio" :checked="h.url === pickedHitUrl" :aria-label="h.title" @change="pickedHitUrl = h.url" />
+              <div class="bw-hit__main">
+                <div class="bw-hit__title"><span class="bw-hit__no">{{ hitPage * HIT_PAGE_SIZE + i + 1 }}</span>{{ h.title }}</div>
+                <div class="bw-hit__meta">
+                  <span class="bw-hit__src"><i class="ri-government-line"></i>{{ h.source }}</span>
+                  <span v-if="h.publishedAt"><i class="ri-calendar-line"></i>{{ $t('发布 {d}', { d: h.publishedAt }) }}</span>
+                  <span v-if="h.status === 'open'" class="bw-tag ok"><i class="ri-time-line"></i>{{ $t('截止 {d}', { d: h.deadline }) }}</span>
+                  <span v-else-if="h.status === 'closed'" class="bw-tag"><i class="ri-time-line"></i>{{ $t('已截止 {d}', { d: h.deadline }) }}</span>
+                  <span v-else-if="h.status === 'result'" class="bw-tag">{{ $t('结果公告') }}</span>
+                  <span v-else class="bw-tag muted" :title="$t('摘要里没写截止时间，抽取要点后会补上')">{{ $t('截止待确认') }}</span>
+                  <span v-if="h.url === project.siteUrl" class="bw-tag brand"><i class="ri-check-line"></i>{{ $t('已抽取') }}</span>
+                </div>
+                <p v-if="h.snippet" class="bw-hit__snippet">{{ h.snippet }}</p>
+              </div>
+              <div class="bw-hit__actions">
+                <button type="button" class="bw-btn sm ghost" :title="h.url" @click.stop="openInBrowser(h.url)">
+                  <i class="ri-external-link-line"></i>{{ $t('先看看') }}
+                </button>
+                <button
+                  v-if="h.url === project.siteUrl" type="button" class="bw-btn sm ghost" :disabled="busy"
+                  :title="$t('要登录才能看的招标平台：先点「先去登录这个网站」，在内置浏览器里登录一次，抓取会复用同一份登录状态。')" @click.stop="loginSite"
+                >
+                  <i class="ri-login-box-line"></i>{{ $t('登录该网站') }}
+                </button>
+                <button type="button" class="bw-btn sm" :class="h.url === pickedHitUrl || h.url === project.siteUrl ? 'primary' : 'outline'" :disabled="busy" @click.stop="useHit(h)">
+                  <i :class="pickingUrl === h.url ? 'ri-loader-4-line bw-spin' : 'ri-scan-2-line'"></i>{{ h.url === project.siteUrl ? $t('重新抽取') : $t('抽取要点') }}
+                </button>
+              </div>
+            </li>
+          </ol>
+          <p v-if="!visibleHits.length" class="bw-note"><i class="ri-information-line"></i>{{ $t('这些结果看起来都已截止或是结果公告。取消勾选「只看还能投的」可以全部看到。') }}</p>
+          <!-- 分页：每页 5 条（2026-12-14 用户要求） -->
+          <nav v-if="hitPages > 1" class="bw-pager" :aria-label="$t('分页')">
+            <button type="button" class="bw-pager__btn" :disabled="hitPage === 0" :aria-label="$t('上一页')" @click="hitPage -= 1"><i class="ri-arrow-left-s-line"></i></button>
+            <template v-for="(n, k) in hitPageList" :key="k">
+              <span v-if="n === 0" class="bw-pager__gap">…</span>
+              <button
+                v-else type="button" class="bw-pager__btn" :class="{ on: n - 1 === hitPage }"
+                :aria-current="n - 1 === hitPage ? 'page' : undefined" @click="hitPage = n - 1"
+              >{{ n }}</button>
+            </template>
+            <button type="button" class="bw-pager__btn" :disabled="hitPage >= hitPages - 1" :aria-label="$t('下一页')" @click="hitPage += 1"><i class="ri-arrow-right-s-line"></i></button>
+            <span class="bw-pager__info">{{ $t('第 {a}–{b} 条，共 {n} 条', { a: hitPage * HIT_PAGE_SIZE + 1, b: Math.min((hitPage + 1) * HIT_PAGE_SIZE, visibleHits.length), n: visibleHits.length }) }}</span>
+          </nav>
+        </div>
+        <p v-else-if="searchNote && !searching" class="bw-note warn"><i class="ri-alert-line"></i>{{ searchNote }}</p>
+
+        <!-- 选中并抽取过的那条公告：没选之前不显示正文、要点这些（用户要求「点击抽取，才会有下面公告正文」） -->
+        <template v-if="showNoticeBody">
 
         <label class="bw-field wide"><span>{{ $t('公告正文（可直接粘贴或修改）') }}</span>
           <textarea v-model="noticeText" rows="8" :placeholder="$t('抓取或上传后正文会出现在这里；也可以直接把公告全文粘进来。')" @change="saveNoticeText"></textarea>
@@ -292,6 +323,76 @@
               </tbody>
             </table>
           </div>
+        </div>
+        </template>
+      </BwStep>
+
+
+      <!-- ── 第 2 步：项目与投标目标（公告在前：名称从公告带出） ── -->
+      <BwStep
+        step-key="project" :index="1" :title="bw.metas[1].title" :hint="bw.metas[1].hint" :icon="bw.metas[1].icon"
+        :runtime="bw.runtime.project" :is-current="bw.currentKey.value === 'project'"
+      >
+        <p v-if="noticeSummary" class="bw-note info"><i class="ri-file-list-3-line"></i><span>{{ noticeSummary }}</span></p>
+        <p v-else class="bw-note warn">
+          <i class="ri-alert-line"></i><span>{{ $t('还没抽取招标公告：建议先在第 1 步找到公告，项目名称、采购人、截止时间会自动带出，投标目标也能对着评分办法写。') }}</span>
+          <button type="button" class="bw-btn sm" @click="scrollToStep('notice')"><i class="ri-search-eye-line"></i>{{ $t('去找公告') }}</button>
+        </p>
+        <div class="bw-form">
+          <label class="bw-field"><span>{{ $t('项目名称') }}<em v-if="nameFromNotice" class="bw-field__tag">{{ $t('按公告带出') }}</em></span>
+            <input v-model="project.name" type="text" :placeholder="$t('例：某某局智慧园区平台建设项目')" @change="bw.save()" />
+          </label>
+          <label class="bw-field"><span>{{ $t('投标人（我方公司）') }}</span>
+            <span class="bw-inline">
+              <input v-model="project.bidder" type="text" :placeholder="bw.defaultBidder.value || $t('填我方公司全称，或从知识库带出')" @change="bw.save()" />
+              <button type="button" class="bw-btn sm" :disabled="pullingBidder" :title="$t('从知识库读取公司名称')" @click="pullBidder">
+                <i :class="pullingBidder ? 'ri-loader-4-line bw-spin' : 'ri-database-2-line'"></i>{{ $t('从知识库带出') }}
+              </button>
+            </span>
+          </label>
+          <label class="bw-field"><span>{{ $t('标书语言') }}</span>
+            <select v-model="project.lang" @change="bw.save()">
+              <option value="zh-CN">{{ $t('简体中文') }}</option>
+              <option value="en-US">English</option>
+              <option value="ar">العربية</option>
+            </select>
+          </label>
+          <label class="bw-field wide">
+            <span class="bw-field__head">
+              {{ $t('投标目标（想靠什么赢下这一标，会直接进写作要求）') }}
+              <em v-if="goalDrafting" class="bw-muted"><i class="ri-loader-4-line bw-spin"></i>{{ $t('先给了一版草稿，AI 正在润色…') }}</em>
+              <em v-else-if="goalFallback" class="bw-muted">{{ $t('大脑不可用，这句是本地拼的，请自行修改') }}</em>
+              <button
+                v-if="project.strategies.length" type="button" class="bw-btn sm"
+                :disabled="goalDrafting" @click="draftGoal(true)"
+              ><i class="ri-quill-pen-line"></i>{{ project.goal.trim() ? $t('按所选侧重重写') : $t('生成目标') }}</button>
+            </span>
+            <textarea
+              v-model="project.goal" rows="3"
+              :placeholder="$t('点下面的侧重标签会自动写一段；也可以直接自己写。')"
+              @change="onGoalEdited"
+            ></textarea>
+          </label>
+        </div>
+        <p v-if="knowledgeHint" class="bw-note warn">
+          <i class="ri-alert-line"></i><span>{{ knowledgeHint }}</span>
+          <button type="button" class="bw-btn sm" @click="goKnowledge"><i class="ri-book-2-line"></i>{{ $t('去知识库') }}</button>
+        </p>
+        <div class="bw-chips">
+          <button
+            v-for="opt in strategies" :key="opt.key" type="button"
+            class="bw-chip" :class="{ on: project.strategies.includes(opt.label) }"
+            :disabled="goalDrafting"
+            @click="toggleStrategy(opt.label)"
+          >{{ opt.label }}</button>
+        </div>
+        <p class="bw-note"><i class="ri-information-line"></i>{{ goalEdited
+          ? $t('目标已被你改过，点标签不会再覆盖；要按新选的侧重重写，点上面的「按所选侧重重写」。')
+          : $t('点标签即按所选侧重自动写一段目标；自己改过之后就不会再被覆盖。') }}</p>
+        <div class="bw-hero__actions">
+          <button type="button" class="bw-btn primary" :disabled="busy" @click="confirmProject">
+            <i class="ri-check-line"></i>{{ $t('确认，进入下一步') }}
+          </button>
         </div>
       </BwStep>
 
@@ -611,7 +712,7 @@
  * 这个页面本身不做任何判断逻辑：抓取、抽取、成文、自检、导出都在主进程（bidWriter.ipc），
  * 渲染层只负责编排与编辑 —— 用户随时可以改任何一处，改完落盘。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type {
   BidWriterCompanyField, BidWriterNoticeHit, BidWriterRequirement, BidWriterSection, BidWriterTemplateCandidate,
@@ -622,9 +723,10 @@ import BwStep from '../workbenches/bid-writer/BwStep.vue';
 import BwGapForm from '../workbenches/bid-writer/BwGapForm.vue';
 import { collectPlaceholders, placeholderFor } from '../workbenches/bid-writer/placeholder';
 import {
-  api, bindEvents, errorMessage, fmtDateTime, levelLabel, openEmbeddedBrowser, openPath,
-  requirementKindLabel, scrollToStep, sectionStateLabel, strategyOptions, useBidWriter,
+  api, bindEvents, defaultProjectName, errorMessage, fmtDateTime, levelLabel, openEmbeddedBrowser, openPath,
+  projectNameFromNotice, requirementKindLabel, scrollToStep, sectionStateLabel, strategyOptions, useBidWriter,
 } from '../workbenches/bid-writer/shared';
+import { CUSTOM_SITE, findTenderSite, normalizeSiteUrl, siteHost, tenderSiteGroups } from '../workbenches/bid-writer/tenderSites';
 import { t as i18nT } from '../i18n';
 import { useNotificationStore } from '../stores/notification';
 import '../workbenches/bid-writer/styles.css';
@@ -646,6 +748,53 @@ const searchHits = ref<BidWriterNoticeHit[]>([]);
 const searchVia = ref<'qiye-api' | 'browser' | ''>('');
 const searchNote = ref('');
 const searching = ref(false);
+
+// ── 目标投标网站（下拉选官方站；清单里没有才自定义） ──
+const siteGroups = tenderSiteGroups();
+/** 用户在下拉里点了「其他网站」但还没填网址 */
+const customSiteMode = ref(false);
+const customSiteDraft = ref('');
+const siteSelectValue = computed(() => {
+  const url = project.value?.targetSite || '';
+  if (customSiteMode.value) return CUSTOM_SITE;
+  if (!url) return '';
+  return findTenderSite(url)?.url || CUSTOM_SITE;
+});
+function onPickSite(e: Event): void {
+  const p = project.value;
+  if (!p) return;
+  const v = (e.target as HTMLSelectElement).value;
+  if (v === CUSTOM_SITE) {
+    customSiteMode.value = true;
+    customSiteDraft.value = p.targetSite && !findTenderSite(p.targetSite) ? p.targetSite : '';
+    return;
+  }
+  customSiteMode.value = false;
+  p.targetSite = v;
+  bw.save();
+}
+function applyCustomSite(): void {
+  const p = project.value;
+  if (!p) return;
+  const raw = customSiteDraft.value.trim();
+  if (!raw) { p.targetSite = ''; bw.save(); return; }
+  const url = normalizeSiteUrl(raw);
+  if (!url) { notify.error(i18nT('这不像一个网址，请填完整，例如 https://zfcg.example.gov.cn')); return; }
+  // 填的其实是清单里的站：直接选中它，不当自定义
+  const known = findTenderSite(url);
+  p.targetSite = known ? known.url : url;
+  customSiteDraft.value = known ? '' : url;
+  customSiteMode.value = !known;
+  bw.save();
+}
+function openTargetSite(): void {
+  const url = project.value?.targetSite;
+  if (url) void openEmbeddedBrowser(url, `bid-writer-${siteHost(url) || 'site'}`);
+}
+function resetSiteUi(): void {
+  customSiteMode.value = Boolean(project.value?.targetSite && !findTenderSite(project.value.targetSite));
+  customSiteDraft.value = customSiteMode.value ? String(project.value?.targetSite || '') : '';
+}
 const templateCandidates = ref<BidWriterTemplateCandidate[]>([]);
 const templateNote = ref('');
 const evidenceDocs = ref<Array<{ docId: string; name: string; reason: string }>>([]);
@@ -675,6 +824,25 @@ let cancelComposeFlag = false;
 let unbind: (() => void) | null = null;
 
 const requirements = computed<BidWriterRequirement[]>(() => project.value?.notice?.requirements || []);
+/** 项目名称就是公告标题去掉「…招标公告」尾巴 —— 第 2 步标出「按公告带出」 */
+const nameFromNotice = computed(() => {
+  const p = project.value;
+  const auto = projectNameFromNotice(p?.notice?.title);
+  return Boolean(p && auto && p.name === auto);
+});
+/** 第 2 步顶上的一行公告摘要：采购人 / 编号 / 截止时间，让定目标时心里有数 */
+const noticeSummary = computed(() => {
+  const n = project.value?.notice;
+  if (!n || !(n.requirements?.length || n.buyer || n.bidDeadline)) return '';
+  const parts = [
+    n.title || '',
+    n.buyer ? i18nT('采购人 {v}', { v: n.buyer }) : '',
+    n.projectCode ? i18nT('编号 {v}', { v: n.projectCode }) : '',
+    n.bidDeadline ? i18nT('截止 {v}', { v: n.bidDeadline }) : '',
+    i18nT('{n} 条要求', { n: n.requirements?.length || 0 }),
+  ].filter(Boolean);
+  return parts.join(' · ');
+});
 /**
  * 公告要点是不是「旧解析器」留下的坏值：采购人是一句正文、预算没有单位、截止时间没有日期。
  * 判据与主进程 noticeRules 的校验同口径，这里只做提示，不自动改数据。
@@ -709,6 +877,18 @@ function fileName(path: string): string {
   return String(path || '').split(/[\\/]/).pop() || path;
 }
 
+/** 「设置」弹层：点外面或按 Esc 收起 */
+const settingsOpen = ref(false);
+const settingsRef = ref<HTMLElement | null>(null);
+function onDocPointer(e: MouseEvent): void {
+  if (settingsOpen.value && settingsRef.value && !settingsRef.value.contains(e.target as Node)) settingsOpen.value = false;
+}
+function onDocKey(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && settingsOpen.value) settingsOpen.value = false;
+}
+document.addEventListener('mousedown', onDocPointer);
+document.addEventListener('keydown', onDocKey);
+
 const rootChanged = computed(() => Boolean(bw.docRoot.value && bw.defaultDocRoot.value && bw.docRoot.value !== bw.defaultDocRoot.value));
 /** 本项目的子目录（导过一次之后才存在，用它「打开目录」更省一步） */
 const projectFolder = computed(() => {
@@ -742,6 +922,8 @@ onMounted(async () => {
     await bw.load();
     if (disposed) return;
     noticeText.value = String(project.value?.notice?.text || '');
+    resetSiteUi();
+    restoreSearch();
     noticeWarnings.value = project.value?.notice?.warnings || [];
     goalEdited.value = Boolean(String(project.value?.goal || '').trim());
   } catch (e) {
@@ -749,6 +931,12 @@ onMounted(async () => {
   }
   if (disposed) return;
   unbind = bindEvents((ev) => {
+    if (searching.value && ev.stage === 'fetch' && ev.projectId === project.value?.id) {
+      if (ev.message) searchLog.value = [...searchLog.value, ev.message].slice(-400);
+      // 边搜边出列表：主进程每读完一页把到目前为止排好的结果推过来
+      const partial = (ev as { hits?: BidWriterNoticeHit[] }).hits;
+      if (Array.isArray(partial)) { searchHits.value = partial; saveSearch(); }
+    }
     bw.live.value = { message: ev.message, done: ev.done, total: ev.total };
     if (ev.done >= ev.total) window.setTimeout(() => { if (!bw.isRunning()) bw.live.value = null; }, 800);
   });
@@ -756,6 +944,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   disposed = true;
+  document.removeEventListener('mousedown', onDocPointer);
+  document.removeEventListener('keydown', onDocKey);
   if (goalTimer) { window.clearTimeout(goalTimer); goalTimer = null; }
   if (checkTimer) { window.clearTimeout(checkTimer); checkTimer = null; }
   try { unbind?.(); unbind = null; } catch { /* 忽略 */ }
@@ -809,18 +999,26 @@ function onSwitchProject(e: Event): void {
   noticeText.value = String(project.value?.notice?.text || '');
   noticeWarnings.value = project.value?.notice?.warnings || [];
   templateCandidates.value = [];
-  searchHits.value = [];
-  searchKeywords.value = '';
+  pickedHitUrl.value = '';
+  pasteMode.value = false;
   searchNote.value = '';
+  resetSiteUi();
+  restoreSearch();
 }
 function addProject(): void {
-  bw.createProject(i18nT('未命名投标项目'));
+  // 新项目从第 1 步「找招标公告」开始；目标网站沿用上一个项目选的（同一家公司常盯同几个平台）
+  const lastSite = project.value?.targetSite || '';
+  bw.createProject(defaultProjectName());
+  if (project.value && lastSite) { project.value.targetSite = lastSite; bw.save(); }
+  resetSiteUi();
   goalEdited.value = false;
   goalFallback.value = false;
   noticeText.value = '';
   noticeWarnings.value = [];
   templateCandidates.value = [];
   searchHits.value = [];
+  pickedHitUrl.value = '';
+  pasteMode.value = false;
   searchKeywords.value = '';
   searchNote.value = '';
 }
@@ -829,7 +1027,10 @@ function dropProject(): void {
   if (!p) return;
   if (!window.confirm(i18nT('删除「{name}」？已导出的文件不会被删除。', { name: p.name }))) return;
   bw.removeProject(p.id);
+  try { localStorage.removeItem(searchCacheKey(p.id)); } catch { /* 忽略 */ }
   noticeText.value = String(project.value?.notice?.text || '');
+  resetSiteUi();
+  restoreSearch();
 }
 function toggleStrategy(label: string): void {
   const p = project.value;
@@ -910,12 +1111,21 @@ async function searchNotices(): Promise<void> {
   if (!p || searching.value) return;
   searching.value = true;
   searchNote.value = '';
+  searchLog.value = [i18nT('开始检索：{k}', { k: searchKeywords.value.trim() || p.name })];
+  searchHits.value = [];
+  searchUsedKeywords.value = searchKeywords.value.trim();
+  searchLogOpen.value = false;
   try {
-    const r = await api().noticeSearch({ projectId: p.id, keywords: searchKeywords.value.trim() || undefined });
+    const r = await api().noticeSearch({
+      projectId: p.id, keywords: searchKeywords.value.trim() || undefined,
+      // 选了目标网站就只在这个站里搜（主进程拼 site: 限定，搜不到再退回全网并说明）
+      site: siteHost(p.targetSite || '') || undefined,
+    });
     searchUsedKeywords.value = String(r?.keywords || '');
     if (!searchKeywords.value.trim() && r?.keywords) searchKeywords.value = String(r.keywords);
     searchHits.value = Array.isArray(r?.hits) ? r.hits : [];
     searchVia.value = r?.via || '';
+    if (searchHits.value.length) saveSearch();
     const warns = [...(r?.warnings || [])];
     if (!r?.ok && r?.error) warns.unshift(errorMessage(r.error));
     searchNote.value = warns.join('\n');
@@ -924,17 +1134,151 @@ async function searchNotices(): Promise<void> {
     searchNote.value = errorMessage(e);
   } finally {
     searching.value = false;
+    stoppingSearch.value = false;
   }
 }
 
-/** 选中一条：填进网址并直接抓取（少一步手动点） */
+/** 关键词框里粘的是网址（带 http 或像域名路径）就直接抓，不去检索 */
+const pastedUrl = computed(() => {
+  const v = searchKeywords.value.trim();
+  if (!v || /\s/.test(v)) return '';
+  if (/^https?:\/\//i.test(v)) return v;
+  return /^[\w-]+(\.[\w-]+)+\/\S+/.test(v) ? `http://${v}` : '';
+});
+async function searchOrFetch(): Promise<void> {
+  const url = pastedUrl.value;
+  const p = project.value;
+  if (!url || !p) { await searchNotices(); return; }
+  p.siteUrl = url;
+  p.notice = { ...p.notice, url, title: undefined };
+  searchKeywords.value = '';
+  bw.save();
+  await fetchNotice();
+}
+
+/** 检索结果多带了截止日期和状态（方案侧 rankAll 算的；宿主 DTO 没这两个字段） */
+type BwNoticeHit = BidWriterNoticeHit & { deadline?: string; status?: 'open' | 'closed' | 'result' | 'unknown' };
+/** 只看还能投的：去掉已截止、结果公告（中标 / 成交…） */
+const onlyOpenHits = ref(true);
+const pickedHitUrl = ref('');
+const pasteMode = ref(false);
+const hitList = computed(() => searchHits.value as BwNoticeHit[]);
+const visibleHits = computed(() => (onlyOpenHits.value
+  ? hitList.value.filter((h) => h.status !== 'closed' && h.status !== 'result')
+  : hitList.value));
+/** 分页：每页 5 条 */
+const HIT_PAGE_SIZE = 5;
+const hitPage = ref(0);
+const hitPages = computed(() => Math.max(1, Math.ceil(visibleHits.value.length / HIT_PAGE_SIZE)));
+const pagedHits = computed(() => visibleHits.value.slice(hitPage.value * HIT_PAGE_SIZE, (hitPage.value + 1) * HIT_PAGE_SIZE));
+/** 页码按钮：页数多时只显示当前页前后几页 */
+/**
+ * 每个项目记住上一次的检索结果（本机 localStorage）：页面刷新、切走再切回来，列表还在
+ * （2026-12-14 用户反馈「搜索完分页列表不见了」——检索途中页面重载，结果只在内存里就丢了）。
+ */
+const searchCacheKey = (id: string) => `bw-last-search:${id}`;
+function saveSearch(): void {
+  const id = project.value?.id;
+  if (!id) return;
+  try {
+    localStorage.setItem(searchCacheKey(id), JSON.stringify({
+      keywords: searchKeywords.value.trim() || searchUsedKeywords.value, used: searchUsedKeywords.value,
+      via: searchVia.value, hits: searchHits.value, at: Date.now(),
+    }));
+  } catch { /* 存不下就算了 */ }
+}
+function restoreSearch(): void {
+  searchHits.value = [];
+  searchKeywords.value = '';
+  searchUsedKeywords.value = '';
+  searchVia.value = '';
+  searchLog.value = [];
+  const id = project.value?.id;
+  if (!id) return;
+  try {
+    const raw = JSON.parse(localStorage.getItem(searchCacheKey(id)) || 'null');
+    if (!raw || !Array.isArray(raw.hits)) return;
+    searchHits.value = raw.hits;
+    searchKeywords.value = String(raw.keywords || '');
+    searchUsedKeywords.value = String(raw.used || raw.keywords || '');
+    searchVia.value = raw.via || '';
+    // 已抽取过的那条：用抽到的截止时间补上（早先版本抽完没存回列表）
+    if (project.value?.siteUrl) syncHitDeadline(project.value.siteUrl);
+  } catch { /* 坏数据忽略 */ }
+}
+
+/** 检索过程刷屏 */
+const searchLog = ref<string[]>([]);
+/** 搜完黑框自动关掉；想看再点列表头上的「检索过程」 */
+const searchLogOpen = ref(false);
+const stoppingSearch = ref(false);
+/** 停止检索：主进程停掉还没读的页，已经找到的照样列出来 */
+async function stopSearch(): Promise<void> {
+  const p = project.value;
+  if (!p || !searching.value || stoppingSearch.value) return;
+  stoppingSearch.value = true;
+  try { await api().noticeSearch({ projectId: p.id, cancel: true } as Parameters<ReturnType<typeof api>['noticeSearch']>[0]); } catch { /* 停不掉就等它自然结束 */ }
+}
+const searchLogRef = ref<HTMLElement | null>(null);
+watch(() => searchLog.value.length, () => {
+  void nextTick(() => { const el = searchLogRef.value; if (el) el.scrollTop = el.scrollHeight; });
+});
+const hitPageList = computed<number[]>(() => {
+  const total = hitPages.value;
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  // 首页、末页常在，当前页前后各一页，中间用 0 表示省略号
+  const cur = hitPage.value + 1;
+  const from = Math.max(2, Math.min(cur - 1, total - 4));
+  const to = Math.min(total - 1, Math.max(cur + 1, 5));
+  const mid = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  return [1, ...(from > 2 ? [0] : []), ...mid, ...(to < total - 1 ? [0] : []), total];
+});
+watch([onlyOpenHits, searching], () => { if (!searching.value || hitPage.value === 0) hitPage.value = 0; });
+watch(hitPages, (n) => { if (hitPage.value > n - 1) hitPage.value = n - 1; });
+const hitCounts = computed(() => ({
+  open: hitList.value.filter((h) => h.status === 'open').length,
+  unknown: hitList.value.filter((h) => !h.status || h.status === 'unknown').length,
+}));
+/** 选过公告（抓过 / 上传过 / 手工粘贴）才显示正文、要点、逐条要求 */
+const showNoticeBody = computed(() => {
+  const p = project.value;
+  return Boolean(p && (p.siteUrl.trim() || noticeText.value.trim() || requirements.value.length || pasteMode.value));
+});
+/** 抽完要点后把截止时间回填到列表那一行，好判断还能不能投 */
+function syncHitDeadline(url: string): void {
+  const p = project.value;
+  const hit = hitList.value.find((h) => h.url === url);
+  const m = /(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/.exec(String(p?.notice.bidDeadline || ''));
+  if (!hit || !m) return;
+  const d = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  hit.deadline = d;
+  if (hit.status !== 'result') hit.status = d < today ? 'closed' : 'open';
+  // 改的是列表里的对象：触发一次更新并存盘，刷新后行上的截止时间还在
+  searchHits.value = [...searchHits.value];
+  saveSearch();
+}
+
+/** 列表里正在抓的那一条（按钮转圈） */
+const pickingUrl = ref('');
+/** 选中一条：填进网址、抓正文、抽取要点一步做完（列表里每条一个按钮） */
 async function useHit(hit: BidWriterNoticeHit): Promise<void> {
   const p = project.value;
   if (!p) return;
+  pickedHitUrl.value = hit.url;
   p.siteUrl = hit.url;
   p.notice = { ...p.notice, title: hit.title, url: hit.url };
   bw.save();
-  await fetchNotice();
+  pickingUrl.value = hit.url;
+  try {
+    await fetchNotice();
+    // 抓到了像样的正文才接着抽取；抓不到时 fetchNotice 已经把原因标在步骤卡上
+    if (bw.runtime.notice.state !== 'failed' && noticeText.value.trim().length >= 100) await extractNotice();
+    syncHitDeadline(hit.url);
+  } finally {
+    pickingUrl.value = '';
+  }
 }
 
 function openInBrowser(url: string): void {
@@ -949,9 +1293,10 @@ function saveNoticeText(): void {
 }
 async function loginSite(): Promise<void> {
   const p = project.value;
-  if (!p?.siteUrl) return;
-  const host = (() => { try { return new URL(/^https?:/i.test(p.siteUrl) ? p.siteUrl : `https://${p.siteUrl}`).hostname; } catch { return 'site'; } })();
-  const ok = await openEmbeddedBrowser(p.siteUrl, `bid-writer-${host}`);
+  const url = p?.siteUrl?.trim() || p?.targetSite || '';
+  if (!url) return;
+  const host = (() => { try { return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname; } catch { return 'site'; } })();
+  const ok = await openEmbeddedBrowser(url, `bid-writer-${host}`);
   if (!ok) notify.error(i18nT('内置浏览器不可用'));
 }
 async function fetchNotice(): Promise<void> {
@@ -1000,8 +1345,12 @@ async function extractNotice(): Promise<void> {
       projectId: p.id, text: noticeText.value, url: p.notice.url || p.siteUrl, title: p.notice.title,
       rulesOnly: !bw.llmReady.value,
     });
+    const prevAutoName = projectNameFromNotice(p.notice?.title);
     p.notice = { ...notice, attachments: p.notice.attachments || notice.attachments };
     noticeWarnings.value = notice.warnings || [];
+    // 先找公告再建项目：项目还叫默认名（或还是上一条公告带出的名字）就换成这条公告的项目名；用户自己改过的不动
+    const autoName = projectNameFromNotice(notice.title || p.notice.title);
+    if (autoName && (!p.name.trim() || p.name === defaultProjectName() || p.name === prevAutoName)) p.name = autoName;
     bw.resetAfter('notice');
     bw.done('notice', i18nT('{n} 条要求 · 截止 {t}', {
       n: notice.requirements.length, t: notice.bidDeadline || i18nT('未抓到'),

@@ -1,48 +1,52 @@
 const e = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue"];
 if (!e) throw new Error("宿主模块未就绪：npm:vue");
 e.default;
-const Ve = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
-if (!Ve) throw new Error("宿主模块未就绪：npm:vue-router");
-Ve.default;
-const Je = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
-if (!Je) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
-const Mt = Je.default;
-let Oe = 0;
-const ie = e.reactive({});
-function Wt(s) {
-  Oe += 1;
-  const l = `stg${Oe}`;
-  return ie[l] = { active: s }, l;
+const Ze = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
+if (!Ze) throw new Error("宿主模块未就绪：npm:vue-router");
+Ze.default;
+const zt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
+if (!zt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
+const Tn = zt.default;
+let Et = 0;
+const $e = e.reactive({});
+function An(i) {
+  Et += 1;
+  const l = `stg${Et}`;
+  return $e[l] = { active: i }, l;
 }
-function Ft(s) {
-  delete ie[s];
+function jn(i) {
+  delete $e[i];
 }
-function Re(s, l) {
-  const c = ie[s];
+function St(i, l) {
+  const c = $e[i];
   c && l && (c.active = l);
 }
-function Pt(s) {
-  for (let l = s?.parentElement ?? null; l; l = l.parentElement) {
+function Ln(i) {
+  for (let l = i?.parentElement ?? null; l; l = l.parentElement) {
     const c = l.querySelector(":scope [data-step-tabs]");
-    if (c && !s.contains(c)) return c.getAttribute("data-step-tabs") || "";
+    if (c && !i.contains(c)) return c.getAttribute("data-step-tabs") || "";
   }
   return "";
 }
-const Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/WorkbenchStepBar.vue"];
-if (!Xe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/WorkbenchStepBar.vue");
-const zt = Xe.default, se = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
-if (!se) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
-se.default;
-const r = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
-if (!r) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
-r.default;
-const qt = ["aria-label", "data-step-tabs"], Gt = { class: "bw-progress__meta" }, Ht = {
+const Se = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
+if (!Se) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
+Se.default;
+const s = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
+if (!s) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
+s.default;
+const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }, In = {
   key: 1,
   class: "bw-progress__live ok"
-}, Jt = {
+}, Un = {
   key: 2,
   class: "bw-progress__live bad"
-}, Xt = 240, Zt = /* @__PURE__ */ e.defineComponent({
+}, Mn = {
+  class: "bw-tabs",
+  role: "tablist"
+}, Kn = ["aria-selected", "onClick"], Rn = { class: "n" }, On = {
+  key: 0,
+  class: "ri-check-line"
+}, Fn = { class: "tx" }, Pn = { key: 0 }, qn = 240, Wn = /* @__PURE__ */ e.defineComponent({
   __name: "BwProgress",
   props: {
     metas: {},
@@ -51,78 +55,80 @@ const qt = ["aria-label", "data-step-tabs"], Gt = { class: "bw-progress__meta" }
     live: {}
   },
   emits: ["jump"],
-  setup(s, { emit: l }) {
-    const c = s, m = l, a = e.computed(() => Math.max(0, c.metas.findIndex((v) => v.key === c.currentKey))), f = e.computed(() => c.metas.filter((v) => c.runtime[v.key]?.state === "done").length), T = e.computed(() => {
-      const v = c.metas.find((N) => c.runtime[N.key]?.state === "running");
-      return v ? c.runtime[v.key] : null;
-    }), w = e.computed(() => !!T.value), V = e.computed(() => c.metas.findIndex((v) => c.runtime[v.key]?.state === "failed")), k = se.useStepWatchdog({
-      running: () => w.value,
-      startedAt: () => T.value?.startedAt,
-      estimateMs: () => Xt * 1e3,
+  setup(i, { emit: l }) {
+    const c = i, d = l, a = e.computed(() => Math.max(0, c.metas.findIndex((m) => m.key === c.currentKey))), g = e.computed(() => c.metas.filter((m) => c.runtime[m.key]?.state === "done").length), L = e.computed(() => {
+      const m = c.metas.find((N) => c.runtime[N.key]?.state === "running");
+      return m ? c.runtime[m.key] : null;
+    }), h = e.computed(() => !!L.value), k = e.computed(() => c.metas.findIndex((m) => c.runtime[m.key]?.state === "failed")), V = Se.useStepWatchdog({
+      running: () => h.value,
+      startedAt: () => L.value?.startedAt,
+      estimateMs: () => qn * 1e3,
       kind: "llm"
     });
-    e.watch(() => c.live, (v) => {
-      v && w.value && k.heartbeat();
+    e.watch(() => c.live, (m) => {
+      m && h.value && V.heartbeat();
     }, { deep: !0 });
-    const C = e.computed(() => c.metas.map((v, N) => {
-      const $ = c.runtime[v.key]?.state;
+    const $ = e.computed(() => c.metas.map((m, N) => {
+      const y = c.runtime[m.key]?.state;
       return {
         id: N + 1,
-        label: v.title,
-        done: $ === "done",
-        sub: $ === "running" ? k.suspect.value ? r.t("可能已超时") : r.t("进行中") : $ === "failed" ? r.t("失败") : void 0
+        label: m.title,
+        done: y === "done",
+        running: y === "running",
+        failed: y === "failed",
+        sub: y === "running" ? V.suspect.value ? s.t("可能已超时") : s.t("进行中") : y === "failed" ? s.t("失败") : void 0
       };
-    })), b = e.ref(a.value + 1), y = Wt(c.metas[a.value]?.key || "");
-    e.onBeforeUnmount(() => Ft(y)), e.watch(a, (v) => {
-      b.value = v + 1, Re(y, c.metas[v]?.key || "");
+    })), f = e.ref(a.value + 1), b = An(c.metas[a.value]?.key || "");
+    e.onBeforeUnmount(() => jn(b)), e.watch(a, (m) => {
+      f.value = m + 1, St(b, c.metas[m]?.key || "");
     });
-    function g(v) {
-      b.value = v, Re(y, c.metas[v - 1]?.key || "");
-      const N = c.metas[v - 1]?.key;
-      N && m("jump", N);
+    function w(m) {
+      f.value = m, St(b, c.metas[m - 1]?.key || "");
+      const N = c.metas[m - 1]?.key;
+      N && d("jump", N);
     }
     const E = e.computed(() => {
-      const v = k.elapsedSec.value, N = v >= 3 ? ` · ${se.formatStepDuration(v)}` : "";
-      return k.suspect.value ? `${N} · ${r.t("可能已超时")}` : N;
+      const m = V.elapsedSec.value, N = m >= 3 ? ` · ${Se.formatStepDuration(m)}` : "";
+      return V.suspect.value ? `${N} · ${s.t("可能已超时")}` : N;
     });
-    return (v, N) => (e.openBlock(), e.createElementBlock("nav", {
-      class: e.normalizeClass(["bw-progress", { busy: w.value }]),
-      "aria-label": v.$t("流程进度"),
-      "data-step-tabs": e.unref(y)
+    return (m, N) => (e.openBlock(), e.createElementBlock("nav", {
+      class: e.normalizeClass(["bw-progress", { busy: h.value }]),
+      "aria-label": m.$t("流程进度"),
+      "data-step-tabs": e.unref(b)
     }, [
-      e.createElementVNode("div", Gt, [
+      e.createElementVNode("div", xn, [
         e.createElementVNode(
           "strong",
           null,
-          e.toDisplayString(v.$t("标书制作进度")),
+          e.toDisplayString(m.$t("标书制作进度")),
           1
           /* TEXT */
         ),
-        w.value ? (e.openBlock(), e.createElementBlock(
+        h.value ? (e.openBlock(), e.createElementBlock(
           "em",
           {
             key: 0,
-            class: e.normalizeClass(["bw-progress__live", { suspect: e.unref(k).suspect.value }])
+            class: e.normalizeClass(["bw-progress__live", { suspect: e.unref(V).suspect.value }])
           },
           [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(e.unref(k).suspect.value ? "ri-timer-flash-line" : "ri-loader-4-line bw-spin")
+                class: e.normalizeClass(e.unref(V).suspect.value ? "ri-timer-flash-line" : "ri-loader-4-line bw-spin")
               },
               null,
               2
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(s.live?.message || v.$t("进行中")) + e.toDisplayString(E.value),
+              e.toDisplayString(i.live?.message || m.$t("进行中")) + e.toDisplayString(E.value),
               1
               /* TEXT */
             )
           ],
           2
           /* CLASS */
-        )) : f.value === s.metas.length ? (e.openBlock(), e.createElementBlock("em", Ht, [
+        )) : g.value === i.metas.length ? (e.openBlock(), e.createElementBlock("em", In, [
           N[0] || (N[0] = e.createElementVNode(
             "i",
             { class: "ri-check-double-line" },
@@ -131,11 +137,11 @@ const qt = ["aria-label", "data-step-tabs"], Gt = { class: "bw-progress__meta" }
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(v.$t("全部完成")),
+            e.toDisplayString(m.$t("全部完成")),
             1
             /* TEXT */
           )
-        ])) : V.value >= 0 ? (e.openBlock(), e.createElementBlock("em", Jt, [
+        ])) : k.value >= 0 ? (e.openBlock(), e.createElementBlock("em", Un, [
           N[1] || (N[1] = e.createElementVNode(
             "i",
             { class: "ri-error-warning-line" },
@@ -144,65 +150,119 @@ const qt = ["aria-label", "data-step-tabs"], Gt = { class: "bw-progress__meta" }
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(v.$t("第 {n} 步失败", { n: V.value + 1 })),
+            e.toDisplayString(m.$t("第 {n} 步失败", { n: k.value + 1 })),
             1
             /* TEXT */
           )
         ])) : e.createCommentVNode("v-if", !0)
       ]),
-      e.createVNode(zt, {
-        steps: C.value,
-        "model-value": b.value,
-        "onUpdate:modelValue": g
-      }, null, 8, ["steps", "model-value"])
-    ], 10, qt));
+      e.createCommentVNode(` 步骤页签（2026-12-14 用户要求）：选中那一页左、右、顶三边高亮，不要底部下划线；
+         原来共享步骤条下面那行「进度条 · 第 n/6 步 · 上一步 / 下一步」去掉 —— 点页签就能切，那行是重复的 `),
+      e.createElementVNode("div", Mn, [
+        (e.openBlock(!0), e.createElementBlock(
+          e.Fragment,
+          null,
+          e.renderList($.value, (y) => (e.openBlock(), e.createElementBlock("button", {
+            key: y.id,
+            type: "button",
+            role: "tab",
+            class: e.normalizeClass(["bw-tab", { on: f.value === y.id, done: y.done, running: y.running, failed: y.failed }]),
+            "aria-selected": f.value === y.id,
+            onClick: (T) => w(y.id)
+          }, [
+            e.createElementVNode("span", Rn, [
+              y.done ? (e.openBlock(), e.createElementBlock("i", On)) : (e.openBlock(), e.createElementBlock(
+                e.Fragment,
+                { key: 1 },
+                [
+                  e.createTextVNode(
+                    e.toDisplayString(y.id),
+                    1
+                    /* TEXT */
+                  )
+                ],
+                64
+                /* STABLE_FRAGMENT */
+              ))
+            ]),
+            e.createElementVNode("span", Fn, [
+              e.createTextVNode(
+                e.toDisplayString(y.label),
+                1
+                /* TEXT */
+              ),
+              y.sub ? (e.openBlock(), e.createElementBlock(
+                "small",
+                Pn,
+                e.toDisplayString(y.sub),
+                1
+                /* TEXT */
+              )) : e.createCommentVNode("v-if", !0)
+            ])
+          ], 10, Kn))),
+          128
+          /* KEYED_FRAGMENT */
+        ))
+      ])
+    ], 10, zn));
   }
-}), ce = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
-if (!ce) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
-ce.default;
-const Ne = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/ipcPlain.ts"];
-if (!Ne) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/ipcPlain.ts");
-Ne.default;
-const we = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
-if (!we) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
-we.default;
-const Y = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts"];
-if (!Y) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts");
-Y.default;
-function Qt() {
+}), Be = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
+if (!Be) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
+Be.default;
+const Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/ipcPlain.ts"];
+if (!Xe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/ipcPlain.ts");
+Xe.default;
+const Ye = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
+if (!Ye) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
+Ye.default;
+const me = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts"];
+if (!me) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts");
+me.default;
+function _t() {
+  return s.t("未命名投标项目");
+}
+function Ge(i) {
+  const l = String(i || "").replace(/\.(pdf|docx?|wps|txt|html?)$/i, "").replace(/\s+/g, " ").trim();
+  if (!l) return "";
+  let c = l.replace(/[（(]\s*(第[一二三四五六七八九十\d]+次|二次|重新招标|重招|更正|变更)\s*[)）]\s*$/u, "").replace(/(的)?(公开招标|邀请招标|竞争性磋商|竞争性谈判|单一来源(采购)?|询价|比选|竞价|招标|采购|磋商|谈判)?(资格预审)?(公告|公示|文件)\s*$/u, "").replace(/[（(]\s*(第[一二三四五六七八九十\d]+次|二次|重新招标|重招)\s*[)）]\s*$/u, "").replace(/[-—_·:：\s]+$/u, "").trim();
+  return c.length < 4 && (c = l), c.slice(0, 80);
+}
+function Gn() {
   return [
-    { key: "project", title: r.t("项目与投标目标"), hint: r.t("项目名称、投标人、你想靠什么赢下这一标"), icon: "ri-flag-line" },
-    { key: "notice", title: r.t("招标公告"), hint: r.t("填目标投标网站地址自动抓取，或上传招标文件；抽成逐条要求"), icon: "ri-global-line" },
-    { key: "template", title: r.t("标书模板"), hint: r.t("上传模板解析章节；不上传就从知识库里找，或用内置标准大纲"), icon: "ri-file-copy-2-line" },
-    { key: "company", title: r.t("公司资料与资格自检"), hint: r.t("从知识库取公司信息，逐条核对资格门槛"), icon: "ri-building-2-line" },
-    { key: "compose", title: r.t("逐章成文"), hint: r.t("按大纲一章一章写，每章可单独重写与编辑"), icon: "ri-quill-pen-line" },
-    { key: "review", title: r.t("自检与导出"), hint: r.t("废标风险自检；通过后导出 Word / PDF 正式件"), icon: "ri-shield-check-line" }
+    // 2026-12-14 先找公告再建项目：项目名称、采购人、截止时间都在公告里，先有公告才知道这一标叫什么、
+    // 值不值得投；投标目标也要对着公告里的评分办法写。所以第 1 步找公告，第 2 步才定项目与目标。
+    { key: "notice", title: s.t("找招标公告"), hint: s.t("选投标网站按关键词检索，或粘贴公告网址 / 上传招标文件；抽成逐条要求，项目名称自动带出"), icon: "ri-search-eye-line" },
+    { key: "project", title: s.t("项目与投标目标"), hint: s.t("项目名称按公告带出可改；补投标人，写你想靠什么赢下这一标"), icon: "ri-flag-line" },
+    { key: "template", title: s.t("标书模板"), hint: s.t("上传模板解析章节；不上传就从知识库里找，或用内置标准大纲"), icon: "ri-file-copy-2-line" },
+    { key: "company", title: s.t("公司资料与资格自检"), hint: s.t("从知识库取公司信息，逐条核对资格门槛"), icon: "ri-building-2-line" },
+    { key: "compose", title: s.t("逐章成文"), hint: s.t("按大纲一章一章写，每章可单独重写与编辑"), icon: "ri-quill-pen-line" },
+    { key: "review", title: s.t("自检与导出"), hint: s.t("废标风险自检；通过后导出 Word / PDF 正式件"), icon: "ri-shield-check-line" }
   ];
 }
-let ye = null, xe = null;
-function D() {
-  const s = window.electronAPI?.workbenches?.bidWriter;
-  if (!s) return s;
-  if (ye && xe === s) return ye;
+let He = null, $t = null;
+function B() {
+  const i = window.electronAPI?.workbenches?.bidWriter;
+  if (!i) return i;
+  if (He && $t === i) return He;
   const l = {};
-  for (const c of Object.keys(s)) {
-    const m = s[c];
-    if (typeof m != "function" || c === "onEvent") {
-      l[c] = m;
+  for (const c of Object.keys(i)) {
+    const d = i[c];
+    if (typeof d != "function" || c === "onEvent") {
+      l[c] = d;
       continue;
     }
-    l[c] = (...a) => m(...a.map((f) => Ne.toPlain(f)));
+    l[c] = (...a) => d(...a.map((g) => Xe.toPlain(g)));
   }
-  return ye = l, xe = s, l;
+  return He = l, $t = i, l;
 }
-function _(s, l) {
-  return s ? we.humanizeErrorMessage(s, l || r.t("操作失败，请稍后重试")) : l || r.t("未知错误");
+function _(i, l) {
+  return i ? Ye.humanizeErrorMessage(i, l || s.t("操作失败，请稍后重试")) : l || s.t("未知错误");
 }
-function Me(s, l) {
+function Bt(i, l) {
   const c = Date.now();
   return {
     id: `bid_${c.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-    name: s || r.t("未命名投标项目"),
+    name: i || s.t("未命名投标项目"),
     createdAt: c,
     updatedAt: c,
     lang: "zh-CN",
@@ -220,137 +280,137 @@ function Me(s, l) {
     stepState: {}
   };
 }
-const A = Qt(), R = e.reactive(
-  Object.fromEntries(A.map((s) => [s.key, { state: "todo" }]))
-), Z = e.ref("project"), S = e.ref({ version: 1, projects: [], currentId: "" }), We = e.ref(!1), U = e.ref(""), z = e.ref(""), Q = e.ref(""), re = e.ref(
+const z = Gn(), q = e.reactive(
+  Object.fromEntries(z.map((i) => [i.key, { state: "todo" }]))
+), ce = e.ref("notice"), S = e.ref({ version: 1, projects: [], currentId: "" }), Ct = e.ref(!1), O = e.ref(""), Z = e.ref(""), de = e.ref(""), Ve = e.ref(
   { docCount: 0, builtCount: 0, factCount: 0 }
-), Fe = e.ref(!1), Yt = e.ref(null);
-let x = null;
-function en() {
-  const s = e.computed(
-    () => S.value.projects.find((d) => d.id === S.value.currentId) || null
+), Dt = e.ref(!1), Hn = e.ref(null);
+let W = null;
+function Jn() {
+  const i = e.computed(
+    () => S.value.projects.find((p) => p.id === S.value.currentId) || null
   );
-  function l(d, p) {
-    Object.assign(R[d], p);
+  function l(p, v) {
+    Object.assign(q[p], v);
   }
-  function c(d) {
-    l(d, { state: "running", error: void 0, startedAt: Date.now() }), Z.value = d, ee(d);
+  function c(p) {
+    l(p, { state: "running", error: void 0, startedAt: Date.now() }), ce.value = p, Q(p);
   }
-  function m(d, p) {
-    l(d, { state: "done", summary: p, error: void 0 });
-    const h = A.findIndex((B) => B.key === d);
-    A[h + 1] && (Z.value = A[h + 1].key), V();
+  function d(p, v) {
+    l(p, { state: "done", summary: v, error: void 0 });
+    const C = z.findIndex((x) => x.key === p);
+    z[C + 1] && (ce.value = z[C + 1].key), k();
   }
-  function a(d, p) {
-    l(d, { state: "failed", error: _(p) }), Z.value = d, ee(d), V();
+  function a(p, v) {
+    l(p, { state: "failed", error: _(v) }), ce.value = p, Q(p), k();
   }
-  function f(d) {
-    l(d, { state: "todo", error: void 0, summary: void 0 });
+  function g(p) {
+    l(p, { state: "todo", error: void 0, summary: void 0 });
   }
-  function T(d) {
-    const p = A.findIndex((h) => h.key === d);
-    A.slice(p + 1).forEach((h) => {
-      R[h.key].state !== "todo" && f(h.key);
+  function L(p) {
+    const v = z.findIndex((C) => C.key === p);
+    z.slice(v + 1).forEach((C) => {
+      q[C.key].state !== "todo" && g(C.key);
     });
   }
-  function w() {
-    return A.some((d) => R[d.key].state === "running");
-  }
-  function V() {
-    const d = s.value;
-    d && (d.stepState = Object.fromEntries(A.map((p) => [p.key, { ...R[p.key] }])), E());
+  function h() {
+    return z.some((p) => q[p.key].state === "running");
   }
   function k() {
-    const d = s.value;
-    for (const p of A) {
-      const h = d?.stepState?.[p.key];
-      Object.assign(R[p.key], h ? { state: h.state === "running" ? "todo" : h.state, summary: h.summary, error: h.error, startedAt: void 0 } : { state: "todo", summary: void 0, error: void 0, startedAt: void 0 });
-    }
-    Z.value = A.find((p) => R[p.key].state !== "done")?.key || "review";
+    const p = i.value;
+    p && (p.stepState = Object.fromEntries(z.map((v) => [v.key, { ...q[v.key] }])), E());
   }
-  async function C() {
-    const d = D();
-    if (!d?.stateGet) throw new Error(r.t("当前环境不支持标书工作台"));
-    const p = await d.stateGet();
-    if (S.value = p?.state?.projects ? p.state : { version: 1, projects: [], currentId: "" }, We.value = !!p?.llmReady, U.value = String(p?.defaultBidder || ""), z.value = String(p?.docRoot || ""), Q.value = String(p?.defaultDocRoot || ""), re.value = p?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 }, S.value.projects.length)
-      S.value.projects.some((B) => B.id === S.value.currentId) || (S.value.currentId = S.value.projects[0].id);
-    else {
-      const B = Me(r.t("未命名投标项目"), U.value);
-      S.value.projects.push(B), S.value.currentId = B.id;
+  function V() {
+    const p = i.value;
+    for (const v of z) {
+      const C = p?.stepState?.[v.key];
+      Object.assign(q[v.key], C ? { state: C.state === "running" ? "todo" : C.state, summary: C.summary, error: C.error, startedAt: void 0 } : { state: "todo", summary: void 0, error: void 0, startedAt: void 0 });
     }
-    const h = S.value.projects.find((B) => B.id === S.value.currentId);
-    h && !String(h.bidder || "").trim() && U.value && (h.bidder = U.value, E()), Fe.value = !0, k();
+    ce.value = z.find((v) => q[v.key].state !== "done")?.key || "review";
+  }
+  async function $() {
+    const p = B();
+    if (!p?.stateGet) throw new Error(s.t("当前环境不支持标书工作台"));
+    const v = await p.stateGet();
+    if (S.value = v?.state?.projects ? v.state : { version: 1, projects: [], currentId: "" }, Ct.value = !!v?.llmReady, O.value = String(v?.defaultBidder || ""), Z.value = String(v?.docRoot || ""), de.value = String(v?.defaultDocRoot || ""), Ve.value = v?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 }, S.value.projects.length)
+      S.value.projects.some((x) => x.id === S.value.currentId) || (S.value.currentId = S.value.projects[0].id);
+    else {
+      const x = Bt(s.t("未命名投标项目"), O.value);
+      S.value.projects.push(x), S.value.currentId = x.id;
+    }
+    const C = S.value.projects.find((x) => x.id === S.value.currentId);
+    C && !String(C.bidder || "").trim() && O.value && (C.bidder = O.value, E()), Dt.value = !0, V();
+  }
+  async function f() {
+    const v = await B().stateGet();
+    return O.value = String(v?.defaultBidder || ""), Ve.value = v?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 }, Z.value = String(v?.docRoot || Z.value), de.value = String(v?.defaultDocRoot || de.value), { companyName: O.value, ...Ve.value };
   }
   async function b() {
-    const p = await D().stateGet();
-    return U.value = String(p?.defaultBidder || ""), re.value = p?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 }, z.value = String(p?.docRoot || z.value), Q.value = String(p?.defaultDocRoot || Q.value), { companyName: U.value, ...re.value };
+    const v = await B().pickRoot();
+    return v?.docRoot && (Z.value = String(v.docRoot)), v?.defaultDocRoot && (de.value = String(v.defaultDocRoot)), { ok: !!v?.ok, error: v?.error };
   }
-  async function y() {
-    const p = await D().pickRoot();
-    return p?.docRoot && (z.value = String(p.docRoot)), p?.defaultDocRoot && (Q.value = String(p.defaultDocRoot)), { ok: !!p?.ok, error: p?.error };
-  }
-  async function g() {
-    const p = await D().setRoot({ path: "" });
-    p?.docRoot && (z.value = String(p.docRoot));
+  async function w() {
+    const v = await B().setRoot({ path: "" });
+    v?.docRoot && (Z.value = String(v.docRoot));
   }
   function E() {
-    const d = s.value;
-    d && (d.updatedAt = Date.now()), x && window.clearTimeout(x), x = window.setTimeout(() => {
-      x = null, v().catch((p) => ce.useNotificationStore().error(_(p)));
+    const p = i.value;
+    p && (p.updatedAt = Date.now()), W && window.clearTimeout(W), W = window.setTimeout(() => {
+      W = null, m().catch((v) => Be.useNotificationStore().error(_(v)));
     }, 600);
   }
-  async function v() {
-    x && (window.clearTimeout(x), x = null);
-    const d = D();
-    if (!d?.stateSave) throw new Error(r.t("标书保存接口不可用"));
-    const p = await d.stateSave({ state: S.value });
-    if (!p?.ok) throw new Error(p?.error || r.t("标书保存失败"));
+  async function m() {
+    W && (window.clearTimeout(W), W = null);
+    const p = B();
+    if (!p?.stateSave) throw new Error(s.t("标书保存接口不可用"));
+    const v = await p.stateSave({ state: S.value });
+    if (!v?.ok) throw new Error(v?.error || s.t("标书保存失败"));
   }
-  function N(d) {
-    const p = Me(d, U.value);
-    S.value.projects.unshift(p), S.value.currentId = p.id, k(), E();
+  function N(p) {
+    const v = Bt(p, O.value);
+    S.value.projects.unshift(v), S.value.currentId = v.id, V(), E();
   }
-  function $(d) {
-    S.value.currentId = d, k(), E();
+  function y(p) {
+    S.value.currentId = p, V(), E();
   }
-  function L(d) {
-    S.value.projects = S.value.projects.filter((p) => p.id !== d), S.value.projects.length ? S.value.currentId === d && $(S.value.projects[0].id) : N(r.t("未命名投标项目")), E();
+  function T(p) {
+    S.value.projects = S.value.projects.filter((v) => v.id !== p), S.value.projects.length ? S.value.currentId === p && y(S.value.projects[0].id) : N(s.t("未命名投标项目")), E();
   }
   return {
-    metas: A,
-    runtime: R,
-    currentKey: Z,
+    metas: z,
+    runtime: q,
+    currentKey: ce,
     state: S,
-    project: s,
-    llmReady: We,
-    defaultBidder: U,
-    loaded: Fe,
-    live: Yt,
-    docRoot: z,
-    defaultDocRoot: Q,
-    knowledge: re,
+    project: i,
+    llmReady: Ct,
+    defaultBidder: O,
+    loaded: Dt,
+    live: Hn,
+    docRoot: Z,
+    defaultDocRoot: de,
+    knowledge: Ve,
     start: c,
-    done: m,
+    done: d,
     fail: a,
-    reset: f,
-    resetAfter: T,
-    isRunning: w,
-    persistStepState: V,
-    restoreStepState: k,
-    load: C,
+    reset: g,
+    resetAfter: L,
+    isRunning: h,
+    persistStepState: k,
+    restoreStepState: V,
+    load: $,
     save: E,
-    saveNow: v,
+    saveNow: m,
     createProject: N,
-    switchProject: $,
-    removeProject: L,
-    refreshKnowledge: b,
-    pickDocRoot: y,
-    resetDocRoot: g
+    switchProject: y,
+    removeProject: T,
+    refreshKnowledge: f,
+    pickDocRoot: b,
+    resetDocRoot: w
   };
 }
-async function ee(s) {
+async function Q(i) {
   await e.nextTick();
-  const l = document.querySelector(`[data-bw-step="${s}"]`);
+  const l = document.querySelector(`[data-bw-step="${i}"]`);
   if (l)
     try {
       l.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -358,77 +418,77 @@ async function ee(s) {
       l.scrollIntoView();
     }
 }
-function tn(s) {
-  const l = D();
-  return l?.onEvent ? l.onEvent(s) || (() => {
+function Zn(i) {
+  const l = B();
+  return l?.onEvent ? l.onEvent(i) || (() => {
   }) : () => {
   };
 }
-function Pe(s) {
-  switch (s) {
+function Tt(i) {
+  switch (i) {
     case "qualification":
-      return r.t("资格要求");
+      return s.t("资格要求");
     case "scoring":
-      return r.t("评分办法");
+      return s.t("评分办法");
     case "deliverable":
-      return r.t("必交材料");
+      return s.t("必交材料");
     case "technical":
-      return r.t("技术需求");
+      return s.t("技术需求");
     case "commercial":
-      return r.t("商务条款");
+      return s.t("商务条款");
     case "format":
-      return r.t("格式要求");
+      return s.t("格式要求");
     default:
-      return s;
+      return i;
   }
 }
-function nn(s) {
-  switch (s) {
+function Xn(i) {
+  switch (i) {
     case "blocker":
-      return r.t("阻断");
+      return s.t("阻断");
     case "warning":
-      return r.t("提醒");
+      return s.t("提醒");
     default:
-      return r.t("通过");
+      return s.t("通过");
   }
 }
-function on(s) {
-  switch (s) {
+function Yn(i) {
+  switch (i) {
     case "running":
-      return r.t("生成中");
+      return s.t("生成中");
     case "done":
-      return r.t("已完成");
+      return s.t("已完成");
     case "failed":
-      return r.t("失败");
+      return s.t("失败");
     default:
-      return r.t("待生成");
+      return s.t("待生成");
   }
 }
-function ze(s) {
-  if (!s) return "";
-  const l = new Date(s), c = (m) => String(m).padStart(2, "0");
+function At(i) {
+  if (!i) return "";
+  const l = new Date(i), c = (d) => String(d).padStart(2, "0");
   return `${l.getFullYear()}-${c(l.getMonth() + 1)}-${c(l.getDate())} ${c(l.getHours())}:${c(l.getMinutes())}`;
 }
-function ln() {
+function Qn() {
   return [
-    { key: "price", label: r.t("价格有竞争力") },
-    { key: "tech", label: r.t("技术方案领先") },
-    { key: "delivery", label: r.t("工期与交付保障") },
-    { key: "service", label: r.t("服务响应与售后") },
-    { key: "record", label: r.t("同类项目业绩") },
-    { key: "compliance", label: r.t("资质与合规齐全") },
-    { key: "local", label: r.t("本地化与属地服务") }
+    { key: "price", label: s.t("价格有竞争力") },
+    { key: "tech", label: s.t("技术方案领先") },
+    { key: "delivery", label: s.t("工期与交付保障") },
+    { key: "service", label: s.t("服务响应与售后") },
+    { key: "record", label: s.t("同类项目业绩") },
+    { key: "compliance", label: s.t("资质与合规齐全") },
+    { key: "local", label: s.t("本地化与属地服务") }
   ];
 }
-async function qe(s, l) {
+async function Je(i, l) {
   const c = window.electronAPI?.browserTabs;
   if (!c?.create) return !1;
-  const m = String(s || "").trim();
-  if (!m) return !1;
-  const a = /^https?:\/\//i.test(m) ? m : `https://${m}`, f = await c.create({ url: a, contextId: l, source: "agent", activate: !0 });
-  if (f?.id && c.setAutomationPaused)
+  const d = String(i || "").trim();
+  if (!d) return !1;
+  const a = /^https?:\/\//i.test(d) ? d : `https://${d}`, g = await c.create({ url: a, contextId: l, source: "agent", activate: !0 });
+  if (g?.id && c.setAutomationPaused)
     try {
-      await c.setAutomationPaused(f.id, !0);
+      await c.setAutomationPaused(g.id, !0);
     } catch {
     }
   try {
@@ -437,25 +497,25 @@ async function qe(s, l) {
   }
   return !0;
 }
-const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-step__no" }, cn = {
+const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-step__no" }, oo = {
   key: 0,
   class: "ri-check-line"
-}, dn = {
+}, lo = {
   key: 1,
   class: "ri-loader-4-line bw-spin"
-}, un = {
+}, ao = {
   key: 2,
   class: "ri-close-line"
-}, mn = { class: "bw-step__title" }, pn = { class: "bw-step__tools" }, vn = {
+}, so = { class: "bw-step__title" }, ro = { class: "bw-step__tools" }, io = {
   key: 0,
   class: "bw-step__msg bad"
-}, fn = {
+}, co = {
   key: 1,
   class: "bw-step__msg ok"
-}, bn = {
+}, uo = {
   key: 2,
   class: "bw-step__body"
-}, q = /* @__PURE__ */ e.defineComponent({
+}, X = /* @__PURE__ */ e.defineComponent({
   __name: "BwStep",
   props: {
     stepKey: {},
@@ -466,32 +526,32 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
     runtime: {},
     isCurrent: { type: Boolean }
   },
-  setup(s) {
-    const l = s, c = e.ref(null), m = e.ref(""), a = e.ref(!1);
+  setup(i) {
+    const l = i, c = e.ref(null), d = e.ref(""), a = e.ref(!1);
     e.onMounted(() => {
-      m.value = Pt(c.value), a.value = !0;
+      d.value = Ln(c.value), a.value = !0;
     });
-    const f = e.computed(() => {
+    const g = e.computed(() => {
       if (!a.value) return !1;
-      const w = m.value ? ie[m.value] : null;
-      return !w || !w.active || w.active === l.stepKey;
-    }), T = e.ref(!1);
-    return e.watch(f, (w) => {
-      w && (T.value = !0);
-    }), (w, V) => e.withDirectives((e.openBlock(), e.createElementBlock("article", {
+      const h = d.value ? $e[d.value] : null;
+      return !h || !h.active || h.active === l.stepKey;
+    }), L = e.ref(!1);
+    return e.watch(g, (h) => {
+      h && (L.value = !0);
+    }), (h, k) => e.withDirectives((e.openBlock(), e.createElementBlock("article", {
       ref_key: "root",
       ref: c,
-      class: e.normalizeClass(["bw-step", [`is-${s.runtime.state}`, { current: s.isCurrent }]]),
-      "data-bw-step": s.stepKey
+      class: e.normalizeClass(["bw-step", [`is-${i.runtime.state}`, { current: i.isCurrent }]]),
+      "data-bw-step": i.stepKey
     }, [
-      e.createElementVNode("header", rn, [
-        e.createElementVNode("span", sn, [
-          s.runtime.state === "done" ? (e.openBlock(), e.createElementBlock("i", cn)) : s.runtime.state === "running" ? (e.openBlock(), e.createElementBlock("i", dn)) : s.runtime.state === "failed" ? (e.openBlock(), e.createElementBlock("i", un)) : (e.openBlock(), e.createElementBlock(
+      e.createElementVNode("header", to, [
+        e.createElementVNode("span", no, [
+          i.runtime.state === "done" ? (e.openBlock(), e.createElementBlock("i", oo)) : i.runtime.state === "running" ? (e.openBlock(), e.createElementBlock("i", lo)) : i.runtime.state === "failed" ? (e.openBlock(), e.createElementBlock("i", ao)) : (e.openBlock(), e.createElementBlock(
             e.Fragment,
             { key: 3 },
             [
               e.createTextVNode(
-                e.toDisplayString(s.index + 1),
+                e.toDisplayString(i.index + 1),
                 1
                 /* TEXT */
               )
@@ -500,19 +560,19 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
             /* STABLE_FRAGMENT */
           ))
         ]),
-        e.createElementVNode("div", mn, [
+        e.createElementVNode("div", so, [
           e.createElementVNode("strong", null, [
             e.createElementVNode(
               "i",
               {
-                class: e.normalizeClass(s.icon)
+                class: e.normalizeClass(i.icon)
               },
               null,
               2
               /* CLASS */
             ),
             e.createTextVNode(
-              e.toDisplayString(w.$t("第 {n} 步", { n: s.index + 1 })) + " · " + e.toDisplayString(s.title),
+              e.toDisplayString(h.$t("第 {n} 步", { n: i.index + 1 })) + " · " + e.toDisplayString(i.title),
               1
               /* TEXT */
             )
@@ -520,50 +580,50 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
           e.createElementVNode(
             "small",
             null,
-            e.toDisplayString(s.hint),
+            e.toDisplayString(i.hint),
             1
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", pn, [
-          e.renderSlot(w.$slots, "tools")
+        e.createElementVNode("div", ro, [
+          e.renderSlot(h.$slots, "tools")
         ]),
         e.createElementVNode(
           "em",
           {
-            class: e.normalizeClass(["bw-step__state", s.runtime.state])
+            class: e.normalizeClass(["bw-step__state", i.runtime.state])
           },
           [
-            s.runtime.state === "todo" ? (e.openBlock(), e.createElementBlock(
+            i.runtime.state === "todo" ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 0 },
               [
                 e.createTextVNode(
-                  e.toDisplayString(w.$t("待执行")),
+                  e.toDisplayString(h.$t("待执行")),
                   1
                   /* TEXT */
                 )
               ],
               64
               /* STABLE_FRAGMENT */
-            )) : s.runtime.state === "running" ? (e.openBlock(), e.createElementBlock(
+            )) : i.runtime.state === "running" ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 1 },
               [
                 e.createTextVNode(
-                  e.toDisplayString(w.$t("进行中")),
+                  e.toDisplayString(h.$t("进行中")),
                   1
                   /* TEXT */
                 )
               ],
               64
               /* STABLE_FRAGMENT */
-            )) : s.runtime.state === "done" ? (e.openBlock(), e.createElementBlock(
+            )) : i.runtime.state === "done" ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 2 },
               [
                 e.createTextVNode(
-                  e.toDisplayString(w.$t("完成")),
+                  e.toDisplayString(h.$t("完成")),
                   1
                   /* TEXT */
                 )
@@ -575,7 +635,7 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
               { key: 3 },
               [
                 e.createTextVNode(
-                  e.toDisplayString(w.$t("失败")),
+                  e.toDisplayString(h.$t("失败")),
                   1
                   /* TEXT */
                 )
@@ -588,8 +648,8 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
           /* CLASS */
         )
       ]),
-      s.runtime.state === "failed" && s.runtime.error ? (e.openBlock(), e.createElementBlock("p", vn, [
-        V[0] || (V[0] = e.createElementVNode(
+      i.runtime.state === "failed" && i.runtime.error ? (e.openBlock(), e.createElementBlock("p", io, [
+        k[0] || (k[0] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
           null,
@@ -597,12 +657,12 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(e.unref(_)(s.runtime.error)),
+          e.toDisplayString(e.unref(_)(i.runtime.error)),
           1
           /* TEXT */
         )
-      ])) : s.runtime.state === "done" && s.runtime.summary ? (e.openBlock(), e.createElementBlock("p", fn, [
-        V[1] || (V[1] = e.createElementVNode(
+      ])) : i.runtime.state === "done" && i.runtime.summary ? (e.openBlock(), e.createElementBlock("p", co, [
+        k[1] || (k[1] = e.createElementVNode(
           "i",
           { class: "ri-checkbox-circle-line" },
           null,
@@ -610,62 +670,62 @@ const an = ["data-bw-step"], rn = { class: "bw-step__head" }, sn = { class: "bw-
           /* CACHED */
         )),
         e.createTextVNode(
-          e.toDisplayString(s.runtime.summary),
+          e.toDisplayString(i.runtime.summary),
           1
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      T.value ? (e.openBlock(), e.createElementBlock("div", bn, [
-        e.renderSlot(w.$slots, "default")
+      L.value ? (e.openBlock(), e.createElementBlock("div", uo, [
+        e.renderSlot(h.$slots, "default")
       ])) : e.createCommentVNode("v-if", !0)
-    ], 10, an)), [
-      [e.vShow, f.value]
+    ], 10, eo)), [
+      [e.vShow, g.value]
     ]);
   }
-}), Ze = /【待补充[:：]/, gn = /【/;
-function yn() {
-  return new RegExp(`${Ze.source}([^】]{1,60})】`, "g");
+}), xt = /【待补充[:：]/, mo = /【/;
+function po() {
+  return new RegExp(`${xt.source}([^】]{1,60})】`, "g");
 }
-function Qe(s) {
-  const l = s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:${Ze.source}|${gn.source})${l}】`, "g");
+function It(i) {
+  const l = i.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:${xt.source}|${mo.source})${l}】`, "g");
 }
-function Ge(s) {
+function jt(i) {
   const l = [];
-  for (const c of String(s || "").matchAll(yn())) l.push(c[1].trim());
+  for (const c of String(i || "").matchAll(po())) l.push(c[1].trim());
   return [...new Set(l)];
 }
-const Vn = [
-  [/^(投标)?(总)?报价(总额)?(（小写）|小写)?$|^报价金额$/, () => r.t("投标总报价")],
-  [/大写/, () => r.t("投标总报价（大写）")],
-  [/^(总)?工期(日历天|天数)?$|^工期或服务期$|^服务期(限)?$/, () => r.t("工期")],
-  [/^质保(期)?(年限)?$|^保修期$/, () => r.t("质保年限")],
-  [/采购人|招标人/, () => r.t("采购人全称")],
-  [/授权代表.*身份证/, () => r.t("授权代表身份证号")],
-  [/授权代表.*姓名|^授权代表$/, () => r.t("授权代表姓名")],
-  [/项目经理/, () => r.t("项目经理姓名及职称证书")],
-  [/技术负责人/, () => r.t("技术负责人姓名")],
-  [/软著|高企/, () => r.t("软著 / 高企证书")],
-  [/体系认证|ISO|CMMI/i, () => r.t("体系认证（含证书号）")],
-  [/行业资质|资质及等级|资质等级/, () => r.t("行业资质及等级")]
+const vo = [
+  [/^(投标)?(总)?报价(总额)?(（小写）|小写)?$|^报价金额$/, () => s.t("投标总报价")],
+  [/大写/, () => s.t("投标总报价（大写）")],
+  [/^(总)?工期(日历天|天数)?$|^工期或服务期$|^服务期(限)?$/, () => s.t("工期")],
+  [/^质保(期)?(年限)?$|^保修期$/, () => s.t("质保年限")],
+  [/采购人|招标人/, () => s.t("采购人全称")],
+  [/授权代表.*身份证/, () => s.t("授权代表身份证号")],
+  [/授权代表.*姓名|^授权代表$/, () => s.t("授权代表姓名")],
+  [/项目经理/, () => s.t("项目经理姓名及职称证书")],
+  [/技术负责人/, () => s.t("技术负责人姓名")],
+  [/软著|高企/, () => s.t("软著 / 高企证书")],
+  [/体系认证|ISO|CMMI/i, () => s.t("体系认证（含证书号）")],
+  [/行业资质|资质及等级|资质等级/, () => s.t("行业资质及等级")]
 ];
-function Nn(s) {
-  const l = String(s || "").trim();
-  return Vn.find(([c]) => c.test(l))?.[1]() || l;
+function go(i) {
+  const l = String(i || "").trim();
+  return vo.find(([c]) => c.test(l))?.[1]() || l;
 }
-const wn = {
+const fo = {
   key: 0,
   class: "bw-panel bw-gaps"
-}, kn = { class: "bw-panel__head" }, En = { class: "bw-muted" }, hn = ["title"], Sn = ["disabled"], _n = { class: "bw-panel__body" }, $n = { class: "bw-table" }, Dn = {
+}, bo = { class: "bw-panel__head" }, wo = { class: "bw-muted" }, yo = ["title"], ko = ["disabled"], ho = { class: "bw-panel__body" }, No = { class: "bw-table" }, Vo = {
   key: 0,
   class: "bw-muted"
-}, Cn = {
+}, Eo = {
   key: 1,
   class: "bw-gap__ctx"
-}, Bn = ["onUpdate:modelValue", "placeholder"], Tn = {
+}, So = ["onUpdate:modelValue", "placeholder"], _o = {
   key: 0,
   class: "bw-muted bw-gap__eg"
-}, An = { class: "bw-muted" }, Ln = /* @__PURE__ */ e.defineComponent({
+}, $o = { class: "bw-muted" }, Bo = /* @__PURE__ */ e.defineComponent({
   __name: "BwGapForm",
   props: {
     sections: {},
@@ -673,74 +733,74 @@ const wn = {
     remember: { type: Boolean }
   },
   emits: ["apply", "update:remember"],
-  setup(s, { emit: l }) {
-    const c = s, m = l, a = e.reactive({}), f = e.computed({
+  setup(i, { emit: l }) {
+    const c = i, d = l, a = e.reactive({}), g = e.computed({
       get: () => c.remember !== !1,
-      set: (b) => m("update:remember", b)
-    }), T = [
-      [/总报价|投标报价|报价总|合同金额/, () => r.t("286.50 万元")],
-      [/大写/, () => r.t("贰佰捌拾陆万伍仟元整")],
-      [/单价/, () => r.t("12,800 元")],
-      [/合价|小计|合计/, () => r.t("128,000 元")],
-      [/工期|服务期|日历天/, () => r.t("125 日历天")],
-      [/质保|保修/, () => r.t("3 年")],
-      [/比例/, () => r.t("80%")],
-      [/人数|人员数量/, () => r.t("12 人")],
-      [/分钟/, () => r.t("15 分钟")],
-      [/小时/, () => r.t("4 小时")],
-      [/身份证/, () => r.t("110108198603121234")],
-      [/职称|证书编号|资格/, () => r.t("高级工程师 / 证书编号 0319004201800321")],
-      [/体系认证/, () => r.t("ISO9001:2015（证书号 00123Q30456R0M）")],
-      [/资质/, () => r.t("信息系统集成及服务资质二级")],
-      [/姓名/, () => r.t("张某某")],
-      [/采购人|招标人/, () => r.t("某某市大数据管理局")],
-      [/项目名称/, () => r.t("智慧园区平台建设项目")],
-      [/完成时间|签订时间|日期/, () => r.t("2024 年 11 月")],
-      [/条款号|章节/, () => r.t("第三章 3.2 条")]
+      set: (f) => d("update:remember", f)
+    }), L = [
+      [/总报价|投标报价|报价总|合同金额/, () => s.t("286.50 万元")],
+      [/大写/, () => s.t("贰佰捌拾陆万伍仟元整")],
+      [/单价/, () => s.t("12,800 元")],
+      [/合价|小计|合计/, () => s.t("128,000 元")],
+      [/工期|服务期|日历天/, () => s.t("125 日历天")],
+      [/质保|保修/, () => s.t("3 年")],
+      [/比例/, () => s.t("80%")],
+      [/人数|人员数量/, () => s.t("12 人")],
+      [/分钟/, () => s.t("15 分钟")],
+      [/小时/, () => s.t("4 小时")],
+      [/身份证/, () => s.t("110108198603121234")],
+      [/职称|证书编号|资格/, () => s.t("高级工程师 / 证书编号 0319004201800321")],
+      [/体系认证/, () => s.t("ISO9001:2015（证书号 00123Q30456R0M）")],
+      [/资质/, () => s.t("信息系统集成及服务资质二级")],
+      [/姓名/, () => s.t("张某某")],
+      [/采购人|招标人/, () => s.t("某某市大数据管理局")],
+      [/项目名称/, () => s.t("智慧园区平台建设项目")],
+      [/完成时间|签订时间|日期/, () => s.t("2024 年 11 月")],
+      [/条款号|章节/, () => s.t("第三章 3.2 条")]
     ];
-    function w(b) {
-      return T.find(([y]) => y.test(b))?.[1]();
+    function h(f) {
+      return L.find(([b]) => b.test(f))?.[1]();
     }
-    const V = e.computed(() => {
-      const b = /* @__PURE__ */ new Map();
-      for (const y of c.sections) {
-        const g = String(y.content || "");
-        for (const E of y.placeholders || []) {
-          const v = String(E || "").trim();
-          if (!v) continue;
-          const N = Nn(v), $ = b.get(N) || { label: N, raw: [], count: 0, sections: [], example: w(N) };
-          if ($.count += 1, $.raw.includes(v) || $.raw.push(v), $.sections.includes(y.title) || $.sections.push(y.title), !$.context && g) {
-            const L = Qe(v).exec(g);
-            if (L) {
-              const d = L.index;
-              $.context = {
-                before: g.slice(Math.max(0, d - 34), d).replace(/\s+/g, " "),
-                after: g.slice(d + L[0].length, d + L[0].length + 34).replace(/\s+/g, " ")
+    const k = e.computed(() => {
+      const f = /* @__PURE__ */ new Map();
+      for (const b of c.sections) {
+        const w = String(b.content || "");
+        for (const E of b.placeholders || []) {
+          const m = String(E || "").trim();
+          if (!m) continue;
+          const N = go(m), y = f.get(N) || { label: N, raw: [], count: 0, sections: [], example: h(N) };
+          if (y.count += 1, y.raw.includes(m) || y.raw.push(m), y.sections.includes(b.title) || y.sections.push(b.title), !y.context && w) {
+            const T = It(m).exec(w);
+            if (T) {
+              const p = T.index;
+              y.context = {
+                before: w.slice(Math.max(0, p - 34), p).replace(/\s+/g, " "),
+                after: w.slice(p + T[0].length, p + T[0].length + 34).replace(/\s+/g, " ")
               };
             }
           }
-          b.set(N, $);
+          f.set(N, y);
         }
       }
-      return [...b.values()].sort((y, g) => g.count - y.count || y.label.localeCompare(g.label, "zh-CN"));
-    }), k = e.computed(() => V.value.filter((b) => String(a[b.label] || "").trim()).length);
-    e.watch(V, (b) => {
-      const y = new Set(b.map((g) => g.label));
-      for (const g of Object.keys(a)) y.has(g) || delete a[g];
+      return [...f.values()].sort((b, w) => w.count - b.count || b.label.localeCompare(w.label, "zh-CN"));
+    }), V = e.computed(() => k.value.filter((f) => String(a[f.label] || "").trim()).length);
+    e.watch(k, (f) => {
+      const b = new Set(f.map((w) => w.label));
+      for (const w of Object.keys(a)) b.has(w) || delete a[w];
     });
-    function C() {
-      const b = {};
-      for (const y of V.value) {
-        const g = String(a[y.label] || "").trim();
-        if (g)
-          for (const E of y.raw) b[E] = g;
+    function $() {
+      const f = {};
+      for (const b of k.value) {
+        const w = String(a[b.label] || "").trim();
+        if (w)
+          for (const E of b.raw) f[E] = w;
       }
-      Object.keys(b).length && m("apply", b, f.value);
+      Object.keys(f).length && d("apply", f, g.value);
     }
-    return (b, y) => V.value.length ? (e.openBlock(), e.createElementBlock("section", wn, [
-      e.createElementVNode("header", kn, [
+    return (f, b) => k.value.length ? (e.openBlock(), e.createElementBlock("section", fo, [
+      e.createElementVNode("header", bo, [
         e.createElementVNode("strong", null, [
-          y[1] || (y[1] = e.createElementVNode(
+          b[1] || (b[1] = e.createElementVNode(
             "i",
             { class: "ri-edit-box-line" },
             null,
@@ -748,19 +808,19 @@ const wn = {
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(b.$t("需要你填写的信息（{n} 项）", { n: V.value.length })),
+            e.toDisplayString(f.$t("需要你填写的信息（{n} 项）", { n: k.value.length })),
             1
             /* TEXT */
           )
         ]),
         e.createElementVNode(
           "span",
-          En,
-          e.toDisplayString(b.$t("正文里这些地方 AI 没有依据，不能编 —— 填完点「回填到正文」，占位会被替换掉。")),
+          wo,
+          e.toDisplayString(f.$t("正文里这些地方 AI 没有依据，不能编 —— 填完点「回填到正文」，占位会被替换掉。")),
           1
           /* TEXT */
         ),
-        y[2] || (y[2] = e.createElementVNode(
+        b[2] || (b[2] = e.createElementVNode(
           "span",
           { class: "grow" },
           null,
@@ -769,69 +829,69 @@ const wn = {
         )),
         e.createElementVNode("button", {
           type: "button",
-          class: e.normalizeClass(["bw-chip", { on: f.value }]),
-          title: b.$t("与页面顶部「我手填的信息」是同一个开关"),
-          onClick: y[0] || (y[0] = (g) => f.value = !f.value)
+          class: e.normalizeClass(["bw-chip", { on: g.value }]),
+          title: f.$t("与页面顶部「我手填的信息」是同一个开关"),
+          onClick: b[0] || (b[0] = (w) => g.value = !g.value)
         }, [
           e.createElementVNode(
             "i",
             {
-              class: e.normalizeClass(f.value ? "ri-toggle-fill" : "ri-toggle-line")
+              class: e.normalizeClass(g.value ? "ri-toggle-fill" : "ri-toggle-line")
             },
             null,
             2
             /* CLASS */
           ),
           e.createTextVNode(
-            " " + e.toDisplayString(f.value ? b.$t("存入知识图谱（以后自动带出）") : b.$t("仅本次有效（不进知识图谱）")),
+            " " + e.toDisplayString(g.value ? f.$t("存入知识图谱（以后自动带出）") : f.$t("仅本次有效（不进知识图谱）")),
             1
             /* TEXT */
           )
-        ], 10, hn),
+        ], 10, yo),
         e.createElementVNode("button", {
           type: "button",
           class: "bw-btn sm primary",
-          disabled: !k.value || s.busy,
-          onClick: C
+          disabled: !V.value || i.busy,
+          onClick: $
         }, [
           e.createElementVNode(
             "i",
             {
-              class: e.normalizeClass(s.busy ? "ri-loader-4-line bw-spin" : "ri-check-double-line")
+              class: e.normalizeClass(i.busy ? "ri-loader-4-line bw-spin" : "ri-check-double-line")
             },
             null,
             2
             /* CLASS */
           ),
           e.createTextVNode(
-            " " + e.toDisplayString(b.$t("回填到正文（{n} 项）", { n: k.value })),
+            " " + e.toDisplayString(f.$t("回填到正文（{n} 项）", { n: V.value })),
             1
             /* TEXT */
           )
-        ], 8, Sn)
+        ], 8, ko)
       ]),
-      e.createElementVNode("div", _n, [
-        e.createElementVNode("table", $n, [
+      e.createElementVNode("div", ho, [
+        e.createElementVNode("table", No, [
           e.createElementVNode("thead", null, [
             e.createElementVNode("tr", null, [
               e.createElementVNode(
                 "th",
                 null,
-                e.toDisplayString(b.$t("需要填的信息")),
+                e.toDisplayString(f.$t("需要填的信息")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "th",
                 null,
-                e.toDisplayString(b.$t("你的填写")),
+                e.toDisplayString(f.$t("你的填写")),
                 1
                 /* TEXT */
               ),
               e.createElementVNode(
                 "th",
                 null,
-                e.toDisplayString(b.$t("出现位置")),
+                e.toDisplayString(f.$t("出现位置")),
                 1
                 /* TEXT */
               )
@@ -841,40 +901,40 @@ const wn = {
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(V.value, (g) => (e.openBlock(), e.createElementBlock("tr", {
-                key: g.label
+              e.renderList(k.value, (w) => (e.openBlock(), e.createElementBlock("tr", {
+                key: w.label
               }, [
                 e.createElementVNode("td", null, [
                   e.createElementVNode(
                     "strong",
                     null,
-                    e.toDisplayString(g.label),
+                    e.toDisplayString(w.label),
                     1
                     /* TEXT */
                   ),
-                  g.count > 1 ? (e.openBlock(), e.createElementBlock(
+                  w.count > 1 ? (e.openBlock(), e.createElementBlock(
                     "span",
-                    Dn,
-                    e.toDisplayString(b.$t("（{n} 处）", { n: g.count })),
+                    Vo,
+                    e.toDisplayString(f.$t("（{n} 处）", { n: w.count })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0),
                   e.createCommentVNode(" 只给一个字段名（「单价」「比例」「体系认证」）用户不知道填什么，把正文原句摆出来 "),
-                  g.context ? (e.openBlock(), e.createElementBlock("div", Cn, [
+                  w.context ? (e.openBlock(), e.createElementBlock("div", Eo, [
                     e.createTextVNode(
-                      " …" + e.toDisplayString(g.context.before),
+                      " …" + e.toDisplayString(w.context.before),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "mark",
                       null,
-                      e.toDisplayString(b.$t("【{p0}】", { p0: g.label })),
+                      e.toDisplayString(f.$t("【{p0}】", { p0: w.label })),
                       1
                       /* TEXT */
                     ),
                     e.createTextVNode(
-                      e.toDisplayString(g.context.after) + "… ",
+                      e.toDisplayString(w.context.after) + "… ",
                       1
                       /* TEXT */
                     )
@@ -882,28 +942,28 @@ const wn = {
                 ]),
                 e.createElementVNode("td", null, [
                   e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": (E) => a[g.label] = E,
+                    "onUpdate:modelValue": (E) => a[w.label] = E,
                     type: "text",
-                    placeholder: g.example || b.$t("按招标文件或公司实际情况填写"),
-                    onKeyup: e.withKeys(C, ["enter"])
-                  }, null, 40, Bn), [
-                    [e.vModelText, a[g.label]]
+                    placeholder: w.example || f.$t("按招标文件或公司实际情况填写"),
+                    onKeyup: e.withKeys($, ["enter"])
+                  }, null, 40, So), [
+                    [e.vModelText, a[w.label]]
                   ]),
-                  g.example ? (e.openBlock(), e.createElementBlock(
+                  w.example ? (e.openBlock(), e.createElementBlock(
                     "div",
-                    Tn,
-                    e.toDisplayString(b.$t("例：{e}", { e: g.example })),
+                    _o,
+                    e.toDisplayString(f.$t("例：{e}", { e: w.example })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("td", An, [
+                e.createElementVNode("td", $o, [
                   e.createTextVNode(
-                    e.toDisplayString(g.sections.slice(0, 2).join(b.$t("、"))),
+                    e.toDisplayString(w.sections.slice(0, 2).join(f.$t("、"))),
                     1
                     /* TEXT */
                   ),
-                  g.sections.length > 2 ? (e.openBlock(), e.createElementBlock(
+                  w.sections.length > 2 ? (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: 0 },
                     [
@@ -922,227 +982,424 @@ const wn = {
       ])
     ])) : e.createCommentVNode("v-if", !0);
   }
-}), jn = (s, l) => {
-  const c = s.__vccOpts || s;
-  for (const [m, a] of l)
-    c[m] = a;
+}), Co = (i, l) => {
+  const c = i.__vccOpts || i;
+  for (const [d, a] of l)
+    c[d] = a;
   return c;
-}, He = /* @__PURE__ */ jn(Ln, [["__scopeId", "data-v-205a9d12"]]), Kn = { class: "bw-workbench" }, Un = { class: "bw-hero" }, In = { class: "bw-hero__copy" }, On = { class: "bw-hero__eyebrow" }, Rn = { class: "bw-hero__sub" }, xn = { class: "bw-projects" }, Mn = { class: "bw-muted" }, Wn = ["value", "disabled"], Fn = ["value"], Pn = ["disabled"], zn = ["disabled"], qn = {
+}, Lt = /* @__PURE__ */ Co(Bo, [["__scopeId", "data-v-205a9d12"]]), ue = "__custom__", Do = [
+  ["中国政府采购网", "http://www.ccgp.gov.cn/"],
+  ["全国公共资源交易平台", "http://www.ggzy.gov.cn/"],
+  ["中国招标投标公共服务平台", "https://www.cebpubservice.com/"]
+], To = [
+  ["中央国家机关政府采购中心", "https://www.zycg.gov.cn/"],
+  ["中直机关采购中心", "https://www.zzcg.gov.cn/"],
+  ["国家税务总局集中采购中心", "https://swcg.chinatax.gov.cn/"],
+  ["海关总署采购中心", "http://hgcg.customs.gov.cn/"],
+  ["中国人民银行集中采购中心", "https://jzcg.pbc.gov.cn/"]
+], Ao = [
+  ["北京", "http://www.ccgp-beijing.gov.cn/", "http://ggzyfw.beijing.gov.cn/"],
+  ["天津", "http://www.ccgp-tianjin.gov.cn/", "http://ggzy.zwfwb.tj.gov.cn/"],
+  ["河北", "http://www.ccgp-hebei.gov.cn/", "https://szj.hebei.gov.cn/hbggfwpt/"],
+  ["山西", "http://www.ccgp-shanxi.gov.cn/", "http://prec.sxzwfw.gov.cn/"],
+  ["内蒙古", "http://www.ccgp-neimenggu.gov.cn/", "http://ggzyjy.nmg.gov.cn/"],
+  ["辽宁", "http://www.ccgp-liaoning.gov.cn/", "http://www.lnggzy.gov.cn/"],
+  ["吉林", "http://www.ccgp-jilin.gov.cn/", "http://www.jl.gov.cn/ggzy/"],
+  ["黑龙江", "http://www.ccgp-heilongj.gov.cn/", "https://ggzyjyw.hlj.gov.cn/"],
+  ["上海", "http://www.ccgp-shanghai.gov.cn/", "http://www.shggzy.com/"],
+  ["江苏", "http://www.ccgp-jiangsu.gov.cn/", "http://jsggzy.jszwfw.gov.cn/"],
+  ["浙江", "http://www.ccgp-zhejiang.gov.cn/", "https://ggzy.zj.gov.cn/"],
+  ["安徽", "http://www.ccgp-anhui.gov.cn/", "http://ggzy.ah.gov.cn/"],
+  ["福建", "http://www.ccgp-fujian.gov.cn/", "https://ggzyfw.fujian.gov.cn/"],
+  ["江西", "https://ccgp-jiangxi.gov.cn/", "https://www.jxsggzy.cn/"],
+  ["山东", "http://www.ccgp-shandong.gov.cn/", "https://ggzyjy.shandong.gov.cn/"],
+  ["河南", "http://www.ccgp-henan.gov.cn/", "http://ggzy.fgw.henan.gov.cn/"],
+  ["湖北", "http://www.ccgp-hubei.gov.cn/", "http://www.hbggzyfwpt.cn/"],
+  ["湖南", "http://www.ccgp-hunan.gov.cn/", "http://www.hnsggzy.com/"],
+  ["广东", "https://www.ccgp-guangdong.gov.cn/", "https://ygp.gdzwfw.gov.cn/"],
+  ["广西", "http://www.ccgp-guangxi.gov.cn/", "http://ggzy.jgswj.gxzf.gov.cn/gxggzy/"],
+  ["海南", "https://ccgp-hainan.gov.cn/", "https://ggzy.hainan.gov.cn/"],
+  ["重庆", "http://www.ccgp-chongqing.gov.cn/", "http://www.cqggzy.com/"],
+  ["四川", "http://www.ccgp-sichuan.gov.cn/", "http://ggzyjy.sc.gov.cn/"],
+  ["贵州", "http://www.ccgp-guizhou.gov.cn/", "http://ggzy.guizhou.gov.cn/"],
+  ["云南", "http://www.ccgp-yunnan.gov.cn/", "https://ggzy.yn.gov.cn/"],
+  ["西藏", "http://www.ccgp-xizang.gov.cn/", "http://ggzy.xizang.gov.cn/"],
+  ["陕西", "http://www.ccgp-shaanxi.gov.cn/", "http://www.sxggzyjy.cn/"],
+  ["甘肃", "http://www.ccgp-gansu.gov.cn/", "https://ggzyjy.gansu.gov.cn/"],
+  ["青海", "http://www.ccgp-qinghai.gov.cn/", "http://www.qhggzyjy.gov.cn/ggzy/"],
+  ["宁夏", "http://www.ccgp-ningxia.gov.cn/", "https://ggzyjy.fzggw.nx.gov.cn/"],
+  ["新疆", "http://www.ccgp-xinjiang.gov.cn/", "https://ggzy.xinjiang.gov.cn/"],
+  ["新疆生产建设兵团", "http://ccgp-bingtuan.gov.cn/", "http://ggzy.xjbt.gov.cn/"]
+], jo = [
+  ["深圳", "http://ccgp-shenzhen.gov.cn/"],
+  ["大连", "http://www.ccgp-dalian.gov.cn/"],
+  ["青岛", "http://www.ccgp-qingdao.gov.cn/qdsite/"],
+  ["宁波", "https://www.ccgp-ningbo.gov.cn/"],
+  ["厦门", "http://ccgp-xiamen.gov.cn/"]
+];
+function Ut() {
+  const i = (c) => s.t("{region}政府采购网", { region: c }), l = (c) => s.t("{region}公共资源交易平台", { region: c });
+  return [
+    { id: "national", label: s.t("全国平台"), sites: Do.map(([c, d]) => ({ group: "national", name: c, url: d })) },
+    { id: "central", label: s.t("中央单位采购"), sites: To.map(([c, d]) => ({ group: "central", name: c, url: d })) },
+    ...Ao.map(([c, d, a]) => ({
+      id: c,
+      label: c,
+      sites: [
+        { group: c, name: i(c), url: d },
+        { group: c, name: l(c), url: a }
+      ]
+    })),
+    {
+      id: "cities",
+      label: s.t("计划单列市"),
+      sites: jo.map(([c, d]) => ({ group: "cities", name: i(c), url: d }))
+    }
+  ];
+}
+function Lo() {
+  return Ut().flatMap((i) => i.sites);
+}
+function _e(i) {
+  const l = String(i || "").trim();
+  if (!l) return "";
+  try {
+    return new URL(/^https?:\/\//i.test(l) ? l : `https://${l}`).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+function Ee(i) {
+  const l = _e(i);
+  return l && Lo().find((c) => _e(c.url) === l) || null;
+}
+function zo(i) {
+  const l = String(i || "").trim();
+  if (!l) return "";
+  const c = /^https?:\/\//i.test(l) ? l : `https://${l}`;
+  try {
+    const d = new URL(c);
+    return d.hostname.includes(".") ? d.toString() : "";
+  } catch {
+    return "";
+  }
+}
+const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "bw-hero__copy" }, Mo = { class: "bw-hero__eyebrow" }, Ko = { class: "bw-hero__sub" }, Ro = ["aria-label"], Oo = { class: "bw-setup__row" }, Fo = { class: "bw-setup__label" }, Po = { class: "bw-setup__ctrl" }, qo = ["value", "disabled"], Wo = ["value"], Go = ["disabled"], Ho = ["disabled"], Jo = ["aria-expanded"], Zo = ["aria-label"], Xo = { class: "bw-setup__row" }, Yo = { class: "bw-setup__label" }, Qo = { class: "bw-setup__ctrl" }, el = ["title"], tl = { class: "bw-path__text" }, nl = ["disabled"], ol = ["disabled"], ll = ["disabled"], al = { class: "bw-setup__hint" }, sl = { class: "bw-setup__row" }, rl = { class: "bw-setup__label" }, il = { class: "bw-setup__ctrl" }, cl = ["aria-checked", "title"], dl = { class: "bw-setup__hint" }, ul = {
   key: 0,
-  class: "bw-muted"
-}, Gn = { class: "bw-projects" }, Hn = { class: "bw-muted" }, Jn = ["title"], Xn = ["disabled"], Zn = ["disabled"], Qn = ["disabled"], Yn = { class: "bw-muted" }, eo = { class: "bw-projects" }, to = { class: "bw-muted" }, no = ["title"], oo = { class: "bw-muted" }, lo = {
+  class: "bw-setup__meta"
+}, ml = {
   key: 0,
   class: "bw-note warn"
-}, ao = {
+}, pl = {
   key: 1,
   class: "bw-steps"
-}, ro = { class: "bw-form" }, so = { class: "bw-field" }, io = ["placeholder"], co = { class: "bw-field" }, uo = { class: "bw-inline" }, mo = ["placeholder"], po = ["disabled", "title"], vo = { class: "bw-field" }, fo = { value: "zh-CN" }, bo = { class: "bw-field" }, go = { class: "bw-field wide" }, yo = { class: "bw-field__head" }, Vo = {
-  key: 0,
-  class: "bw-muted"
-}, No = {
-  key: 1,
-  class: "bw-muted"
-}, wo = ["disabled"], ko = ["placeholder"], Eo = {
-  key: 0,
-  class: "bw-note warn"
-}, ho = { class: "bw-chips" }, So = ["disabled", "onClick"], _o = { class: "bw-note" }, $o = { class: "bw-hero__actions" }, Do = ["disabled"], Co = {
+}, vl = {
   key: 0,
   class: "bw-chip static ok"
-}, Bo = { class: "bw-form" }, To = { class: "bw-field wide" }, Ao = { class: "bw-field__head" }, Lo = {
+}, gl = { class: "bw-form" }, fl = { class: "bw-field wide" }, bl = { class: "bw-field__head" }, wl = { class: "bw-inline" }, yl = ["value"], kl = { value: "" }, hl = ["label"], Nl = ["value"], Vl = ["label"], El = ["value"], Sl = ["disabled", "title"], _l = {
+  key: 0,
+  class: "bw-field wide"
+}, $l = { class: "bw-field wide" }, Bl = { class: "bw-field__head" }, Cl = {
   key: 0,
   class: "bw-muted"
-}, jo = { class: "bw-inline" }, Ko = ["placeholder"], Uo = ["disabled"], Io = {
+}, Dl = { class: "bw-inline" }, Tl = ["placeholder"], Al = ["disabled"], jl = { class: "bw-alt-entry" }, Ll = { class: "bw-muted" }, zl = ["disabled"], xl = ["disabled"], Il = {
   key: 0,
-  class: "bw-panel"
-}, Oo = { class: "bw-panel__head" }, Ro = { class: "bw-muted" }, xo = {
-  key: 0,
-  class: "bw-chip static warn"
-}, Mo = { class: "bw-panel__body" }, Wo = { class: "bw-table" }, Fo = { class: "bw-muted" }, Po = {
-  key: 0,
-  class: "bw-muted"
-}, zo = { class: "num" }, qo = ["disabled", "onClick"], Go = ["onClick"], Ho = {
+  class: "bw-searchlog"
+}, Ul = { class: "bw-searchlog__head" }, Ml = ["disabled"], Kl = ["aria-label"], Rl = {
   key: 1,
-  class: "bw-note warn"
-}, Jo = { class: "bw-form" }, Xo = { class: "bw-field wide" }, Zo = { class: "bw-hero__actions" }, Qo = ["disabled"], Yo = ["disabled"], el = ["disabled"], tl = ["disabled"], nl = { class: "bw-note" }, ol = { class: "bw-field wide" }, ll = ["placeholder"], al = {
+  class: "bw-hitbox"
+}, Ol = { class: "bw-hitbox__head" }, Fl = { class: "bw-hitbox__title" }, Pl = { key: 0 }, ql = { key: 1 }, Wl = { class: "bw-hitbox__stat ok" }, Gl = { class: "bw-hitbox__stat" }, Hl = ["title"], Jl = { class: "bw-hitbox__tools" }, Zl = { class: "bw-check" }, Xl = ["aria-label"], Yl = ["onClick"], Ql = ["checked", "aria-label", "onChange"], ea = { class: "bw-hit__main" }, ta = { class: "bw-hit__title" }, na = { class: "bw-hit__no" }, oa = { class: "bw-hit__meta" }, la = { class: "bw-hit__src" }, aa = { key: 0 }, sa = {
+  key: 1,
+  class: "bw-tag ok"
+}, ra = {
+  key: 2,
+  class: "bw-tag"
+}, ia = {
+  key: 3,
+  class: "bw-tag"
+}, ca = ["title"], da = {
+  key: 5,
+  class: "bw-tag brand"
+}, ua = {
+  key: 0,
+  class: "bw-hit__snippet"
+}, ma = { class: "bw-hit__actions" }, pa = ["title", "onClick"], va = ["disabled", "title"], ga = ["disabled", "onClick"], fa = {
+  key: 0,
+  class: "bw-note"
+}, ba = ["aria-label"], wa = ["disabled", "aria-label"], ya = {
+  key: 0,
+  class: "bw-pager__gap"
+}, ka = ["aria-current", "onClick"], ha = ["disabled", "aria-label"], Na = { class: "bw-pager__info" }, Va = {
   key: 2,
   class: "bw-note warn"
-}, rl = {
-  key: 3,
+}, Ea = { class: "bw-field wide" }, Sa = ["placeholder"], _a = {
+  key: 0,
   class: "bw-note warn"
-}, sl = ["disabled"], il = {
+}, $a = {
+  key: 1,
+  class: "bw-note warn"
+}, Ba = ["disabled"], Ca = {
+  key: 2,
+  class: "bw-panel"
+}, Da = { class: "bw-panel__head" }, Ta = ["href"], Aa = { class: "bw-panel__body" }, ja = { class: "bw-form" }, La = { class: "bw-field" }, za = { class: "bw-field" }, xa = { class: "bw-field" }, Ia = { class: "bw-field" }, Ua = { class: "bw-field" }, Ma = { class: "bw-field" }, Ka = { class: "bw-field" }, Ra = { class: "bw-field" }, Oa = {
+  key: 3,
+  class: "bw-panel"
+}, Fa = { class: "bw-panel__head" }, Pa = { class: "bw-panel__body" }, qa = { class: "bw-muted" }, Wa = ["href"], Ga = { class: "bw-note" }, Ha = {
   key: 4,
   class: "bw-panel"
-}, cl = { class: "bw-panel__head" }, dl = ["href"], ul = { class: "bw-panel__body" }, ml = { class: "bw-form" }, pl = { class: "bw-field" }, vl = { class: "bw-field" }, fl = { class: "bw-field" }, bl = { class: "bw-field" }, gl = { class: "bw-field" }, yl = { class: "bw-field" }, Vl = { class: "bw-field" }, Nl = { class: "bw-field" }, wl = {
-  key: 5,
-  class: "bw-panel"
-}, kl = { class: "bw-panel__head" }, El = { class: "bw-panel__body" }, hl = { class: "bw-muted" }, Sl = ["href"], _l = { class: "bw-note" }, $l = {
-  key: 6,
-  class: "bw-panel"
-}, Dl = { class: "bw-panel__head" }, Cl = { class: "bw-panel__body" }, Bl = { class: "bw-table" }, Tl = { class: "num" }, Al = ["onUpdate:modelValue"], Ll = ["value"], jl = ["onUpdate:modelValue"], Kl = { class: "num" }, Ul = { class: "num" }, Il = ["onClick"], Ol = {
+}, Ja = { class: "bw-panel__head" }, Za = { class: "bw-panel__body" }, Xa = { class: "bw-table" }, Ya = { class: "num" }, Qa = ["onUpdate:modelValue"], es = ["value"], ts = ["onUpdate:modelValue"], ns = { class: "num" }, os = { class: "num" }, ls = ["onClick"], as = {
+  key: 0,
+  class: "bw-note info"
+}, ss = {
+  key: 1,
+  class: "bw-note warn"
+}, rs = { class: "bw-form" }, is = { class: "bw-field" }, cs = {
+  key: 0,
+  class: "bw-field__tag"
+}, ds = ["placeholder"], us = { class: "bw-field" }, ms = { class: "bw-inline" }, ps = ["placeholder"], vs = ["disabled", "title"], gs = { class: "bw-field" }, fs = { value: "zh-CN" }, bs = { class: "bw-field wide" }, ws = { class: "bw-field__head" }, ys = {
+  key: 0,
+  class: "bw-muted"
+}, ks = {
+  key: 1,
+  class: "bw-muted"
+}, hs = ["disabled"], Ns = ["placeholder"], Vs = {
+  key: 2,
+  class: "bw-note warn"
+}, Es = { class: "bw-chips" }, Ss = ["disabled", "onClick"], _s = { class: "bw-note" }, $s = { class: "bw-hero__actions" }, Bs = ["disabled"], Cs = {
   key: 0,
   class: "bw-chip static ok"
-}, Rl = { class: "bw-hero__actions" }, xl = ["disabled"], Ml = ["disabled"], Wl = ["disabled"], Fl = { class: "bw-note" }, Pl = {
+}, Ds = { class: "bw-hero__actions" }, Ts = ["disabled"], As = ["disabled"], js = ["disabled"], Ls = { class: "bw-note" }, zs = {
   key: 0,
   class: "bw-panel"
-}, zl = { class: "bw-panel__head" }, ql = { class: "bw-panel__body" }, Gl = { class: "bw-table" }, Hl = { class: "bw-muted" }, Jl = { class: "num" }, Xl = ["disabled", "onClick"], Zl = {
+}, xs = { class: "bw-panel__head" }, Is = { class: "bw-panel__body" }, Us = { class: "bw-table" }, Ms = { class: "bw-muted" }, Ks = { class: "num" }, Rs = ["disabled", "onClick"], Os = {
   key: 1,
   class: "bw-note info"
-}, Ql = {
+}, Fs = {
   key: 2,
   class: "bw-panel"
-}, Yl = { class: "bw-panel__head" }, ea = ["disabled"], ta = { class: "bw-panel__body" }, na = { class: "bw-sections" }, oa = { class: "bw-section__head" }, la = ["onUpdate:modelValue"], aa = { value: 1 }, ra = { value: 2 }, sa = { value: 3 }, ia = ["onUpdate:modelValue"], ca = { class: "bw-chip static" }, da = ["onUpdate:modelValue"], ua = ["disabled", "onClick"], ma = ["disabled", "onClick"], pa = ["onClick"], va = {
+}, Ps = { class: "bw-panel__head" }, qs = ["disabled"], Ws = { class: "bw-panel__body" }, Gs = { class: "bw-sections" }, Hs = { class: "bw-section__head" }, Js = ["onUpdate:modelValue"], Zs = { value: 1 }, Xs = { value: 2 }, Ys = { value: 3 }, Qs = ["onUpdate:modelValue"], er = { class: "bw-chip static" }, tr = ["onUpdate:modelValue"], nr = ["disabled", "onClick"], or = ["disabled", "onClick"], lr = ["onClick"], ar = {
   key: 0,
   class: "bw-section__body"
-}, fa = { class: "bw-note" }, ba = { class: "bw-hero__actions" }, ga = ["disabled"], ya = ["disabled", "title"], Va = {
+}, sr = { class: "bw-note" }, rr = { class: "bw-hero__actions" }, ir = ["disabled"], cr = ["disabled", "title"], dr = {
   key: 0,
   class: "bw-panel"
-}, Na = { class: "bw-panel__head" }, wa = { class: "bw-panel__body" }, ka = { class: "bw-table" }, Ea = { class: "num" }, ha = ["onUpdate:modelValue", "onChange"], Sa = { class: "num bw-muted" }, _a = {
+}, ur = { class: "bw-panel__head" }, mr = { class: "bw-panel__body" }, pr = { class: "bw-table" }, vr = { class: "num" }, gr = ["onUpdate:modelValue", "onChange"], fr = { class: "num bw-muted" }, br = {
   key: 1,
   class: "bw-note"
-}, $a = ["disabled"], Da = {
+}, wr = ["disabled"], yr = {
   key: 2,
   class: "bw-panel"
-}, Ca = { class: "bw-panel__head" }, Ba = {
+}, kr = { class: "bw-panel__head" }, hr = {
   key: 0,
   class: "bw-chip static bad"
-}, Ta = {
+}, Nr = {
   key: 1,
   class: "bw-chip static warn"
-}, Aa = { class: "bw-panel__body" }, La = { class: "bw-table" }, ja = { class: "num" }, Ka = ["onUpdate:modelValue"], Ua = { value: "met" }, Ia = { value: "unmet" }, Oa = { value: "unknown" }, Ra = { class: "bw-muted" }, xa = { class: "bw-note" }, Ma = {
+}, Vr = { class: "bw-panel__body" }, Er = { class: "bw-table" }, Sr = { class: "num" }, _r = ["onUpdate:modelValue"], $r = { value: "met" }, Br = { value: "unmet" }, Cr = { value: "unknown" }, Dr = { class: "bw-muted" }, Tr = { class: "bw-note" }, Ar = {
   key: 3,
   class: "bw-panel"
-}, Wa = { class: "bw-panel__head" }, Fa = { class: "bw-panel__body" }, Pa = { class: "bw-muted" }, za = { class: "bw-chip static" }, qa = {
+}, jr = { class: "bw-panel__head" }, Lr = { class: "bw-panel__body" }, zr = { class: "bw-muted" }, xr = { class: "bw-chip static" }, Ir = {
   key: 0,
   class: "bw-chip static warn"
-}, Ga = { class: "bw-hero__actions" }, Ha = ["disabled"], Ja = ["disabled"], Xa = {
+}, Ur = { class: "bw-hero__actions" }, Mr = ["disabled"], Kr = ["disabled"], Rr = {
   key: 0,
   class: "bw-muted"
-}, Za = {
+}, Or = {
   key: 0,
   class: "bw-note warn"
-}, Qa = { class: "bw-sections" }, Ya = { class: "bw-section__head" }, er = {
+}, Fr = { class: "bw-sections" }, Pr = { class: "bw-section__head" }, qr = {
   key: 0,
   class: "bw-muted"
-}, tr = {
+}, Wr = {
   key: 1,
   class: "bw-chip static"
-}, nr = ["disabled", "onClick"], or = ["onClick"], lr = {
+}, Gr = ["disabled", "onClick"], Hr = ["onClick"], Jr = {
   key: 0,
   class: "bw-note bad",
   style: { padding: "0 10px 8px" }
-}, ar = {
+}, Zr = {
   key: 1,
   class: "bw-section__body"
-}, rr = {
+}, Xr = {
   key: 0,
   class: "bw-note"
-}, sr = { class: "bw-field" }, ir = ["onUpdate:modelValue", "placeholder"], cr = ["onUpdate:modelValue", "placeholder", "onChange"], dr = {
+}, Yr = { class: "bw-field" }, Qr = ["onUpdate:modelValue", "placeholder"], ei = ["onUpdate:modelValue", "placeholder", "onChange"], ti = {
   key: 1,
   class: "bw-chips"
-}, ur = { class: "bw-hero__actions" }, mr = ["disabled"], pr = ["disabled"], vr = ["disabled", "title"], fr = {
+}, ni = { class: "bw-hero__actions" }, oi = ["disabled"], li = ["disabled"], ai = ["disabled", "title"], si = {
   key: 0,
   class: "bw-panel"
-}, br = { class: "bw-panel__head" }, gr = {
+}, ri = { class: "bw-panel__head" }, ii = {
   key: 0,
   class: "bw-muted"
-}, yr = { class: "bw-panel__body" }, Vr = { class: "bw-table" }, Nr = { class: "num" }, wr = { class: "bw-muted" }, kr = { class: "num" }, Er = ["onClick"], hr = ["title", "onClick"], Sr = ["onClick"], _r = {
+}, ci = { class: "bw-panel__body" }, di = { class: "bw-table" }, ui = { class: "num" }, mi = { class: "bw-muted" }, pi = { class: "num" }, vi = ["onClick"], gi = ["title", "onClick"], fi = ["onClick"], bi = {
   key: 1,
   class: "bw-panel"
-}, $r = { class: "bw-panel__head" }, Dr = { class: "bw-panel__body" }, Cr = { class: "bw-table" }, Br = { class: "bw-mono" }, Tr = { class: "num" }, Ar = { class: "num bw-muted" }, Lr = { class: "num" }, jr = ["onClick"], Kr = ["onClick"], Ur = /* @__PURE__ */ e.defineComponent({
+}, wi = { class: "bw-panel__head" }, yi = { class: "bw-panel__body" }, ki = { class: "bw-table" }, hi = { class: "bw-mono" }, Ni = { class: "num" }, Vi = { class: "num bw-muted" }, Ei = { class: "num" }, Si = ["onClick"], _i = ["onClick"], Y = 5, $i = /* @__PURE__ */ e.defineComponent({
   __name: "BidWriterWorkbenchView",
-  setup(s) {
-    const l = en(), c = Ve.useRouter(), m = ce.useNotificationStore(), a = l.project, f = e.computed(() => l.isRunning()), T = ln(), w = ["qualification", "scoring", "deliverable", "technical", "commercial", "format"], V = e.ref(""), k = e.ref([]), C = e.ref(""), b = e.ref(""), y = e.ref([]), g = e.ref(""), E = e.ref(""), v = e.ref(!1), N = e.ref([]), $ = e.ref(""), L = e.ref([]), d = e.reactive(/* @__PURE__ */ new Set()), p = e.reactive({}), h = e.ref(!1), B = e.ref(""), te = e.ref(!1), G = e.ref(!1), H = e.ref(!1), ne = e.ref(!1);
-    let I = null;
-    const O = e.computed(() => a.value?.rememberGaps !== !1);
-    function de(n) {
+  setup(i) {
+    const l = Jn(), c = Ze.useRouter(), d = Be.useNotificationStore(), a = l.project, g = e.computed(() => l.isRunning()), L = Qn(), h = ["qualification", "scoring", "deliverable", "technical", "commercial", "format"], k = e.ref(""), V = e.ref([]), $ = e.ref(""), f = e.ref(""), b = e.ref([]), w = e.ref(""), E = e.ref(""), m = e.ref(!1), N = Ut(), y = e.ref(!1), T = e.ref(""), p = e.computed(() => {
+      const n = a.value?.targetSite || "";
+      return y.value ? ue : n ? Ee(n)?.url || ue : "";
+    });
+    function v(n) {
+      const t = a.value;
+      if (!t) return;
+      const o = n.target.value;
+      if (o === ue) {
+        y.value = !0, T.value = t.targetSite && !Ee(t.targetSite) ? t.targetSite : "";
+        return;
+      }
+      y.value = !1, t.targetSite = o, l.save();
+    }
+    function C() {
+      const n = a.value;
+      if (!n) return;
+      const t = T.value.trim();
+      if (!t) {
+        n.targetSite = "", l.save();
+        return;
+      }
+      const o = zo(t);
+      if (!o) {
+        d.error(s.t("这不像一个网址，请填完整，例如 https://zfcg.example.gov.cn"));
+        return;
+      }
+      const r = Ee(o);
+      n.targetSite = r ? r.url : o, T.value = r ? "" : o, y.value = !r, l.save();
+    }
+    function x() {
+      const n = a.value?.targetSite;
+      n && Je(n, `bid-writer-${_e(n) || "site"}`);
+    }
+    function pe() {
+      y.value = !!(a.value?.targetSite && !Ee(a.value.targetSite)), T.value = y.value ? String(a.value?.targetSite || "") : "";
+    }
+    const ee = e.ref([]), Ce = e.ref(""), De = e.ref([]), te = e.reactive(/* @__PURE__ */ new Set()), Te = e.reactive({}), ve = e.ref(!1), Ae = e.ref(""), ge = e.ref(!1), ne = e.ref(!1), oe = e.ref(!1), fe = e.ref(!1);
+    let F = null;
+    const P = e.computed(() => a.value?.rememberGaps !== !1);
+    function je(n) {
       const t = a.value;
       t && (t.rememberGaps = n, l.save());
     }
-    const M = e.ref(!1), W = e.ref(!1), j = e.ref(!1);
-    let K = null, ue = !1, me = null;
-    const J = e.computed(() => a.value?.notice?.requirements || []), Ye = e.computed(() => {
+    const G = e.ref(!1), H = e.ref(!1), M = e.ref(!1);
+    let K = null, Le = !1, ze = null;
+    const J = e.computed(() => a.value?.notice?.requirements || []), Mt = e.computed(() => {
+      const n = a.value, t = Ge(n?.notice?.title);
+      return !!(n && t && n.name === t);
+    }), Qe = e.computed(() => {
+      const n = a.value?.notice;
+      return !n || !(n.requirements?.length || n.buyer || n.bidDeadline) ? "" : [
+        n.title || "",
+        n.buyer ? s.t("采购人 {v}", { v: n.buyer }) : "",
+        n.projectCode ? s.t("编号 {v}", { v: n.projectCode }) : "",
+        n.bidDeadline ? s.t("截止 {v}", { v: n.bidDeadline }) : "",
+        s.t("{n} 条要求", { n: n.requirements?.length || 0 })
+      ].filter(Boolean).join(" · ");
+    }), Kt = e.computed(() => {
       const n = a.value?.notice;
       if (!n) return !1;
-      const t = /(提供|发送|查询|缴纳|上传|购买|获取|递交|参加)/.test(n.buyer || ""), o = !!n.budget && !/(元|万|亿)/.test(n.budget || ""), i = !!n.bidDeadline && !/\d{4}\s*[年\-/.]|\d{1,2}\s*[:：时]/.test(n.bidDeadline || "");
-      return t || o || i;
-    }), et = e.computed(() => {
+      const t = /(提供|发送|查询|缴纳|上传|购买|获取|递交|参加)/.test(n.buyer || ""), o = !!n.budget && !/(元|万|亿)/.test(n.budget || ""), r = !!n.bidDeadline && !/\d{4}\s*[年\-/.]|\d{1,2}\s*[:：时]/.test(n.bidDeadline || "");
+      return t || o || r;
+    }), Rt = e.computed(() => {
       const n = a.value?.notice;
       return !!(n && (n.buyer || n.projectCode || n.budget || n.bidDeadline || n.text));
-    }), tt = e.computed(() => w.map((n) => ({ key: n, label: Pe(n), count: J.value.filter((t) => t.kind === n).length })).filter((n) => n.count > 0)), X = e.computed(() => (a.value?.company || []).filter((n) => n.from === "manual" && String(n.value || "").trim()).length), pe = e.computed(() => (a.value?.company || []).filter((n) => !String(n.value || "").trim()).length), ke = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unmet").length), Ee = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unknown").length), ve = e.computed(() => (a.value?.sections || []).filter((n) => String(n.content || "").trim()).length), he = e.computed(() => (a.value?.sections || []).reduce((n, t) => n + (t.placeholders?.length || 0), 0)), fe = e.computed(() => !!a.value?.sections.length && l.llmReady.value), Se = e.computed(() => ve.value > 0), oe = e.computed(() => (a.value?.compliance || []).some((n) => n.level === "blocker"));
-    function nt(n) {
+    }), Ot = e.computed(() => h.map((n) => ({ key: n, label: Tt(n), count: J.value.filter((t) => t.kind === n).length })).filter((n) => n.count > 0)), le = e.computed(() => (a.value?.company || []).filter((n) => n.from === "manual" && String(n.value || "").trim()).length), xe = e.computed(() => (a.value?.company || []).filter((n) => !String(n.value || "").trim()).length), et = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unmet").length), tt = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unknown").length), Ie = e.computed(() => (a.value?.sections || []).filter((n) => String(n.content || "").trim()).length), nt = e.computed(() => (a.value?.sections || []).reduce((n, t) => n + (t.placeholders?.length || 0), 0)), Ue = e.computed(() => !!a.value?.sections.length && l.llmReady.value), ot = e.computed(() => Ie.value > 0), be = e.computed(() => (a.value?.compliance || []).some((n) => n.level === "blocker"));
+    function Ft(n) {
       return String(n || "").split(/[\\/]/).pop() || n;
     }
-    const ot = e.computed(() => !!(l.docRoot.value && l.defaultDocRoot.value && l.docRoot.value !== l.defaultDocRoot.value)), lt = e.computed(() => {
+    const I = e.ref(!1), Me = e.ref(null);
+    function lt(n) {
+      I.value && Me.value && !Me.value.contains(n.target) && (I.value = !1);
+    }
+    function at(n) {
+      n.key === "Escape" && I.value && (I.value = !1);
+    }
+    document.addEventListener("mousedown", lt), document.addEventListener("keydown", at);
+    const Pt = e.computed(() => !!(l.docRoot.value && l.defaultDocRoot.value && l.docRoot.value !== l.defaultDocRoot.value)), qt = e.computed(() => {
       const n = a.value?.exports?.[0]?.path;
       return n || "";
-    }), be = e.computed(() => {
+    }), Ke = e.computed(() => {
       const n = l.knowledge.value;
-      return l.defaultBidder.value ? "" : n.docCount ? n.builtCount ? n.factCount ? n.nearestName ? r.t("知识库里有{label}「{value}」，但没有公司全称。投标人必须写营业执照上的名称，到知识库补一条「公司名称」即可自动带出。", {
+      return l.defaultBidder.value ? "" : n.docCount ? n.builtCount ? n.factCount ? n.nearestName ? s.t("知识库里有{label}「{value}」，但没有公司全称。投标人必须写营业执照上的名称，到知识库补一条「公司名称」即可自动带出。", {
         label: n.nearestName.label,
         value: n.nearestName.value
-      }) : r.t("知识库里有 {n} 条事实，但没认出公司名称：到知识库把「公司名称」这条补上即可自动带出。", { n: n.factCount }) : r.t("知识库图谱已形成但没抽出公司事实：确认导入的资料里有「公司名称 / 统一社会信用代码」这类标签，或到知识库手工补一条。") : r.t("知识库里有 {n} 份文档，但都还没形成知识图谱 —— 形成之后才能抽出公司事实。", { n: n.docCount }) : r.t("知识库里还没有文档：把营业执照、资质证书、公司简介导进去并「形成知识图谱」，投标人、信用代码、资质业绩就能自动带出来。");
+      }) : s.t("知识库里有 {n} 条事实，但没认出公司名称：到知识库把「公司名称」这条补上即可自动带出。", { n: n.factCount }) : s.t("知识库图谱已形成但没抽出公司事实：确认导入的资料里有「公司名称 / 统一社会信用代码」这类标签，或到知识库手工补一条。") : s.t("知识库里有 {n} 份文档，但都还没形成知识图谱 —— 形成之后才能抽出公司事实。", { n: n.docCount }) : s.t("知识库里还没有文档：把营业执照、资质证书、公司简介导进去并「形成知识图谱」，投标人、信用代码、资质业绩就能自动带出来。");
     });
-    let le = !1;
+    let we = !1;
     e.onMounted(async () => {
       try {
-        if (await l.load(), le) return;
-        V.value = String(a.value?.notice?.text || ""), k.value = a.value?.notice?.warnings || [], j.value = !!String(a.value?.goal || "").trim();
+        if (await l.load(), we) return;
+        k.value = String(a.value?.notice?.text || ""), pe(), Fe(), V.value = a.value?.notice?.warnings || [], M.value = !!String(a.value?.goal || "").trim();
       } catch (n) {
-        le || m.error(_(n));
+        we || d.error(_(n));
       }
-      le || (me = tn((n) => {
+      we || (ze = Zn((n) => {
+        if (m.value && n.stage === "fetch" && n.projectId === a.value?.id) {
+          n.message && (U.value = [...U.value, n.message].slice(-400));
+          const t = n.hits;
+          Array.isArray(t) && (b.value = t, Oe());
+        }
         l.live.value = { message: n.message, done: n.done, total: n.total }, n.done >= n.total && window.setTimeout(() => {
           l.isRunning() || (l.live.value = null);
         }, 800);
       }));
     }), e.onBeforeUnmount(() => {
-      le = !0, K && (window.clearTimeout(K), K = null), I && (window.clearTimeout(I), I = null);
+      we = !0, document.removeEventListener("mousedown", lt), document.removeEventListener("keydown", at), K && (window.clearTimeout(K), K = null), F && (window.clearTimeout(F), F = null);
       try {
-        me?.(), me = null;
+        ze?.(), ze = null;
       } catch {
       }
-      l.saveNow().catch((n) => m.error(_(n)));
+      l.saveNow().catch((n) => d.error(_(n)));
     });
-    async function at() {
+    async function Wt() {
       try {
         const n = await l.pickDocRoot();
-        n.error ? m.error(_(n.error, r.t("保存失败"))) : n.ok && m.success(r.t("以后导出的标书会放到：{p}", { p: l.docRoot.value }));
+        n.error ? d.error(_(n.error, s.t("保存失败"))) : n.ok && d.success(s.t("以后导出的标书会放到：{p}", { p: l.docRoot.value }));
       } catch (n) {
-        m.error(_(n));
+        d.error(_(n));
       }
     }
-    async function rt() {
+    async function Gt() {
       try {
-        await l.resetDocRoot(), m.success(r.t("已恢复默认存放位置"));
+        await l.resetDocRoot(), d.success(s.t("已恢复默认存放位置"));
       } catch (n) {
-        m.error(_(n));
+        d.error(_(n));
       }
     }
-    async function st() {
+    async function Ht() {
       const n = a.value;
       if (n) {
-        te.value = !0;
+        ge.value = !0;
         try {
           const t = await l.refreshKnowledge();
-          t.companyName ? (n.bidder = t.companyName, l.save(), m.success(r.t("已带出：{name}", { name: t.companyName }))) : m.warn(be.value || r.t("知识库里没有认出公司名称"));
+          t.companyName ? (n.bidder = t.companyName, l.save(), d.success(s.t("已带出：{name}", { name: t.companyName }))) : d.warn(Ke.value || s.t("知识库里没有认出公司名称"));
         } catch (t) {
-          m.error(_(t));
+          d.error(_(t));
         } finally {
-          te.value = !1;
+          ge.value = !1;
         }
       }
     }
-    function it(n) {
-      l.switchProject(n.target.value), j.value = !!String(a.value?.goal || "").trim(), W.value = !1, V.value = String(a.value?.notice?.text || ""), k.value = a.value?.notice?.warnings || [], N.value = [], y.value = [], C.value = "", E.value = "";
+    function Jt(n) {
+      l.switchProject(n.target.value), M.value = !!String(a.value?.goal || "").trim(), H.value = !1, k.value = String(a.value?.notice?.text || ""), V.value = a.value?.notice?.warnings || [], ee.value = [], R.value = "", ke.value = !1, E.value = "", pe(), Fe();
     }
-    function ct() {
-      l.createProject(r.t("未命名投标项目")), j.value = !1, W.value = !1, V.value = "", k.value = [], N.value = [], y.value = [], C.value = "", E.value = "";
+    function Zt() {
+      const n = a.value?.targetSite || "";
+      l.createProject(_t()), a.value && n && (a.value.targetSite = n, l.save()), pe(), M.value = !1, H.value = !1, k.value = "", V.value = [], ee.value = [], b.value = [], R.value = "", ke.value = !1, $.value = "", E.value = "";
     }
-    function dt() {
+    function Xt() {
       const n = a.value;
-      n && window.confirm(r.t("删除「{name}」？已导出的文件不会被删除。", { name: n.name })) && (l.removeProject(n.id), V.value = String(a.value?.notice?.text || ""));
+      if (n && window.confirm(s.t("删除「{name}」？已导出的文件不会被删除。", { name: n.name }))) {
+        l.removeProject(n.id);
+        try {
+          localStorage.removeItem(Re(n.id));
+        } catch {
+        }
+        k.value = String(a.value?.notice?.text || ""), pe(), Fe();
+      }
     }
-    function ut(n) {
+    function Yt(n) {
       const t = a.value;
       if (t) {
         if (t.strategies = t.strategies.includes(n) ? t.strategies.filter((o) => o !== n) : [...t.strategies, n], l.save(), K && window.clearTimeout(K), !t.strategies.length) {
@@ -1150,393 +1407,488 @@ const wn = {
           return;
         }
         K = window.setTimeout(() => {
-          K = null, _e(!1);
+          K = null, st(!1);
         }, 800);
       }
     }
-    function mt() {
-      j.value = !!String(a.value?.goal || "").trim(), W.value = !1, l.save();
+    function Qt() {
+      M.value = !!String(a.value?.goal || "").trim(), H.value = !1, l.save();
     }
-    function pt(n, t) {
+    function en(n, t) {
       const o = n.filter(Boolean);
       if (!o.length) return "";
-      const i = o.slice(0, 3).join(r.t("、")), u = o.slice(3), F = u.length ? r.t("，同时确保{rest}。", { rest: u.join(r.t("、")) }) : r.t("。");
-      return r.t("本项目以{head}作为主要取胜点参与{name}投标{tail}", { head: i, name: t || r.t("本项目"), tail: F });
+      const r = o.slice(0, 3).join(s.t("、")), u = o.slice(3), A = u.length ? s.t("，同时确保{rest}。", { rest: u.join(s.t("、")) }) : s.t("。");
+      return s.t("本项目以{head}作为主要取胜点参与{name}投标{tail}", { head: r, name: t || s.t("本项目"), tail: A });
     }
-    async function _e(n) {
+    async function st(n) {
       const t = a.value;
-      if (!t || M.value) return;
+      if (!t || G.value) return;
       if (!t.strategies.length) {
-        n && m.warn(r.t("先选一个侧重标签"));
+        n && d.warn(s.t("先选一个侧重标签"));
         return;
       }
-      if (!n && j.value) return;
-      const o = pt(t.strategies, t.name);
-      if (o && (t.goal = o, W.value = !0, l.save()), !l.llmReady.value) return;
-      M.value = !0;
-      const i = t.strategies.join("|");
+      if (!n && M.value) return;
+      const o = en(t.strategies, t.name);
+      if (o && (t.goal = o, H.value = !0, l.save()), !l.llmReady.value) return;
+      G.value = !0;
+      const r = t.strategies.join("|");
       try {
         await l.saveNow().catch(() => {
         });
-        const u = await D().goalDraft({ projectId: t.id, strategies: t.strategies });
-        if (!u?.ok || !u.text) throw new Error(u?.error || r.t("目标没生成出来"));
-        if (j.value || a.value?.id !== t.id || t.strategies.join("|") !== i) return;
-        t.goal = String(u.text).trim(), W.value = !!u.fallback, j.value = !1, l.save();
+        const u = await B().goalDraft({ projectId: t.id, strategies: t.strategies });
+        if (!u?.ok || !u.text) throw new Error(u?.error || s.t("目标没生成出来"));
+        if (M.value || a.value?.id !== t.id || t.strategies.join("|") !== r) return;
+        t.goal = String(u.text).trim(), H.value = !!u.fallback, M.value = !1, l.save();
       } catch (u) {
-        o || m.error(_(u));
+        o || d.error(_(u));
       } finally {
-        M.value = !1;
+        G.value = !1;
       }
     }
-    function vt() {
+    function tn() {
       const n = a.value;
       if (n) {
         if (!n.name.trim()) {
-          m.error(r.t("先填项目名称"));
+          d.error(s.t("先填项目名称"));
           return;
         }
         if (!n.goal.trim() && !n.strategies.length) {
-          m.error(r.t("填一句投标目标，或至少选一个侧重 —— 这决定后面每一章怎么写"));
+          d.error(s.t("填一句投标目标，或至少选一个侧重 —— 这决定后面每一章怎么写"));
           return;
         }
-        l.done("project", r.t("{name} · 投标人 {bidder}", { name: n.name, bidder: n.bidder || r.t("未填") }));
+        l.done("project", s.t("{name} · 投标人 {bidder}", { name: n.name, bidder: n.bidder || s.t("未填") }));
       }
     }
-    async function $e() {
+    async function nn() {
       const n = a.value;
-      if (!(!n || v.value)) {
-        v.value = !0, E.value = "";
+      if (!(!n || m.value)) {
+        m.value = !0, E.value = "", U.value = [s.t("开始检索：{k}", { k: $.value.trim() || n.name })], b.value = [], f.value = $.value.trim(), re.value = !1;
         try {
-          const t = await D().noticeSearch({ projectId: n.id, keywords: C.value.trim() || void 0 });
-          b.value = String(t?.keywords || ""), !C.value.trim() && t?.keywords && (C.value = String(t.keywords)), y.value = Array.isArray(t?.hits) ? t.hits : [], g.value = t?.via || "";
+          const t = await B().noticeSearch({
+            projectId: n.id,
+            keywords: $.value.trim() || void 0,
+            // 选了目标网站就只在这个站里搜（主进程拼 site: 限定，搜不到再退回全网并说明）
+            site: _e(n.targetSite || "") || void 0
+          });
+          f.value = String(t?.keywords || ""), !$.value.trim() && t?.keywords && ($.value = String(t.keywords)), b.value = Array.isArray(t?.hits) ? t.hits : [], w.value = t?.via || "", b.value.length && Oe();
           const o = [...t?.warnings || []];
           !t?.ok && t?.error && o.unshift(_(t.error)), E.value = o.join(`
 `);
         } catch (t) {
-          y.value = [], E.value = _(t);
+          b.value = [], E.value = _(t);
         } finally {
-          v.value = !1;
+          m.value = !1, ie.value = !1;
         }
       }
     }
-    async function ft(n) {
-      const t = a.value;
-      t && (t.siteUrl = n.url, t.notice = { ...t.notice, title: n.title, url: n.url }, l.save(), await De());
+    const rt = e.computed(() => {
+      const n = $.value.trim();
+      return !n || /\s/.test(n) ? "" : /^https?:\/\//i.test(n) ? n : /^[\w-]+(\.[\w-]+)+\/\S+/.test(n) ? `http://${n}` : "";
+    });
+    async function it() {
+      const n = rt.value, t = a.value;
+      if (!n || !t) {
+        await nn();
+        return;
+      }
+      t.siteUrl = n, t.notice = { ...t.notice, url: n, title: void 0 }, $.value = "", l.save(), await vt();
     }
-    function bt(n) {
-      qe(n, "bid-writer-preview");
-    }
-    function gt() {
-      const n = a.value;
-      n && (n.notice.text = V.value, l.save());
-    }
-    async function yt() {
-      const n = a.value;
-      if (!n?.siteUrl) return;
-      const t = (() => {
+    const ye = e.ref(!0), R = e.ref(""), ke = e.ref(!1), ae = e.computed(() => b.value), se = e.computed(() => ye.value ? ae.value.filter((n) => n.status !== "closed" && n.status !== "result") : ae.value), D = e.ref(0), he = e.computed(() => Math.max(1, Math.ceil(se.value.length / Y))), on = e.computed(() => se.value.slice(D.value * Y, (D.value + 1) * Y)), Re = (n) => `bw-last-search:${n}`;
+    function Oe() {
+      const n = a.value?.id;
+      if (n)
         try {
-          return new URL(/^https?:/i.test(n.siteUrl) ? n.siteUrl : `https://${n.siteUrl}`).hostname;
+          localStorage.setItem(Re(n), JSON.stringify({
+            keywords: $.value.trim() || f.value,
+            used: f.value,
+            via: w.value,
+            hits: b.value,
+            at: Date.now()
+          }));
+        } catch {
+        }
+    }
+    function Fe() {
+      b.value = [], $.value = "", f.value = "", w.value = "", U.value = [];
+      const n = a.value?.id;
+      if (n)
+        try {
+          const t = JSON.parse(localStorage.getItem(Re(n)) || "null");
+          if (!t || !Array.isArray(t.hits)) return;
+          b.value = t.hits, $.value = String(t.keywords || ""), f.value = String(t.used || t.keywords || ""), w.value = t.via || "", a.value?.siteUrl && mt(a.value.siteUrl);
+        } catch {
+        }
+    }
+    const U = e.ref([]), re = e.ref(!1), ie = e.ref(!1);
+    async function ln() {
+      const n = a.value;
+      if (!(!n || !m.value || ie.value)) {
+        ie.value = !0;
+        try {
+          await B().noticeSearch({ projectId: n.id, cancel: !0 });
+        } catch {
+        }
+      }
+    }
+    const ct = e.ref(null);
+    e.watch(() => U.value.length, () => {
+      e.nextTick(() => {
+        const n = ct.value;
+        n && (n.scrollTop = n.scrollHeight);
+      });
+    });
+    const an = e.computed(() => {
+      const n = he.value;
+      if (n <= 7) return Array.from({ length: n }, (A, j) => j + 1);
+      const t = D.value + 1, o = Math.max(2, Math.min(t - 1, n - 4)), r = Math.min(n - 1, Math.max(t + 1, 5)), u = Array.from({ length: r - o + 1 }, (A, j) => o + j);
+      return [1, ...o > 2 ? [0] : [], ...u, ...r < n - 1 ? [0] : [], n];
+    });
+    e.watch([ye, m], () => {
+      (!m.value || D.value === 0) && (D.value = 0);
+    }), e.watch(he, (n) => {
+      D.value > n - 1 && (D.value = n - 1);
+    });
+    const dt = e.computed(() => ({
+      open: ae.value.filter((n) => n.status === "open").length,
+      unknown: ae.value.filter((n) => !n.status || n.status === "unknown").length
+    })), ut = e.computed(() => {
+      const n = a.value;
+      return !!(n && (n.siteUrl.trim() || k.value.trim() || J.value.length || ke.value));
+    });
+    function mt(n) {
+      const t = a.value, o = ae.value.find((We) => We.url === n), r = /(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/.exec(String(t?.notice.bidDeadline || ""));
+      if (!o || !r) return;
+      const u = `${r[1]}-${r[2].padStart(2, "0")}-${r[3].padStart(2, "0")}`, A = /* @__PURE__ */ new Date(), j = `${A.getFullYear()}-${String(A.getMonth() + 1).padStart(2, "0")}-${String(A.getDate()).padStart(2, "0")}`;
+      o.deadline = u, o.status !== "result" && (o.status = u < j ? "closed" : "open"), b.value = [...b.value], Oe();
+    }
+    const Pe = e.ref("");
+    async function sn(n) {
+      const t = a.value;
+      if (t) {
+        R.value = n.url, t.siteUrl = n.url, t.notice = { ...t.notice, title: n.title, url: n.url }, l.save(), Pe.value = n.url;
+        try {
+          await vt(), l.runtime.notice.state !== "failed" && k.value.trim().length >= 100 && await gt(), mt(n.url);
+        } finally {
+          Pe.value = "";
+        }
+      }
+    }
+    function rn(n) {
+      Je(n, "bid-writer-preview");
+    }
+    function cn() {
+      const n = a.value;
+      n && (n.notice.text = k.value, l.save());
+    }
+    async function pt() {
+      const n = a.value, t = n?.siteUrl?.trim() || n?.targetSite || "";
+      if (!t) return;
+      const o = (() => {
+        try {
+          return new URL(/^https?:/i.test(t) ? t : `https://${t}`).hostname;
         } catch {
           return "site";
         }
       })();
-      await qe(n.siteUrl, `bid-writer-${t}`) || m.error(r.t("内置浏览器不可用"));
+      await Je(t, `bid-writer-${o}`) || d.error(s.t("内置浏览器不可用"));
     }
-    async function De() {
+    async function vt() {
       const n = a.value;
       if (n) {
         l.start("notice");
         try {
-          const t = await D().noticeFetch({ url: n.siteUrl, projectId: n.id });
-          if (k.value = t?.warnings || [], !t?.ok) throw new Error(t?.error || r.t("抓取失败"));
-          V.value = String(t.text || ""), n.notice = { ...n.notice, url: t.url, title: t.title, text: V.value, attachments: t.attachments || [] }, l.save(), l.runtime.notice.state = "todo", m.success(r.t("抓到 {n} 字正文，下一步点「抽取招标要点」", { n: V.value.length }));
+          const t = await B().noticeFetch({ url: n.siteUrl, projectId: n.id });
+          if (V.value = t?.warnings || [], !t?.ok) throw new Error(t?.error || s.t("抓取失败"));
+          k.value = String(t.text || ""), n.notice = { ...n.notice, url: t.url, title: t.title, text: k.value, attachments: t.attachments || [] }, l.save(), l.runtime.notice.state = "todo", d.success(s.t("抓到 {n} 字正文，下一步点「抽取招标要点」", { n: k.value.length }));
         } catch (t) {
           l.fail("notice", t);
         }
       }
     }
-    async function Vt() {
+    async function dn() {
       const n = a.value;
       if (n) {
         l.start("notice");
         try {
-          const t = await D().noticeImport();
+          const t = await B().noticeImport();
           if (!t?.ok) {
-            l.runtime.notice.state = "todo", t?.error && m.error(_(t.error));
+            l.runtime.notice.state = "todo", t?.error && d.error(_(t.error));
             return;
           }
-          V.value = String(t.text || ""), k.value = t.warnings || [], n.notice = { ...n.notice, title: t.title, text: V.value }, l.save(), l.runtime.notice.state = "todo";
+          k.value = String(t.text || ""), V.value = t.warnings || [], n.notice = { ...n.notice, title: t.title, text: k.value }, l.save(), l.runtime.notice.state = "todo";
         } catch (t) {
           l.fail("notice", t);
         }
       }
     }
-    async function Ce() {
+    async function gt() {
       const n = a.value;
       if (n) {
         l.start("notice");
         try {
-          const t = await D().noticeExtract({
+          const t = await B().noticeExtract({
             projectId: n.id,
-            text: V.value,
+            text: k.value,
             url: n.notice.url || n.siteUrl,
             title: n.notice.title,
             rulesOnly: !l.llmReady.value
-          });
-          n.notice = { ...t, attachments: n.notice.attachments || t.attachments }, k.value = t.warnings || [], l.resetAfter("notice"), l.done("notice", r.t("{n} 条要求 · 截止 {t}", {
+          }), o = Ge(n.notice?.title);
+          n.notice = { ...t, attachments: n.notice.attachments || t.attachments }, V.value = t.warnings || [];
+          const r = Ge(t.title || n.notice.title);
+          r && (!n.name.trim() || n.name === _t() || n.name === o) && (n.name = r), l.resetAfter("notice"), l.done("notice", s.t("{n} 条要求 · 截止 {t}", {
             n: t.requirements.length,
-            t: t.bidDeadline || r.t("未抓到")
+            t: t.bidDeadline || s.t("未抓到")
           })), l.save();
         } catch (t) {
           l.fail("notice", t);
         }
       }
     }
-    function Nt() {
+    function un() {
       const n = a.value;
       n && (n.notice.requirements = [
         ...n.notice.requirements || [],
-        { id: `manual_${Date.now().toString(36)}`, kind: "technical", text: "", source: { kind: "manual", label: r.t("手工添加") } }
+        { id: `manual_${Date.now().toString(36)}`, kind: "technical", text: "", source: { kind: "manual", label: s.t("手工添加") } }
       ], l.save());
     }
-    function wt(n) {
+    function mn(n) {
       const t = a.value;
       t && (t.notice.requirements = (t.notice.requirements || []).filter((o) => o.id !== n), l.save());
     }
-    function ge(n) {
+    function qe(n) {
       const t = a.value;
       if (!t || !n?.ok) {
-        n?.error && m.error(_(n.error));
+        n?.error && d.error(_(n.error));
         return;
       }
-      t.template = n.template, t.sections = n.sections || [], l.resetAfter("template"), l.save(), m.success(n.warnings?.[0] || r.t("大纲已就绪"));
+      t.template = n.template, t.sections = n.sections || [], l.resetAfter("template"), l.save(), d.success(n.warnings?.[0] || s.t("大纲已就绪"));
     }
-    async function kt() {
+    async function pn() {
       const n = a.value;
       if (n) {
         l.start("template");
         try {
-          const t = await D().templateImport({ projectId: n.id });
+          const t = await B().templateImport({ projectId: n.id });
           if (!t?.ok && !t?.error) {
             l.runtime.template.state = "todo";
             return;
           }
-          ge(t), t.ok ? l.done("template", r.t("模板：{name} · {n} 章", { name: t.template?.name || "", n: t.sections?.length || 0 })) : l.fail("template", t.error);
+          qe(t), t.ok ? l.done("template", s.t("模板：{name} · {n} 章", { name: t.template?.name || "", n: t.sections?.length || 0 })) : l.fail("template", t.error);
         } catch (t) {
           l.fail("template", t);
         }
       }
     }
-    async function Et() {
+    async function vn() {
       const n = a.value;
       if (n)
         try {
-          const t = await D().templateSuggest({ projectId: n.id, query: n.name });
-          N.value = t?.candidates || [], $.value = t?.note || "";
+          const t = await B().templateSuggest({ projectId: n.id, query: n.name });
+          ee.value = t?.candidates || [], Ce.value = t?.note || "";
         } catch (t) {
-          m.error(_(t));
+          d.error(_(t));
         }
     }
-    async function ht(n) {
+    async function gn(n) {
       const t = a.value;
       if (t) {
         l.start("template");
         try {
-          const o = await D().templateAdopt({ projectId: t.id, kind: "knowledge", docId: n });
-          ge(o), o?.ok ? l.done("template", r.t("模板：{name} · {n} 章", { name: o.template?.name || "", n: o.sections?.length || 0 })) : l.fail("template", o?.error);
+          const o = await B().templateAdopt({ projectId: t.id, kind: "knowledge", docId: n });
+          qe(o), o?.ok ? l.done("template", s.t("模板：{name} · {n} 章", { name: o.template?.name || "", n: o.sections?.length || 0 })) : l.fail("template", o?.error);
         } catch (o) {
           l.fail("template", o);
         }
       }
     }
-    async function St() {
+    async function fn() {
       const n = a.value;
       if (n) {
         l.start("template");
         try {
-          const t = await D().templateAdopt({ projectId: n.id, kind: "builtin" });
-          ge(t), l.done("template", r.t("内置标准大纲 · {n} 章", { n: t?.sections?.length || 0 }));
+          const t = await B().templateAdopt({ projectId: n.id, kind: "builtin" });
+          qe(t), l.done("template", s.t("内置标准大纲 · {n} 章", { n: t?.sections?.length || 0 }));
         } catch (t) {
           l.fail("template", t);
         }
       }
     }
-    function _t() {
+    function bn() {
       const n = a.value;
-      n?.sections.length && (l.done("template", r.t("{n} 章", { n: n.sections.length })), l.save());
+      n?.sections.length && (l.done("template", s.t("{n} 章", { n: n.sections.length })), l.save());
     }
-    function $t() {
+    function wn() {
       const n = a.value;
       n && (n.sections.push({
         id: `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
         level: 1,
-        title: r.t("新章节"),
+        title: s.t("新章节"),
         state: "todo"
       }), l.save());
     }
-    function Dt(n) {
+    function yn(n) {
       const t = a.value;
       t && (t.sections = t.sections.filter((o) => o.id !== n), l.save());
     }
-    function Be(n, t) {
+    function ft(n, t) {
       const o = a.value;
       if (!o) return;
-      const i = n + t;
-      if (i < 0 || i >= o.sections.length) return;
+      const r = n + t;
+      if (r < 0 || r >= o.sections.length) return;
       const u = [...o.sections];
-      [u[n], u[i]] = [u[i], u[n]], o.sections = u, l.save();
+      [u[n], u[r]] = [u[r], u[n]], o.sections = u, l.save();
     }
-    function Ct(n) {
+    function kn(n) {
       n.from = String(n.value || "").trim() ? "manual" : "missing", l.save();
     }
-    function Te() {
+    function bt() {
       c.push("/knowledge");
     }
-    async function Ae(n = !1) {
+    async function wt(n = !1) {
       const t = a.value;
-      if (t && !(n && !window.confirm(r.t("手填的 {n} 项会被知识库里的值覆盖，确定吗？", { n: X.value })))) {
+      if (t && !(n && !window.confirm(s.t("手填的 {n} 项会被知识库里的值覆盖，确定吗？", { n: le.value })))) {
         l.start("company");
         try {
-          const o = await D().companyProfile({
+          const o = await B().companyProfile({
             projectId: t.id,
             requirements: t.notice?.requirements || [],
             manual: n ? [] : (t.company || []).filter((u) => u.from === "manual")
           });
-          t.company = o?.fields || [], t.qualifications = o?.qualifications || [], L.value = o?.evidenceDocs || [], (o?.warnings || []).forEach((u) => m.warn(u)), l.save();
-          const i = t.company.filter((u) => !String(u.value || "").trim()).length;
-          l.done("company", i ? r.t("{n} 项资料还缺，先补上再往下写", { n: i }) : r.t("公司资料齐了 · {n} 条资格待核对", { n: t.qualifications.length }));
+          t.company = o?.fields || [], t.qualifications = o?.qualifications || [], De.value = o?.evidenceDocs || [], (o?.warnings || []).forEach((u) => d.warn(u)), l.save();
+          const r = t.company.filter((u) => !String(u.value || "").trim()).length;
+          l.done("company", r ? s.t("{n} 项资料还缺，先补上再往下写", { n: r }) : s.t("公司资料齐了 · {n} 条资格待核对", { n: t.qualifications.length }));
         } catch (o) {
           l.fail("company", o);
         }
       }
     }
-    function Bt(n) {
-      d.has(n) ? d.delete(n) : d.add(n);
+    function hn(n) {
+      te.has(n) ? te.delete(n) : te.add(n);
     }
-    function Tt(n) {
-      n.edited = !0, n.state = String(n.content || "").trim() ? "done" : "todo", n.wordCount = Le(String(n.content || "")), n.placeholders = Ge(String(n.content || "")), l.save();
+    function Nn(n) {
+      n.edited = !0, n.state = String(n.content || "").trim() ? "done" : "todo", n.wordCount = yt(String(n.content || "")), n.placeholders = jt(String(n.content || "")), l.save();
     }
-    function Le(n) {
+    function yt(n) {
       const t = n.trim();
       if (!t) return 0;
-      const o = (t.match(/[一-龥]/g) || []).length, i = (t.replace(/[一-龥]/g, " ").match(/[A-Za-z0-9][A-Za-z0-9'-]*/g) || []).length;
-      return o + i;
+      const o = (t.match(/[一-龥]/g) || []).length, r = (t.replace(/[一-龥]/g, " ").match(/[A-Za-z0-9][A-Za-z0-9'-]*/g) || []).length;
+      return o + r;
     }
-    async function je(n) {
-      const t = a.value, o = t?.sections.find((i) => i.id === n);
+    async function kt(n) {
+      const t = a.value, o = t?.sections.find((r) => r.id === n);
       if (!t || !o) return !1;
-      o.state = "running", o.error = void 0, B.value = o.title;
+      o.state = "running", o.error = void 0, Ae.value = o.title;
       try {
-        const i = await D().sectionCompose({ projectId: t.id, sectionId: n, instruction: p[n] || void 0 });
-        if (!i?.ok) throw new Error(i?.error || r.t("生成失败"));
-        return o.content = i.content, o.placeholders = i.placeholders || [], o.wordCount = i.wordCount, o.state = "done", o.edited = !1, o.updatedAt = Date.now(), l.save(), !0;
-      } catch (i) {
-        return o.state = "failed", o.error = _(i), l.save(), !1;
+        const r = await B().sectionCompose({ projectId: t.id, sectionId: n, instruction: Te[n] || void 0 });
+        if (!r?.ok) throw new Error(r?.error || s.t("生成失败"));
+        return o.content = r.content, o.placeholders = r.placeholders || [], o.wordCount = r.wordCount, o.state = "done", o.edited = !1, o.updatedAt = Date.now(), l.save(), !0;
+      } catch (r) {
+        return o.state = "failed", o.error = _(r), l.save(), !1;
       }
     }
-    async function At() {
+    async function Vn() {
       const n = a.value;
       if (!n) return;
-      ue = !1, h.value = !0, l.start("compose");
+      Le = !1, ve.value = !0, l.start("compose");
       let t = 0, o = 0;
       try {
         for (const u of n.sections) {
-          if (ue) break;
+          if (Le) break;
           if (u.edited && String(u.content || "").trim() || String(u.content || "").trim() && u.state === "done") continue;
-          await je(u.id) ? t += 1 : o += 1;
+          await kt(u.id) ? t += 1 : o += 1;
         }
-        o ? l.fail("compose", r.t("{ok} 章写好，{failed} 章失败（失败原因写在对应章节上）", { ok: t, failed: o })) : l.done("compose", r.t("{ok} 章写好，共 {total} 章", { ok: ve.value, total: n.sections.length }));
-        const i = new Set(n.sections.flatMap((u) => u.placeholders || [])).size;
-        i && (m.warn(r.t("有 {n} 项信息需要你填写（报价、工期、证书编号这类 AI 不能编），已列在「需要你填写的信息」里。", { n: i })), ee("compose"));
+        o ? l.fail("compose", s.t("{ok} 章写好，{failed} 章失败（失败原因写在对应章节上）", { ok: t, failed: o })) : l.done("compose", s.t("{ok} 章写好，共 {total} 章", { ok: Ie.value, total: n.sections.length }));
+        const r = new Set(n.sections.flatMap((u) => u.placeholders || [])).size;
+        r && (d.warn(s.t("有 {n} 项信息需要你填写（报价、工期、证书编号这类 AI 不能编），已列在「需要你填写的信息」里。", { n: r })), Q("compose"));
       } finally {
-        h.value = !1, B.value = "", await l.saveNow();
+        ve.value = !1, Ae.value = "", await l.saveNow();
       }
     }
-    function Lt() {
-      ue = !0;
+    function En() {
+      Le = !0;
     }
-    async function Ke(n, t) {
+    async function ht(n, t) {
       const o = a.value;
-      if (!(!o || G.value)) {
-        G.value = !0;
+      if (!(!o || ne.value)) {
+        ne.value = !0;
         try {
-          let i = 0;
+          let r = 0;
           for (const u of o.sections) {
-            const F = String(u.content || "");
-            if (!F) continue;
-            let P = F;
-            for (const [Rt, xt] of Object.entries(n))
-              P = P.replace(Qe(Rt), () => (i += 1, xt));
-            P !== F && (u.content = P, u.placeholders = Ge(P), u.wordCount = Le(P), u.edited = !0);
+            const A = String(u.content || "");
+            if (!A) continue;
+            let j = A;
+            for (const [We, Dn] of Object.entries(n))
+              j = j.replace(It(We), () => (r += 1, Dn));
+            j !== A && (u.content = j, u.placeholders = jt(j), u.wordCount = yt(j), u.edited = !0);
           }
-          await l.saveNow(), t && await Ue(n), m.success(r.t("已回填 {n} 处", { n: i })), o.sections.some((u) => (u.placeholders?.length || 0) > 0) && m.warn(r.t("还有占位没填完，导出正式件前需要清空。"));
-        } catch (i) {
-          m.error(_(i));
+          await l.saveNow(), t && await Nt(n), d.success(s.t("已回填 {n} 处", { n: r })), o.sections.some((u) => (u.placeholders?.length || 0) > 0) && d.warn(s.t("还有占位没填完，导出正式件前需要清空。"));
+        } catch (r) {
+          d.error(_(r));
         } finally {
-          G.value = !1;
+          ne.value = !1;
         }
       }
     }
-    async function jt() {
+    async function Sn() {
       const n = a.value;
-      if (!(!n || H.value)) {
-        H.value = !0;
+      if (!(!n || oe.value)) {
+        oe.value = !0;
         try {
           const t = {};
           for (const o of n.company || []) {
             if (o.from !== "manual") continue;
-            const i = String(o.value || "").trim();
-            i && (t[o.label] = i);
+            const r = String(o.value || "").trim();
+            r && (t[o.label] = r);
           }
           if (!Object.keys(t).length) {
-            m.warn(r.t("没有手填的内容"));
+            d.warn(s.t("没有手填的内容"));
             return;
           }
-          await Ue(t), m.success(r.t("已存入知识图谱 {n} 项", { n: Object.keys(t).length }));
+          await Nt(t), d.success(s.t("已存入知识图谱 {n} 项", { n: Object.keys(t).length }));
         } catch (t) {
-          m.error(_(t));
+          d.error(_(t));
         } finally {
-          H.value = !1;
+          oe.value = !1;
         }
       }
     }
-    async function Ue(n) {
+    async function Nt(n) {
       const t = window.electronAPI?.knowledge;
       if (t?.saveFact)
-        for (const [o, i] of Object.entries(n))
+        for (const [o, r] of Object.entries(n))
           try {
-            await t.saveFact({ label: o, value: i, confirmed: !0 });
+            await t.saveFact({ label: o, value: r, confirmed: !0 });
           } catch {
           }
     }
-    function Kt(n) {
+    function _n(n) {
       return (a.value?.complianceAcks || []).includes(n);
     }
-    async function Ut(n) {
+    async function $n(n) {
       const t = a.value;
       if (t) {
         t.complianceAcks = [.../* @__PURE__ */ new Set([...t.complianceAcks || [], n])];
         try {
-          await l.saveNow(), await ae(!0);
+          await l.saveNow(), await Ne(!0);
         } catch (o) {
-          m.error(_(o));
+          d.error(_(o));
         }
       }
     }
-    async function It(n) {
+    async function Bn(n) {
       const t = a.value;
       if (t) {
         t.complianceAcks = (t.complianceAcks || []).filter((o) => o !== n);
         try {
-          await l.saveNow(), await ae(!0);
+          await l.saveNow(), await Ne(!0);
         } catch (o) {
-          m.error(_(o));
+          d.error(_(o));
         }
       }
     }
-    function Ot() {
-      a.value?.compliance?.length && (I && window.clearTimeout(I), I = window.setTimeout(() => {
-        I = null, ae(!0);
+    function Cn() {
+      a.value?.compliance?.length && (F && window.clearTimeout(F), F = window.setTimeout(() => {
+        F = null, Ne(!0);
       }, 900));
     }
     e.watch(
@@ -1550,45 +1902,45 @@ const wn = {
           (n.complianceAcks || []).join(",")
         ].join("#") : "";
       },
-      () => Ot()
+      () => Cn()
     );
-    async function ae(n = !1) {
+    async function Ne(n = !1) {
       const t = a.value;
-      if (!(!t || ne.value)) {
-        ne.value = !0, n || l.start("review");
+      if (!(!t || fe.value)) {
+        fe.value = !0, n || l.start("review");
         try {
           await l.saveNow();
-          const o = await D().complianceCheck({ projectId: t.id });
+          const o = await B().complianceCheck({ projectId: t.id });
           if (t.compliance = o?.items || [], l.save(), n) return;
-          o?.blocked ? l.fail("review", r.t("有阻断项，先处理完才能导正式件")) : l.done("review", r.t("自检通过，可以导出正式件"));
+          o?.blocked ? l.fail("review", s.t("有阻断项，先处理完才能导正式件")) : l.done("review", s.t("自检通过，可以导出正式件"));
         } catch (o) {
           n || l.fail("review", o);
         } finally {
-          ne.value = !1;
+          fe.value = !1;
         }
       }
     }
-    async function Ie(n) {
+    async function Vt(n) {
       const t = a.value;
       if (t) {
         l.start("review");
         try {
           await l.saveNow();
-          const o = await D().exportPackage({ projectId: t.id, draft: n, formats: ["docx", "pdf", "checklist"] });
-          if (!o?.ok) throw new Error(o?.error || r.t("导出失败"));
-          const i = Date.now();
-          t.exports = [...(o.paths || []).map((u) => ({ path: u, kind: u.split(".").pop() || "", at: i, draft: n })), ...t.exports].slice(0, 30), await l.saveNow(), l.done("review", n ? r.t("草稿件已导出（{n} 个文件）", { n: o.paths?.length || 0 }) : r.t("正式件已导出（{n} 个文件）", { n: o.paths?.length || 0 }));
+          const o = await B().exportPackage({ projectId: t.id, draft: n, formats: ["docx", "pdf", "checklist"] });
+          if (!o?.ok) throw new Error(o?.error || s.t("导出失败"));
+          const r = Date.now();
+          t.exports = [...(o.paths || []).map((u) => ({ path: u, kind: u.split(".").pop() || "", at: r, draft: n })), ...t.exports].slice(0, 30), await l.saveNow(), l.done("review", n ? s.t("草稿件已导出（{n} 个文件）", { n: o.paths?.length || 0 }) : s.t("正式件已导出（{n} 个文件）", { n: o.paths?.length || 0 }));
         } catch (o) {
           l.fail("review", o);
         }
       }
     }
-    return (n, t) => (e.openBlock(), e.createElementBlock("div", Kn, [
-      e.createElementVNode("header", Un, [
-        e.createVNode(Mt),
-        e.createElementVNode("div", In, [
-          e.createElementVNode("p", On, [
-            t[43] || (t[43] = e.createElementVNode(
+    return (n, t) => (e.openBlock(), e.createElementBlock("div", xo, [
+      e.createElementVNode("header", Io, [
+        e.createVNode(Tn),
+        e.createElementVNode("div", Uo, [
+          e.createElementVNode("p", Mo, [
+            t[48] || (t[48] = e.createElementVNode(
               "i",
               { class: "ri-draft-line" },
               null,
@@ -1610,13 +1962,13 @@ const wn = {
           ),
           e.createElementVNode(
             "p",
-            Rn,
-            e.toDisplayString(n.$t("填投标目标与目标投标网站，自动抓公告并拆成逐条要求；标书模板可以上传，不上传就从知识库里找；公司资料取自知识库，逐章成文后做废标风险自检，最后导出 Word / PDF 正式件。")),
+            Ko,
+            e.toDisplayString(n.$t("先选目标投标网站找到招标公告，自动拆成逐条要求并带出项目名称，再定投标目标；标书模板可以上传，不上传就从知识库里找；公司资料取自知识库，逐章成文后做废标风险自检，最后导出 Word / PDF 正式件。")),
             1
             /* TEXT */
           )
         ]),
-        t[44] || (t[44] = e.createElementVNode(
+        t[49] || (t[49] = e.createElementVNode(
           "div",
           { class: "bw-hero__actions" },
           null,
@@ -1624,209 +1976,295 @@ const wn = {
           /* CACHED */
         ))
       ]),
-      e.createElementVNode("div", xn, [
-        e.createElementVNode(
-          "span",
-          Mn,
-          e.toDisplayString(n.$t("当前项目")),
-          1
-          /* TEXT */
-        ),
-        e.createElementVNode("select", {
-          value: e.unref(l).state.value.currentId,
-          disabled: f.value,
-          onChange: it
-        }, [
-          (e.openBlock(!0), e.createElementBlock(
-            e.Fragment,
-            null,
-            e.renderList(e.unref(l).state.value.projects, (o) => (e.openBlock(), e.createElementBlock("option", {
-              key: o.id,
-              value: o.id
-            }, e.toDisplayString(o.name) + e.toDisplayString(o.notice?.projectCode ? ` · ${o.notice.projectCode}` : ""), 9, Fn))),
-            128
-            /* KEYED_FRAGMENT */
-          ))
-        ], 40, Wn),
-        e.createElementVNode("button", {
-          type: "button",
-          class: "bw-btn sm",
-          disabled: f.value,
-          onClick: ct
-        }, [
-          t[45] || (t[45] = e.createElementVNode(
-            "i",
-            { class: "ri-add-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("新建项目")),
-            1
-            /* TEXT */
-          )
-        ], 8, Pn),
-        e.createElementVNode("button", {
-          type: "button",
-          class: "bw-btn sm danger",
-          disabled: f.value || e.unref(l).state.value.projects.length <= 1,
-          onClick: dt
-        }, [
-          t[46] || (t[46] = e.createElementVNode(
-            "i",
-            { class: "ri-delete-bin-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("删除")),
-            1
-            /* TEXT */
-          )
-        ], 8, zn),
-        e.unref(a) ? (e.openBlock(), e.createElementBlock(
-          "span",
-          qn,
-          e.toDisplayString(n.$t("更新于 {t}", { t: e.unref(ze)(e.unref(a).updatedAt) })),
-          1
-          /* TEXT */
-        )) : e.createCommentVNode("v-if", !0)
-      ]),
-      e.createElementVNode("div", Gn, [
-        e.createElementVNode("span", Hn, [
-          t[47] || (t[47] = e.createElementVNode(
-            "i",
-            { class: "ri-folder-3-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("标书存放位置")),
-            1
-            /* TEXT */
-          )
-        ]),
-        e.createElementVNode("code", {
-          class: "bw-mono bw-path",
-          title: e.unref(l).docRoot.value,
-          dir: "ltr"
-        }, e.toDisplayString(e.unref(l).docRoot.value || n.$t("（读取中）")), 9, Jn),
-        e.createElementVNode("button", {
-          type: "button",
-          class: "bw-btn sm",
-          disabled: f.value,
-          onClick: at
-        }, [
-          t[48] || (t[48] = e.createElementVNode(
-            "i",
-            { class: "ri-folder-settings-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("更换位置")),
-            1
-            /* TEXT */
-          )
-        ], 8, Xn),
-        e.createElementVNode("button", {
-          type: "button",
-          class: "bw-btn sm",
-          disabled: !e.unref(l).docRoot.value,
-          onClick: t[0] || (t[0] = (o) => e.unref(Y.openPath)(lt.value || e.unref(l).docRoot.value, !0))
-        }, [
-          t[49] || (t[49] = e.createElementVNode(
-            "i",
-            { class: "ri-folder-open-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("打开目录")),
-            1
-            /* TEXT */
-          )
-        ], 8, Zn),
-        ot.value ? (e.openBlock(), e.createElementBlock("button", {
-          key: 0,
-          type: "button",
-          class: "bw-btn sm",
-          disabled: f.value,
-          onClick: rt
-        }, [
-          t[50] || (t[50] = e.createElementVNode(
-            "i",
-            { class: "ri-arrow-go-back-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("恢复默认")),
-            1
-            /* TEXT */
-          )
-        ], 8, Qn)) : e.createCommentVNode("v-if", !0),
-        e.createElementVNode(
-          "span",
-          Yn,
-          e.toDisplayString(n.$t("生成的 Word / PDF / 自检表按项目名建子目录放这里；换位置只影响以后导出的文件。")),
-          1
-          /* TEXT */
-        )
-      ]),
-      e.createCommentVNode(" 手填内容要不要沉淀成知识 —— 页面级开关，第 4 步的公司资料与第 5/6 步的缺料表都按它走 "),
-      e.createElementVNode("div", eo, [
-        e.createElementVNode("span", to, [
-          t[51] || (t[51] = e.createElementVNode(
-            "i",
-            { class: "ri-database-2-line" },
-            null,
-            -1
-            /* CACHED */
-          )),
-          e.createTextVNode(
-            e.toDisplayString(n.$t("我手填的信息")),
-            1
-            /* TEXT */
-          )
-        ]),
-        e.createElementVNode("button", {
-          type: "button",
-          class: e.normalizeClass(["bw-chip", { on: O.value }]),
-          title: n.$t("打开：手填的公司资料与缺料内容写进知识图谱，以后新项目自动带出；关闭：只在本次标书里生效。"),
-          onClick: t[1] || (t[1] = (o) => de(!O.value))
-        }, [
-          e.createElementVNode(
-            "i",
-            {
-              class: e.normalizeClass(O.value ? "ri-toggle-fill" : "ri-toggle-line")
-            },
-            null,
-            2
-            /* CLASS */
-          ),
-          e.createTextVNode(
-            " " + e.toDisplayString(O.value ? n.$t("存入知识图谱（以后自动带出）") : n.$t("仅本次有效（不进知识图谱）")),
-            1
-            /* TEXT */
-          )
-        ], 10, no),
-        e.createElementVNode(
-          "span",
-          oo,
-          e.toDisplayString(O.value ? n.$t("报价、工期这类一次性的信息建议关掉，免得污染知识库。") : n.$t("公司名称、资质编号这类下次还要用的，建议打开存下来。")),
-          1
-          /* TEXT */
-        )
-      ]),
-      e.unref(l).llmReady.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", lo, [
-        t[52] || (t[52] = e.createElementVNode(
+      e.createCommentVNode(` 项目栏：当前项目一行；「标书存放位置」「我手填的信息」这两项不常改，收进「删除」后面的「设置」弹层
+         （2026-12-14 用户要求），页面顶上只留一行 `),
+      e.createElementVNode("section", {
+        class: "bw-setup",
+        "aria-label": n.$t("项目设置")
+      }, [
+        e.createElementVNode("div", Oo, [
+          e.createElementVNode("span", Fo, [
+            t[50] || (t[50] = e.createElementVNode(
+              "i",
+              { class: "ri-briefcase-4-line" },
+              null,
+              -1
+              /* CACHED */
+            )),
+            e.createTextVNode(
+              e.toDisplayString(n.$t("当前项目")),
+              1
+              /* TEXT */
+            )
+          ]),
+          e.createElementVNode("div", Po, [
+            e.createElementVNode("select", {
+              class: "bw-select",
+              value: e.unref(l).state.value.currentId,
+              disabled: g.value,
+              onChange: Jt
+            }, [
+              (e.openBlock(!0), e.createElementBlock(
+                e.Fragment,
+                null,
+                e.renderList(e.unref(l).state.value.projects, (o) => (e.openBlock(), e.createElementBlock("option", {
+                  key: o.id,
+                  value: o.id
+                }, e.toDisplayString(o.name) + e.toDisplayString(o.notice?.projectCode ? ` · ${o.notice.projectCode}` : ""), 9, Wo))),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ], 40, qo),
+            e.createElementVNode("button", {
+              type: "button",
+              class: "bw-btn sm",
+              disabled: g.value,
+              onClick: Zt
+            }, [
+              t[51] || (t[51] = e.createElementVNode(
+                "i",
+                { class: "ri-add-line" },
+                null,
+                -1
+                /* CACHED */
+              )),
+              e.createTextVNode(
+                e.toDisplayString(n.$t("新建项目")),
+                1
+                /* TEXT */
+              )
+            ], 8, Go),
+            e.createElementVNode("button", {
+              type: "button",
+              class: "bw-btn sm danger",
+              disabled: g.value || e.unref(l).state.value.projects.length <= 1,
+              onClick: Xt
+            }, [
+              t[52] || (t[52] = e.createElementVNode(
+                "i",
+                { class: "ri-delete-bin-line" },
+                null,
+                -1
+                /* CACHED */
+              )),
+              e.createTextVNode(
+                e.toDisplayString(n.$t("删除")),
+                1
+                /* TEXT */
+              )
+            ], 8, Ho),
+            e.createElementVNode(
+              "div",
+              {
+                ref_key: "settingsRef",
+                ref: Me,
+                class: "bw-settings"
+              },
+              [
+                e.createElementVNode("button", {
+                  type: "button",
+                  class: e.normalizeClass(["bw-btn sm", { on: I.value }]),
+                  "aria-haspopup": "dialog",
+                  "aria-expanded": I.value,
+                  onClick: t[0] || (t[0] = (o) => I.value = !I.value)
+                }, [
+                  t[53] || (t[53] = e.createElementVNode(
+                    "i",
+                    { class: "ri-settings-3-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createTextVNode(
+                    e.toDisplayString(n.$t("设置")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "i",
+                    {
+                      class: e.normalizeClass(I.value ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line")
+                    },
+                    null,
+                    2
+                    /* CLASS */
+                  )
+                ], 10, Jo),
+                I.value ? (e.openBlock(), e.createElementBlock("div", {
+                  key: 0,
+                  class: "bw-settings__pop",
+                  role: "dialog",
+                  "aria-label": n.$t("设置")
+                }, [
+                  e.createElementVNode("div", Xo, [
+                    e.createElementVNode("span", Yo, [
+                      t[54] || (t[54] = e.createElementVNode(
+                        "i",
+                        { class: "ri-folder-3-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("标书存放位置")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    e.createElementVNode("div", Qo, [
+                      e.createElementVNode("span", {
+                        class: "bw-path",
+                        title: e.unref(l).docRoot.value,
+                        dir: "ltr"
+                      }, [
+                        t[55] || (t[55] = e.createElementVNode(
+                          "i",
+                          { class: "ri-folder-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createElementVNode(
+                          "span",
+                          tl,
+                          e.toDisplayString(e.unref(l).docRoot.value || n.$t("（读取中）")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, el),
+                      e.createElementVNode("button", {
+                        type: "button",
+                        class: "bw-btn sm",
+                        disabled: g.value,
+                        onClick: Wt
+                      }, [
+                        t[56] || (t[56] = e.createElementVNode(
+                          "i",
+                          { class: "ri-folder-settings-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("更换位置")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, nl),
+                      e.createElementVNode("button", {
+                        type: "button",
+                        class: "bw-btn sm",
+                        disabled: !e.unref(l).docRoot.value,
+                        onClick: t[1] || (t[1] = (o) => e.unref(me.openPath)(qt.value || e.unref(l).docRoot.value, !0))
+                      }, [
+                        t[57] || (t[57] = e.createElementVNode(
+                          "i",
+                          { class: "ri-folder-open-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("打开目录")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, ol),
+                      Pt.value ? (e.openBlock(), e.createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "bw-btn sm",
+                        disabled: g.value,
+                        onClick: Gt
+                      }, [
+                        t[58] || (t[58] = e.createElementVNode(
+                          "i",
+                          { class: "ri-arrow-go-back-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("恢复默认")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, ll)) : e.createCommentVNode("v-if", !0)
+                    ]),
+                    e.createElementVNode(
+                      "p",
+                      al,
+                      e.toDisplayString(n.$t("生成的 Word / PDF / 自检表按项目名建子目录放这里；换位置只影响以后导出的文件。")),
+                      1
+                      /* TEXT */
+                    )
+                  ]),
+                  e.createCommentVNode(" 手填内容要不要沉淀成知识 —— 页面级开关，公司资料与缺料表都按它走 "),
+                  e.createElementVNode("div", sl, [
+                    e.createElementVNode("span", rl, [
+                      t[59] || (t[59] = e.createElementVNode(
+                        "i",
+                        { class: "ri-database-2-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("我手填的信息")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    e.createElementVNode("div", il, [
+                      e.createElementVNode("button", {
+                        type: "button",
+                        role: "switch",
+                        class: e.normalizeClass(["bw-switch", { on: P.value }]),
+                        "aria-checked": P.value,
+                        title: n.$t("打开：手填的公司资料与缺料内容写进知识图谱，以后新项目自动带出；关闭：只在本次标书里生效。"),
+                        onClick: t[2] || (t[2] = (o) => je(!P.value))
+                      }, [
+                        t[60] || (t[60] = e.createElementVNode(
+                          "span",
+                          { class: "bw-switch__track" },
+                          [
+                            e.createElementVNode("span", { class: "bw-switch__knob" })
+                          ],
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          " " + e.toDisplayString(P.value ? n.$t("存入知识图谱（以后自动带出）") : n.$t("仅本次有效（不进知识图谱）")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 10, cl)
+                    ]),
+                    e.createElementVNode(
+                      "p",
+                      dl,
+                      e.toDisplayString(P.value ? n.$t("报价、工期这类一次性的信息建议关掉，免得污染知识库。") : n.$t("公司名称、资质编号这类下次还要用的，建议打开存下来。")),
+                      1
+                      /* TEXT */
+                    )
+                  ])
+                ], 8, Zo)) : e.createCommentVNode("v-if", !0)
+              ],
+              512
+              /* NEED_PATCH */
+            ),
+            e.unref(a) ? (e.openBlock(), e.createElementBlock(
+              "span",
+              ul,
+              e.toDisplayString(n.$t("更新于 {t}", { t: e.unref(At)(e.unref(a).updatedAt) })),
+              1
+              /* TEXT */
+            )) : e.createCommentVNode("v-if", !0)
+          ])
+        ])
+      ], 8, Ro),
+      e.unref(l).llmReady.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", ml, [
+        t[61] || (t[61] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
           null,
@@ -1839,310 +2277,27 @@ const wn = {
           /* TEXT */
         )
       ])),
-      e.createVNode(Zt, {
+      e.createVNode(Wn, {
         metas: e.unref(l).metas,
         runtime: e.unref(l).runtime,
         "current-key": e.unref(l).currentKey.value,
         live: e.unref(l).live.value,
-        onJump: e.unref(ee)
+        onJump: e.unref(Q)
       }, null, 8, ["metas", "runtime", "current-key", "live", "onJump"]),
-      e.unref(a) ? (e.openBlock(), e.createElementBlock("div", ao, [
-        e.createCommentVNode(" ── 第 1 步：项目与投标目标 ── "),
-        e.createVNode(q, {
-          "step-key": "project",
+      e.unref(a) ? (e.openBlock(), e.createElementBlock("div", pl, [
+        e.createCommentVNode(" ── 第 1 步：找招标公告（先有公告，再建项目） ── "),
+        e.createVNode(X, {
+          "step-key": "notice",
           index: 0,
           title: e.unref(l).metas[0].title,
           hint: e.unref(l).metas[0].hint,
           icon: e.unref(l).metas[0].icon,
-          runtime: e.unref(l).runtime.project,
-          "is-current": e.unref(l).currentKey.value === "project"
-        }, {
-          default: e.withCtx(() => [
-            e.createElementVNode("div", ro, [
-              e.createElementVNode("label", so, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(n.$t("项目名称")),
-                  1
-                  /* TEXT */
-                ),
-                e.withDirectives(e.createElementVNode("input", {
-                  "onUpdate:modelValue": t[2] || (t[2] = (o) => e.unref(a).name = o),
-                  type: "text",
-                  placeholder: n.$t("例：某某局智慧园区平台建设项目"),
-                  onChange: t[3] || (t[3] = (o) => e.unref(l).save())
-                }, null, 40, io), [
-                  [e.vModelText, e.unref(a).name]
-                ])
-              ]),
-              e.createElementVNode("label", co, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(n.$t("投标人（我方公司）")),
-                  1
-                  /* TEXT */
-                ),
-                e.createElementVNode("span", uo, [
-                  e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": t[4] || (t[4] = (o) => e.unref(a).bidder = o),
-                    type: "text",
-                    placeholder: e.unref(l).defaultBidder.value || n.$t("填我方公司全称，或从知识库带出"),
-                    onChange: t[5] || (t[5] = (o) => e.unref(l).save())
-                  }, null, 40, mo), [
-                    [e.vModelText, e.unref(a).bidder]
-                  ]),
-                  e.createElementVNode("button", {
-                    type: "button",
-                    class: "bw-btn sm",
-                    disabled: te.value,
-                    title: n.$t("从知识库读取公司名称"),
-                    onClick: st
-                  }, [
-                    e.createElementVNode(
-                      "i",
-                      {
-                        class: e.normalizeClass(te.value ? "ri-loader-4-line bw-spin" : "ri-database-2-line")
-                      },
-                      null,
-                      2
-                      /* CLASS */
-                    ),
-                    e.createTextVNode(
-                      e.toDisplayString(n.$t("从知识库带出")),
-                      1
-                      /* TEXT */
-                    )
-                  ], 8, po)
-                ])
-              ]),
-              e.createElementVNode("label", vo, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(n.$t("标书语言")),
-                  1
-                  /* TEXT */
-                ),
-                e.withDirectives(e.createElementVNode(
-                  "select",
-                  {
-                    "onUpdate:modelValue": t[6] || (t[6] = (o) => e.unref(a).lang = o),
-                    onChange: t[7] || (t[7] = (o) => e.unref(l).save())
-                  },
-                  [
-                    e.createElementVNode(
-                      "option",
-                      fo,
-                      e.toDisplayString(n.$t("简体中文")),
-                      1
-                      /* TEXT */
-                    ),
-                    t[53] || (t[53] = e.createElementVNode(
-                      "option",
-                      { value: "en-US" },
-                      "English",
-                      -1
-                      /* CACHED */
-                    )),
-                    t[54] || (t[54] = e.createElementVNode(
-                      "option",
-                      { value: "ar" },
-                      "العربية",
-                      -1
-                      /* CACHED */
-                    ))
-                  ],
-                  544
-                  /* NEED_HYDRATION, NEED_PATCH */
-                ), [
-                  [e.vModelSelect, e.unref(a).lang]
-                ])
-              ]),
-              e.createElementVNode("label", bo, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(n.$t("目标投标网站")),
-                  1
-                  /* TEXT */
-                ),
-                e.withDirectives(e.createElementVNode(
-                  "input",
-                  {
-                    "onUpdate:modelValue": t[8] || (t[8] = (o) => e.unref(a).siteUrl = o),
-                    type: "url",
-                    placeholder: "https://",
-                    dir: "ltr",
-                    onChange: t[9] || (t[9] = (o) => e.unref(l).save())
-                  },
-                  null,
-                  544
-                  /* NEED_HYDRATION, NEED_PATCH */
-                ), [
-                  [e.vModelText, e.unref(a).siteUrl]
-                ])
-              ]),
-              e.createElementVNode("label", go, [
-                e.createElementVNode("span", yo, [
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("投标目标（想靠什么赢下这一标，会直接进写作要求）")) + " ",
-                    1
-                    /* TEXT */
-                  ),
-                  M.value ? (e.openBlock(), e.createElementBlock("em", Vo, [
-                    t[55] || (t[55] = e.createElementVNode(
-                      "i",
-                      { class: "ri-loader-4-line bw-spin" },
-                      null,
-                      -1
-                      /* CACHED */
-                    )),
-                    e.createTextVNode(
-                      e.toDisplayString(n.$t("先给了一版草稿，AI 正在润色…")),
-                      1
-                      /* TEXT */
-                    )
-                  ])) : W.value ? (e.openBlock(), e.createElementBlock(
-                    "em",
-                    No,
-                    e.toDisplayString(n.$t("大脑不可用，这句是本地拼的，请自行修改")),
-                    1
-                    /* TEXT */
-                  )) : e.createCommentVNode("v-if", !0),
-                  e.unref(a).strategies.length ? (e.openBlock(), e.createElementBlock("button", {
-                    key: 2,
-                    type: "button",
-                    class: "bw-btn sm",
-                    disabled: M.value,
-                    onClick: t[10] || (t[10] = (o) => _e(!0))
-                  }, [
-                    t[56] || (t[56] = e.createElementVNode(
-                      "i",
-                      { class: "ri-quill-pen-line" },
-                      null,
-                      -1
-                      /* CACHED */
-                    )),
-                    e.createTextVNode(
-                      e.toDisplayString(e.unref(a).goal.trim() ? n.$t("按所选侧重重写") : n.$t("生成目标")),
-                      1
-                      /* TEXT */
-                    )
-                  ], 8, wo)) : e.createCommentVNode("v-if", !0)
-                ]),
-                e.withDirectives(e.createElementVNode("textarea", {
-                  "onUpdate:modelValue": t[11] || (t[11] = (o) => e.unref(a).goal = o),
-                  rows: "3",
-                  placeholder: n.$t("点下面的侧重标签会自动写一段；也可以直接自己写。"),
-                  onChange: mt
-                }, null, 40, ko), [
-                  [e.vModelText, e.unref(a).goal]
-                ])
-              ])
-            ]),
-            be.value ? (e.openBlock(), e.createElementBlock("p", Eo, [
-              t[58] || (t[58] = e.createElementVNode(
-                "i",
-                { class: "ri-alert-line" },
-                null,
-                -1
-                /* CACHED */
-              )),
-              e.createElementVNode(
-                "span",
-                null,
-                e.toDisplayString(be.value),
-                1
-                /* TEXT */
-              ),
-              e.createElementVNode("button", {
-                type: "button",
-                class: "bw-btn sm",
-                onClick: Te
-              }, [
-                t[57] || (t[57] = e.createElementVNode(
-                  "i",
-                  { class: "ri-book-2-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(n.$t("去知识库")),
-                  1
-                  /* TEXT */
-                )
-              ])
-            ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", ho, [
-              (e.openBlock(!0), e.createElementBlock(
-                e.Fragment,
-                null,
-                e.renderList(e.unref(T), (o) => (e.openBlock(), e.createElementBlock("button", {
-                  key: o.key,
-                  type: "button",
-                  class: e.normalizeClass(["bw-chip", { on: e.unref(a).strategies.includes(o.label) }]),
-                  disabled: M.value,
-                  onClick: (i) => ut(o.label)
-                }, e.toDisplayString(o.label), 11, So))),
-                128
-                /* KEYED_FRAGMENT */
-              ))
-            ]),
-            e.createElementVNode("p", _o, [
-              t[59] || (t[59] = e.createElementVNode(
-                "i",
-                { class: "ri-information-line" },
-                null,
-                -1
-                /* CACHED */
-              )),
-              e.createTextVNode(
-                e.toDisplayString(j.value ? n.$t("目标已被你改过，点标签不会再覆盖；要按新选的侧重重写，点上面的「按所选侧重重写」。") : n.$t("点标签即按所选侧重自动写一段目标；自己改过之后就不会再被覆盖。")),
-                1
-                /* TEXT */
-              )
-            ]),
-            e.createElementVNode("div", $o, [
-              e.createElementVNode("button", {
-                type: "button",
-                class: "bw-btn primary",
-                disabled: f.value,
-                onClick: vt
-              }, [
-                t[60] || (t[60] = e.createElementVNode(
-                  "i",
-                  { class: "ri-check-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(n.$t("确认，进入下一步")),
-                  1
-                  /* TEXT */
-                )
-              ], 8, Do)
-            ])
-          ]),
-          _: 1
-          /* STABLE */
-        }, 8, ["title", "hint", "icon", "runtime", "is-current"]),
-        e.createCommentVNode(" ── 第 2 步：招标公告 ── "),
-        e.createVNode(q, {
-          "step-key": "notice",
-          index: 1,
-          title: e.unref(l).metas[1].title,
-          hint: e.unref(l).metas[1].hint,
-          icon: e.unref(l).metas[1].icon,
           runtime: e.unref(l).runtime.notice,
           "is-current": e.unref(l).currentKey.value === "notice"
         }, {
           tools: e.withCtx(() => [
-            J.value.length ? (e.openBlock(), e.createElementBlock("span", Co, [
-              t[61] || (t[61] = e.createElementVNode(
+            J.value.length ? (e.openBlock(), e.createElementBlock("span", vl, [
+              t[62] || (t[62] = e.createElementVNode(
                 "i",
                 { class: "ri-list-check-2" },
                 null,
@@ -2157,16 +2312,111 @@ const wn = {
             ])) : e.createCommentVNode("v-if", !0)
           ]),
           default: e.withCtx(() => [
-            e.createElementVNode("div", Bo, [
-              e.createElementVNode("label", To, [
-                e.createElementVNode("span", Ao, [
+            e.createElementVNode("div", gl, [
+              e.createCommentVNode(" 目标投标网站：中国官方招标 / 采购网站下拉（全国 + 各省 + 中央单位 + 计划单列市），清单里没有才自定义 "),
+              e.createElementVNode("label", fl, [
+                e.createElementVNode(
+                  "span",
+                  bl,
+                  e.toDisplayString(n.$t("目标投标网站")),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode("span", wl, [
+                  e.createElementVNode("select", {
+                    class: "bw-site-select",
+                    value: p.value,
+                    onChange: v
+                  }, [
+                    e.createElementVNode(
+                      "option",
+                      kl,
+                      e.toDisplayString(n.$t("不限网站（全网检索）")),
+                      1
+                      /* TEXT */
+                    ),
+                    (e.openBlock(!0), e.createElementBlock(
+                      e.Fragment,
+                      null,
+                      e.renderList(e.unref(N), (o) => (e.openBlock(), e.createElementBlock("optgroup", {
+                        key: o.id,
+                        label: o.label
+                      }, [
+                        (e.openBlock(!0), e.createElementBlock(
+                          e.Fragment,
+                          null,
+                          e.renderList(o.sites, (r) => (e.openBlock(), e.createElementBlock("option", {
+                            key: r.url,
+                            value: r.url
+                          }, e.toDisplayString(r.name), 9, Nl))),
+                          128
+                          /* KEYED_FRAGMENT */
+                        ))
+                      ], 8, hl))),
+                      128
+                      /* KEYED_FRAGMENT */
+                    )),
+                    e.createElementVNode("optgroup", {
+                      label: n.$t("清单里没有")
+                    }, [
+                      e.createElementVNode("option", { value: e.unref(ue) }, e.toDisplayString(n.$t("其他网站（自己填网址）…")), 9, El)
+                    ], 8, Vl)
+                  ], 40, yl),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    class: "bw-btn sm",
+                    disabled: !e.unref(a).targetSite,
+                    title: n.$t("在内置浏览器里打开这个网站，可以自己翻公告，也可以先登录"),
+                    onClick: x
+                  }, [
+                    t[63] || (t[63] = e.createElementVNode(
+                      "i",
+                      { class: "ri-external-link-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("打开网站")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, Sl)
+                ])
+              ]),
+              p.value === e.unref(ue) ? (e.openBlock(), e.createElementBlock("label", _l, [
+                e.createElementVNode(
+                  "span",
+                  null,
+                  e.toDisplayString(n.$t("自定义网址（清单里找不到的网站才需要填）")),
+                  1
+                  /* TEXT */
+                ),
+                e.withDirectives(e.createElementVNode(
+                  "input",
+                  {
+                    "onUpdate:modelValue": t[3] || (t[3] = (o) => T.value = o),
+                    type: "url",
+                    placeholder: "https://",
+                    dir: "ltr",
+                    onChange: C
+                  },
+                  null,
+                  544
+                  /* NEED_HYDRATION, NEED_PATCH */
+                ), [
+                  [e.vModelText, T.value]
+                ])
+              ])) : e.createCommentVNode("v-if", !0),
+              e.createElementVNode("label", $l, [
+                e.createElementVNode("span", Bl, [
                   e.createTextVNode(
-                    e.toDisplayString(n.$t("按投标目标检索招标公告")) + " ",
+                    e.toDisplayString(n.$t("按关键词检索，或直接粘贴公告网址")) + " ",
                     1
                     /* TEXT */
                   ),
-                  v.value ? (e.openBlock(), e.createElementBlock("em", Lo, [
-                    t[62] || (t[62] = e.createElementVNode(
+                  m.value ? (e.openBlock(), e.createElementBlock("em", Cl, [
+                    t[64] || (t[64] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line bw-spin" },
                       null,
@@ -2180,170 +2430,598 @@ const wn = {
                     )
                   ])) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("span", jo, [
+                e.createElementVNode("span", Dl, [
                   e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": t[12] || (t[12] = (o) => C.value = o),
+                    "onUpdate:modelValue": t[4] || (t[4] = (o) => $.value = o),
                     type: "text",
-                    placeholder: n.$t("关键词，留空按项目名与投标目标自动取（可加地区、采购人）"),
-                    onKeyup: e.withKeys($e, ["enter"])
-                  }, null, 40, Ko), [
-                    [e.vModelText, C.value]
+                    placeholder: n.$t("关键词：项目名、采购人或地区，例如「智慧园区 平台 杭州」；也可以直接粘贴公告详情页网址"),
+                    onKeyup: e.withKeys(it, ["enter"])
+                  }, null, 40, Tl), [
+                    [e.vModelText, $.value]
                   ]),
+                  e.createCommentVNode(" 输入的是网址就直接抓这条公告，是关键词就检索（原来单独的「招标公告网址」框和这里合并，2026-12-14 用户要求） "),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "bw-btn primary",
-                    disabled: v.value,
-                    onClick: $e
+                    disabled: m.value || g.value,
+                    onClick: it
                   }, [
-                    e.createElementVNode(
-                      "i",
-                      {
-                        class: e.normalizeClass(v.value ? "ri-loader-4-line bw-spin" : "ri-search-line")
-                      },
-                      null,
-                      2
-                      /* CLASS */
-                    ),
-                    e.createTextVNode(
-                      e.toDisplayString(n.$t("检索公告")),
-                      1
-                      /* TEXT */
-                    )
-                  ], 8, Uo)
+                    rt.value ? (e.openBlock(), e.createElementBlock(
+                      e.Fragment,
+                      { key: 0 },
+                      [
+                        t[65] || (t[65] = e.createElementVNode(
+                          "i",
+                          { class: "ri-download-cloud-2-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("抓取这条公告")),
+                          1
+                          /* TEXT */
+                        )
+                      ],
+                      64
+                      /* STABLE_FRAGMENT */
+                    )) : (e.openBlock(), e.createElementBlock(
+                      e.Fragment,
+                      { key: 1 },
+                      [
+                        e.createElementVNode(
+                          "i",
+                          {
+                            class: e.normalizeClass(m.value ? "ri-loader-4-line bw-spin" : "ri-search-line")
+                          },
+                          null,
+                          2
+                          /* CLASS */
+                        ),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("检索公告")),
+                          1
+                          /* TEXT */
+                        )
+                      ],
+                      64
+                      /* STABLE_FRAGMENT */
+                    ))
+                  ], 8, Al)
                 ])
               ])
             ]),
-            y.value.length ? (e.openBlock(), e.createElementBlock("div", Io, [
-              e.createElementVNode("header", Oo, [
-                e.createElementVNode("strong", null, [
-                  t[63] || (t[63] = e.createElementVNode(
-                    "i",
-                    { class: "ri-list-check" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("检索到 {n} 条公告", { n: y.value.length })),
-                    1
-                    /* TEXT */
-                  )
-                ]),
+            e.createElementVNode("div", jl, [
+              e.createElementVNode(
+                "span",
+                Ll,
+                e.toDisplayString(n.$t("手上已经有招标文件？")),
+                1
+                /* TEXT */
+              ),
+              e.createElementVNode("button", {
+                type: "button",
+                class: "bw-btn sm",
+                disabled: g.value,
+                onClick: dn
+              }, [
+                t[66] || (t[66] = e.createElementVNode(
+                  "i",
+                  { class: "ri-file-upload-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(n.$t("上传招标文件")),
+                  1
+                  /* TEXT */
+                )
+              ], 8, zl),
+              ut.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("button", {
+                key: 0,
+                type: "button",
+                class: "bw-btn sm",
+                onClick: t[5] || (t[5] = (o) => ke.value = !0)
+              }, [
+                t[67] || (t[67] = e.createElementVNode(
+                  "i",
+                  { class: "ri-clipboard-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(n.$t("直接粘贴公告全文")),
+                  1
+                  /* TEXT */
+                )
+              ])),
+              e.createElementVNode("button", {
+                type: "button",
+                class: "bw-btn sm",
+                disabled: g.value || !e.unref(a).targetSite,
+                onClick: pt
+              }, [
+                t[68] || (t[68] = e.createElementVNode(
+                  "i",
+                  { class: "ri-login-box-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(n.$t("先去登录目标网站")),
+                  1
+                  /* TEXT */
+                )
+              ], 8, xl)
+            ]),
+            U.value.length && (m.value || re.value) ? (e.openBlock(), e.createElementBlock("div", Il, [
+              e.createElementVNode("div", Ul, [
+                e.createElementVNode(
+                  "i",
+                  {
+                    class: e.normalizeClass(m.value ? "ri-loader-4-line bw-spin" : "ri-terminal-box-line")
+                  },
+                  null,
+                  2
+                  /* CLASS */
+                ),
                 e.createElementVNode(
                   "span",
-                  Ro,
-                  e.toDisplayString(n.$t("关键词：{k}", { k: b.value })),
+                  null,
+                  e.toDisplayString(m.value ? ie.value ? n.$t("正在停止…") : n.$t("正在检索…") : n.$t("检索过程（{n} 行）", { n: U.value.length })),
                   1
                   /* TEXT */
                 ),
-                t[64] || (t[64] = e.createElementVNode(
+                t[71] || (t[71] = e.createElementVNode(
                   "span",
                   { class: "grow" },
                   null,
                   -1
                   /* CACHED */
                 )),
-                g.value === "browser" ? (e.openBlock(), e.createElementBlock(
-                  "span",
-                  xo,
-                  e.toDisplayString(n.$t("内置浏览器检索")),
-                  1
-                  /* TEXT */
-                )) : e.createCommentVNode("v-if", !0)
+                m.value ? (e.openBlock(), e.createElementBlock("button", {
+                  key: 0,
+                  type: "button",
+                  class: "bw-searchlog__btn",
+                  disabled: ie.value,
+                  onClick: ln
+                }, [
+                  t[69] || (t[69] = e.createElementVNode(
+                    "i",
+                    { class: "ri-stop-circle-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createTextVNode(
+                    e.toDisplayString(n.$t("停止检索")),
+                    1
+                    /* TEXT */
+                  )
+                ], 8, Ml)) : (e.openBlock(), e.createElementBlock("button", {
+                  key: 1,
+                  type: "button",
+                  class: "bw-searchlog__btn",
+                  "aria-label": n.$t("关闭"),
+                  onClick: t[6] || (t[6] = (o) => re.value = !1)
+                }, [
+                  t[70] || (t[70] = e.createElementVNode(
+                    "i",
+                    { class: "ri-close-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createTextVNode(
+                    e.toDisplayString(n.$t("关闭")),
+                    1
+                    /* TEXT */
+                  )
+                ], 8, Kl))
               ]),
-              e.createElementVNode("div", Mo, [
-                e.createElementVNode("table", Wo, [
-                  e.createElementVNode("tbody", null, [
-                    (e.openBlock(!0), e.createElementBlock(
-                      e.Fragment,
+              e.createElementVNode(
+                "ol",
+                {
+                  ref_key: "searchLogRef",
+                  ref: ct,
+                  class: "bw-searchlog__lines"
+                },
+                [
+                  (e.openBlock(!0), e.createElementBlock(
+                    e.Fragment,
+                    null,
+                    e.renderList(U.value, (o, r) => (e.openBlock(), e.createElementBlock(
+                      "li",
+                      {
+                        key: r,
+                        class: e.normalizeClass({ sub: o.startsWith("  ·") })
+                      },
+                      e.toDisplayString(o),
+                      3
+                      /* TEXT, CLASS */
+                    ))),
+                    128
+                    /* KEYED_FRAGMENT */
+                  ))
+                ],
+                512
+                /* NEED_PATCH */
+              )
+            ])) : e.createCommentVNode("v-if", !0),
+            b.value.length ? (e.openBlock(), e.createElementBlock("div", Rl, [
+              e.createElementVNode("header", Ol, [
+                e.createElementVNode("div", Fl, [
+                  m.value ? (e.openBlock(), e.createElementBlock("strong", Pl, [
+                    t[72] || (t[72] = e.createElementVNode(
+                      "i",
+                      { class: "ri-loader-4-line bw-spin" },
                       null,
-                      e.renderList(y.value, (o) => (e.openBlock(), e.createElementBlock("tr", {
-                        key: o.url
-                      }, [
-                        e.createElementVNode("td", null, [
-                          e.createElementVNode(
-                            "strong",
-                            null,
-                            e.toDisplayString(o.title),
-                            1
-                            /* TEXT */
-                          ),
-                          e.createElementVNode("div", Fo, [
-                            e.createTextVNode(
-                              e.toDisplayString(o.source),
-                              1
-                              /* TEXT */
-                            ),
-                            o.publishedAt ? (e.openBlock(), e.createElementBlock(
-                              e.Fragment,
-                              { key: 0 },
-                              [
-                                e.createTextVNode(
-                                  " · " + e.toDisplayString(o.publishedAt),
-                                  1
-                                  /* TEXT */
-                                )
-                              ],
-                              64
-                              /* STABLE_FRAGMENT */
-                            )) : e.createCommentVNode("v-if", !0)
-                          ]),
-                          o.snippet ? (e.openBlock(), e.createElementBlock(
-                            "div",
-                            Po,
-                            e.toDisplayString(o.snippet),
-                            1
-                            /* TEXT */
-                          )) : e.createCommentVNode("v-if", !0)
-                        ]),
-                        e.createElementVNode("td", zo, [
-                          e.createElementVNode("button", {
-                            type: "button",
-                            class: "bw-btn sm primary",
-                            disabled: f.value,
-                            onClick: (i) => ft(o)
-                          }, [
-                            t[65] || (t[65] = e.createElementVNode(
-                              "i",
-                              { class: "ri-download-cloud-2-line" },
-                              null,
-                              -1
-                              /* CACHED */
-                            )),
-                            e.createTextVNode(
-                              e.toDisplayString(n.$t("用这条并抓取")),
-                              1
-                              /* TEXT */
-                            )
-                          ], 8, qo),
-                          e.createElementVNode("button", {
-                            type: "button",
-                            class: "bw-btn sm",
-                            onClick: (i) => bt(o.url)
-                          }, [
-                            t[66] || (t[66] = e.createElementVNode(
-                              "i",
-                              { class: "ri-external-link-line" },
-                              null,
-                              -1
-                              /* CACHED */
-                            )),
-                            e.createTextVNode(
-                              e.toDisplayString(n.$t("先看看")),
-                              1
-                              /* TEXT */
-                            )
-                          ], 8, Go)
-                        ])
-                      ]))),
-                      128
-                      /* KEYED_FRAGMENT */
-                    ))
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("检索中，已找到 {n} 条…", { n: b.value.length })),
+                      1
+                      /* TEXT */
+                    )
+                  ])) : (e.openBlock(), e.createElementBlock(
+                    "strong",
+                    ql,
+                    e.toDisplayString(n.$t("检索到 {n} 条公告", { n: b.value.length })),
+                    1
+                    /* TEXT */
+                  )),
+                  e.createElementVNode(
+                    "span",
+                    Wl,
+                    e.toDisplayString(n.$t("还没截止 {n}", { n: dt.value.open })),
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode(
+                    "span",
+                    Gl,
+                    e.toDisplayString(n.$t("截止待确认 {n}", { n: dt.value.unknown })),
+                    1
+                    /* TEXT */
+                  ),
+                  w.value === "browser" ? (e.openBlock(), e.createElementBlock("span", {
+                    key: 2,
+                    class: "bw-hitbox__stat",
+                    title: n.$t("这次是用内置浏览器搜的（AI 工具箱的搜索服务没启动），结果可能少一些。")
+                  }, [
+                    t[73] || (t[73] = e.createElementVNode(
+                      "i",
+                      { class: "ri-global-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("内置浏览器检索")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, Hl)) : e.createCommentVNode("v-if", !0)
+                ]),
+                e.createElementVNode("span", Jl, [
+                  !m.value && U.value.length && !re.value ? (e.openBlock(), e.createElementBlock("button", {
+                    key: 0,
+                    type: "button",
+                    class: "bw-btn sm ghost",
+                    onClick: t[7] || (t[7] = (o) => re.value = !0)
+                  }, [
+                    t[74] || (t[74] = e.createElementVNode(
+                      "i",
+                      { class: "ri-terminal-box-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("检索过程")),
+                      1
+                      /* TEXT */
+                    )
+                  ])) : e.createCommentVNode("v-if", !0),
+                  e.createElementVNode("label", Zl, [
+                    e.withDirectives(e.createElementVNode(
+                      "input",
+                      {
+                        "onUpdate:modelValue": t[8] || (t[8] = (o) => ye.value = o),
+                        type: "checkbox"
+                      },
+                      null,
+                      512
+                      /* NEED_PATCH */
+                    ), [
+                      [e.vModelCheckbox, ye.value]
+                    ]),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("只看还能投的")),
+                      1
+                      /* TEXT */
+                    )
                   ])
                 ])
-              ])
-            ])) : E.value ? (e.openBlock(), e.createElementBlock("p", Ho, [
-              t[67] || (t[67] = e.createElementVNode(
+              ]),
+              e.createElementVNode("ol", {
+                class: "bw-hits",
+                role: "radiogroup",
+                "aria-label": n.$t("招标公告")
+              }, [
+                (e.openBlock(!0), e.createElementBlock(
+                  e.Fragment,
+                  null,
+                  e.renderList(on.value, (o, r) => (e.openBlock(), e.createElementBlock("li", {
+                    key: o.url,
+                    class: e.normalizeClass(["bw-hit", { current: o.url === e.unref(a).siteUrl, picked: o.url === R.value, dim: o.status === "closed" || o.status === "result" }]),
+                    onClick: (u) => R.value = o.url
+                  }, [
+                    e.createElementVNode("input", {
+                      type: "radio",
+                      name: "bw-hit",
+                      class: "bw-hit__radio",
+                      checked: o.url === R.value,
+                      "aria-label": o.title,
+                      onChange: (u) => R.value = o.url
+                    }, null, 40, Ql),
+                    e.createElementVNode("div", ea, [
+                      e.createElementVNode("div", ta, [
+                        e.createElementVNode(
+                          "span",
+                          na,
+                          e.toDisplayString(D.value * Y + r + 1),
+                          1
+                          /* TEXT */
+                        ),
+                        e.createTextVNode(
+                          e.toDisplayString(o.title),
+                          1
+                          /* TEXT */
+                        )
+                      ]),
+                      e.createElementVNode("div", oa, [
+                        e.createElementVNode("span", la, [
+                          t[75] || (t[75] = e.createElementVNode(
+                            "i",
+                            { class: "ri-government-line" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(o.source),
+                            1
+                            /* TEXT */
+                          )
+                        ]),
+                        o.publishedAt ? (e.openBlock(), e.createElementBlock("span", aa, [
+                          t[76] || (t[76] = e.createElementVNode(
+                            "i",
+                            { class: "ri-calendar-line" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(n.$t("发布 {d}", { d: o.publishedAt })),
+                            1
+                            /* TEXT */
+                          )
+                        ])) : e.createCommentVNode("v-if", !0),
+                        o.status === "open" ? (e.openBlock(), e.createElementBlock("span", sa, [
+                          t[77] || (t[77] = e.createElementVNode(
+                            "i",
+                            { class: "ri-time-line" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(n.$t("截止 {d}", { d: o.deadline })),
+                            1
+                            /* TEXT */
+                          )
+                        ])) : o.status === "closed" ? (e.openBlock(), e.createElementBlock("span", ra, [
+                          t[78] || (t[78] = e.createElementVNode(
+                            "i",
+                            { class: "ri-time-line" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(n.$t("已截止 {d}", { d: o.deadline })),
+                            1
+                            /* TEXT */
+                          )
+                        ])) : o.status === "result" ? (e.openBlock(), e.createElementBlock(
+                          "span",
+                          ia,
+                          e.toDisplayString(n.$t("结果公告")),
+                          1
+                          /* TEXT */
+                        )) : (e.openBlock(), e.createElementBlock("span", {
+                          key: 4,
+                          class: "bw-tag muted",
+                          title: n.$t("摘要里没写截止时间，抽取要点后会补上")
+                        }, e.toDisplayString(n.$t("截止待确认")), 9, ca)),
+                        o.url === e.unref(a).siteUrl ? (e.openBlock(), e.createElementBlock("span", da, [
+                          t[79] || (t[79] = e.createElementVNode(
+                            "i",
+                            { class: "ri-check-line" },
+                            null,
+                            -1
+                            /* CACHED */
+                          )),
+                          e.createTextVNode(
+                            e.toDisplayString(n.$t("已抽取")),
+                            1
+                            /* TEXT */
+                          )
+                        ])) : e.createCommentVNode("v-if", !0)
+                      ]),
+                      o.snippet ? (e.openBlock(), e.createElementBlock(
+                        "p",
+                        ua,
+                        e.toDisplayString(o.snippet),
+                        1
+                        /* TEXT */
+                      )) : e.createCommentVNode("v-if", !0)
+                    ]),
+                    e.createElementVNode("div", ma, [
+                      e.createElementVNode("button", {
+                        type: "button",
+                        class: "bw-btn sm ghost",
+                        title: o.url,
+                        onClick: e.withModifiers((u) => rn(o.url), ["stop"])
+                      }, [
+                        t[80] || (t[80] = e.createElementVNode(
+                          "i",
+                          { class: "ri-external-link-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("先看看")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, pa),
+                      o.url === e.unref(a).siteUrl ? (e.openBlock(), e.createElementBlock("button", {
+                        key: 0,
+                        type: "button",
+                        class: "bw-btn sm ghost",
+                        disabled: g.value,
+                        title: n.$t("要登录才能看的招标平台：先点「先去登录这个网站」，在内置浏览器里登录一次，抓取会复用同一份登录状态。"),
+                        onClick: e.withModifiers(pt, ["stop"])
+                      }, [
+                        t[81] || (t[81] = e.createElementVNode(
+                          "i",
+                          { class: "ri-login-box-line" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )),
+                        e.createTextVNode(
+                          e.toDisplayString(n.$t("登录该网站")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 8, va)) : e.createCommentVNode("v-if", !0),
+                      e.createElementVNode("button", {
+                        type: "button",
+                        class: e.normalizeClass(["bw-btn sm", o.url === R.value || o.url === e.unref(a).siteUrl ? "primary" : "outline"]),
+                        disabled: g.value,
+                        onClick: e.withModifiers((u) => sn(o), ["stop"])
+                      }, [
+                        e.createElementVNode(
+                          "i",
+                          {
+                            class: e.normalizeClass(Pe.value === o.url ? "ri-loader-4-line bw-spin" : "ri-scan-2-line")
+                          },
+                          null,
+                          2
+                          /* CLASS */
+                        ),
+                        e.createTextVNode(
+                          e.toDisplayString(o.url === e.unref(a).siteUrl ? n.$t("重新抽取") : n.$t("抽取要点")),
+                          1
+                          /* TEXT */
+                        )
+                      ], 10, ga)
+                    ])
+                  ], 10, Yl))),
+                  128
+                  /* KEYED_FRAGMENT */
+                ))
+              ], 8, Xl),
+              se.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", fa, [
+                t[82] || (t[82] = e.createElementVNode(
+                  "i",
+                  { class: "ri-information-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(n.$t("这些结果看起来都已截止或是结果公告。取消勾选「只看还能投的」可以全部看到。")),
+                  1
+                  /* TEXT */
+                )
+              ])),
+              e.createCommentVNode(" 分页：每页 5 条（2026-12-14 用户要求） "),
+              he.value > 1 ? (e.openBlock(), e.createElementBlock("nav", {
+                key: 1,
+                class: "bw-pager",
+                "aria-label": n.$t("分页")
+              }, [
+                e.createElementVNode("button", {
+                  type: "button",
+                  class: "bw-pager__btn",
+                  disabled: D.value === 0,
+                  "aria-label": n.$t("上一页"),
+                  onClick: t[9] || (t[9] = (o) => D.value -= 1)
+                }, [...t[83] || (t[83] = [
+                  e.createElementVNode(
+                    "i",
+                    { class: "ri-arrow-left-s-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )
+                ])], 8, wa),
+                (e.openBlock(!0), e.createElementBlock(
+                  e.Fragment,
+                  null,
+                  e.renderList(an.value, (o, r) => (e.openBlock(), e.createElementBlock(
+                    e.Fragment,
+                    { key: r },
+                    [
+                      o === 0 ? (e.openBlock(), e.createElementBlock("span", ya, "…")) : (e.openBlock(), e.createElementBlock("button", {
+                        key: 1,
+                        type: "button",
+                        class: e.normalizeClass(["bw-pager__btn", { on: o - 1 === D.value }]),
+                        "aria-current": o - 1 === D.value ? "page" : void 0,
+                        onClick: (u) => D.value = o - 1
+                      }, e.toDisplayString(o), 11, ka))
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  ))),
+                  128
+                  /* KEYED_FRAGMENT */
+                )),
+                e.createElementVNode("button", {
+                  type: "button",
+                  class: "bw-pager__btn",
+                  disabled: D.value >= he.value - 1,
+                  "aria-label": n.$t("下一页"),
+                  onClick: t[10] || (t[10] = (o) => D.value += 1)
+                }, [...t[84] || (t[84] = [
+                  e.createElementVNode(
+                    "i",
+                    { class: "ri-arrow-right-s-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )
+                ])], 8, ha),
+                e.createElementVNode(
+                  "span",
+                  Na,
+                  e.toDisplayString(n.$t("第 {a}–{b} 条，共 {n} 条", { a: D.value * Y + 1, b: Math.min((D.value + 1) * Y, se.value.length), n: se.value.length })),
+                  1
+                  /* TEXT */
+                )
+              ], 8, ba)) : e.createCommentVNode("v-if", !0)
+            ])) : E.value && !m.value ? (e.openBlock(), e.createElementBlock("p", Va, [
+              t[85] || (t[85] = e.createElementVNode(
                 "i",
                 { class: "ri-alert-line" },
                 null,
@@ -2356,119 +3034,783 @@ const wn = {
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", Jo, [
-              e.createElementVNode("label", Xo, [
-                e.createElementVNode(
-                  "span",
-                  null,
-                  e.toDisplayString(n.$t("招标公告网址")),
-                  1
-                  /* TEXT */
-                ),
-                e.withDirectives(e.createElementVNode(
-                  "input",
-                  {
-                    "onUpdate:modelValue": t[13] || (t[13] = (o) => e.unref(a).siteUrl = o),
-                    type: "url",
-                    placeholder: "https://",
-                    dir: "ltr",
-                    onChange: t[14] || (t[14] = (o) => e.unref(l).save())
-                  },
-                  null,
-                  544
-                  /* NEED_HYDRATION, NEED_PATCH */
-                ), [
-                  [e.vModelText, e.unref(a).siteUrl]
-                ])
-              ])
-            ]),
-            e.createElementVNode("div", Zo, [
-              e.createElementVNode("button", {
-                type: "button",
-                class: "bw-btn primary",
-                disabled: f.value || !e.unref(a).siteUrl.trim(),
-                onClick: De
-              }, [
-                t[68] || (t[68] = e.createElementVNode(
-                  "i",
-                  { class: "ri-download-cloud-2-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(n.$t("抓取公告")),
-                  1
-                  /* TEXT */
-                )
-              ], 8, Qo),
-              e.createElementVNode("button", {
-                type: "button",
-                class: "bw-btn",
-                disabled: f.value || !e.unref(a).siteUrl.trim(),
-                onClick: yt
-              }, [
-                t[69] || (t[69] = e.createElementVNode(
-                  "i",
-                  { class: "ri-login-box-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(n.$t("先去登录这个网站")),
-                  1
-                  /* TEXT */
-                )
-              ], 8, Yo),
-              e.createElementVNode("button", {
-                type: "button",
-                class: "bw-btn",
-                disabled: f.value,
-                onClick: Vt
-              }, [
-                t[70] || (t[70] = e.createElementVNode(
-                  "i",
-                  { class: "ri-file-upload-line" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.createTextVNode(
-                  e.toDisplayString(n.$t("上传招标文件")),
-                  1
-                  /* TEXT */
-                )
-              ], 8, el),
-              t[72] || (t[72] = e.createElementVNode(
-                "span",
-                { class: "grow" },
+            ut.value ? (e.openBlock(), e.createElementBlock(
+              e.Fragment,
+              { key: 3 },
+              [
+                e.createElementVNode("label", Ea, [
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(n.$t("公告正文（可直接粘贴或修改）")),
+                    1
+                    /* TEXT */
+                  ),
+                  e.withDirectives(e.createElementVNode("textarea", {
+                    "onUpdate:modelValue": t[11] || (t[11] = (o) => k.value = o),
+                    rows: "8",
+                    placeholder: n.$t("抓取或上传后正文会出现在这里；也可以直接把公告全文粘进来。"),
+                    onChange: cn
+                  }, null, 40, Sa), [
+                    [e.vModelText, k.value]
+                  ])
+                ]),
+                V.value.length ? (e.openBlock(), e.createElementBlock("div", _a, [
+                  t[86] || (t[86] = e.createElementVNode(
+                    "i",
+                    { class: "ri-alert-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createElementVNode(
+                    "span",
+                    null,
+                    e.toDisplayString(V.value.join(`
+`)),
+                    1
+                    /* TEXT */
+                  )
+                ])) : e.createCommentVNode("v-if", !0),
+                Kt.value ? (e.openBlock(), e.createElementBlock("p", $a, [
+                  t[88] || (t[88] = e.createElementVNode(
+                    "i",
+                    { class: "ri-alert-line" },
+                    null,
+                    -1
+                    /* CACHED */
+                  )),
+                  e.createTextVNode(
+                    " " + e.toDisplayString(n.$t("下面这些要点看着不像正经字段（多半是早先版本抽的）。解析器已升级，点「抽取招标要点」重跑一次即可。")) + " ",
+                    1
+                    /* TEXT */
+                  ),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    class: "bw-btn sm",
+                    disabled: g.value || k.value.trim().length < 100,
+                    onClick: gt
+                  }, [
+                    t[87] || (t[87] = e.createElementVNode(
+                      "i",
+                      { class: "ri-refresh-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("重新抽取")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, Ba)
+                ])) : e.createCommentVNode("v-if", !0),
+                Rt.value ? (e.openBlock(), e.createElementBlock("div", Ca, [
+                  e.createElementVNode("header", Da, [
+                    e.createElementVNode("strong", null, [
+                      t[89] || (t[89] = e.createElementVNode(
+                        "i",
+                        { class: "ri-profile-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("公告要点（抓错了可以直接改）")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    t[90] || (t[90] = e.createElementVNode(
+                      "span",
+                      { class: "grow" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.unref(a).notice.url ? (e.openBlock(), e.createElementBlock("a", {
+                      key: 0,
+                      class: "bw-muted bw-mono",
+                      href: e.unref(a).notice.url,
+                      target: "_blank",
+                      rel: "noreferrer"
+                    }, e.toDisplayString(e.unref(a).notice.url), 9, Ta)) : e.createCommentVNode("v-if", !0)
+                  ]),
+                  e.createElementVNode("div", Aa, [
+                    e.createElementVNode("div", ja, [
+                      e.createElementVNode("label", La, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("采购人")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[12] || (t[12] = (o) => e.unref(a).notice.buyer = o),
+                            type: "text",
+                            onChange: t[13] || (t[13] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.buyer]
+                        ])
+                      ]),
+                      e.createElementVNode("label", za, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("代理机构")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[14] || (t[14] = (o) => e.unref(a).notice.agency = o),
+                            type: "text",
+                            onChange: t[15] || (t[15] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.agency]
+                        ])
+                      ]),
+                      e.createElementVNode("label", xa, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("招标编号")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[16] || (t[16] = (o) => e.unref(a).notice.projectCode = o),
+                            type: "text",
+                            onChange: t[17] || (t[17] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.projectCode]
+                        ])
+                      ]),
+                      e.createElementVNode("label", Ia, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("预算金额")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[18] || (t[18] = (o) => e.unref(a).notice.budget = o),
+                            type: "text",
+                            onChange: t[19] || (t[19] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.budget]
+                        ])
+                      ]),
+                      e.createElementVNode("label", Ua, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("投标保证金")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[20] || (t[20] = (o) => e.unref(a).notice.deposit = o),
+                            type: "text",
+                            onChange: t[21] || (t[21] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.deposit]
+                        ])
+                      ]),
+                      e.createElementVNode("label", Ma, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("投标截止时间")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[22] || (t[22] = (o) => e.unref(a).notice.bidDeadline = o),
+                            type: "text",
+                            onChange: t[23] || (t[23] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.bidDeadline]
+                        ])
+                      ]),
+                      e.createElementVNode("label", Ka, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("开标时间")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[24] || (t[24] = (o) => e.unref(a).notice.openAt = o),
+                            type: "text",
+                            onChange: t[25] || (t[25] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.openAt]
+                        ])
+                      ]),
+                      e.createElementVNode("label", Ra, [
+                        e.createElementVNode(
+                          "span",
+                          null,
+                          e.toDisplayString(n.$t("联系方式")),
+                          1
+                          /* TEXT */
+                        ),
+                        e.withDirectives(e.createElementVNode(
+                          "input",
+                          {
+                            "onUpdate:modelValue": t[26] || (t[26] = (o) => e.unref(a).notice.contact = o),
+                            type: "text",
+                            onChange: t[27] || (t[27] = (o) => e.unref(l).save())
+                          },
+                          null,
+                          544
+                          /* NEED_HYDRATION, NEED_PATCH */
+                        ), [
+                          [e.vModelText, e.unref(a).notice.contact]
+                        ])
+                      ])
+                    ])
+                  ])
+                ])) : e.createCommentVNode("v-if", !0),
+                e.unref(a).notice.attachments?.length ? (e.openBlock(), e.createElementBlock("div", Oa, [
+                  e.createElementVNode("header", Fa, [
+                    e.createElementVNode("strong", null, [
+                      t[91] || (t[91] = e.createElementVNode(
+                        "i",
+                        { class: "ri-attachment-2" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("公告附件")),
+                        1
+                        /* TEXT */
+                      )
+                    ])
+                  ]),
+                  e.createElementVNode("div", Pa, [
+                    e.createElementVNode("ul", qa, [
+                      (e.openBlock(!0), e.createElementBlock(
+                        e.Fragment,
+                        null,
+                        e.renderList(e.unref(a).notice.attachments, (o) => (e.openBlock(), e.createElementBlock("li", {
+                          key: o.url
+                        }, [
+                          e.createElementVNode("a", {
+                            href: o.url,
+                            target: "_blank",
+                            rel: "noreferrer"
+                          }, e.toDisplayString(o.name || o.url), 9, Wa)
+                        ]))),
+                        128
+                        /* KEYED_FRAGMENT */
+                      ))
+                    ]),
+                    e.createElementVNode("p", Ga, [
+                      t[92] || (t[92] = e.createElementVNode(
+                        "i",
+                        { class: "ri-information-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("附件（招标文件正本）里通常写着投标文件格式，下载后可以在第 3 步当模板上传。")),
+                        1
+                        /* TEXT */
+                      )
+                    ])
+                  ])
+                ])) : e.createCommentVNode("v-if", !0),
+                J.value.length ? (e.openBlock(), e.createElementBlock("div", Ha, [
+                  e.createElementVNode("header", Ja, [
+                    e.createElementVNode("strong", null, [
+                      t[93] || (t[93] = e.createElementVNode(
+                        "i",
+                        { class: "ri-list-check-2" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("逐条招标要求")),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    t[95] || (t[95] = e.createElementVNode(
+                      "span",
+                      { class: "grow" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    (e.openBlock(!0), e.createElementBlock(
+                      e.Fragment,
+                      null,
+                      e.renderList(Ot.value, (o) => (e.openBlock(), e.createElementBlock(
+                        "span",
+                        {
+                          key: o.key,
+                          class: "bw-chip static"
+                        },
+                        e.toDisplayString(o.label) + " " + e.toDisplayString(o.count),
+                        1
+                        /* TEXT */
+                      ))),
+                      128
+                      /* KEYED_FRAGMENT */
+                    )),
+                    e.createElementVNode("button", {
+                      type: "button",
+                      class: "bw-btn sm",
+                      onClick: un
+                    }, [
+                      t[94] || (t[94] = e.createElementVNode(
+                        "i",
+                        { class: "ri-add-line" },
+                        null,
+                        -1
+                        /* CACHED */
+                      )),
+                      e.createTextVNode(
+                        e.toDisplayString(n.$t("手工补一条")),
+                        1
+                        /* TEXT */
+                      )
+                    ])
+                  ]),
+                  e.createElementVNode("div", Za, [
+                    e.createElementVNode("table", Xa, [
+                      e.createElementVNode("thead", null, [
+                        e.createElementVNode("tr", null, [
+                          e.createElementVNode(
+                            "th",
+                            null,
+                            e.toDisplayString(n.$t("类型")),
+                            1
+                            /* TEXT */
+                          ),
+                          e.createElementVNode(
+                            "th",
+                            null,
+                            e.toDisplayString(n.$t("要求")),
+                            1
+                            /* TEXT */
+                          ),
+                          e.createElementVNode(
+                            "th",
+                            null,
+                            e.toDisplayString(n.$t("分值")),
+                            1
+                            /* TEXT */
+                          ),
+                          t[96] || (t[96] = e.createElementVNode(
+                            "th",
+                            null,
+                            null,
+                            -1
+                            /* CACHED */
+                          ))
+                        ])
+                      ]),
+                      e.createElementVNode("tbody", null, [
+                        (e.openBlock(!0), e.createElementBlock(
+                          e.Fragment,
+                          null,
+                          e.renderList(J.value, (o) => (e.openBlock(), e.createElementBlock("tr", {
+                            key: o.id
+                          }, [
+                            e.createElementVNode("td", Ya, [
+                              e.withDirectives(e.createElementVNode("select", {
+                                "onUpdate:modelValue": (r) => o.kind = r,
+                                onChange: t[28] || (t[28] = (r) => e.unref(l).save())
+                              }, [
+                                (e.openBlock(), e.createElementBlock(
+                                  e.Fragment,
+                                  null,
+                                  e.renderList(h, (r) => e.createElementVNode("option", {
+                                    key: r,
+                                    value: r
+                                  }, e.toDisplayString(e.unref(Tt)(r)), 9, es)),
+                                  64
+                                  /* STABLE_FRAGMENT */
+                                ))
+                              ], 40, Qa), [
+                                [e.vModelSelect, o.kind]
+                              ])
+                            ]),
+                            e.createElementVNode("td", null, [
+                              e.withDirectives(e.createElementVNode("textarea", {
+                                "onUpdate:modelValue": (r) => o.text = r,
+                                rows: "2",
+                                onChange: t[29] || (t[29] = (r) => e.unref(l).save())
+                              }, null, 40, ts), [
+                                [e.vModelText, o.text]
+                              ])
+                            ]),
+                            e.createElementVNode(
+                              "td",
+                              ns,
+                              e.toDisplayString(o.points ?? "—"),
+                              1
+                              /* TEXT */
+                            ),
+                            e.createElementVNode("td", os, [
+                              e.createElementVNode("button", {
+                                type: "button",
+                                class: "bw-btn sm danger",
+                                onClick: (r) => mn(o.id)
+                              }, [...t[97] || (t[97] = [
+                                e.createElementVNode(
+                                  "i",
+                                  { class: "ri-delete-bin-line" },
+                                  null,
+                                  -1
+                                  /* CACHED */
+                                )
+                              ])], 8, ls)
+                            ])
+                          ]))),
+                          128
+                          /* KEYED_FRAGMENT */
+                        ))
+                      ])
+                    ])
+                  ])
+                ])) : e.createCommentVNode("v-if", !0)
+              ],
+              64
+              /* STABLE_FRAGMENT */
+            )) : e.createCommentVNode("v-if", !0)
+          ]),
+          _: 1
+          /* STABLE */
+        }, 8, ["title", "hint", "icon", "runtime", "is-current"]),
+        e.createCommentVNode(" ── 第 2 步：项目与投标目标（公告在前：名称从公告带出） ── "),
+        e.createVNode(X, {
+          "step-key": "project",
+          index: 1,
+          title: e.unref(l).metas[1].title,
+          hint: e.unref(l).metas[1].hint,
+          icon: e.unref(l).metas[1].icon,
+          runtime: e.unref(l).runtime.project,
+          "is-current": e.unref(l).currentKey.value === "project"
+        }, {
+          default: e.withCtx(() => [
+            Qe.value ? (e.openBlock(), e.createElementBlock("p", as, [
+              t[98] || (t[98] = e.createElementVNode(
+                "i",
+                { class: "ri-file-list-3-line" },
                 null,
                 -1
                 /* CACHED */
               )),
+              e.createElementVNode(
+                "span",
+                null,
+                e.toDisplayString(Qe.value),
+                1
+                /* TEXT */
+              )
+            ])) : (e.openBlock(), e.createElementBlock("p", ss, [
+              t[100] || (t[100] = e.createElementVNode(
+                "i",
+                { class: "ri-alert-line" },
+                null,
+                -1
+                /* CACHED */
+              )),
+              e.createElementVNode(
+                "span",
+                null,
+                e.toDisplayString(n.$t("还没抽取招标公告：建议先在第 1 步找到公告，项目名称、采购人、截止时间会自动带出，投标目标也能对着评分办法写。")),
+                1
+                /* TEXT */
+              ),
               e.createElementVNode("button", {
                 type: "button",
-                class: "bw-btn primary",
-                disabled: f.value || V.value.trim().length < 100,
-                onClick: Ce
+                class: "bw-btn sm",
+                onClick: t[30] || (t[30] = (o) => e.unref(Q)("notice"))
               }, [
-                t[71] || (t[71] = e.createElementVNode(
+                t[99] || (t[99] = e.createElementVNode(
                   "i",
-                  { class: "ri-scan-2-line" },
+                  { class: "ri-search-eye-line" },
                   null,
                   -1
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(n.$t("抽取招标要点")),
+                  e.toDisplayString(n.$t("去找公告")),
                   1
                   /* TEXT */
                 )
-              ], 8, tl)
+              ])
+            ])),
+            e.createElementVNode("div", rs, [
+              e.createElementVNode("label", is, [
+                e.createElementVNode("span", null, [
+                  e.createTextVNode(
+                    e.toDisplayString(n.$t("项目名称")),
+                    1
+                    /* TEXT */
+                  ),
+                  Mt.value ? (e.openBlock(), e.createElementBlock(
+                    "em",
+                    cs,
+                    e.toDisplayString(n.$t("按公告带出")),
+                    1
+                    /* TEXT */
+                  )) : e.createCommentVNode("v-if", !0)
+                ]),
+                e.withDirectives(e.createElementVNode("input", {
+                  "onUpdate:modelValue": t[31] || (t[31] = (o) => e.unref(a).name = o),
+                  type: "text",
+                  placeholder: n.$t("例：某某局智慧园区平台建设项目"),
+                  onChange: t[32] || (t[32] = (o) => e.unref(l).save())
+                }, null, 40, ds), [
+                  [e.vModelText, e.unref(a).name]
+                ])
+              ]),
+              e.createElementVNode("label", us, [
+                e.createElementVNode(
+                  "span",
+                  null,
+                  e.toDisplayString(n.$t("投标人（我方公司）")),
+                  1
+                  /* TEXT */
+                ),
+                e.createElementVNode("span", ms, [
+                  e.withDirectives(e.createElementVNode("input", {
+                    "onUpdate:modelValue": t[33] || (t[33] = (o) => e.unref(a).bidder = o),
+                    type: "text",
+                    placeholder: e.unref(l).defaultBidder.value || n.$t("填我方公司全称，或从知识库带出"),
+                    onChange: t[34] || (t[34] = (o) => e.unref(l).save())
+                  }, null, 40, ps), [
+                    [e.vModelText, e.unref(a).bidder]
+                  ]),
+                  e.createElementVNode("button", {
+                    type: "button",
+                    class: "bw-btn sm",
+                    disabled: ge.value,
+                    title: n.$t("从知识库读取公司名称"),
+                    onClick: Ht
+                  }, [
+                    e.createElementVNode(
+                      "i",
+                      {
+                        class: e.normalizeClass(ge.value ? "ri-loader-4-line bw-spin" : "ri-database-2-line")
+                      },
+                      null,
+                      2
+                      /* CLASS */
+                    ),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("从知识库带出")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, vs)
+                ])
+              ]),
+              e.createElementVNode("label", gs, [
+                e.createElementVNode(
+                  "span",
+                  null,
+                  e.toDisplayString(n.$t("标书语言")),
+                  1
+                  /* TEXT */
+                ),
+                e.withDirectives(e.createElementVNode(
+                  "select",
+                  {
+                    "onUpdate:modelValue": t[35] || (t[35] = (o) => e.unref(a).lang = o),
+                    onChange: t[36] || (t[36] = (o) => e.unref(l).save())
+                  },
+                  [
+                    e.createElementVNode(
+                      "option",
+                      fs,
+                      e.toDisplayString(n.$t("简体中文")),
+                      1
+                      /* TEXT */
+                    ),
+                    t[101] || (t[101] = e.createElementVNode(
+                      "option",
+                      { value: "en-US" },
+                      "English",
+                      -1
+                      /* CACHED */
+                    )),
+                    t[102] || (t[102] = e.createElementVNode(
+                      "option",
+                      { value: "ar" },
+                      "العربية",
+                      -1
+                      /* CACHED */
+                    ))
+                  ],
+                  544
+                  /* NEED_HYDRATION, NEED_PATCH */
+                ), [
+                  [e.vModelSelect, e.unref(a).lang]
+                ])
+              ]),
+              e.createElementVNode("label", bs, [
+                e.createElementVNode("span", ws, [
+                  e.createTextVNode(
+                    e.toDisplayString(n.$t("投标目标（想靠什么赢下这一标，会直接进写作要求）")) + " ",
+                    1
+                    /* TEXT */
+                  ),
+                  G.value ? (e.openBlock(), e.createElementBlock("em", ys, [
+                    t[103] || (t[103] = e.createElementVNode(
+                      "i",
+                      { class: "ri-loader-4-line bw-spin" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(n.$t("先给了一版草稿，AI 正在润色…")),
+                      1
+                      /* TEXT */
+                    )
+                  ])) : H.value ? (e.openBlock(), e.createElementBlock(
+                    "em",
+                    ks,
+                    e.toDisplayString(n.$t("大脑不可用，这句是本地拼的，请自行修改")),
+                    1
+                    /* TEXT */
+                  )) : e.createCommentVNode("v-if", !0),
+                  e.unref(a).strategies.length ? (e.openBlock(), e.createElementBlock("button", {
+                    key: 2,
+                    type: "button",
+                    class: "bw-btn sm",
+                    disabled: G.value,
+                    onClick: t[37] || (t[37] = (o) => st(!0))
+                  }, [
+                    t[104] || (t[104] = e.createElementVNode(
+                      "i",
+                      { class: "ri-quill-pen-line" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )),
+                    e.createTextVNode(
+                      e.toDisplayString(e.unref(a).goal.trim() ? n.$t("按所选侧重重写") : n.$t("生成目标")),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, hs)) : e.createCommentVNode("v-if", !0)
+                ]),
+                e.withDirectives(e.createElementVNode("textarea", {
+                  "onUpdate:modelValue": t[38] || (t[38] = (o) => e.unref(a).goal = o),
+                  rows: "3",
+                  placeholder: n.$t("点下面的侧重标签会自动写一段；也可以直接自己写。"),
+                  onChange: Qt
+                }, null, 40, Ns), [
+                  [e.vModelText, e.unref(a).goal]
+                ])
+              ])
             ]),
-            e.createElementVNode("p", nl, [
-              t[73] || (t[73] = e.createElementVNode(
+            Ke.value ? (e.openBlock(), e.createElementBlock("p", Vs, [
+              t[106] || (t[106] = e.createElementVNode(
+                "i",
+                { class: "ri-alert-line" },
+                null,
+                -1
+                /* CACHED */
+              )),
+              e.createElementVNode(
+                "span",
+                null,
+                e.toDisplayString(Ke.value),
+                1
+                /* TEXT */
+              ),
+              e.createElementVNode("button", {
+                type: "button",
+                class: "bw-btn sm",
+                onClick: bt
+              }, [
+                t[105] || (t[105] = e.createElementVNode(
+                  "i",
+                  { class: "ri-book-2-line" },
+                  null,
+                  -1
+                  /* CACHED */
+                )),
+                e.createTextVNode(
+                  e.toDisplayString(n.$t("去知识库")),
+                  1
+                  /* TEXT */
+                )
+              ])
+            ])) : e.createCommentVNode("v-if", !0),
+            e.createElementVNode("div", Es, [
+              (e.openBlock(!0), e.createElementBlock(
+                e.Fragment,
+                null,
+                e.renderList(e.unref(L), (o) => (e.openBlock(), e.createElementBlock("button", {
+                  key: o.key,
+                  type: "button",
+                  class: e.normalizeClass(["bw-chip", { on: e.unref(a).strategies.includes(o.label) }]),
+                  disabled: G.value,
+                  onClick: (r) => Yt(o.label)
+                }, e.toDisplayString(o.label), 11, Ss))),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ]),
+            e.createElementVNode("p", _s, [
+              t[107] || (t[107] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
                 null,
@@ -2476,504 +3818,38 @@ const wn = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                " " + e.toDisplayString(n.$t("要登录才能看的招标平台：先点「先去登录这个网站」，在内置浏览器里登录一次，抓取会复用同一份登录状态。")),
+                e.toDisplayString(M.value ? n.$t("目标已被你改过，点标签不会再覆盖；要按新选的侧重重写，点上面的「按所选侧重重写」。") : n.$t("点标签即按所选侧重自动写一段目标；自己改过之后就不会再被覆盖。")),
                 1
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("label", ol, [
-              e.createElementVNode(
-                "span",
-                null,
-                e.toDisplayString(n.$t("公告正文（可直接粘贴或修改）")),
-                1
-                /* TEXT */
-              ),
-              e.withDirectives(e.createElementVNode("textarea", {
-                "onUpdate:modelValue": t[15] || (t[15] = (o) => V.value = o),
-                rows: "8",
-                placeholder: n.$t("抓取或上传后正文会出现在这里；也可以直接把公告全文粘进来。"),
-                onChange: gt
-              }, null, 40, ll), [
-                [e.vModelText, V.value]
-              ])
-            ]),
-            k.value.length ? (e.openBlock(), e.createElementBlock("div", al, [
-              t[74] || (t[74] = e.createElementVNode(
-                "i",
-                { class: "ri-alert-line" },
-                null,
-                -1
-                /* CACHED */
-              )),
-              e.createElementVNode(
-                "span",
-                null,
-                e.toDisplayString(k.value.join(`
-`)),
-                1
-                /* TEXT */
-              )
-            ])) : e.createCommentVNode("v-if", !0),
-            Ye.value ? (e.openBlock(), e.createElementBlock("p", rl, [
-              t[76] || (t[76] = e.createElementVNode(
-                "i",
-                { class: "ri-alert-line" },
-                null,
-                -1
-                /* CACHED */
-              )),
-              e.createTextVNode(
-                " " + e.toDisplayString(n.$t("下面这些要点看着不像正经字段（多半是早先版本抽的）。解析器已升级，点「抽取招标要点」重跑一次即可。")) + " ",
-                1
-                /* TEXT */
-              ),
+            e.createElementVNode("div", $s, [
               e.createElementVNode("button", {
                 type: "button",
-                class: "bw-btn sm",
-                disabled: f.value || V.value.trim().length < 100,
-                onClick: Ce
+                class: "bw-btn primary",
+                disabled: g.value,
+                onClick: tn
               }, [
-                t[75] || (t[75] = e.createElementVNode(
+                t[108] || (t[108] = e.createElementVNode(
                   "i",
-                  { class: "ri-refresh-line" },
+                  { class: "ri-check-line" },
                   null,
                   -1
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(n.$t("重新抽取")),
+                  e.toDisplayString(n.$t("确认，进入下一步")),
                   1
                   /* TEXT */
                 )
-              ], 8, sl)
-            ])) : e.createCommentVNode("v-if", !0),
-            et.value ? (e.openBlock(), e.createElementBlock("div", il, [
-              e.createElementVNode("header", cl, [
-                e.createElementVNode("strong", null, [
-                  t[77] || (t[77] = e.createElementVNode(
-                    "i",
-                    { class: "ri-profile-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("公告要点（抓错了可以直接改）")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                t[78] || (t[78] = e.createElementVNode(
-                  "span",
-                  { class: "grow" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                e.unref(a).notice.url ? (e.openBlock(), e.createElementBlock("a", {
-                  key: 0,
-                  class: "bw-muted bw-mono",
-                  href: e.unref(a).notice.url,
-                  target: "_blank",
-                  rel: "noreferrer"
-                }, e.toDisplayString(e.unref(a).notice.url), 9, dl)) : e.createCommentVNode("v-if", !0)
-              ]),
-              e.createElementVNode("div", ul, [
-                e.createElementVNode("div", ml, [
-                  e.createElementVNode("label", pl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("采购人")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[16] || (t[16] = (o) => e.unref(a).notice.buyer = o),
-                        type: "text",
-                        onChange: t[17] || (t[17] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.buyer]
-                    ])
-                  ]),
-                  e.createElementVNode("label", vl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("代理机构")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[18] || (t[18] = (o) => e.unref(a).notice.agency = o),
-                        type: "text",
-                        onChange: t[19] || (t[19] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.agency]
-                    ])
-                  ]),
-                  e.createElementVNode("label", fl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("招标编号")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[20] || (t[20] = (o) => e.unref(a).notice.projectCode = o),
-                        type: "text",
-                        onChange: t[21] || (t[21] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.projectCode]
-                    ])
-                  ]),
-                  e.createElementVNode("label", bl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("预算金额")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[22] || (t[22] = (o) => e.unref(a).notice.budget = o),
-                        type: "text",
-                        onChange: t[23] || (t[23] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.budget]
-                    ])
-                  ]),
-                  e.createElementVNode("label", gl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("投标保证金")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[24] || (t[24] = (o) => e.unref(a).notice.deposit = o),
-                        type: "text",
-                        onChange: t[25] || (t[25] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.deposit]
-                    ])
-                  ]),
-                  e.createElementVNode("label", yl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("投标截止时间")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[26] || (t[26] = (o) => e.unref(a).notice.bidDeadline = o),
-                        type: "text",
-                        onChange: t[27] || (t[27] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.bidDeadline]
-                    ])
-                  ]),
-                  e.createElementVNode("label", Vl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("开标时间")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[28] || (t[28] = (o) => e.unref(a).notice.openAt = o),
-                        type: "text",
-                        onChange: t[29] || (t[29] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.openAt]
-                    ])
-                  ]),
-                  e.createElementVNode("label", Nl, [
-                    e.createElementVNode(
-                      "span",
-                      null,
-                      e.toDisplayString(n.$t("联系方式")),
-                      1
-                      /* TEXT */
-                    ),
-                    e.withDirectives(e.createElementVNode(
-                      "input",
-                      {
-                        "onUpdate:modelValue": t[30] || (t[30] = (o) => e.unref(a).notice.contact = o),
-                        type: "text",
-                        onChange: t[31] || (t[31] = (o) => e.unref(l).save())
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [e.vModelText, e.unref(a).notice.contact]
-                    ])
-                  ])
-                ])
-              ])
-            ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).notice.attachments?.length ? (e.openBlock(), e.createElementBlock("div", wl, [
-              e.createElementVNode("header", kl, [
-                e.createElementVNode("strong", null, [
-                  t[79] || (t[79] = e.createElementVNode(
-                    "i",
-                    { class: "ri-attachment-2" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("公告附件")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("div", El, [
-                e.createElementVNode("ul", hl, [
-                  (e.openBlock(!0), e.createElementBlock(
-                    e.Fragment,
-                    null,
-                    e.renderList(e.unref(a).notice.attachments, (o) => (e.openBlock(), e.createElementBlock("li", {
-                      key: o.url
-                    }, [
-                      e.createElementVNode("a", {
-                        href: o.url,
-                        target: "_blank",
-                        rel: "noreferrer"
-                      }, e.toDisplayString(o.name || o.url), 9, Sl)
-                    ]))),
-                    128
-                    /* KEYED_FRAGMENT */
-                  ))
-                ]),
-                e.createElementVNode("p", _l, [
-                  t[80] || (t[80] = e.createElementVNode(
-                    "i",
-                    { class: "ri-information-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("附件（招标文件正本）里通常写着投标文件格式，下载后可以在第 3 步当模板上传。")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ])
-            ])) : e.createCommentVNode("v-if", !0),
-            J.value.length ? (e.openBlock(), e.createElementBlock("div", $l, [
-              e.createElementVNode("header", Dl, [
-                e.createElementVNode("strong", null, [
-                  t[81] || (t[81] = e.createElementVNode(
-                    "i",
-                    { class: "ri-list-check-2" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("逐条招标要求")),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                t[83] || (t[83] = e.createElementVNode(
-                  "span",
-                  { class: "grow" },
-                  null,
-                  -1
-                  /* CACHED */
-                )),
-                (e.openBlock(!0), e.createElementBlock(
-                  e.Fragment,
-                  null,
-                  e.renderList(tt.value, (o) => (e.openBlock(), e.createElementBlock(
-                    "span",
-                    {
-                      key: o.key,
-                      class: "bw-chip static"
-                    },
-                    e.toDisplayString(o.label) + " " + e.toDisplayString(o.count),
-                    1
-                    /* TEXT */
-                  ))),
-                  128
-                  /* KEYED_FRAGMENT */
-                )),
-                e.createElementVNode("button", {
-                  type: "button",
-                  class: "bw-btn sm",
-                  onClick: Nt
-                }, [
-                  t[82] || (t[82] = e.createElementVNode(
-                    "i",
-                    { class: "ri-add-line" },
-                    null,
-                    -1
-                    /* CACHED */
-                  )),
-                  e.createTextVNode(
-                    e.toDisplayString(n.$t("手工补一条")),
-                    1
-                    /* TEXT */
-                  )
-                ])
-              ]),
-              e.createElementVNode("div", Cl, [
-                e.createElementVNode("table", Bl, [
-                  e.createElementVNode("thead", null, [
-                    e.createElementVNode("tr", null, [
-                      e.createElementVNode(
-                        "th",
-                        null,
-                        e.toDisplayString(n.$t("类型")),
-                        1
-                        /* TEXT */
-                      ),
-                      e.createElementVNode(
-                        "th",
-                        null,
-                        e.toDisplayString(n.$t("要求")),
-                        1
-                        /* TEXT */
-                      ),
-                      e.createElementVNode(
-                        "th",
-                        null,
-                        e.toDisplayString(n.$t("分值")),
-                        1
-                        /* TEXT */
-                      ),
-                      t[84] || (t[84] = e.createElementVNode(
-                        "th",
-                        null,
-                        null,
-                        -1
-                        /* CACHED */
-                      ))
-                    ])
-                  ]),
-                  e.createElementVNode("tbody", null, [
-                    (e.openBlock(!0), e.createElementBlock(
-                      e.Fragment,
-                      null,
-                      e.renderList(J.value, (o) => (e.openBlock(), e.createElementBlock("tr", {
-                        key: o.id
-                      }, [
-                        e.createElementVNode("td", Tl, [
-                          e.withDirectives(e.createElementVNode("select", {
-                            "onUpdate:modelValue": (i) => o.kind = i,
-                            onChange: t[32] || (t[32] = (i) => e.unref(l).save())
-                          }, [
-                            (e.openBlock(), e.createElementBlock(
-                              e.Fragment,
-                              null,
-                              e.renderList(w, (i) => e.createElementVNode("option", {
-                                key: i,
-                                value: i
-                              }, e.toDisplayString(e.unref(Pe)(i)), 9, Ll)),
-                              64
-                              /* STABLE_FRAGMENT */
-                            ))
-                          ], 40, Al), [
-                            [e.vModelSelect, o.kind]
-                          ])
-                        ]),
-                        e.createElementVNode("td", null, [
-                          e.withDirectives(e.createElementVNode("textarea", {
-                            "onUpdate:modelValue": (i) => o.text = i,
-                            rows: "2",
-                            onChange: t[33] || (t[33] = (i) => e.unref(l).save())
-                          }, null, 40, jl), [
-                            [e.vModelText, o.text]
-                          ])
-                        ]),
-                        e.createElementVNode(
-                          "td",
-                          Kl,
-                          e.toDisplayString(o.points ?? "—"),
-                          1
-                          /* TEXT */
-                        ),
-                        e.createElementVNode("td", Ul, [
-                          e.createElementVNode("button", {
-                            type: "button",
-                            class: "bw-btn sm danger",
-                            onClick: (i) => wt(o.id)
-                          }, [...t[85] || (t[85] = [
-                            e.createElementVNode(
-                              "i",
-                              { class: "ri-delete-bin-line" },
-                              null,
-                              -1
-                              /* CACHED */
-                            )
-                          ])], 8, Il)
-                        ])
-                      ]))),
-                      128
-                      /* KEYED_FRAGMENT */
-                    ))
-                  ])
-                ])
-              ])
-            ])) : e.createCommentVNode("v-if", !0)
+              ], 8, Bs)
+            ])
           ]),
           _: 1
           /* STABLE */
         }, 8, ["title", "hint", "icon", "runtime", "is-current"]),
         e.createCommentVNode(" ── 第 3 步：标书模板 ── "),
-        e.createVNode(q, {
+        e.createVNode(X, {
           "step-key": "template",
           index: 2,
           title: e.unref(l).metas[2].title,
@@ -2983,8 +3859,8 @@ const wn = {
           "is-current": e.unref(l).currentKey.value === "template"
         }, {
           tools: e.withCtx(() => [
-            e.unref(a).template ? (e.openBlock(), e.createElementBlock("span", Ol, [
-              t[86] || (t[86] = e.createElementVNode(
+            e.unref(a).template ? (e.openBlock(), e.createElementBlock("span", Cs, [
+              t[109] || (t[109] = e.createElementVNode(
                 "i",
                 { class: "ri-file-text-line" },
                 null,
@@ -2999,14 +3875,14 @@ const wn = {
             ])) : e.createCommentVNode("v-if", !0)
           ]),
           default: e.withCtx(() => [
-            e.createElementVNode("div", Rl, [
+            e.createElementVNode("div", Ds, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
-                disabled: f.value,
-                onClick: kt
+                disabled: g.value,
+                onClick: pn
               }, [
-                t[87] || (t[87] = e.createElementVNode(
+                t[110] || (t[110] = e.createElementVNode(
                   "i",
                   { class: "ri-upload-2-line" },
                   null,
@@ -3018,14 +3894,14 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, xl),
+              ], 8, Ts),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                disabled: f.value,
-                onClick: Et
+                disabled: g.value,
+                onClick: vn
               }, [
-                t[88] || (t[88] = e.createElementVNode(
+                t[111] || (t[111] = e.createElementVNode(
                   "i",
                   { class: "ri-search-line" },
                   null,
@@ -3037,14 +3913,14 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, Ml),
+              ], 8, As),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                disabled: f.value,
-                onClick: St
+                disabled: g.value,
+                onClick: fn
               }, [
-                t[89] || (t[89] = e.createElementVNode(
+                t[112] || (t[112] = e.createElementVNode(
                   "i",
                   { class: "ri-list-ordered" },
                   null,
@@ -3056,10 +3932,10 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, Wl)
+              ], 8, js)
             ]),
-            e.createElementVNode("p", Fl, [
-              t[90] || (t[90] = e.createElementVNode(
+            e.createElementVNode("p", Ls, [
+              t[113] || (t[113] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
                 null,
@@ -3072,10 +3948,10 @@ const wn = {
                 /* TEXT */
               )
             ]),
-            N.value.length ? (e.openBlock(), e.createElementBlock("div", Pl, [
-              e.createElementVNode("header", zl, [
+            ee.value.length ? (e.openBlock(), e.createElementBlock("div", zs, [
+              e.createElementVNode("header", xs, [
                 e.createElementVNode("strong", null, [
-                  t[91] || (t[91] = e.createElementVNode(
+                  t[114] || (t[114] = e.createElementVNode(
                     "i",
                     { class: "ri-folder-search-line" },
                     null,
@@ -3089,13 +3965,13 @@ const wn = {
                   )
                 ])
               ]),
-              e.createElementVNode("div", ql, [
-                e.createElementVNode("table", Gl, [
+              e.createElementVNode("div", Is, [
+                e.createElementVNode("table", Us, [
                   e.createElementVNode("tbody", null, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(N.value, (o) => (e.openBlock(), e.createElementBlock("tr", {
+                      e.renderList(ee.value, (o) => (e.openBlock(), e.createElementBlock("tr", {
                         key: o.docId
                       }, [
                         e.createElementVNode(
@@ -3107,18 +3983,18 @@ const wn = {
                         ),
                         e.createElementVNode(
                           "td",
-                          Hl,
+                          Ms,
                           e.toDisplayString(o.reason),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", Jl, [
+                        e.createElementVNode("td", Ks, [
                           e.createElementVNode("button", {
                             type: "button",
                             class: "bw-btn sm primary",
-                            disabled: f.value,
-                            onClick: (i) => ht(o.docId)
-                          }, e.toDisplayString(n.$t("用这份")), 9, Xl)
+                            disabled: g.value,
+                            onClick: (r) => gn(o.docId)
+                          }, e.toDisplayString(n.$t("用这份")), 9, Rs)
                         ])
                       ]))),
                       128
@@ -3127,8 +4003,8 @@ const wn = {
                   ])
                 ])
               ])
-            ])) : $.value ? (e.openBlock(), e.createElementBlock("p", Zl, [
-              t[92] || (t[92] = e.createElementVNode(
+            ])) : Ce.value ? (e.openBlock(), e.createElementBlock("p", Os, [
+              t[115] || (t[115] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
                 null,
@@ -3136,15 +4012,15 @@ const wn = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString($.value),
+                e.toDisplayString(Ce.value),
                 1
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).sections.length ? (e.openBlock(), e.createElementBlock("div", Ql, [
-              e.createElementVNode("header", Yl, [
+            e.unref(a).sections.length ? (e.openBlock(), e.createElementBlock("div", Fs, [
+              e.createElementVNode("header", Ps, [
                 e.createElementVNode("strong", null, [
-                  t[93] || (t[93] = e.createElementVNode(
+                  t[116] || (t[116] = e.createElementVNode(
                     "i",
                     { class: "ri-list-ordered" },
                     null,
@@ -3157,7 +4033,7 @@ const wn = {
                     /* TEXT */
                   )
                 ]),
-                t[96] || (t[96] = e.createElementVNode(
+                t[119] || (t[119] = e.createElementVNode(
                   "span",
                   { class: "grow" },
                   null,
@@ -3167,9 +4043,9 @@ const wn = {
                 e.createElementVNode("button", {
                   type: "button",
                   class: "bw-btn sm",
-                  onClick: $t
+                  onClick: wn
                 }, [
-                  t[94] || (t[94] = e.createElementVNode(
+                  t[117] || (t[117] = e.createElementVNode(
                     "i",
                     { class: "ri-add-line" },
                     null,
@@ -3185,10 +4061,10 @@ const wn = {
                 e.createElementVNode("button", {
                   type: "button",
                   class: "bw-btn sm primary",
-                  disabled: f.value,
-                  onClick: _t
+                  disabled: g.value,
+                  onClick: bn
                 }, [
-                  t[95] || (t[95] = e.createElementVNode(
+                  t[118] || (t[118] = e.createElementVNode(
                     "i",
                     { class: "ri-check-line" },
                     null,
@@ -3200,45 +4076,45 @@ const wn = {
                     1
                     /* TEXT */
                   )
-                ], 8, ea)
+                ], 8, qs)
               ]),
-              e.createElementVNode("div", ta, [
-                e.createElementVNode("div", na, [
+              e.createElementVNode("div", Ws, [
+                e.createElementVNode("div", Gs, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(e.unref(a).sections, (o, i) => (e.openBlock(), e.createElementBlock("div", {
+                    e.renderList(e.unref(a).sections, (o, r) => (e.openBlock(), e.createElementBlock("div", {
                       key: o.id,
                       class: "bw-section"
                     }, [
-                      e.createElementVNode("div", oa, [
+                      e.createElementVNode("div", Hs, [
                         e.withDirectives(e.createElementVNode("select", {
                           "onUpdate:modelValue": (u) => o.level = u,
                           class: "bw-btn sm",
-                          onChange: t[34] || (t[34] = (u) => e.unref(l).save())
+                          onChange: t[39] || (t[39] = (u) => e.unref(l).save())
                         }, [
                           e.createElementVNode(
                             "option",
-                            aa,
+                            Zs,
                             e.toDisplayString(n.$t("一级")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "option",
-                            ra,
+                            Xs,
                             e.toDisplayString(n.$t("二级")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "option",
-                            sa,
+                            Ys,
                             e.toDisplayString(n.$t("三级")),
                             1
                             /* TEXT */
                           )
-                        ], 40, la), [
+                        ], 40, Js), [
                           [
                             e.vModelSelect,
                             o.level,
@@ -3250,16 +4126,16 @@ const wn = {
                           "onUpdate:modelValue": (u) => o.title = u,
                           type: "text",
                           class: e.normalizeClass(["title", `lv${o.level}`]),
-                          onChange: t[35] || (t[35] = (u) => e.unref(l).save())
-                        }, null, 42, ia), [
+                          onChange: t[40] || (t[40] = (u) => e.unref(l).save())
+                        }, null, 42, Qs), [
                           [e.vModelText, o.title]
                         ]),
-                        e.createElementVNode("label", ca, [
+                        e.createElementVNode("label", er, [
                           e.withDirectives(e.createElementVNode("input", {
                             "onUpdate:modelValue": (u) => o.required = u,
                             type: "checkbox",
-                            onChange: t[36] || (t[36] = (u) => e.unref(l).save())
-                          }, null, 40, da), [
+                            onChange: t[41] || (t[41] = (u) => e.unref(l).save())
+                          }, null, 40, tr), [
                             [e.vModelCheckbox, o.required]
                           ]),
                           e.createTextVNode(
@@ -3271,9 +4147,9 @@ const wn = {
                         e.createElementVNode("button", {
                           type: "button",
                           class: "bw-btn sm",
-                          disabled: i === 0,
-                          onClick: (u) => Be(i, -1)
-                        }, [...t[97] || (t[97] = [
+                          disabled: r === 0,
+                          onClick: (u) => ft(r, -1)
+                        }, [...t[120] || (t[120] = [
                           e.createElementVNode(
                             "i",
                             { class: "ri-arrow-up-line" },
@@ -3281,13 +4157,13 @@ const wn = {
                             -1
                             /* CACHED */
                           )
-                        ])], 8, ua),
+                        ])], 8, nr),
                         e.createElementVNode("button", {
                           type: "button",
                           class: "bw-btn sm",
-                          disabled: i === e.unref(a).sections.length - 1,
-                          onClick: (u) => Be(i, 1)
-                        }, [...t[98] || (t[98] = [
+                          disabled: r === e.unref(a).sections.length - 1,
+                          onClick: (u) => ft(r, 1)
+                        }, [...t[121] || (t[121] = [
                           e.createElementVNode(
                             "i",
                             { class: "ri-arrow-down-line" },
@@ -3295,12 +4171,12 @@ const wn = {
                             -1
                             /* CACHED */
                           )
-                        ])], 8, ma),
+                        ])], 8, or),
                         e.createElementVNode("button", {
                           type: "button",
                           class: "bw-btn sm danger",
-                          onClick: (u) => Dt(o.id)
-                        }, [...t[99] || (t[99] = [
+                          onClick: (u) => yn(o.id)
+                        }, [...t[122] || (t[122] = [
                           e.createElementVNode(
                             "i",
                             { class: "ri-delete-bin-line" },
@@ -3308,11 +4184,11 @@ const wn = {
                             -1
                             /* CACHED */
                           )
-                        ])], 8, pa)
+                        ])], 8, lr)
                       ]),
-                      o.guide ? (e.openBlock(), e.createElementBlock("div", va, [
-                        e.createElementVNode("p", fa, [
-                          t[100] || (t[100] = e.createElementVNode(
+                      o.guide ? (e.openBlock(), e.createElementBlock("div", ar, [
+                        e.createElementVNode("p", sr, [
+                          t[123] || (t[123] = e.createElementVNode(
                             "i",
                             { class: "ri-quill-pen-line" },
                             null,
@@ -3338,7 +4214,7 @@ const wn = {
           /* STABLE */
         }, 8, ["title", "hint", "icon", "runtime", "is-current"]),
         e.createCommentVNode(" ── 第 4 步：公司资料与资格自检 ── "),
-        e.createVNode(q, {
+        e.createVNode(X, {
           "step-key": "company",
           index: 3,
           title: e.unref(l).metas[3].title,
@@ -3348,14 +4224,14 @@ const wn = {
           "is-current": e.unref(l).currentKey.value === "company"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("div", ba, [
+            e.createElementVNode("div", rr, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
-                disabled: f.value,
-                onClick: t[37] || (t[37] = (o) => Ae(!1))
+                disabled: g.value,
+                onClick: t[42] || (t[42] = (o) => wt(!1))
               }, [
-                t[101] || (t[101] = e.createElementVNode(
+                t[124] || (t[124] = e.createElementVNode(
                   "i",
                   { class: "ri-database-2-line" },
                   null,
@@ -3367,16 +4243,16 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, ga),
-              X.value ? (e.openBlock(), e.createElementBlock("button", {
+              ], 8, ir),
+              le.value ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
                 class: "bw-btn",
-                disabled: f.value,
+                disabled: g.value,
                 title: n.$t("把手填的值全部丢掉，一律用知识库里的"),
-                onClick: t[38] || (t[38] = (o) => Ae(!0))
+                onClick: t[43] || (t[43] = (o) => wt(!0))
               }, [
-                t[102] || (t[102] = e.createElementVNode(
+                t[125] || (t[125] = e.createElementVNode(
                   "i",
                   { class: "ri-refresh-line" },
                   null,
@@ -3384,17 +4260,17 @@ const wn = {
                   /* CACHED */
                 )),
                 e.createTextVNode(
-                  e.toDisplayString(n.$t("用知识库覆盖手填（{n} 项）", { n: X.value })),
+                  e.toDisplayString(n.$t("用知识库覆盖手填（{n} 项）", { n: le.value })),
                   1
                   /* TEXT */
                 )
-              ], 8, ya)) : e.createCommentVNode("v-if", !0),
+              ], 8, cr)) : e.createCommentVNode("v-if", !0),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                onClick: Te
+                onClick: bt
               }, [
-                t[103] || (t[103] = e.createElementVNode(
+                t[126] || (t[126] = e.createElementVNode(
                   "i",
                   { class: "ri-book-2-line" },
                   null,
@@ -3408,10 +4284,10 @@ const wn = {
                 )
               ])
             ]),
-            e.unref(a).company.length ? (e.openBlock(), e.createElementBlock("div", Va, [
-              e.createElementVNode("header", Na, [
+            e.unref(a).company.length ? (e.openBlock(), e.createElementBlock("div", dr, [
+              e.createElementVNode("header", ur, [
                 e.createElementVNode("strong", null, [
-                  t[104] || (t[104] = e.createElementVNode(
+                  t[127] || (t[127] = e.createElementVNode(
                     "i",
                     { class: "ri-building-2-line" },
                     null,
@@ -3424,7 +4300,7 @@ const wn = {
                     /* TEXT */
                   )
                 ]),
-                t[105] || (t[105] = e.createElementVNode(
+                t[128] || (t[128] = e.createElementVNode(
                   "span",
                   { class: "grow" },
                   null,
@@ -3434,15 +4310,15 @@ const wn = {
                 e.createElementVNode(
                   "span",
                   {
-                    class: e.normalizeClass(["bw-chip static", pe.value ? "warn" : "ok"])
+                    class: e.normalizeClass(["bw-chip static", xe.value ? "warn" : "ok"])
                   },
-                  e.toDisplayString(pe.value ? n.$t("缺 {n} 项", { n: pe.value }) : n.$t("都齐了")),
+                  e.toDisplayString(xe.value ? n.$t("缺 {n} 项", { n: xe.value }) : n.$t("都齐了")),
                   3
                   /* TEXT, CLASS */
                 )
               ]),
-              e.createElementVNode("div", wa, [
-                e.createElementVNode("table", ka, [
+              e.createElementVNode("div", mr, [
+                e.createElementVNode("table", pr, [
                   e.createElementVNode("thead", null, [
                     e.createElementVNode("tr", null, [
                       e.createElementVNode(
@@ -3477,21 +4353,21 @@ const wn = {
                       }, [
                         e.createElementVNode(
                           "td",
-                          Ea,
+                          vr,
                           e.toDisplayString(o.label),
                           1
                           /* TEXT */
                         ),
                         e.createElementVNode("td", null, [
                           e.withDirectives(e.createElementVNode("textarea", {
-                            "onUpdate:modelValue": (i) => o.value = i,
+                            "onUpdate:modelValue": (r) => o.value = r,
                             rows: "1",
-                            onChange: (i) => Ct(o)
-                          }, null, 40, ha), [
+                            onChange: (r) => kn(o)
+                          }, null, 40, gr), [
                             [e.vModelText, o.value]
                           ])
                         ]),
-                        e.createElementVNode("td", Sa, [
+                        e.createElementVNode("td", fr, [
                           e.createElementVNode(
                             "span",
                             {
@@ -3523,8 +4399,8 @@ const wn = {
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            X.value ? (e.openBlock(), e.createElementBlock("p", _a, [
-              t[106] || (t[106] = e.createElementVNode(
+            le.value ? (e.openBlock(), e.createElementBlock("p", br, [
+              t[129] || (t[129] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
                 null,
@@ -3532,20 +4408,20 @@ const wn = {
                 /* CACHED */
               )),
               e.createTextVNode(
-                " " + e.toDisplayString(n.$t("你手填了 {n} 项公司资料。", { n: X.value })) + " ",
+                " " + e.toDisplayString(n.$t("你手填了 {n} 项公司资料。", { n: le.value })) + " ",
                 1
                 /* TEXT */
               ),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn sm",
-                disabled: H.value,
-                onClick: jt
+                disabled: oe.value,
+                onClick: Sn
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(H.value ? "ri-loader-4-line bw-spin" : "ri-database-2-line")
+                    class: e.normalizeClass(oe.value ? "ri-loader-4-line bw-spin" : "ri-database-2-line")
                   },
                   null,
                   2
@@ -3556,12 +4432,12 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, $a)
+              ], 8, wr)
             ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).qualifications.length ? (e.openBlock(), e.createElementBlock("div", Da, [
-              e.createElementVNode("header", Ca, [
+            e.unref(a).qualifications.length ? (e.openBlock(), e.createElementBlock("div", yr, [
+              e.createElementVNode("header", kr, [
                 e.createElementVNode("strong", null, [
-                  t[107] || (t[107] = e.createElementVNode(
+                  t[130] || (t[130] = e.createElementVNode(
                     "i",
                     { class: "ri-shield-check-line" },
                     null,
@@ -3574,30 +4450,30 @@ const wn = {
                     /* TEXT */
                   )
                 ]),
-                t[108] || (t[108] = e.createElementVNode(
+                t[131] || (t[131] = e.createElementVNode(
                   "span",
                   { class: "grow" },
                   null,
                   -1
                   /* CACHED */
                 )),
-                ke.value ? (e.openBlock(), e.createElementBlock(
+                et.value ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  Ba,
-                  e.toDisplayString(n.$t("{n} 条不满足", { n: ke.value })),
+                  hr,
+                  e.toDisplayString(n.$t("{n} 条不满足", { n: et.value })),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0),
-                Ee.value ? (e.openBlock(), e.createElementBlock(
+                tt.value ? (e.openBlock(), e.createElementBlock(
                   "span",
-                  Ta,
-                  e.toDisplayString(n.$t("{n} 条待确认", { n: Ee.value })),
+                  Nr,
+                  e.toDisplayString(n.$t("{n} 条待确认", { n: tt.value })),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0)
               ]),
-              e.createElementVNode("div", Aa, [
-                e.createElementVNode("table", La, [
+              e.createElementVNode("div", Vr, [
+                e.createElementVNode("table", Er, [
                   e.createElementVNode("thead", null, [
                     e.createElementVNode("tr", null, [
                       e.createElementVNode(
@@ -3637,39 +4513,39 @@ const wn = {
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", ja, [
+                        e.createElementVNode("td", Sr, [
                           e.withDirectives(e.createElementVNode("select", {
-                            "onUpdate:modelValue": (i) => o.verdict = i,
-                            onChange: t[39] || (t[39] = (i) => e.unref(l).save())
+                            "onUpdate:modelValue": (r) => o.verdict = r,
+                            onChange: t[44] || (t[44] = (r) => e.unref(l).save())
                           }, [
                             e.createElementVNode(
                               "option",
-                              Ua,
+                              $r,
                               e.toDisplayString(n.$t("满足")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "option",
-                              Ia,
+                              Br,
                               e.toDisplayString(n.$t("不满足")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "option",
-                              Oa,
+                              Cr,
                               e.toDisplayString(n.$t("待确认")),
                               1
                               /* TEXT */
                             )
-                          ], 40, Ka), [
+                          ], 40, _r), [
                             [e.vModelSelect, o.verdict]
                           ])
                         ]),
                         e.createElementVNode(
                           "td",
-                          Ra,
+                          Dr,
                           e.toDisplayString(o.evidence || o.note || "—"),
                           1
                           /* TEXT */
@@ -3680,8 +4556,8 @@ const wn = {
                     ))
                   ])
                 ]),
-                e.createElementVNode("p", xa, [
-                  t[109] || (t[109] = e.createElementVNode(
+                e.createElementVNode("p", Tr, [
+                  t[132] || (t[132] = e.createElementVNode(
                     "i",
                     { class: "ri-information-line" },
                     null,
@@ -3696,10 +4572,10 @@ const wn = {
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            L.value.length ? (e.openBlock(), e.createElementBlock("div", Ma, [
-              e.createElementVNode("header", Wa, [
+            De.value.length ? (e.openBlock(), e.createElementBlock("div", Ar, [
+              e.createElementVNode("header", jr, [
                 e.createElementVNode("strong", null, [
-                  t[110] || (t[110] = e.createElementVNode(
+                  t[133] || (t[133] = e.createElementVNode(
                     "i",
                     { class: "ri-file-list-3-line" },
                     null,
@@ -3713,12 +4589,12 @@ const wn = {
                   )
                 ])
               ]),
-              e.createElementVNode("div", Fa, [
-                e.createElementVNode("ul", Pa, [
+              e.createElementVNode("div", Lr, [
+                e.createElementVNode("ul", zr, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
-                    e.renderList(L.value, (o) => (e.openBlock(), e.createElementBlock(
+                    e.renderList(De.value, (o) => (e.openBlock(), e.createElementBlock(
                       "li",
                       {
                         key: o.docId
@@ -3738,7 +4614,7 @@ const wn = {
           /* STABLE */
         }, 8, ["title", "hint", "icon", "runtime", "is-current"]),
         e.createCommentVNode(" ── 第 5 步：逐章成文 ── "),
-        e.createVNode(q, {
+        e.createVNode(X, {
           "step-key": "compose",
           index: 4,
           title: e.unref(l).metas[4].title,
@@ -3750,35 +4626,35 @@ const wn = {
           tools: e.withCtx(() => [
             e.createElementVNode(
               "span",
-              za,
-              e.toDisplayString(n.$t("{done} / {total} 章已完成", { done: ve.value, total: e.unref(a).sections.length })),
+              xr,
+              e.toDisplayString(n.$t("{done} / {total} 章已完成", { done: Ie.value, total: e.unref(a).sections.length })),
               1
               /* TEXT */
             ),
-            he.value ? (e.openBlock(), e.createElementBlock(
+            nt.value ? (e.openBlock(), e.createElementBlock(
               "span",
-              qa,
-              e.toDisplayString(n.$t("{n} 处待补充", { n: he.value })),
+              Ir,
+              e.toDisplayString(n.$t("{n} 处待补充", { n: nt.value })),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
           ]),
           default: e.withCtx(() => [
-            e.createVNode(He, {
+            e.createVNode(Lt, {
               sections: e.unref(a).sections,
-              busy: G.value,
-              remember: O.value,
-              onApply: Ke,
-              "onUpdate:remember": de
+              busy: ne.value,
+              remember: P.value,
+              onApply: ht,
+              "onUpdate:remember": je
             }, null, 8, ["sections", "busy", "remember"]),
-            e.createElementVNode("div", Ga, [
+            e.createElementVNode("div", Ur, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
-                disabled: f.value || !fe.value,
-                onClick: At
+                disabled: g.value || !Ue.value,
+                onClick: Vn
               }, [
-                t[111] || (t[111] = e.createElementVNode(
+                t[134] || (t[134] = e.createElementVNode(
                   "i",
                   { class: "ri-quill-pen-line" },
                   null,
@@ -3790,14 +4666,14 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, Ha),
+              ], 8, Mr),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                disabled: !h.value,
-                onClick: Lt
+                disabled: !ve.value,
+                onClick: En
               }, [
-                t[112] || (t[112] = e.createElementVNode(
+                t[135] || (t[135] = e.createElementVNode(
                   "i",
                   { class: "ri-stop-circle-line" },
                   null,
@@ -3809,24 +4685,24 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, Ja),
-              t[113] || (t[113] = e.createElementVNode(
+              ], 8, Kr),
+              t[136] || (t[136] = e.createElementVNode(
                 "span",
                 { class: "grow" },
                 null,
                 -1
                 /* CACHED */
               )),
-              h.value ? (e.openBlock(), e.createElementBlock(
+              ve.value ? (e.openBlock(), e.createElementBlock(
                 "span",
-                Xa,
-                e.toDisplayString(n.$t("正在写：{t}", { t: B.value })),
+                Rr,
+                e.toDisplayString(n.$t("正在写：{t}", { t: Ae.value })),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            fe.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Za, [
-              t[114] || (t[114] = e.createElementVNode(
+            Ue.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Or, [
+              t[137] || (t[137] = e.createElementVNode(
                 "i",
                 { class: "ri-alert-line" },
                 null,
@@ -3839,7 +4715,7 @@ const wn = {
                 /* TEXT */
               )
             ])),
-            e.createElementVNode("div", Qa, [
+            e.createElementVNode("div", Fr, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -3850,7 +4726,7 @@ const wn = {
                     class: e.normalizeClass(["bw-section", `is-${o.state}`])
                   },
                   [
-                    e.createElementVNode("div", Ya, [
+                    e.createElementVNode("div", Pr, [
                       e.createElementVNode(
                         "span",
                         {
@@ -3865,20 +4741,20 @@ const wn = {
                         {
                           class: e.normalizeClass(["bw-chip static", o.state === "done" ? "ok" : o.state === "failed" ? "bad" : ""])
                         },
-                        e.toDisplayString(e.unref(on)(o.state)),
+                        e.toDisplayString(e.unref(Yn)(o.state)),
                         3
                         /* TEXT, CLASS */
                       ),
                       o.wordCount ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        er,
+                        qr,
                         e.toDisplayString(n.$t("{n} 字", { n: o.wordCount })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
                       o.edited ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        tr,
+                        Wr,
                         e.toDisplayString(n.$t("手工改过")),
                         1
                         /* TEXT */
@@ -3886,8 +4762,8 @@ const wn = {
                       e.createElementVNode("button", {
                         type: "button",
                         class: "bw-btn sm primary",
-                        disabled: f.value || !fe.value,
-                        onClick: (i) => je(o.id)
+                        disabled: g.value || !Ue.value,
+                        onClick: (r) => kt(o.id)
                       }, [
                         e.createElementVNode(
                           "i",
@@ -3903,16 +4779,16 @@ const wn = {
                           1
                           /* TEXT */
                         )
-                      ], 8, nr),
+                      ], 8, Gr),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "bw-btn sm",
-                        onClick: (i) => Bt(o.id)
+                        onClick: (r) => hn(o.id)
                       }, [
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(d.has(o.id) ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line")
+                            class: e.normalizeClass(te.has(o.id) ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line")
                           },
                           null,
                           2
@@ -3923,10 +4799,10 @@ const wn = {
                           1
                           /* TEXT */
                         )
-                      ], 8, or)
+                      ], 8, Hr)
                     ]),
-                    o.state === "failed" && o.error ? (e.openBlock(), e.createElementBlock("p", lr, [
-                      t[115] || (t[115] = e.createElementVNode(
+                    o.state === "failed" && o.error ? (e.openBlock(), e.createElementBlock("p", Jr, [
+                      t[138] || (t[138] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
                         null,
@@ -3939,9 +4815,9 @@ const wn = {
                         /* TEXT */
                       )
                     ])) : e.createCommentVNode("v-if", !0),
-                    d.has(o.id) ? (e.openBlock(), e.createElementBlock("div", ar, [
-                      o.guide ? (e.openBlock(), e.createElementBlock("p", rr, [
-                        t[116] || (t[116] = e.createElementVNode(
+                    te.has(o.id) ? (e.openBlock(), e.createElementBlock("div", Zr, [
+                      o.guide ? (e.openBlock(), e.createElementBlock("p", Xr, [
+                        t[139] || (t[139] = e.createElementVNode(
                           "i",
                           { class: "ri-quill-pen-line" },
                           null,
@@ -3954,7 +4830,7 @@ const wn = {
                           /* TEXT */
                         )
                       ])) : e.createCommentVNode("v-if", !0),
-                      e.createElementVNode("label", sr, [
+                      e.createElementVNode("label", Yr, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3963,29 +4839,29 @@ const wn = {
                           /* TEXT */
                         ),
                         e.withDirectives(e.createElementVNode("input", {
-                          "onUpdate:modelValue": (i) => p[o.id] = i,
+                          "onUpdate:modelValue": (r) => Te[o.id] = r,
                           type: "text",
                           placeholder: n.$t("例：突出运维响应时效，补一段应急预案")
-                        }, null, 8, ir), [
-                          [e.vModelText, p[o.id]]
+                        }, null, 8, Qr), [
+                          [e.vModelText, Te[o.id]]
                         ])
                       ]),
                       e.withDirectives(e.createElementVNode("textarea", {
-                        "onUpdate:modelValue": (i) => o.content = i,
+                        "onUpdate:modelValue": (r) => o.content = r,
                         placeholder: n.$t("这一章还没有正文。点「生成」让 AI 按招标要求写，或者直接在这里手写。"),
-                        onChange: (i) => Tt(o)
-                      }, null, 40, cr), [
+                        onChange: (r) => Nn(o)
+                      }, null, 40, ei), [
                         [e.vModelText, o.content]
                       ]),
-                      o.placeholders?.length ? (e.openBlock(), e.createElementBlock("div", dr, [
+                      o.placeholders?.length ? (e.openBlock(), e.createElementBlock("div", ti, [
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(o.placeholders, (i) => (e.openBlock(), e.createElementBlock("span", {
-                            key: i,
+                          e.renderList(o.placeholders, (r) => (e.openBlock(), e.createElementBlock("span", {
+                            key: r,
                             class: "bw-chip static warn"
                           }, [
-                            t[117] || (t[117] = e.createElementVNode(
+                            t[140] || (t[140] = e.createElementVNode(
                               "i",
                               { class: "ri-error-warning-line" },
                               null,
@@ -3993,7 +4869,7 @@ const wn = {
                               /* CACHED */
                             )),
                             e.createTextVNode(
-                              e.toDisplayString(i),
+                              e.toDisplayString(r),
                               1
                               /* TEXT */
                             )
@@ -4016,7 +4892,7 @@ const wn = {
           /* STABLE */
         }, 8, ["title", "hint", "icon", "runtime", "is-current"]),
         e.createCommentVNode(" ── 第 6 步：自检与导出 ── "),
-        e.createVNode(q, {
+        e.createVNode(X, {
           "step-key": "review",
           index: 5,
           title: e.unref(l).metas[5].title,
@@ -4026,14 +4902,14 @@ const wn = {
           "is-current": e.unref(l).currentKey.value === "review"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("div", ur, [
+            e.createElementVNode("div", ni, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
-                disabled: f.value,
-                onClick: t[40] || (t[40] = (o) => ae(!1))
+                disabled: g.value,
+                onClick: t[45] || (t[45] = (o) => Ne(!1))
               }, [
-                t[118] || (t[118] = e.createElementVNode(
+                t[141] || (t[141] = e.createElementVNode(
                   "i",
                   { class: "ri-shield-check-line" },
                   null,
@@ -4045,14 +4921,14 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, mr),
+              ], 8, oi),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                disabled: f.value || !Se.value,
-                onClick: t[41] || (t[41] = (o) => Ie(!0))
+                disabled: g.value || !ot.value,
+                onClick: t[46] || (t[46] = (o) => Vt(!0))
               }, [
-                t[119] || (t[119] = e.createElementVNode(
+                t[142] || (t[142] = e.createElementVNode(
                   "i",
                   { class: "ri-file-download-line" },
                   null,
@@ -4064,15 +4940,15 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, pr),
+              ], 8, li),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
-                disabled: f.value || !Se.value || oe.value,
-                title: oe.value ? n.$t("先处理掉阻断项") : "",
-                onClick: t[42] || (t[42] = (o) => Ie(!1))
+                disabled: g.value || !ot.value || be.value,
+                title: be.value ? n.$t("先处理掉阻断项") : "",
+                onClick: t[47] || (t[47] = (o) => Vt(!1))
               }, [
-                t[120] || (t[120] = e.createElementVNode(
+                t[143] || (t[143] = e.createElementVNode(
                   "i",
                   { class: "ri-verified-badge-line" },
                   null,
@@ -4084,19 +4960,19 @@ const wn = {
                   1
                   /* TEXT */
                 )
-              ], 8, vr)
+              ], 8, ai)
             ]),
-            e.createVNode(He, {
+            e.createVNode(Lt, {
               sections: e.unref(a).sections,
-              busy: G.value,
-              remember: O.value,
-              onApply: Ke,
-              "onUpdate:remember": de
+              busy: ne.value,
+              remember: P.value,
+              onApply: ht,
+              "onUpdate:remember": je
             }, null, 8, ["sections", "busy", "remember"]),
-            e.unref(a).compliance.length ? (e.openBlock(), e.createElementBlock("div", fr, [
-              e.createElementVNode("header", br, [
+            e.unref(a).compliance.length ? (e.openBlock(), e.createElementBlock("div", si, [
+              e.createElementVNode("header", ri, [
                 e.createElementVNode("strong", null, [
-                  t[121] || (t[121] = e.createElementVNode(
+                  t[144] || (t[144] = e.createElementVNode(
                     "i",
                     { class: "ri-list-check-3" },
                     null,
@@ -4109,8 +4985,8 @@ const wn = {
                     /* TEXT */
                   )
                 ]),
-                ne.value ? (e.openBlock(), e.createElementBlock("em", gr, [
-                  t[122] || (t[122] = e.createElementVNode(
+                fe.value ? (e.openBlock(), e.createElementBlock("em", ii, [
+                  t[145] || (t[145] = e.createElementVNode(
                     "i",
                     { class: "ri-loader-4-line bw-spin" },
                     null,
@@ -4123,7 +4999,7 @@ const wn = {
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
-                t[123] || (t[123] = e.createElementVNode(
+                t[146] || (t[146] = e.createElementVNode(
                   "span",
                   { class: "grow" },
                   null,
@@ -4133,15 +5009,15 @@ const wn = {
                 e.createElementVNode(
                   "span",
                   {
-                    class: e.normalizeClass(["bw-chip static", oe.value ? "bad" : "ok"])
+                    class: e.normalizeClass(["bw-chip static", be.value ? "bad" : "ok"])
                   },
-                  e.toDisplayString(oe.value ? n.$t("有阻断项，只能导草稿") : n.$t("可以导出正式件")),
+                  e.toDisplayString(be.value ? n.$t("有阻断项，只能导草稿") : n.$t("可以导出正式件")),
                   3
                   /* TEXT, CLASS */
                 )
               ]),
-              e.createElementVNode("div", yr, [
-                e.createElementVNode("table", Vr, [
+              e.createElementVNode("div", ci, [
+                e.createElementVNode("table", di, [
                   e.createElementVNode("tbody", null, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
@@ -4149,13 +5025,13 @@ const wn = {
                       e.renderList(e.unref(a).compliance, (o) => (e.openBlock(), e.createElementBlock("tr", {
                         key: o.id
                       }, [
-                        e.createElementVNode("td", Nr, [
+                        e.createElementVNode("td", ui, [
                           e.createElementVNode(
                             "span",
                             {
                               class: e.normalizeClass(["bw-chip static", o.level === "blocker" ? "bad" : o.level === "warning" ? "warn" : "ok"])
                             },
-                            e.toDisplayString(e.unref(nn)(o.level)),
+                            e.toDisplayString(e.unref(Xn)(o.level)),
                             3
                             /* TEXT, CLASS */
                           )
@@ -4170,27 +5046,27 @@ const wn = {
                           ),
                           e.createElementVNode(
                             "div",
-                            wr,
+                            mi,
                             e.toDisplayString(o.detail),
                             1
                             /* TEXT */
                           )
                         ]),
-                        e.createElementVNode("td", kr, [
+                        e.createElementVNode("td", pi, [
                           o.stepKey ? (e.openBlock(), e.createElementBlock("button", {
                             key: 0,
                             type: "button",
                             class: "bw-btn sm",
-                            onClick: (i) => e.unref(ee)(o.stepKey)
-                          }, e.toDisplayString(n.$t("去处理")), 9, Er)) : e.createCommentVNode("v-if", !0),
+                            onClick: (r) => e.unref(Q)(o.stepKey)
+                          }, e.toDisplayString(n.$t("去处理")), 9, vi)) : e.createCommentVNode("v-if", !0),
                           o.level !== "ok" ? (e.openBlock(), e.createElementBlock("button", {
                             key: 1,
                             type: "button",
                             class: "bw-btn sm",
                             title: n.$t("我已核对过，这条不再阻断导出（自检表里仍会列出）"),
-                            onClick: (i) => Ut(o.id)
+                            onClick: (r) => $n(o.id)
                           }, [
-                            t[124] || (t[124] = e.createElementVNode(
+                            t[147] || (t[147] = e.createElementVNode(
                               "i",
                               { class: "ri-checkbox-circle-line" },
                               null,
@@ -4202,13 +5078,13 @@ const wn = {
                               1
                               /* TEXT */
                             )
-                          ], 8, hr)) : Kt(o.id) ? (e.openBlock(), e.createElementBlock("button", {
+                          ], 8, gi)) : _n(o.id) ? (e.openBlock(), e.createElementBlock("button", {
                             key: 2,
                             type: "button",
                             class: "bw-btn sm",
-                            onClick: (i) => It(o.id)
+                            onClick: (r) => Bn(o.id)
                           }, [
-                            t[125] || (t[125] = e.createElementVNode(
+                            t[148] || (t[148] = e.createElementVNode(
                               "i",
                               { class: "ri-arrow-go-back-line" },
                               null,
@@ -4220,7 +5096,7 @@ const wn = {
                               1
                               /* TEXT */
                             )
-                          ], 8, Sr)) : e.createCommentVNode("v-if", !0)
+                          ], 8, fi)) : e.createCommentVNode("v-if", !0)
                         ])
                       ]))),
                       128
@@ -4230,10 +5106,10 @@ const wn = {
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).exports.length ? (e.openBlock(), e.createElementBlock("div", _r, [
-              e.createElementVNode("header", $r, [
+            e.unref(a).exports.length ? (e.openBlock(), e.createElementBlock("div", bi, [
+              e.createElementVNode("header", wi, [
                 e.createElementVNode("strong", null, [
-                  t[126] || (t[126] = e.createElementVNode(
+                  t[149] || (t[149] = e.createElementVNode(
                     "i",
                     { class: "ri-folder-download-line" },
                     null,
@@ -4247,23 +5123,23 @@ const wn = {
                   )
                 ])
               ]),
-              e.createElementVNode("div", Dr, [
-                e.createElementVNode("table", Cr, [
+              e.createElementVNode("div", yi, [
+                e.createElementVNode("table", ki, [
                   e.createElementVNode("tbody", null, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(e.unref(a).exports, (o, i) => (e.openBlock(), e.createElementBlock("tr", {
-                        key: `${o.path}_${i}`
+                      e.renderList(e.unref(a).exports, (o, r) => (e.openBlock(), e.createElementBlock("tr", {
+                        key: `${o.path}_${r}`
                       }, [
                         e.createElementVNode(
                           "td",
-                          Br,
-                          e.toDisplayString(nt(o.path)),
+                          hi,
+                          e.toDisplayString(Ft(o.path)),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", Tr, [
+                        e.createElementVNode("td", Ni, [
                           e.createElementVNode(
                             "span",
                             {
@@ -4276,18 +5152,18 @@ const wn = {
                         ]),
                         e.createElementVNode(
                           "td",
-                          Ar,
-                          e.toDisplayString(e.unref(ze)(o.at)),
+                          Vi,
+                          e.toDisplayString(e.unref(At)(o.at)),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", Lr, [
+                        e.createElementVNode("td", Ei, [
                           e.createElementVNode("button", {
                             type: "button",
                             class: "bw-btn sm",
-                            onClick: (u) => e.unref(Y.openPath)(o.path)
+                            onClick: (u) => e.unref(me.openPath)(o.path)
                           }, [
-                            t[127] || (t[127] = e.createElementVNode(
+                            t[150] || (t[150] = e.createElementVNode(
                               "i",
                               { class: "ri-external-link-line" },
                               null,
@@ -4299,13 +5175,13 @@ const wn = {
                               1
                               /* TEXT */
                             )
-                          ], 8, jr),
+                          ], 8, Si),
                           e.createElementVNode("button", {
                             type: "button",
                             class: "bw-btn sm",
-                            onClick: (u) => e.unref(Y.openPath)(o.path, !0)
+                            onClick: (u) => e.unref(me.openPath)(o.path, !0)
                           }, [
-                            t[128] || (t[128] = e.createElementVNode(
+                            t[151] || (t[151] = e.createElementVNode(
                               "i",
                               { class: "ri-folder-open-line" },
                               null,
@@ -4317,7 +5193,7 @@ const wn = {
                               1
                               /* TEXT */
                             )
-                          ], 8, Kr)
+                          ], 8, _i)
                         ])
                       ]))),
                       128
@@ -4336,5 +5212,5 @@ const wn = {
   }
 });
 export {
-  Ur as default
+  $i as default
 };

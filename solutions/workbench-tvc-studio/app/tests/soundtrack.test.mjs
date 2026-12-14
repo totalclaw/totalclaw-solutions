@@ -54,6 +54,19 @@ test('export includes music and original takes, never the audition recording',()
   assert.deepEqual(clipAudioMix(p,shot),{muteOriginal:false,useShotNarration:true})
   p.soundJobs.narration.id='second'
   assert.equal(speechTakeChanged(p,shot),true)
+  // 生成时没带音色参考（自有模型、即梦样片，或回执写明 voiceRefs:false）：只要旁白开关和台词没变就不算人声设置已改
+  for(const receipt of [{mode:'seedance'},{mode:'sample'},{mode:'magi-2',voiceRefs:false}]){
+    shot.video={...receipt,narrationMode:'shot',speechReferenceVersion:1,voiceTasks:'',speechTextSignature:shotSpeechSignature(p,shot)}
+    assert.equal(speechTakeChanged(p,shot),false,JSON.stringify(receipt))
+  }
+  // 带了音色参考（MAGI-2）而当时没录到音色、现在有了：仍算改了
+  shot.video={mode:'magi-2',narrationMode:'shot',speechReferenceVersion:1,voiceTasks:'',speechTextSignature:shotSpeechSignature(p,shot)}
+  assert.equal(speechTakeChanged(p,shot),true)
+  shot.video={mode:'seedance',narrationMode:'shot',speechReferenceVersion:1,voiceTasks:'',speechTextSignature:shotSpeechSignature(p,shot)}
+  assert.deepEqual(clipAudioMix(p,shot),{muteOriginal:false,useShotNarration:true})
+  shot.video={...shot.video,speechTextSignature:'[["narration","","旧台词"]]'}
+  assert.equal(speechTakeChanged(p,shot),true,'台词改了仍要重生成')
+  shot.video={narrationMode:'shot',speechReferenceVersion:1,voiceTasks:'first'}
   p.exportTracks={music:false,narration:false}
   assert.throws(()=>clipAudioMix(p,shot),/镜头 1.*重新生成/)
   shot.video={narrationMode:'off',speechReferenceVersion:1}

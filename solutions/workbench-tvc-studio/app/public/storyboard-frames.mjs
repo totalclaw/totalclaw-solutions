@@ -118,6 +118,8 @@ export function authorizeStoryboard(shot,plan){
   const startedAt=Math.max(Date.now(),(old?.updatedAt||0)+1)
   return shot.storyboardRun={
     planVersion,sourceSignature:plan.sourceSignature,signature:plan.signature,stillPrompt:plan.prompt,binding:plan.binding,frameId:reuse?old.frameId:crypto.randomUUID(),videoId:crypto.randomUUID(),
+    // 沿用已提交的分镜图时，通道（LibTV / 自有模型）跟着原回执
+    ...(reuse&&old.channel?{channel:old.channel}:{}),
     frameReady:ready,frameSubmitted:submitted,phase:ready?'video':submitted?'poll':'draw',
     startedAt,updatedAt:startedAt,previousSampleId:shot.sample?.id,
   }
@@ -179,10 +181,10 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
       check()
       result=await call('libtvImageSubmit',{mode:'storyboard',confirmed:true,projectId:project.id,projectName,
         title:shot.title,ratio:project.ratio,prompt:withStillBrand(plan.binding.prompt,plan.marking),references,storyboardBindings:{assetIds:plan.binding.assetIds,
-          markSites:plan.openingDetails.map(({assetId,box})=>({assetId,siteKey:box.join(',')}))}},{requestId:run.frameId})
+          markSites:plan.openingDetails.map(({assetId,box})=>({assetId,siteKey:box.join(',')}))}},{requestId:run.frameId,...(run.channel?{channel:run.channel}:{})})
     }else{
       // An older tab may already have submitted the image before its receipt was saved.
-      try{result=await call('libtvImageStatus',{taskId:run.frameId,verify:true})}
+      try{result=await call('libtvImageStatus',{taskId:run.frameId,verify:true},run.channel?{channel:run.channel}:{})}
       catch(error){
         if(!legacy||error.status!==404)throw error
         throw new Error('未找到旧分镜图回执，请核对账号后重新生成此镜头。')

@@ -27,7 +27,7 @@ describe('BwProgress 已耗时', () => {
     vi.advanceTimersByTime(4 * MIN);
     await nextTick();
     expect(w.find('.bw-progress__live').text()).toContain('可能已超时');
-    expect(w.findAll('.wsb-step')[1].text()).toContain('可能已超时');
+    expect(w.findAll('.bw-tab')[1].text()).toContain('可能已超时');
     await w.setProps({ live: { message: '正在写第 3 章', done: 3, total: 8 } });
     await nextTick();
     expect(w.find('.bw-progress__live').text()).toContain('正在写第 3 章');
@@ -35,6 +35,25 @@ describe('BwProgress 已耗时', () => {
     runtime.compose = { state: 'failed', error: 'x' };
     await nextTick();
     expect(w.find('.bw-progress__live.bad').text()).toContain('第 2 步失败');
+    w.unmount();
+  });
+
+  it('页签：选中那一页带 on，没有进度条 / 第 n 步 / 上一步下一步那一行；点页签切换并通知', async () => {
+    const metas = [{ key: 'notice', title: '找招标公告' }, { key: 'project', title: '项目与投标目标' }] as any;
+    const runtime = reactive<Record<string, any>>({ notice: { state: 'done' }, project: { state: 'todo' } });
+    const w = mount(BwProgress, { props: { metas, runtime, currentKey: 'project', live: null }, global: { mocks: { $t: t } } });
+    await nextTick();
+    const tabs = w.findAll('.bw-tab');
+    expect(tabs).toHaveLength(2);
+    expect(tabs[1].classes()).toContain('on');
+    expect(tabs[1].attributes('aria-selected')).toBe('true');
+    expect(tabs[0].classes()).toContain('done');
+    expect(w.find('.wsb-nav').exists()).toBe(false);
+    expect(w.text()).not.toContain('上一步');
+    expect(w.text()).not.toContain('下一步');
+    await tabs[0].trigger('click');
+    expect(w.findAll('.bw-tab')[0].classes()).toContain('on');
+    expect(w.emitted('jump')?.[0]).toEqual(['notice']);
     w.unmount();
   });
 });

@@ -20,10 +20,38 @@ export interface StepMeta { key: StepKey; title: string; hint: string; icon: str
 /** startedAt = 这一步真实开始时刻（进度条的已耗时从它算，换 tab / 重挂载不归零）；不持久化，恢复时 running 本就回到 todo */
 export interface StepRuntime { state: StepState; error?: string; summary?: string; startedAt?: number }
 
+/** 项目除了宿主契约里的字段，本工作台还存「目标投标网站」（下拉选的官方站或自定义网址；空 = 不限网站） */
+export type BwProject = BidWriterProject & { targetSite?: string };
+
+/** 新建项目的默认名：还没从公告带出名称时就是它 */
+export function defaultProjectName(): string {
+  return i18nT('未命名投标项目');
+}
+
+/**
+ * 公告标题 → 项目名称：去掉尾巴上的「公开招标公告 / 竞争性磋商公告 / 采购公告 / （第二次）」之类，
+ * 公告标题几乎一定是「项目名 + 采购方式 + 公告」。去完太短（<4 字）就原样用标题。
+ */
+export function projectNameFromNotice(title: string | undefined): string {
+  // 上传的招标文件以文件名当标题：先去掉扩展名
+  const raw = String(title || '').replace(/\.(pdf|docx?|wps|txt|html?)$/i, '').replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  let name = raw
+    .replace(/[（(]\s*(第[一二三四五六七八九十\d]+次|二次|重新招标|重招|更正|变更)\s*[)）]\s*$/u, '')
+    .replace(/(的)?(公开招标|邀请招标|竞争性磋商|竞争性谈判|单一来源(采购)?|询价|比选|竞价|招标|采购|磋商|谈判)?(资格预审)?(公告|公示|文件)\s*$/u, '')
+    .replace(/[（(]\s*(第[一二三四五六七八九十\d]+次|二次|重新招标|重招)\s*[)）]\s*$/u, '')
+    .replace(/[-—_·:：\s]+$/u, '')
+    .trim();
+  if (name.length < 4) name = raw;
+  return name.slice(0, 80);
+}
+
 export function stepMetas(): StepMeta[] {
   return [
-    { key: 'project', title: i18nT('项目与投标目标'), hint: i18nT('项目名称、投标人、你想靠什么赢下这一标'), icon: 'ri-flag-line' },
-    { key: 'notice', title: i18nT('招标公告'), hint: i18nT('填目标投标网站地址自动抓取，或上传招标文件；抽成逐条要求'), icon: 'ri-global-line' },
+    // 2026-12-14 先找公告再建项目：项目名称、采购人、截止时间都在公告里，先有公告才知道这一标叫什么、
+    // 值不值得投；投标目标也要对着公告里的评分办法写。所以第 1 步找公告，第 2 步才定项目与目标。
+    { key: 'notice', title: i18nT('找招标公告'), hint: i18nT('选投标网站按关键词检索，或粘贴公告网址 / 上传招标文件；抽成逐条要求，项目名称自动带出'), icon: 'ri-search-eye-line' },
+    { key: 'project', title: i18nT('项目与投标目标'), hint: i18nT('项目名称按公告带出可改；补投标人，写你想靠什么赢下这一标'), icon: 'ri-flag-line' },
     { key: 'template', title: i18nT('标书模板'), hint: i18nT('上传模板解析章节；不上传就从知识库里找，或用内置标准大纲'), icon: 'ri-file-copy-2-line' },
     { key: 'company', title: i18nT('公司资料与资格自检'), hint: i18nT('从知识库取公司信息，逐条核对资格门槛'), icon: 'ri-building-2-line' },
     { key: 'compose', title: i18nT('逐章成文'), hint: i18nT('按大纲一章一章写，每章可单独重写与编辑'), icon: 'ri-quill-pen-line' },
@@ -88,7 +116,7 @@ const metas = stepMetas();
 const runtime = reactive<Record<StepKey, StepRuntime>>(
   Object.fromEntries(metas.map((m) => [m.key, { state: 'todo' as StepState }])) as Record<StepKey, StepRuntime>,
 );
-const currentKey = ref<StepKey>('project');
+const currentKey = ref<StepKey>('notice');
 const state = ref<BidWriterState>({ version: 1, projects: [], currentId: '' });
 const llmReady = ref(false);
 const defaultBidder = ref('');
@@ -103,7 +131,7 @@ const live = ref<{ message: string; done: number; total: number } | null>(null);
 let saveTimer: number | null = null;
 
 export function useBidWriter() {
-  const project = computed<BidWriterProject | null>(
+  const project = computed<BwProject | null>(
     () => state.value.projects.find((p) => p.id === state.value.currentId) || null,
   );
 

@@ -1,4 +1,4 @@
-import {accountRequest} from './jimeng-account.mjs'
+import {accountRequest,ownMedia} from './jimeng-account.mjs'
 import {stripVideoDirection} from './creative-direction.mjs'
 import {premiumPromptNarrationMode} from './premium-audio.mjs'
 import {magiVideoPrompt,videoBindingVersion,videoPrompt,videoReferences,reviewedShot,shotAssetSignature} from './video-prompts.mjs'
@@ -13,13 +13,24 @@ export const sampleCheckDelay=(sample,now)=>pollDelay(sample,20000,sample.state=
 
 // The personal workstation runs the official LibTV login callback on loopback.
 export const localMagi=document.documentElement.hasAttribute('data-local-studio')
-const service=sample=>sample.provider==='libtv'?'libtv':'sample'
-const detailCapacity=(linked,storyboard)=>Math.max(0,10-linked.length-Number(Boolean(storyboard)))
+// 「模型配置」选了自有模型：镜头视频走 Seedance（provider 'own'，见 app/local/own-media.mjs）。同一套回执动作（libtv*），
+// 请求里带上通道；Seedance 2.0 每镜 4–15 秒、最多 9 张参考图，不带 LibTV 音色参考（台词写进提示词，由模型直接出声）
+export const ownMaxSeconds=15
+/** 生成通道收不收音色参考：只有 LibTV（MAGI-2）收；自有模型（Seedance）和即梦样片都按提示词自己配音。
+ *  准备视频、核对回执、判断「人声设置是否已改」都用这一个判断，并记进视频回执（voiceRefs） */
+export const takesVoiceRefs=provider=>provider==='libtv'
+const ownVideoRefs=9
+const receiptProvider=provider=>provider==='libtv'||provider==='own'
+const service=sample=>receiptProvider(sample.provider)?'libtv':'sample'
+const channelOf=sample=>sample.provider==='own'?{channel:'own'}:sample.provider==='libtv'?{channel:'libtv'}:{}
+const ownMode=()=>localMagi&&ownMedia()
+const refLimit=own=>own?ownVideoRefs:10
+const detailCapacity=(linked,storyboard,own=false)=>Math.max(0,refLimit(own)-linked.length-Number(Boolean(storyboard)))
 const detailSlots=(descriptors,linked)=>descriptors.map(d=>({kind:d.kind,label:d.label,sourceIndex:linked.findIndex(a=>a.id===d.assetId)+1}))
 const detailKey=details=>details.length?fingerprint(JSON.stringify(details.map(({assetId,label,kind,box,sourceRevision})=>
   [assetId,label,kind,box,sourceRevision]))):''
-function detailPlanKey(project,shot,linked,storyboard){
-  return detailKey(planMarkDetails(project,shot,linked,detailCapacity(linked,storyboard)))
+function detailPlanKey(project,shot,linked,storyboard,own=false){
+  return detailKey(planMarkDetails(project,shot,linked,detailCapacity(linked,storyboard,own)))
 }
 function magiPromptWithDetails(project,shot,linked,base,details,storyboard){
   const prompt=details.length?markDetailVideoPrompt(project,shot,linked,base,details):base
@@ -42,16 +53,18 @@ export function validateVideoInputs(project,shot,{storyboard=false}={}){
   if(blocked)throw new Error(blocked)
   const linked=videoReferences(project,shot)
   if(!reviewedShot(project,shot,linked))throw new Error('请先完成分镜提示词与参考图复核。')
-  const limit=localMagi?10:30
+  const own=ownMode()
+  const limit=localMagi?refLimit(own):30
   if(linked.length>limit)throw new Error('此镜头的参考图超过模型支持的 '+limit+' 张。')
+  if(own&&shot.duration>ownMaxSeconds)throw new Error('自有视频模型（Seedance）每镜最长 '+ownMaxSeconds+' 秒，「'+(shot.title||'本镜')+'」是 '+shot.duration+' 秒。请在分镜里把这一镜拆成两镜，或把时长改到 '+ownMaxSeconds+' 秒以内。')
   for(const asset of linked){
     if(!asset.url)throw new Error('请先完成参考图「'+asset.name+'」。')
   }
-  const voices=localMagi?shotVoices(project,linked,true,shot):[]
+  const voices=localMagi&&!own?shotVoices(project,linked,true,shot):[]
   if(voices.length>5)throw new Error('每个分镜最多支持 5 个音色。')
   if(storyboard){
-    const details=localMagi?planMarkDetails(project,shot,linked,detailCapacity(linked,true)):[]
-    const base=videoPrompt(project,shot,linked,true)
+    const details=localMagi?planMarkDetails(project,shot,linked,detailCapacity(linked,true,own)):[]
+    const base=videoPrompt(project,shot,linked,!own)
     magiPromptWithDetails(project,shot,linked,base,details,true)
   }
   return {linked,voices}
@@ -71,19 +84,23 @@ async function inputFor(project,shot,linked,voices,readReference,prompt){
 
 export async function prepareSample(project,shot,readReference,save,storyboard,detailOptions){
   const assetSignature=shotAssetSignature(project,shot)
+  const own=ownMode()
+  const provider=localMagi?(own?'own':'libtv'):'jimeng'
+  // 带 LibTV 音色参考的提示词只给 MAGI-2；自有模型和旧网页版样片都用不带音色锚点的写法
+  const voicesOn=takesVoiceRefs(provider)
   const {linked,voices}=validateVideoInputs(project,shot,{storyboard:!!storyboard})
   const voiceTasks=voices.map(v=>v.taskId).join(',')
   const review=shot.review
   const authoredPrompt=()=>JSON.stringify([shot.review?.prompt,shot.direction,shotSpeechSignature(project,shot),project.ratio,shot.duration])
   const beforeScan=authoredPrompt()
-  const capacity=detailCapacity(linked,storyboard)
+  const capacity=detailCapacity(linked,storyboard,own)
   const details=localMagi?await getMarkDetails(project,shot,linked,capacity,detailOptions):[]
   if(shot.review!==review||beforeScan!==authoredPrompt()||assetSignature!==shotAssetSignature(project,shot)||!reviewedShot(project,shot)){
     throw new Error('参考资产已更新，请按最新资产复核本镜提示词。')
   }
   // The scan can be the first to transcribe an inscription. Build the final
   // prompt from the verified inventory, then pin both for the provider request.
-  const base=videoPrompt(project,shot,linked,localMagi)
+  const base=videoPrompt(project,shot,linked,voicesOn)
   const prompt=localMagi?magiPromptWithDetails(project,shot,linked,base,details,storyboard):base
   const detailBasis=detailKey(details)
   const detailSignature=details.length?fingerprint(JSON.stringify([videoBindingVersion,detailKey(details),details.map(d=>fingerprint(d.image))])):''
@@ -96,25 +113,26 @@ export async function prepareSample(project,shot,readReference,save,storyboard,d
   }
   function checkReferences(){
     storyboard?.check()
-    if(assetSignature!==shotAssetSignature(project,shot)||!reviewedShot(project,shot)||base!==videoPrompt(project,shot,undefined,localMagi)||
-      localMagi&&(detailBasis!==detailPlanKey(project,shot,linked,storyboard)||voiceTasks!==shotVoices(project,linked,false,shot).map(v=>v.taskId).join(','))){
+    if(assetSignature!==shotAssetSignature(project,shot)||!reviewedShot(project,shot)||base!==videoPrompt(project,shot,undefined,voicesOn)||
+      localMagi&&(detailBasis!==detailPlanKey(project,shot,linked,storyboard,own)||voiceTasks!==(voicesOn?shotVoices(project,linked,false,shot).map(v=>v.taskId).join(','):''))){
       throw new Error('参考资产已更新，请按最新资产复核本镜提示词。')
     }
   }
   checkReferences()
-  const provider=localMagi?'libtv':'jimeng'
   const replacedVoices=shot.sample&&(shot.sample.voiceTasks||'')!==voiceTasks
   const replacedDetails=shot.sample&&(shot.sample.detailSignature||'')!==detailSignature
   const oldBindings=localMagi&&shot.sample&&shot.sample.bindingVersion!==videoBindingVersion
   const narrationMode=premiumPromptNarrationMode(base)
   const promptChanged=shot.sample&&stripVideoDirection(shot.sample.prompt||'')!==base
-  if((replacedDetails||replacedVoices||oldBindings||promptChanged)&&storyboard&&shot.sample.id===storyboard.videoId){
+  // 换了生成通道（LibTV ↔ 自有模型）：旧回执作废，按新通道重新准备
+  const providerChanged=shot.sample&&(shot.sample.provider||'jimeng')!==provider
+  if((replacedDetails||replacedVoices||oldBindings||promptChanged||providerChanged)&&storyboard&&shot.sample.id===storyboard.videoId){
     if(!['preparing','quoted','unstarted'].includes(shot.sample.state)||!storyboard.renewQuote)throw new Error('请先核对原视频回执，再按最新设置准备视频。')
     storyboard.videoId=storyboard.renewQuote()
   }
   if(!shot.sample||['failed','done'].includes(shot.sample.state)||promptChanged||shot.sample.assetSignature!==assetSignature||(shot.sample.provider||'jimeng')!==provider||replacedVoices||replacedDetails||oldBindings||
     (storyboard&&shot.sample.id!==storyboard.videoId)){
-    shot.sample={id:storyboard?.videoId||crypto.randomUUID(),provider,state:'preparing',prompt:base,voiceTasks,assetSignature,speechReferenceVersion:1,
+    shot.sample={id:storyboard?.videoId||crypto.randomUUID(),provider,state:'preparing',prompt:base,voiceTasks,voiceRefs:voicesOn,assetSignature,speechReferenceVersion:1,
       speechTextSignature:shotSpeechSignature(project,shot),
       ...(narrationMode?{narrationMode}:{}),
       ...(localMagi?{bindingVersion:videoBindingVersion}:{}),...(detailSignature?{detailSignature}:{}),
@@ -129,7 +147,7 @@ export async function prepareSample(project,shot,readReference,save,storyboard,d
   await save()
   checkReferences()
   if(shot.sample!==sample)return
-  const result=await accountRequest(service(sample)+'Prepare',input,{requestId:sample.id})
+  const result=await accountRequest(service(sample)+'Prepare',input,{requestId:sample.id,...channelOf(sample)})
   if(shot.sample!==sample)return
   checkReferences()
   Object.assign(sample,{state:result.status,credits:result.credits,projectUrl:result.projectUrl,referenceCount:result.referenceCount??(input.references.length+details.length+Number(Boolean(storyboard))),voiceCount:input.voices?.length||0})
@@ -142,11 +160,11 @@ export async function prepareSample(project,shot,readReference,save,storyboard,d
 export async function submitSample(project,shot,sample,save){
   function checkQuote(){
     const refs=videoReferences(project,shot)
-    const magi=sample.provider==='libtv'
+    const magi=sample.provider==='libtv',own=sample.provider==='own'
     if(shot.sample===sample&&reviewedShot(project,shot,refs)&&sample.assetSignature===shotAssetSignature(project,shot,refs)&&
       stripVideoDirection(sample.prompt||'')===videoPrompt(project,shot,refs,magi)&&
-      (!magi||sample.bindingVersion===videoBindingVersion&&(sample.detailBasis||'')===detailPlanKey(project,shot,refs,sample.frameId)&&
-        (sample.voiceTasks||'')===shotVoices(project,refs,false,shot).map(v=>v.taskId).join(',')))return
+      (!(magi||own)||sample.bindingVersion===videoBindingVersion&&(sample.detailBasis||'')===detailPlanKey(project,shot,refs,sample.frameId,own)&&
+        (sample.voiceTasks||'')===(takesVoiceRefs(sample.provider)?shotVoices(project,refs,false,shot).map(v=>v.taskId).join(','):'')))return
     if(shot.sample===sample){
       delete shot.sample
       shot.promptChanged=true
@@ -164,9 +182,9 @@ export async function submitSample(project,shot,sample,save){
   checkQuote()
   let result
   try{
-    result=await accountRequest(service(sample)+'Run',{taskId:sample.id,credits:sample.credits,confirmed:true,...(resumeUnstarted?{resumeUnstarted:true}:{})})
+    result=await accountRequest(service(sample)+'Run',{taskId:sample.id,credits:sample.credits,confirmed:true,...(resumeUnstarted?{resumeUnstarted:true}:{})},channelOf(sample))
   }catch(err){
-    if(sample.provider==='libtv'&&[400,401,402,403,404,409,422,429].includes(err.status))sample.state='failed'
+    if(receiptProvider(sample.provider)&&[400,401,402,403,404,409,422,429].includes(err.status))sample.state='failed'
     shot.error=err.message;await save()
     throw err
   }
@@ -183,18 +201,20 @@ export async function fetchSample(shot,saveFile,forceVerify=false){
   sample.checkedAt=Date.now()
   const verify=forceVerify||verificationDue(sample,sample.checkedAt)
   if(verify)sample.verifiedAt=sample.checkedAt
-  const result=await accountRequest(prefix+'Status',{taskId:sample.id,...(verify&&prefix==='libtv'?{verify:true}:{})})
+  const result=await accountRequest(prefix+'Status',{taskId:sample.id,...(verify&&prefix==='libtv'?{verify:true}:{})},channelOf(sample))
   if(prefix==='libtv'&&result.taskId!==sample.id)throw new Error('视频回执与当前镜头的任务编号不匹配。')
   if(result.status==='done'){
     sample.state='done'
-    const blob=await accountRequest(prefix+'File',{taskId:sample.id})
+    const blob=await accountRequest(prefix+'File',{taskId:sample.id},channelOf(sample))
     if(!blob.size||!blob.type.startsWith('video/'))throw new Error('暂未返回可播放的视频，请再查一次原任务。')
     await saveFile(shot,blob)
     const narrationMode=sample.narrationMode||premiumPromptNarrationMode(sample.prompt)
     const separateSpeech=!sample.speechReferenceVersion&&(narrationMode?narrationMode!=='shot':[externalNarrationCue,noNarrationCue].some(cue=>sample.prompt?.includes(cue)))
-    shot.video={taskId:sample.id,mode:prefix==='libtv'?'magi-2':'sample',
+    shot.video={taskId:sample.id,mode:sample.provider==='own'?'seedance':prefix==='libtv'?'magi-2':'sample',
+      ...(sample.provider==='own'&&result.resolution?{resolution:result.resolution}:{}),
       ...(sample.speechReferenceVersion&&{speechReferenceVersion:sample.speechReferenceVersion,voiceTasks:sample.voiceTasks||'',
         speechTextSignature:sample.speechTextSignature}),
+      ...(typeof sample.voiceRefs==='boolean'?{voiceRefs:sample.voiceRefs}:{}),
       ...(narrationMode?{narrationMode}:{}),...(separateSpeech?{externalNarration:true}:{})}
   }
   sample.state=result.status

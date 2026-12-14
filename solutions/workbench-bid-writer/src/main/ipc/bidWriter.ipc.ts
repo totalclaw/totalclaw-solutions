@@ -38,7 +38,9 @@ import { knowledgeStore, graphQueryEmbedder } from '../services/knowledgeBase/se
 import { searchGraph, rankFacts } from '../services/knowledgeBase/retrieval';
 import { fieldLabel } from '../services/knowledgeBase/fieldCatalog';
 import { fetchNoticePage } from '../services/bidWriter/noticeFetch';
-import { buildQueries, deriveKeywords, rankHits, searchViaBrowser, searchViaQiyeApi } from '../services/bidWriter/noticeSearch';
+import { buildQueries, deriveKeywords, searchViaQiyeApi } from '../services/bidWriter/noticeSearch';
+import { BAIDU, BING, ENGINES, rankAll, searchBrowserPaged, type PageInfo } from '../services/bidWriter/noticeSearchMore';
+import { cleanSiteHost, onSite } from '../services/bidWriter/siteFilter';
 import { extractNoticeFacts, extractRequirementsByRules, missingFactWarnings, qualificationKind, verifyAgainstText } from '../services/bidWriter/noticeRules';
 import { EVIDENCE_QUERIES, TEMPLATE_HINTS } from '../services/bidWriter/matchPatterns';
 import { builtinOutline, parseOutline } from '../services/bidWriter/outline';
@@ -289,40 +291,111 @@ async function extractNotice(deps: IpcDeps, payload: BidWriterExtractNoticeReque
 }
 
 /**
- * 按投标目标检索招标公告。先 qiye-api 搜索服务，它没起来就用隐藏窗口打搜索页兜底。
- * 两条都空就如实说没搜到 —— 绝不编一个看着像样的网址糊弄。
+ * 按关键词检索招标公告。先 qiye-api 搜索服务，它没起来就用隐藏窗口打搜索页兜底。
+ * 选了目标投标网站就在检索式后加 site: 只搜这个站；这个站里一条都没搜到再退回全网并说明。
+ * 都空就如实说没搜到 —— 绝不编一个看着像样的网址糊弄。
  */
-async function searchNotices(deps: IpcDeps, payload: BidWriterSearchRequest): Promise<BidWriterSearchResponse> {
+/** 每个项目正在跑的检索：同一通道再发 {cancel:true} 就停（界面「停止检索」按钮，2026-12-14 用户要求） */
+const runningSearches = new Map<string, AbortController>();
+
+async function searchNotices(
+  deps: IpcDeps, payload: BidWriterSearchRequest & { site?: string; cancel?: boolean },
+): Promise<BidWriterSearchResponse> {
+  if (payload?.cancel) {
+    runningSearches.get(String(payload.projectId || ''))?.abort();
+    return { ok: true, keywords: '', hits: [] };
+  }
   const state = readState();
   const project = findProject(state, String(payload?.projectId || ''));
-  const keywords = String(payload?.keywords || '').trim()
-    || deriveKeywords(project.name, project.goal, project.strategies || []);
-  if (!keywords) {
-    return { ok: false, keywords: '', hits: [], error: i18nT('先填项目名称或投标目标，或者自己输入检索关键词') };
+  runningSearches.get(project.id)?.abort();
+  const controller = new AbortController();
+  runningSearches.set(project.id, controller);
+  try {
+    return await searchNoticesRun(deps, payload, project, controller.signal);
+  } finally {
+    if (runningSearches.get(project.id) === controller) runningSearches.delete(project.id);
   }
-  const queries = buildQueries(keywords);
+}
+
+async function searchNoticesRun(
+  deps: IpcDeps, payload: BidWriterSearchRequest & { site?: string }, project: ReturnType<typeof findProject>, signal: AbortSignal,
+): Promise<BidWriterSearchResponse> {
+  // 先找公告再建项目：新项目还叫默认名，拿它当关键词只会搜出一堆无关结果
+  const name = project.name === i18nT('未命名投标项目') ? '' : project.name;
+  const keywords = String(payload?.keywords || '').trim()
+    || deriveKeywords(name, project.goal, project.strategies || []);
+  if (!keywords) {
+    return { ok: false, keywords: '', hits: [], error: i18nT('先输入检索关键词：项目名、采购人或地区都可以') };
+  }
+  const site = cleanSiteHost(payload?.site);
   const warnings: string[] = [];
 
-  emit(deps, { projectId: project.id, stage: 'fetch', done: 0, total: 2, message: i18nT('正在检索招标公告…') });
-  let raw = await searchViaQiyeApi((deps as any).qiyeApiProc, queries);
-  let via: BidWriterSearchResponse['via'] = 'qiye-api';
-  if (!raw.length) {
-    // 搜索服务没起来 / 没结果：用浏览器兜底（与抓公告共用同一份登录态分区）
-    emit(deps, { projectId: project.id, stage: 'fetch', done: 1, total: 2, message: i18nT('搜索服务不可用，改用内置浏览器检索…') });
-    raw = await searchViaBrowser(queries);
-    via = 'browser';
-    if (raw.length) warnings.push(i18nT('这次是用内置浏览器搜的（AI 工具箱的搜索服务没启动），结果可能少一些。'));
+  const run = async (siteHost: string) => {
+    // 检索式：关键词原样 + 三种公告词；选了站就都加 site: 限定
+    const queries = [keywords, ...buildQueries(keywords)].map((q) => (siteHost ? `${q} site:${siteHost}` : q));
+    emit(deps, { projectId: project.id, stage: 'fetch', done: 0, total: 1, message: i18nT('正在检索招标公告…') });
+    let raw = await searchViaQiyeApi((deps as any).qiyeApiProc, queries, 20);
+    let via: BidWriterSearchResponse['via'] = 'qiye-api';
+    if (!raw.length) {
+      // 搜索服务没起来 / 没结果：隐藏窗口读搜索结果兜底（与抓公告共用同一份登录态分区）。
+      // 百度为主（国内政府 / 学校 / 医院的公告收得全，每页 20 条），3 个窗口同时读，每个检索式 2 页；
+      // 先只看近两个月发布的；百度太少再用必应补、再放开时间。
+      // 「检索过程」刷屏：每页一行，带上读到的前几条标题；同时把到目前为止排好的列表推给界面，边搜边出
+      let lastPush = 0;
+      const onPage = (info: PageInfo) => {
+        const say = (message: string, extra?: object) => emit(deps, { projectId: project.id, stage: 'fetch', done: Math.min(info.done, info.total - 1), total: info.total, message, ...extra } as BidWriterEvent);
+        say(info.got
+          ? i18nT('{engine} · 「{q}」第 {p} 页：读到 {n} 条', { engine: info.engine, q: info.query, p: String(info.page), n: String(info.got) })
+          : i18nT('{engine} · 「{q}」第 {p} 页：没有结果', { engine: info.engine, q: info.query, p: String(info.page) }));
+        info.titles.slice(0, 4).forEach((t, i, arr) => {
+          const now = Date.now();
+          const push = i === arr.length - 1 && now - lastPush > 800;
+          if (push) lastPush = now;
+          say(`  · ${t.slice(0, 60)}`, push ? { hits: rankAll(info.all, keywords, siteHost) } : undefined);
+        });
+      };
+      emit(deps, { projectId: project.id, stage: 'fetch', done: 0, total: 1, message: i18nT('AI 工具箱的搜索服务没启动，改用内置浏览器检索：先只看近两个月发布的') });
+      raw = await searchBrowserPaged(queries, 2, onPage, true, [ENGINES[BAIDU]], 3, signal);
+      if (!signal.aborted && rankAll(raw, keywords, siteHost).length < 15) {
+        emit(deps, { projectId: project.id, stage: 'fetch', done: 0, total: 1, message: i18nT('百度结果不多，用必应补一轮…') });
+        raw = [...raw, ...await searchBrowserPaged(queries.slice(0, 3), 2, onPage, true, [ENGINES[BING]], 3, signal)];
+      }
+      if (!signal.aborted && rankAll(raw, keywords, siteHost).length < 10) {
+        emit(deps, { projectId: project.id, stage: 'fetch', done: 0, total: 1, message: i18nT('近期结果太少，放开时间再搜一轮…') });
+        raw = [...raw, ...await searchBrowserPaged(queries.slice(0, 2), 2, onPage, false, ENGINES, 3, signal)];
+      }
+      via = 'browser';
+      if (raw.length) warnings.push(i18nT('这次是用内置浏览器搜的（AI 工具箱的搜索服务没启动），结果可能少一些。'));
+    }
+    let hits = rankAll(raw, keywords, siteHost);
+    emit(deps, {
+      projectId: project.id, stage: 'fetch', done: 0, total: 1,
+      message: i18nT('共读到 {raw} 条，去重并筛掉首页、栏目页、不像公告的后留下 {n} 条；摘要里认出截止日期的 {d} 条', {
+        raw: String(raw.length), n: String(hits.length), d: String(hits.filter((h) => h.deadline).length),
+      }),
+    });
+    // 选了站：站内结果排前面（搜索引擎偶尔不守 site: 限定）
+    if (siteHost) hits = [...hits.filter((h) => onSite(h.url, siteHost)), ...hits.filter((h) => !onSite(h.url, siteHost))];
+    return { hits, via };
+  };
+
+  let { hits, via } = await run(site);
+  if (signal.aborted) warnings.push(i18nT('已停止检索，下面是停止前找到的结果。'));
+  if (site && !hits.length && !signal.aborted) {
+    warnings.push(i18nT('在 {site} 没搜到，下面是全网结果；也可以点「打开网站」到站内自己找。', { site }));
+    ({ hits, via } = await run(''));
   }
-  const hits = rankHits(raw, keywords);
-  emit(deps, { projectId: project.id, stage: 'fetch', done: 2, total: 2, message: i18nT('检索完成') });
+  emit(deps, { projectId: project.id, stage: 'fetch', done: 2, total: 2, message: signal.aborted ? i18nT('已停止检索') : i18nT('检索完成') });
+  // 站内 + 全网两轮都走了浏览器兜底时同一句提示会出现两次
+  const notes = [...new Set(warnings)];
   if (!hits.length) {
     return {
-      ok: false, keywords, hits: [], via, warnings,
+      ok: false, keywords, hits: [], via, warnings: notes,
       error: i18nT('没搜到像公告详情页的结果。换个更具体的关键词（比如加上地区或采购人名称），或者直接把公告网址粘进下面。'),
     };
   }
-  deps.logger.audit?.('bid-writer', i18nT('检索招标公告'), { keywords, hits: hits.length, via });
-  return { ok: true, keywords, hits, via, warnings };
+  deps.logger.audit?.('bid-writer', i18nT('检索招标公告'), { keywords, site: site || undefined, hits: hits.length, via });
+  return { ok: true, keywords, hits, via, warnings: notes };
 }
 
 // ─── 模板 ────────────────────────────────────────────────────────────
@@ -716,7 +789,8 @@ export function registerBidWriterHandlers(deps: IpcDeps): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.WORKBENCH_BW_NOTICE_SEARCH, async (_e, payload: BidWriterSearchRequest): Promise<BidWriterSearchResponse> => {
-    rateLimit('BID_WRITER_SEARCH', 20);
+    // 「停止检索」不算一次检索，不占限流
+    if (!(payload as { cancel?: boolean })?.cancel) rateLimit('BID_WRITER_SEARCH', 20);
     try {
       return await searchNotices(deps, payload);
     } catch (e: any) {

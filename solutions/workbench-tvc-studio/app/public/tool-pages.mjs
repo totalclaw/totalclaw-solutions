@@ -833,7 +833,9 @@ export function createToolPages(o){
   async function loadModels(){
     md.error=''
     try{
-      const [media,main,shared]=await Promise.all([settings('mediaGet'),settings('mainGet').catch(()=>null),settings('mediaShared').catch(()=>null)])
+      const [media,main,shared,state]=await Promise.all([settings('mediaGet'),settings('mainGet').catch(()=>null),settings('mediaShared').catch(()=>null),api('/api/media-models').catch(()=>null)])
+      md.ark=state?.ark||null
+      md.hostRegion=media?.region==='intl'?'intl':'cn'
       md.shared=shared?.envs||{}
       md.kinds=(media?.kinds||[]).filter(k=>OWN_KINDS.includes(k.kind)).sort((x,y)=>OWN_KINDS.indexOf(x.kind)-OWN_KINDS.indexOf(y.kind))
       md.active=main?.active?.provider?main.active:null
@@ -847,7 +849,52 @@ export function createToolPages(o){
   // 和系统主模型同一家的服务（如主模型用豆包 → 豆包 Seedream / Seedance 的火山方舟密钥）可以直接用主模型的密钥
   const sharedFrom=f=>f.secret&&!f.set?md.shared[f.env]||'':''
   const coverable=p=>{const req=p.keys.filter(f=>f.required!==false&&f.secret);return req.length>0&&req.every(f=>f.set||sharedFrom(f))&&req.some(f=>sharedFrom(f))}
-  const mdProvider=k=>k.providers.find(p=>p.id===(md.provider[k.kind]||k.activeProvider))||k.providers.find(p=>p.configured)||k.providers.find(p=>p.featured&&coverable(p))||k.providers.find(coverable)||k.providers[0]||null
+  // 音乐这类服务分地区（宿主给每家标了 region）：「中国 / 中国之外」只列这一地区的服务。
+  // 地区默认：选过就记住；没选过看当前默认服务在哪个地区；再看哪个地区已经有配好的服务（只有一个地区有时选它——
+  // 例如已配火山方舟 Key，豆包 Seed Audio 现成可用，就默认「中国」，不因为这台电脑时区设在海外就跳到「中国之外」）；
+  // 都没有才跟这台机器的网络区域（宿主 mediaGet 回的 region）
+  const MD_REGION_KEY='tvc-studio.media-region'
+  const regional=k=>!!k?.providers.some(p=>p.region)
+  const mdRegion=k=>{
+    try{const v=JSON.parse(localStorage.getItem(MD_REGION_KEY)||'{}')[k.kind];if(v==='cn'||v==='intl')return v}catch{/* 读不到就用默认 */}
+    const active=k.providers.find(p=>p.id===k.activeProvider)?.region
+    if(active)return active
+    const ready=[...new Set(k.providers.filter(p=>p.configured&&p.region).map(p=>p.region))]
+    if(ready.length===1)return ready[0]
+    return md.hostRegion||'cn'
+  }
+  const inRegion=k=>regional(k)?k.providers.filter(p=>!p.region||p.region===mdRegion(k)):k.providers
+  /** 切地区：记住选择；当前选的服务不在新地区时，改选新地区的默认服务，没有就选推荐的那家 */
+  function setRegion(k,region){
+    const prev=mdProvider(k)?.id
+    try{const all=JSON.parse(localStorage.getItem(MD_REGION_KEY)||'{}');all[k.kind]=region;localStorage.setItem(MD_REGION_KEY,JSON.stringify(all))}catch{/* 只影响记住选择 */}
+    const list=inRegion(k)
+    if(!list.some(p=>p.id===prev))md.provider[k.kind]=(list.find(p=>p.id===k.activeProvider)||list.find(p=>p.featured)||list[0])?.id||''
+  }
+  const mdProvider=k=>{const list=inRegion(k);return list.find(p=>p.id===(md.provider[k.kind]||k.activeProvider))||list.find(p=>p.configured)||list.find(p=>p.featured&&coverable(p))||list.find(coverable)||(regional(k)&&list.find(p=>p.featured))||list[0]||null}
+  /** 这家服务要什么密钥：Seed Audio 用的是已配置的火山方舟 Key，说清楚不用另申请 */
+  function keyHint(pv){
+    const need=pv.keys.filter(f=>f.secret&&f.required!==false)
+    if(!need.length)return t('这个服务不需要填密钥。')
+    if(need.every(f=>f.set||sharedFrom(f)))return need.some(f=>f.env==='ARK_API_KEY')?t('用已配置的火山方舟 Key'):t('密钥已填写')
+    return t('需要填写：{0}',need.map(f=>f.label).join('、'))
+  }
+  /** 有官方型号清单的服务用下拉选模型（第一项「默认」= 留空），没有清单的照旧手填 */
+  function modelField(k,pv){
+    const cur=pv.id===k.activeProvider?k.activeModel||'':pv.model||''
+    if(!pv.models?.length)return `<label>${t(k.kind==='tts'?'音色（可不填）':'模型（可不填）')}<input class="input" id="mdModel" value="${e(cur)}" placeholder="${e(pv.defaultModel||t('用默认'))}"></label>`
+    const def=pv.models.find(m=>m.id===pv.defaultModel)
+    const opts=[...pv.models,...(cur&&!pv.models.some(m=>m.id===cur)?[{id:cur,label:cur}]:[])]
+    return `<label>${t('模型')}<select class="input" id="mdModel"><option value="" ${cur?'':'selected'}>${e(t('默认（{0}）',def&&!/[（(]/.test(def.label)?def.label:pv.defaultModel||t('用默认')))}</option>${opts.map(m=>`<option value="${e(m.id)}" ${m.id===cur?'selected':''}>${e(m.label+(m.note?' · '+m.note:''))}</option>`).join('')}</select></label>`
+  }
+  /** 地区切换 + 这一地区有哪些服务、各自适合做什么（用户不用先知道有哪些模型） */
+  function regionBlock(k){
+    const r=mdRegion(k)
+    const btn=(v,l)=>`<button type="button" class="choice ${r===v?'selected':''}" data-tp="mdRegion" data-value="${v}" aria-pressed="${r===v}"><b>${t(l)}</b></button>`
+    const list=inRegion(k).map(p=>`<li><b>${e(p.label)}</b>${p.featured?` <span class="pill green">${t('推荐')}</span>`:''}${p.configured?` <span class="pill">${t('已就绪')}</span>`:''}${p.bestFor?`<span class="tiny"> — ${e(p.bestFor)}</span>`:''}</li>`).join('')
+    return `<div class="tp-md-region"><div class="fieldhead"><span>${t('地区')}</span></div><div class="tp-choices" role="group">${btn('cn','中国')}${btn('intl','中国之外')}</div>
+      <p class="tiny">${t('可选的服务')}</p><ul class="tp-md-list">${list}</ul></div>`
+  }
   /** 还没设默认、但能用主模型密钥配好的类型 → 用哪个服务 */
   const syncable=()=>(md.kinds||[]).filter(k=>!k.activeProvider).map(k=>({k,p:k.providers.find(p=>p.featured&&coverable(p))||k.providers.find(coverable)})).filter(x=>x.p)
 
@@ -1113,10 +1160,10 @@ export function createToolPages(o){
       const syncBar=sync.length?`<div class="tp-sync">${icon('key',15)}<span>${t('系统主模型的密钥也能用于：{0}',sync.map(x=>e(x.k.label.replace(/（.*）/,''))+'（'+e(x.p.label)+'）').join('、'))}</span><button type="button" class="primary" data-tp="syncMain" ${md.syncing||md.saving?'disabled':''}>${md.syncing?'<i class="dot-loader"></i> '+t('正在同步…'):t('一键同步并设为默认')}</button></div>`:''
       body=`${syncBar}${md.syncNote?`<p class="tiny">${e(md.syncNote)}</p>`:''}<div class="bc-tabs tp-tabs" role="tablist">${tabs}</div>
         <p class="tp-line"><span class="pill ${cur?'green':''}">${cur?icon('check',14)+' '+t('当前默认'):t('还没有设置默认')}</span>${cur?`<b>${e(cur.label)}${k.activeModel?' · '+e(k.activeModel):''}</b>`:''}</p>
-        ${pv?`<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdProvider">${k.providers.map(p=>`<option value="${e(p.id)}" ${p.id===pv.id?'selected':''}>${e(p.label)}${p.configured?' ✓':coverable(p)?' · '+t('可用主模型密钥'):''}</option>`).join('')}</select></label>
-            ${pv.hasModel?`<label>${t(k.kind==='tts'?'音色（可不填）':'模型（可不填）')}<input class="input" id="mdModel" value="${e(pv.id===k.activeProvider?k.activeModel||'':pv.model||'')}" placeholder="${e(pv.defaultModel||t('用默认'))}"></label>`:'<span></span>'}</div>
+        ${pv?`${regional(k)?regionBlock(k):''}<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdProvider">${inRegion(k).map(p=>`<option value="${e(p.id)}" ${p.id===pv.id?'selected':''}>${e(p.label)}${p.configured?' ✓':coverable(p)?' · '+t('可用主模型密钥'):''}</option>`).join('')}</select></label>
+            ${pv.hasModel?modelField(k,pv):'<span></span>'}</div>
           ${fields?`<div class="tp-row2">${fields}</div>`:`<p class="tiny">${t('这个服务不需要填密钥。')}</p>`}
-          ${pv.bestFor?`<p class="tiny">${e(pv.bestFor)}</p>`:''}
+          ${pv.bestFor?`<p class="tiny">${e(pv.bestFor)}</p>`:''}${regional(k)?`<p class="tiny">${icon('key',12)} ${e(keyHint(pv))}</p>`:''}
           ${md.confirm?`<p class="tp-warn">${icon('info',14)} ${e(md.confirm)}</p>`:''}${md.note?`<p class="tiny">${e(md.note)}</p>`:''}${md.error?`<p class="error">${e(statusText(md.error))}</p>`:''}
           <div class="tp-actions"><button type="button" class="primary" data-tp="saveMedia" ${md.saving?'disabled':''}>${md.saving?'<i class="dot-loader"></i> '+t('正在验证并保存…'):icon('check',14)+' '+t(md.confirm?'仍然保存并设为默认':'保存并设为默认')}</button>
             <span class="tiny">${t('保存后系统「设置 → 模型」里同步生效；密钥只保存在本机。')}</span></div></div>`:`<p class="tiny">${t('这一类还没有可选的服务。')}</p>`}`
@@ -1125,7 +1172,7 @@ export function createToolPages(o){
       <section class="tp-panel"><h2>${icon('text',17)} ${t('文本模型')}</h2>${text}</section>
       <section class="tp-panel"><h2>${icon('image',17)} ${t('图片 / 视频 / 音频 / 特殊模型')}</h2>
         <div class="tp-opts three">${radio('libtv','LibTV','用 LibTV 个人账号生成画面、视频和配乐')}${radio('own','自有模型','用自己的模型服务，在下面按类型配置')}<button type="button" class="tp-opt tp-opt-special ${local?'on':''}" data-tp="mdTab" data-value="local" aria-pressed="${local}"><span class="tp-opt-ico">${icon('layers',16)}</span><span><b>${t('特殊模型')}${ml.state?.models?.some(m=>m.state==='ready')?'<i class="tp-dot"></i>':''}</b><small>${t('人脸检测、图文向量等，按需下载到本机或改用在线')}</small></span></button></div>${body}
-        ${mode==='own'&&!local?`<p class="tiny tp-note">${t('说明：「AI 文字成片」的分镜流程目前仍走 LibTV；自有模型用于「开始创作」里的 AI 视频生成、图片设计、AI 配音、AI 配乐。')}</p>`:''}</section></main>`
+        ${mode==='own'&&!local?ownNote():''}</section></main>`
     // 从引导块过来：滚到对应模型并闪一下
     if(local&&ml.focus&&ml.state){
       const id=ml.focus;ml.focus='';ml.flash=id
@@ -1133,6 +1180,14 @@ export function createToolPages(o){
       card?.classList.add('focus');card?.scrollIntoView({block:'center',behavior:'smooth'})
       setTimeout(()=>{if(ml.flash===id){ml.flash='';models.querySelector('#ml-'+CSS.escape(id))?.classList.remove('focus')}},2600)
     }
+  }
+  /** 自有模型时「AI 文字成片」各步用什么：资产图 / 分镜图走 Seedream，镜头视频走 Seedance（型号、分辨率取宿主实际配置），配音配乐走 Seed Audio 1.5 */
+  function ownNote(){
+    const a=md.ark
+    const flow=a?t('说明：「AI 文字成片」的资产图、分镜图用豆包 Seedream（{0}），镜头视频用豆包 Seedance（{1}，{2}，每镜 4–{3} 秒，更长的镜头需拆成两镜），配音、配乐用豆包 Seed Audio 1.5（{4}）。',a.imageModel,a.videoModel,a.resolution,a.maxDuration||15,a.audioModel||'Seed Audio 1.5')
+      :t('说明：「AI 文字成片」的资产图、分镜图用豆包 Seedream，镜头视频用豆包 Seedance（每镜 4–15 秒），配音、配乐用豆包 Seed Audio 1.5。')
+    const warn=a&&!a.ready?`<p class="tp-warn">${icon('info',14)} ${t('请先在「模型配置」里给图片、视频配置自有模型（豆包 Seedream / Seedance）')}</p>`:''
+    return `${warn}<p class="tiny tp-note">${e(flow)} ${t('「开始创作」里的 AI 视频生成、图片设计、AI 配音、AI 配乐也用这里配置的自有模型。')}</p>`
   }
   function readMedia(){
     const k=mdKind()
@@ -1315,6 +1370,7 @@ export function createToolPages(o){
         if(act==='dsOpen'){md.ds.open=true;md.ds.error='';md.editMain=false;md.mainNote='';renderModels();models.querySelector('#dsKey')?.focus();return}
         if(act==='dsClose'){md.ds.open=false;md.ds.error='';renderModels();return}
         if(act==='dsSave'){await saveDeepseek();return}
+        if(act==='mdRegion'){const k=mdKind();if(k&&(val==='cn'||val==='intl')){setRegion(k,val);md.note='';md.error='';md.confirm=null;renderModels()}return}
         if(act==='saveMedia'){await saveMedia();return}
         if(act==='syncMain'){await syncMain();return}
         if(act==='saveMain'){await saveMain();return}

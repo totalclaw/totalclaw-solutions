@@ -230,6 +230,10 @@ export function speechTakeChanged(project,shot,receipt=shot.video){
   if(recorded!==audible)return true
   if(receipt.speechTextSignature!=null&&receipt.speechTextSignature!==shotSpeechSignature(project,shot))return true
   if(!audible)return Boolean(receipt.voiceTasks)
+  // 生成时没用音色参考（自有模型 Seedance、即梦样片都按提示词自己配音）：只看上面的开关和台词，
+  // 不拿「当时没带音色」去比现在选的音色。回执里有 voiceRefs 就按它；老回执按生成方式推断（只有 MAGI-2 带音色参考）
+  const usedVoiceRefs=typeof receipt.voiceRefs==='boolean'?receipt.voiceRefs:receipt.mode?receipt.mode==='magi-2':true
+  if(!usedVoiceRefs)return false
   // videoReferences selects these same characters by shotId. Only their identities
   // matter after the take is rendered; reordering today's image slots is harmless.
   const refs=(project.assets||[]).filter(asset=>asset.type==='character'&&asset.shotIds?.includes(shot.id))

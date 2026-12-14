@@ -1,17 +1,17 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.4.6",
-  "treeDigest": "33a0fdc4b652f1537c7f8a5e18a411df22c9f51e5d7d9de793ef1eab07568682",
+  "version": "1.5.10",
+  "treeDigest": "eb8f8ef57bebf26ddc49286c887c6ee6b71d02ef7ad2918ab965d5668de5e3fe",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 58612,
-      "sha256": "4c980262a9bfeaafa134ca6bb1589e131643d4aec8f701ffa392747738d1fc66"
+      "size": 67224,
+      "sha256": "b09a270471ff1622e08abb16bc99b81d6f9ad0b1e64e00de75e07d54248e78a3"
     },
     {
       "path": "README.md",
-      "size": 20880,
-      "sha256": "f8da5083626ef55dce44b868ca84cb49654cb4b0ad07aba3735c149ab2092a5f"
+      "size": 23551,
+      "sha256": "47c214fdfd80a50cdebea1e1e1a0828e497a364e0e1e1258f2d61913694ebfd6"
     },
     {
       "path": "app/README.md",
@@ -125,8 +125,8 @@
     },
     {
       "path": "app/local/libtv.mjs",
-      "size": 93855,
-      "sha256": "4cd4f5be4efbb6d1f0fdd9750c6805afd686f93d286c75b0b066eb93a0af3b24"
+      "size": 94441,
+      "sha256": "09eef841f8bd90791b52fd8ec71cf7977ca9de3bcf41b29b07d3e4dfe2f31ad6"
     },
     {
       "path": "app/local/magi-video.mjs",
@@ -154,14 +154,19 @@
       "sha256": "c5fc311db399e13b6cdcbbf7c1ef7954b7502f11852a0dd784c418393f3becd9"
     },
     {
+      "path": "app/local/own-media.mjs",
+      "size": 30559,
+      "sha256": "e062ff97b3592e1b3a314ee2b9d0d20120ede1955be36fd6a2e7005a7dff0e81"
+    },
+    {
       "path": "app/local/project-folders.mjs",
       "size": 12105,
       "sha256": "70c10f719f599565cd7ec1042ff919ef1300883ff79031d5e4e1f54265b8a5a2"
     },
     {
       "path": "app/local/server.mjs",
-      "size": 24306,
-      "sha256": "80d1d97740e3091fe1467908ee7668701bad90958ee910b1251a3e752d80049f"
+      "size": 25268,
+      "sha256": "3adb474c2dac0d90575af8abb1c6ec2c964d3aa059953018b4de1cfb95f8fd4e"
     },
     {
       "path": "app/local/session.js",
@@ -215,8 +220,8 @@
     },
     {
       "path": "app/public/asset-images.mjs",
-      "size": 21667,
-      "sha256": "4bf0a2a56eaf90d955f56c8bfa84d84a6a5ace54acb8e93b34b714a738c98731"
+      "size": 22038,
+      "sha256": "51b7d665e3936634ce70f9c4b2ab97d42cc243b2c874062617a921144ce4fd5e"
     },
     {
       "path": "app/public/batch-cut.mjs",
@@ -380,8 +385,8 @@
     },
     {
       "path": "app/public/i18n/ar.mjs",
-      "size": 258476,
-      "sha256": "c160f1cbc549f41242da604dc279b760338b5862c787cf2d3d93a03a023ea75d"
+      "size": 264717,
+      "sha256": "b085c01c9ff9122d65b025e1f8c358f7f1ddd99260e50a80adb8aaa95943695c"
     },
     {
       "path": "app/public/i18n/en.mjs",
@@ -390,8 +395,8 @@
     },
     {
       "path": "app/public/i18n/ms.mjs",
-      "size": 202330,
-      "sha256": "3c7cd50b6d4c0031980786530d617d40ad1dc63a62f750e73911c23da2b19825"
+      "size": 207484,
+      "sha256": "df068f716e6b30fa81a2f1b868c437f3aeac96eddcce83b9e023ae5e6c5164f9"
     },
     {
       "path": "app/public/i18n/tr.mjs",
@@ -400,8 +405,8 @@
     },
     {
       "path": "app/public/i18n/vi.mjs",
-      "size": 225730,
-      "sha256": "daaa46b7cac30a1aa0ca1775efec5fecec0e83a8c7bf209a907a36d89e2f3398"
+      "size": 231268,
+      "sha256": "d988507b05bc4d4532e92fac3cabc1b05af8e0b625f8e4d911cff780e68b5a31"
     },
     {
       "path": "app/public/icons.mjs",
@@ -420,8 +425,8 @@
     },
     {
       "path": "app/public/jimeng-account.mjs",
-      "size": 1625,
-      "sha256": "150b0d95160280df67e9d91a211758b45b1ba5b064bc5cba306182d809ae670e"
+      "size": 2496,
+      "sha256": "f0b26751da9cc7138c1c1126fc05e9331c91d786dd94842b9e00eb102e85e72f"
     },
     {
       "path": "app/public/language-menu.mjs",
@@ -435,8 +440,8 @@
     },
     {
       "path": "app/public/locale.mjs",
-      "size": 102889,
-      "sha256": "326217d697116ccd9e90d35903256b4b2e21c873e93479010a8792b6a6bf810b"
+      "size": 110947,
+      "sha256": "410779b6e2bcfcbc7082f02494e35660c5a16a6904fa5350154dff44f8e97dbb"
     },
     {
       "path": "app/public/mark-crop.mjs",
@@ -774,6 +779,11 @@
       "sha256": "93f193d092cf67d3f8f718d8bbc347ea036f01b46d92bc468c8b88bfbf71a628"
     },
     {
+      "path": "app/public/narration-presets.mjs",
+      "size": 3408,
+      "sha256": "b14f478a5fb6c8fd8dfa06045366bba2c333af7bd769cacd29455c28da8d9381"
+    },
+    {
       "path": "app/public/narration-render.mjs",
       "size": 2670,
       "sha256": "20efe43f13a43caaf480619f2b6ff99f00f7415a5ba12fee77ebaafa2c63ea82"
@@ -805,8 +815,8 @@
     },
     {
       "path": "app/public/polish-module.mjs",
-      "size": 13305,
-      "sha256": "2528279c6fae1bd4b992e07489b7f2b625fb67afa072c6adc71d9caaef57dee3"
+      "size": 16643,
+      "sha256": "a9203fd192fb2fec5709f434515b7fe7c57845fe719d9b639c41e39c5667b4f2"
     },
     {
       "path": "app/public/premium-audio.mjs",
@@ -830,13 +840,13 @@
     },
     {
       "path": "app/public/projects-page.mjs",
-      "size": 19922,
-      "sha256": "2fdd6673a79362af8c83108f29b76465e68b8124c24d30f7bb107c2b4ec7253c"
+      "size": 20161,
+      "sha256": "7e0169394b19a82b76683c174c6e6b601bcc3b725b5b7d0d65a0a88ff485351b"
     },
     {
       "path": "app/public/projects.mjs",
-      "size": 27114,
-      "sha256": "b206471b891ad85b2c54df88ebcca0401ee6619e862bcf8857197879733781ac"
+      "size": 27338,
+      "sha256": "22cd6b8cd65391e434184ed281a0273e015b7a9803b44ad42ab5a57d4b24d488"
     },
     {
       "path": "app/public/prop-views.mjs",
@@ -850,8 +860,8 @@
     },
     {
       "path": "app/public/sample-videos.mjs",
-      "size": 12424,
-      "sha256": "ba1759159520a32c3e16ed9a72b6c071f6169b3b19f1775298eced8207ca2a36"
+      "size": 14551,
+      "sha256": "cc40dfd32e22a6560dc337b9224e6e1f3ae02e45bb1d4aa691da8c3dbb4f34dc"
     },
     {
       "path": "app/public/scene-contents.mjs",
@@ -905,13 +915,13 @@
     },
     {
       "path": "app/public/sound-results.mjs",
-      "size": 1128,
-      "sha256": "44732c4408d43d13281a221ce1bdddd094a1363a811eec3c2069cc4781305e08"
+      "size": 1291,
+      "sha256": "7db92647cee9bf05068f2299aea3819b5c0d255d054f6bf660001b084d4fe0eb"
     },
     {
       "path": "app/public/soundtrack.mjs",
-      "size": 33778,
-      "sha256": "da05a5ad50f425bc24a11549a83a7d5918293418f81e010d32747e1be800532e"
+      "size": 34231,
+      "sha256": "377ef39691a20e45b729c06ca291d222adb63e0084fcb9eb108049a426367d12"
     },
     {
       "path": "app/public/story-numbering.mjs",
@@ -925,8 +935,8 @@
     },
     {
       "path": "app/public/storyboard-frames.mjs",
-      "size": 14358,
-      "sha256": "02e258d0a03ac67e643097c41198ea8d77a2b26fb23f6a7dfb859cc7328ef3e5"
+      "size": 14579,
+      "sha256": "734531278245dfd6f52d2baeeb89296e44ffbd1d4163047aed0fe976785e9af6"
     },
     {
       "path": "app/public/storyboard-job.mjs",
@@ -935,13 +945,13 @@
     },
     {
       "path": "app/public/studio.css",
-      "size": 121747,
-      "sha256": "c25ab91d797b2637dd01e984252cfe62983b6baab4c8a8d1b11c0aa91e60dbd2"
+      "size": 124993,
+      "sha256": "1f6f36961265adc60bc0fa16bd12372a30ba2abcf3a8192ff5e0da7d55bb6ff0"
     },
     {
       "path": "app/public/studio.mjs",
-      "size": 163653,
-      "sha256": "0c68988f892db287cdd6f2bc99dbeddb394ca1376c7b0b06a86dca8fec0a732b"
+      "size": 168509,
+      "sha256": "a4d9f88efc8a9a8cd8d62200723d9a4cde294662d81e653e1db36ac376a89738"
     },
     {
       "path": "app/public/subtitles.mjs",
@@ -955,8 +965,8 @@
     },
     {
       "path": "app/public/tool-pages.mjs",
-      "size": 149749,
-      "sha256": "494bb38e1f81ff3a85bf9161d7a1acec5c59b7a0dbcf133310cc5370ede87810"
+      "size": 154980,
+      "sha256": "1b6e7f675ce362b73059dcb08cd3de0890c6d508bd988bd1a88e7b3da3761160"
     },
     {
       "path": "app/public/vendor/ort/LICENSE",
@@ -980,8 +990,8 @@
     },
     {
       "path": "app/public/view.mjs",
-      "size": 48361,
-      "sha256": "697a871ad72a5ecc60e78fd0ca56320af9176a368ef95d1f199136939577f7e5"
+      "size": 51756,
+      "sha256": "a728a7aacd1dc0f2c4bb8d2180bc5e2fe69b8feaac66d579625775b30236e6ca"
     },
     {
       "path": "app/public/voice-takes.mjs",
@@ -1455,8 +1465,8 @@
     },
     {
       "path": "solution.json",
-      "size": 3098,
-      "sha256": "da8c7a6f4e14fe2fbcdde471d2395a6e25db70a98e80fa65092374f60d1c2c67"
+      "size": 3290,
+      "sha256": "e0754421348bbfe397b367053cf674dacf586a995279c608c3b9a6563799ced7"
     },
     {
       "path": "src/host-modules.json",
@@ -1470,18 +1480,18 @@
     },
     {
       "path": "src/main/host-writer.cjs",
-      "size": 25466,
-      "sha256": "5990a04d77ffe9af755258cd320769e66511943d66d2762cb728b6fd5dab4668"
+      "size": 28868,
+      "sha256": "922aec710c3305f074d21da9474ad0d7f33474b65c5a049523c2bec780db98ab"
     },
     {
       "path": "src/main/index.cjs",
-      "size": 16640,
-      "sha256": "d5114e596a310b491c09727241207140086003745f31f20a7d4b576bbb472411"
+      "size": 16836,
+      "sha256": "b6052857b645a771d26c667b42e087496f2f6fe789ed024ac0a7cabc1d99a223"
     },
     {
       "path": "src/main/media-gateway.cjs",
-      "size": 18168,
-      "sha256": "26b6f202c43c183a3d670ff765d669775fbbb30bff1363ae1cca386c6d7216f4"
+      "size": 36950,
+      "sha256": "9c5b3d4cb6ad3c8b30404612dcc1c893b9929e2b80f5f7a6a05cc3ace1951ef6"
     },
     {
       "path": "src/main/stream-complete.cjs",
@@ -1500,6 +1510,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.5.10",
+      "ref": "workbench-tvc-studio@1.5.10",
+      "treeDigest": "eb8f8ef57bebf26ddc49286c887c6ee6b71d02ef7ad2918ab965d5668de5e3fe",
+      "filesRef": "index/workbench-tvc-studio/1.5.10.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-14"
+    },
     {
       "version": "1.4.6",
       "ref": "workbench-tvc-studio@1.4.6",

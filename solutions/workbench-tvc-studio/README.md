@@ -57,7 +57,13 @@ AI 视频生成、图片设计、AI 配音、AI 配乐按「模型配置」的�
 - 选 LibTV：图片用 Seedream 5.5（2K），视频可先出 Seedance 2.5 样片（480P），满意后转 1080P 正片，也可直接用 MAGI-2 出 1080P（`app/local/libtv.mjs` 的 `libtvFree*`，节点建在 LibTV 的「AI 生成」画布上）。配音、配乐只走自有模型。
 - 选自有模型（`src/main/media-gateway.cjs`）：默认是豆包 Seedream / Seedance 时方案直连火山方舟（请求格式与宿主 `directMediaProviders.ts` / `adsShotRunner.ts` 一致，密钥经宿主 `mediaModelConfig.directProviderConfig` 在主进程里取）；默认是 fal.ai 或自定义服务时走宿主 `runFalJob`；配音另有本机兜底。其它直连型服务（MiniMax H3、MAGI、Mureka、OpenAI 出图）方案暂时调不到，页面会如实提示。
 
-「AI 文字成片」的分镜流程仍走 LibTV。
+「AI 文字成片」的资产图、分镜图和镜头视频也按「模型配置」的选择走（`app/local/own-media.mjs`，与 LibTV 同一套 `libtv*` 回执动作，请求带 `channel:'own'`；后续查询按回执所在位置转发）：
+- 选 LibTV：照旧（Seedream 5.5 出图、MAGI-2 出视频，每镜 4–30 秒、最多 10 张参考图，可带 Seed Audio 音色参考）。
+- 选自有模型：资产图 / 分镜图走豆包 Seedream（2K 档，按画幅取尺寸，≤ 10 张参考图，提示词里的 图1、图2… 与参考图顺序一致）；镜头视频走豆包 Seedance（用「模型配置」里视频选的型号，没选时用 `doubao-seedance-2-0-fast-260128`；fast / mini 出 720p，其它 1080p；每镜 4–15 秒；2.0 家族最多 9 张参考图）。参考图顺序：本镜资产图 → 商品标识细节图 → 分镜构图图，超限时先去细节图再去构图图。台词不带音色参考，写进提示词由 Seedance 直接出声。
+  - 密钥只在 qiye-app 主进程里用：本机服务经宿主转发口调 `/media/ark`、`/media/ark/image`、`/media/ark/video/create`、`/media/ark/video/status`（`src/main/host-writer.cjs` → `media-gateway.cjs`）。视频建任务和查状态分开，本机服务不会为一条视频占着请求等几分钟；完成后马上下载到本机（视频地址只保留 24 小时）。
+  - 不重复花钱：Run 先把回执记成「正在建任务」再建 Seedance 任务，拿到任务编号立刻写盘；同一回执之后只查状态。建任务没得到答复（超时 / 断连 / 本机服务重启）记为失败并提示先到火山方舟控制台核对。个人账号同时最多 3 条视频任务：本机最多同时跑 3 条，多出来的或被回 429 的排队，查状态时自动提交（排队超过 3 小时记为失败）。
+  - 配音、配乐（第 04 步）走豆包 Seed Audio 1.5（`doubao-seed-audio-1-5-261128`，可用环境变量 `ARK_AUDIO_MODEL` 换型号）：提示词与 LibTV Seed Audio 1.0 同一套（`libtv.mjs` 的 `audioRequest`），经宿主转发口 `/media/ark/audio` 调用（同步接口，先回 200、结果写在响应体）。Prepare 只核对、存请求；Run 先记「已提交」再出音频，同一回执只出一次；本机最多同时出 3 条，被回 429 的稍后自动重发；本机服务重启时还在出的记为失败、可重新生成。音频地址只保留 24 小时，拿到就下载。没有时长参数：配乐时长写在提示词里（单条最长 6 分钟，更长的按 6 分钟写，页面循环铺满全片）。音量：LibTV 的 vol=1.3 对应 `loudness_rate=30`。
+  - 选自有模型时背景音乐仍是导出成片的前提，和 LibTV 一样。
 
 没选项目时生成的作品都存进「我的项目 → 默认项目」（工作目录 `默认项目/`：`works.json` + `作品/`，素材库里的视频只记 id）。默认项目页还能「从 LibTV 拉取」个人画布上已生成的作品到本机：只用 `libtv project list` / `node list` / `node <id>` / `download`，不生成、不扣额度（`app/local/works.mjs`）。
 

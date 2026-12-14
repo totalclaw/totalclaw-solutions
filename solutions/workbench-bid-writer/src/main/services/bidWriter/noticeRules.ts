@@ -153,9 +153,39 @@ function pickFromEntrustSentence(text: string): { agency?: string; buyer?: strin
   return { agency: m[1].trim(), buyer: m[2].trim() };
 }
 
+/**
+ * 时间类字段的通用标签（不靠枚举写法）：宿主标签表只有「投标截止时间」等长写法，公告里的写法五花八门
+ * （「投标截止：」「响应文件提交截止时间：」「截标日期：」…）。这里按**含义**认标签：
+ * - 截止时间 = 标签里有「截止 / 截标」，且不是别的截止（报名、获取 / 购买 / 下载文件、质疑、答疑澄清、保证金）；
+ * - 开标时间 = 标签里有「开标」。
+ * 标签限定在字段位（行首或分隔符后、冒号前、不超过 16 字），值仍要像日期（acceptValue）。
+ * 打固定的标签分 2，比宿主表里的具体写法（按长度加权，「投标截止时间」= 3）低：两种都在时以宿主写法为准。
+ */
+const TIME_LABEL_SHAPE: Partial<Record<FieldKey, { has: RegExp; not?: RegExp }>> = {
+  bidDeadline: { has: /截止|截标/, not: /报名|获取|领取|下载|购买|发售|出售|质疑|异议|答疑|澄清|疑问|保证金|公示|有效期/ },
+  openAt: { has: /开标/, not: /报名|获取|下载|购买|质疑|答疑/ },
+};
+function collectShapedCandidates(text: string, field: FieldKey): Candidate[] {
+  const shape = TIME_LABEL_SHAPE[field];
+  if (!shape) return [];
+  const out: Candidate[] = [];
+  const re = /(^|[\n、，,；;（(【[\/／])\s*(?:[（(]?\s*[0-9一二三四五六七八九十]{1,3}\s*[）)、.．]\s*)?([^\n:：。；;，,、（）()]{2,16})\s*[:：]\s*([^\n]{1,60})/gm;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const label = m[2].trim();
+    if (!shape.has.test(label) || (shape.not && shape.not.test(label))) continue;
+    const raw = m[3].replace(LABEL_TAIL_RE, '').replace(/[\s\u3000]+/g, ' ').trim();
+    if (!raw) continue;
+    const lineStart = m[1] === '' || m[1] === '\n';
+    out.push({ value: raw, score: (lineStart ? 3 : 0) + 3 + 2 + Math.max(0, 1 - m.index / Math.max(1, text.length)) });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
 /** 挑一个：所有候选按类型校验后取分最高的；一个都不合格就返回 undefined（如实留空） */
 export function pickField(text: string, field: FieldKey): string | undefined {
-  const scored = collectCandidates(text, FIELD_LABELS[field])
+  const scored = [...collectCandidates(text, FIELD_LABELS[field]), ...collectShapedCandidates(text, field)]
     .map((c) => ({ ...c, clean: acceptValue(field, c.value) }))
     .filter((c) => c.clean) as Array<Candidate & { clean: string }>;
   if (!scored.length) return undefined;

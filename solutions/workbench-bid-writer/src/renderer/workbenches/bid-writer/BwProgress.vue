@@ -8,14 +8,26 @@
       <em v-else-if="doneCount === metas.length" class="bw-progress__live ok"><i class="ri-check-double-line"></i>{{ $t('全部完成') }}</em>
       <em v-else-if="failedIndex >= 0" class="bw-progress__live bad"><i class="ri-error-warning-line"></i>{{ $t('第 {n} 步失败', { n: failedIndex + 1 }) }}</em>
     </div>
-    <WorkbenchStepBar :steps="barSteps" :model-value="viewId" @update:model-value="pick" />
+    <!-- 步骤页签（2026-12-14 用户要求）：选中那一页左、右、顶三边高亮，不要底部下划线；
+         原来共享步骤条下面那行「进度条 · 第 n/6 步 · 上一步 / 下一步」去掉 —— 点页签就能切，那行是重复的 -->
+    <div class="bw-tabs" role="tablist">
+      <button
+        v-for="s in barSteps" :key="s.id" type="button" role="tab"
+        class="bw-tab" :class="{ on: viewId === s.id, done: s.done, running: s.running, failed: s.failed }"
+        :aria-selected="viewId === s.id"
+        @click="pick(s.id)"
+      >
+        <span class="n"><i v-if="s.done" class="ri-check-line"></i><template v-else>{{ s.id }}</template></span>
+        <span class="tx">{{ s.label }}<small v-if="s.sub">{{ s.sub }}</small></span>
+      </button>
+    </div>
   </nav>
 </template>
 
 <script setup lang="ts">
 /**
- * 粘性进度条：始终留在视口顶部（UX 硬规则二）。步骤条本体用全工作台共享的
- * WorkbenchStepBar（步骤 / 进度 / 上一步下一步）；这里只补标书特有的状态行：
+ * 粘性进度条：始终留在视口顶部（UX 硬规则二）。步骤是一排页签（本工作台自己画：共享的
+ * WorkbenchStepBar 自带「进度条 · 第 n 步 · 上一步下一步」那一行，用户要求去掉）；状态行是标书特有的：
  * 进行中显示主进程推来的真实阶段文字 + 已耗时，用户能分清「慢」和「死」。
  *
  * 已耗时由看门狗（useStepWatchdog）从**正在跑那一步的 startedAt** 算：原来是 watch(running)
@@ -24,7 +36,6 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { registerStepTabs, setActiveStep, unregisterStepTabs } from './bwStepTabs';
-import WorkbenchStepBar, { type WorkbenchStep } from '../../components/WorkbenchStepBar.vue';
 import { formatStepDuration, useStepWatchdog } from '../../composables/useStepWatchdog';
 import { t as i18nT } from '../../i18n';
 import type { StepKey, StepMeta, StepRuntime } from './shared';
@@ -58,18 +69,20 @@ const watchdog = useStepWatchdog({
 // 主进程推来一条进度 = 一次心跳
 watch(() => props.live, (v) => { if (v && running.value) watchdog.heartbeat(); }, { deep: true });
 
-/** 共享步骤条用数字 id：第 i 步 = i + 1；done / 进行中 / 失败 来自各步真实运行态 */
-const barSteps = computed<WorkbenchStep[]>(() => props.metas.map((m, i) => {
+/** 页签用数字 id：第 i 步 = i + 1；done / 进行中 / 失败 来自各步真实运行态 */
+const barSteps = computed(() => props.metas.map((m, i) => {
   const state = props.runtime[m.key]?.state;
   return {
     id: i + 1,
     label: m.title,
     done: state === 'done',
+    running: state === 'running',
+    failed: state === 'failed',
     sub: state === 'running' ? (watchdog.suspect.value ? i18nT('可能已超时') : i18nT('进行中')) : state === 'failed' ? i18nT('失败') : undefined,
   };
 }));
 
-/** 用户在条上点选 / 上一步下一步的「查看位置」；运行态推进 currentKey 时跟着走 */
+/** 用户点选的页签；运行态推进 currentKey 时跟着走 */
 const viewId = ref(currentIndex.value + 1);
 /** 页签模式：步骤卡只显示当前选中的这一步（见 bwStepTabs.ts） */
 const tabGroup = registerStepTabs(props.metas[currentIndex.value]?.key || '');

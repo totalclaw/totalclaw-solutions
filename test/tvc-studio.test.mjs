@@ -1302,6 +1302,42 @@ test('媒体网关直连火山方舟：默认是豆包 Seedream / Seedance 且�
   await assert.rejects(poor.generate({ kind: 'image', prompt: 'x', ratio: '1:1' }), /密钥无效|余额/);
 });
 
+test('媒体网关：火山方舟账号没开通默认图片模型（404 ModelNotOpen）就换下一个版本并记住；指定了型号则说清去哪开通', async () => {
+  const { createMediaGateway } = req('./media-gateway.cjs');
+  const out = mkdtempSync(join(tmpdir(), 'ark-open-'));
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(60, 1)]);
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const open = new Set(['doubao-seedream-5-0-260128']);
+  const models = [];
+  const fake = async (url, init = {}) => {
+    const m = JSON.parse(init.body).model;
+    models.push(m);
+    if (!open.has(m)) return json(404, { error: { code: 'ModelNotOpen', message: `Your account 1 has not activated the model ${m}. Please activate the model service in the Ark Console.` } });
+    return json(200, { data: [{ b64_json: png.toString('base64') }] });
+  };
+  let imageModel = '';
+  const states = [{ kind: 'image', activeProvider: 'seedream', providers: [{ id: 'seedream', label: '豆包 Seedream', configured: true }] }];
+  const g = createMediaGateway({ readState: () => states, ark: () => ({ apiKey: 'k', baseUrl: '', imageModel, videoModel: '' }), outDir: out, fetch: fake, sleep: async () => {} });
+  const a = await g.generate({ kind: 'image', prompt: '办公桌', ratio: '16:9' });
+  assert.deepEqual(models, ['doubao-seedream-5-5-261028', 'doubao-seedream-5-0-260128']);
+  assert.equal(a.model, 'doubao-seedream-5-0-260128');
+  models.length = 0;
+  await g.generate({ kind: 'image', prompt: '办公桌', ratio: '16:9' });
+  assert.deepEqual(models, ['doubao-seedream-5-0-260128'], '记住能用的版本，不再先撞 404');
+  // 一个都没开通：说清楚去控制台开通，不甩英文原文
+  open.clear(); models.length = 0;
+  await assert.rejects(g.generate({ kind: 'image', prompt: '办公桌', ratio: '16:9' }), (e) => /还没有开通.*开通管理/.test(e.message) && !/has not activated/.test(e.message));
+  assert.equal(models.length, 4);
+  // 模型配置里指定了型号：只用它
+  imageModel = 'doubao-seedream-5-5-261028'; models.length = 0;
+  await assert.rejects(g.generate({ kind: 'image', prompt: '办公桌', ratio: '16:9' }), /指定的图片模型/);
+  assert.deepEqual(models, ['doubao-seedream-5-5-261028']);
+  // 型号不存在（写错）和没开通分开说
+  const missing = createMediaGateway({ readState: () => states, ark: () => ({ apiKey: 'k', baseUrl: '', imageModel: 'doubao-seedream-typo', videoModel: '' }), outDir: out,
+    fetch: async () => json(404, { error: { code: 'InvalidEndpointOrModel.NotFound', message: 'The model or endpoint doubao-seedream-typo does not exist or you do not have access to it.' } }), sleep: async () => {} });
+  await assert.rejects(missing.generate({ kind: 'image', prompt: '办公桌', ratio: '16:9' }), (e) => /找不到.*型号可能写错/.test(e.message) && !/还没有开通/.test(e.message));
+});
+
 test('tvc-studio: 主模型直连（流式）——只取正文、关思考参数被拒时重试、非 custom 走原路', async () => {
   const req = createRequire(import.meta.url);
   const { createStreamComplete, completionsUrl, sseEvents } = req('../solutions/workbench-tvc-studio/src/main/stream-complete.cjs');

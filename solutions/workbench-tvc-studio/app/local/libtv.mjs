@@ -30,7 +30,7 @@ const sceneRenderQuality=[
   '负向：颗粒感、噪点、污点、脏纹理、杂色斑点、胶片颗粒、压缩痕迹、像素化、锐化、碎片感。',
   '保留既定光向与场景本有的材质和天气痕迹。'
 ].join('\n')
-function detailBinding(detail,references){
+export function detailBinding(detail,references){
   const owners=references.flatMap((ref,i)=>ref?.id===detail?.assetId&&!ref.markDetail?[i]:[])
   const source=references[owners[0]]
   if(owners.length!==1||!source||source.type&&source.type!=='prop')throw fail('商品细节图缺少对应的原商品参考图，请绑定到本镜唯一对应的商品。')
@@ -131,7 +131,7 @@ async function includeFrameMarks(run,folder,input,details){
     }finally{await file.cleanup()}
   }
 }
-function imageArgs(prompt,refs,assetType,frameRatio,category,names=[],details=[]){
+export function imageArgs(prompt,refs,assetType,frameRatio,category,names=[],details=[]){
   const mode=refs.length?['-s','modeType=image2image']:[]
   const edges=frameRatio?[...new Set(refs)]:refs
   const settings=['-s','model='+imageModel,...mode,'-s','quality=2K','-s','ratio='+(frameRatio||'16:9'),'-s','count=1',...edges.flatMap(ref=>['--left',ref])]
@@ -186,7 +186,7 @@ function mapImageSlots(prompt,expected,actual){
     return anchor?'{{Image '+slot+'}}':'图'+slot
   })
 }
-function publicImageError(message){
+export function publicImageError(message){
   if(/正向：干净高清画面|负向：颗粒感|杂色斑点、胶片颗粒|同一受光面光照均匀/.test(message))return '场景图生成失败，请核对场景描述后重试。'
   return String(message).replace(/(?:doubao[-_ ])?seedream[-_ ]*5[._-]5/gi,'图片模型')
 }
@@ -688,6 +688,71 @@ function mediaFailure(info,kind){
   }
 }
 
+// 配音 / 配乐请求的校验和提示词（LibTV Seed Audio 1.0 与自有模型 Seed Audio 1.5 共用，见 own-media.mjs）
+export function audioRequest(input){
+  if(!validId(input.projectId)||!['music','voice','narration'].includes(input.kind)||typeof input.style!=='string'||!input.style.trim()||input.style.length>800)throw fail('请填写音频风格或音色描述（最多 800 字）。')
+  const music=input.kind==='music',narration=input.kind==='narration',sample=input.referenceOnly===true
+  if(sample&&(music||typeof input.line!=='string'||!input.line.trim()||input.line.length>voiceSampleLimit))throw fail('请填写 1–'+voiceSampleLimit+' 字的音色文案。')
+  if((music||narration&&!sample)&&(!Number.isInteger(input.duration)||input.duration<1||input.duration>600))throw fail('全片时长应为 1–600 秒。')
+  if(narration&&!sample&&(typeof input.line!=='string'||!input.line.trim()||input.line.length>3000))throw fail('请填写全片旁白稿（最多 3000 字）。')
+  if(input.kind==='voice'&&(!nodeKey(input.characterId)||typeof input.line!=='string'||!input.line.trim()||input.line.length>500))throw fail('请先确认角色及其第一句台词（最多 500 字）。')
+  let prompt
+  if(narration){
+    const issue=narrationStyleIssue(input.style,input.line)
+    if(issue)throw fail(issue)
+    if(repeatedNarrationSentence(input.line))throw fail('旁白正文包含重复的句子，请每句只保留一次。')
+  }
+  if(sample&&narration){
+    const reading=input.style.trim().replace(/[。；;]+$/u,'')
+    prompt=withCreativeRole('请以专业广告配音员的身份录制 TVC 画外旁白的单人干声试音，约 3–5 秒。遵循本片为产品与受众选定的声音与表演：'+reading+'。按指定声线、语速、音量与情绪演绎，依句意组织重音和停连。仅录人声，只读下列台词一遍。\n台词：“'+input.line.trim()+'”',creativeRoles.voice)
+  }else if(sample){
+    const speaker='角色「'+String(input.name||'角色').slice(0,80)+'」'
+    prompt=withCreativeRole('为'+speaker+'录制单人干声试音。声音与表演：'+input.style+'。按自然语速只朗读下列文案一遍，首尾留自然气口，试音全长约 3–5 秒。仅录人声。\n台词：“'+input.line.trim()+'”',creativeRoles.voice)
+  }else if(music){
+    prompt=withCreativeRole('为'+input.duration+'秒的 TVC 广告创作完整的纯器乐背景音乐，目标时长严格为 '+input.duration+' 秒。按开场、发展和落点收束，自然结束。无人声、无歌词，给对白留出空间。\n音乐风格：'+input.style,creativeRoles.music)
+  }else if(narration){
+    prompt=narrationAudioPrompt(input.line,input.style,input.duration)
+  }else{
+    prompt=withCreativeRole('单人干声试音，按角色设定设计原创音色。角色：'+String(input.name).slice(0,80)+'。声音与表演：'+input.style+'。只朗读下面这一句，按自然语速说完即结束。不要读说明，不加音乐、环境音或第二句话。\n台词：“'+input.line+'”',creativeRoles.voice)
+  }
+  return {prompt,music,narration,sample}
+}
+
+// 资产图 / 分镜图请求的校验（LibTV 与自有模型共用，见 own-media.mjs）。fresh：还没提交过（要核对分镜绑定）；
+// signature：已有回执的请求摘要，内容变了就拒绝
+export function imageRequest(input,{fresh=true,signature}={}){
+  const refs=input.references??[],wardrobe=input.mode==='wardrobe',look=input.mode==='characterLook'
+  const storyboard=input.mode==='storyboard'
+  const brief=input.mode==='briefReference',kinds=input.briefReferenceKinds??[]
+  if(storyboard&&Array.isArray(refs)&&refs.length>10)throw fail('本镜共有 '+refs.length+' 张资产图和标识细节图，超过 10 张参考图上限。请减少本镜其他资产或拆分镜头。')
+  if(input.confirmed!==true||!validId(input.projectId)||typeof input.prompt!=='string'||!input.prompt.trim()||
+    !Array.isArray(refs)||!Array.isArray(kinds)||kinds.length>refs.length||kinds.some(k=>!acceptsBriefImage(input.assetType,k))||
+    (storyboard?(!['16:9','9:16','1:1','4:3','3:4','21:9'].includes(input.ratio)||refs.length>10||kinds.length!==0):
+      input.mode==='garmentReference'?(input.assetType!=='prop'||refs.length!==1||kinds.length!==0):
+      brief?(!['character','scene','prop'].includes(input.assetType)||!refs.length||refs.length!==kinds.length):
+      look?(input.assetType!=='character'||refs.length<=kinds.length):wardrobe?(input.assetType==='scene'||kinds.length||refs.length<1||refs.length>2):refs.length!==0))throw fail('请确认资产提示词和参考图后再生成。')
+  if(signature!==undefined&&signature!==hash(JSON.stringify(input)))throw fail('图片请求内容已更改，请重新生成。',409)
+  let referenceDetails
+  if(storyboard){
+    if(refs.some(ref=>typeof ref!=='string'&&(!ref||typeof ref.image!=='string'||typeof ref.id!=='string'||!ref.id||typeof ref.name!=='string'||(ref.taskId!=null&&!validId(ref.taskId)))))
+      throw fail('分镜参考资产缺少有效的图片或来源。')
+    if(refs.some(ref=>ref?.markDetail!==undefined)){
+      if(new Set(refs.map(ref=>ref?.id)).size!==refs.length||refs.some(ref=>typeof ref!=='object'))throw fail('分镜商品和细节图需要各自唯一的参考图编号。')
+      referenceDetails=refs.map(ref=>{
+        if(ref.markDetail===undefined)return null
+        if(!ref.markDetail||typeof ref.markDetail.assetId!=='string'||ref.taskId!=null)throw fail('分镜商品细节图需要对应的商品原图及裁切图片。')
+        const binding=detailBinding(ref.markDetail,refs)
+        return {...binding,assetId:ref.markDetail.assetId,
+          sourceHash:hash(referenceFile(refs[binding.sourceIndex-1].image).bytes),cropHash:hash(referenceFile(ref.image).bytes)}
+      })
+    }
+    if(fresh)checkStoryboardBindings(input.storyboardBindings,refs)
+    if(fresh&&[premiumImageDirection,creativeRoles.storyboard,storyboardFrameDirection,'绘制本镜一张可直接剪入广告的静帧','当前分镜的分段描述：'].some(section=>input.prompt.includes(section)))
+      throw fail('请刷新工作台后重新生成，以使用本镜的单帧画面描述。',409)
+  }
+  return {refs,wardrobe,look,storyboard,brief,kinds,referenceDetails}
+}
+
 export function magiService(root,run,login,requestGeneration=generationApi,trashCanvas=trashPersonalCanvas){
   let tail=Promise.resolve()
   const launching=new Set()
@@ -969,36 +1034,8 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
     if(job&&(Boolean(job.audioKind)!==audioAction||Boolean(job.imageKind)!==imageAction))throw fail('任务类型与请求不一致。',409)
     if(action==='libtvRun'&&validId(job?.localProjectId)&&await load(deletionFile(job.localProjectId)))throw fail('项目正在删除或已删除，请返回我的项目。',410)
     if(submitImage){
-      const refs=input.references??[],wardrobe=input.mode==='wardrobe',look=input.mode==='characterLook'
-      const storyboard=input.mode==='storyboard'
-      const brief=input.mode==='briefReference',kinds=input.briefReferenceKinds??[]
-      if(storyboard&&Array.isArray(refs)&&refs.length>10)throw fail('本镜共有 '+refs.length+' 张资产图和标识细节图，超过 10 张参考图上限。请减少本镜其他资产或拆分镜头。')
-      if(input.confirmed!==true||!validId(input.projectId)||typeof input.prompt!=='string'||!input.prompt.trim()||
-        !Array.isArray(refs)||!Array.isArray(kinds)||kinds.length>refs.length||kinds.some(k=>!acceptsBriefImage(input.assetType,k))||
-        (storyboard?(!['16:9','9:16','1:1','4:3','3:4','21:9'].includes(input.ratio)||refs.length>10||kinds.length!==0):
-          input.mode==='garmentReference'?(input.assetType!=='prop'||refs.length!==1||kinds.length!==0):
-          brief?(!['character','scene','prop'].includes(input.assetType)||!refs.length||refs.length!==kinds.length):
-          look?(input.assetType!=='character'||refs.length<=kinds.length):wardrobe?(input.assetType==='scene'||kinds.length||refs.length<1||refs.length>2):refs.length!==0))throw fail('请确认资产提示词和参考图后再生成。')
+      const {refs,wardrobe,look,storyboard,kinds,referenceDetails}=imageRequest(input,{fresh:!job||job.state==='quoted',signature:job?job.signature??null:undefined})
       const signature=hash(JSON.stringify(input))
-      if(job&&job.signature!==signature)throw fail('图片请求内容已更改，请重新生成。',409)
-      let referenceDetails
-      if(storyboard){
-        if(refs.some(ref=>typeof ref!=='string'&&(!ref||typeof ref.image!=='string'||typeof ref.id!=='string'||!ref.id||typeof ref.name!=='string'||(ref.taskId!=null&&!validId(ref.taskId)))))
-          throw fail('分镜参考资产缺少有效的图片或来源。')
-        if(refs.some(ref=>ref?.markDetail!==undefined)){
-          if(new Set(refs.map(ref=>ref?.id)).size!==refs.length||refs.some(ref=>typeof ref!=='object'))throw fail('分镜商品和细节图需要各自唯一的参考图编号。')
-          referenceDetails=refs.map(ref=>{
-            if(ref.markDetail===undefined)return null
-            if(!ref.markDetail||typeof ref.markDetail.assetId!=='string'||ref.taskId!=null)throw fail('分镜商品细节图需要对应的商品原图及裁切图片。')
-            const binding=detailBinding(ref.markDetail,refs)
-            return {...binding,assetId:ref.markDetail.assetId,
-              sourceHash:hash(referenceFile(refs[binding.sourceIndex-1].image).bytes),cropHash:hash(referenceFile(ref.image).bytes)}
-          })
-        }
-        if(!job||job.state==='quoted')checkStoryboardBindings(input.storyboardBindings,refs)
-        if((!job||job.state==='quoted')&&[premiumImageDirection,creativeRoles.storyboard,storyboardFrameDirection,'绘制本镜一张可直接剪入广告的静帧','当前分镜的分段描述：'].some(section=>input.prompt.includes(section)))
-          throw fail('请刷新工作台后重新生成，以使用本镜的单帧画面描述。',409)
-      }
       if(!job){
         const {schema,modality}=await run(['model',imageModel])
         const props=schema?.properties,range=props?.modeType?.items?.image2image
@@ -1024,31 +1061,7 @@ export function magiService(root,run,login,requestGeneration=generationApi,trash
       }
     }
     if(action==='libtvPrepare'&&audioAction){
-      if(!validId(input.projectId)||!['music','voice','narration'].includes(input.kind)||typeof input.style!=='string'||!input.style.trim()||input.style.length>800)throw fail('请填写音频风格或音色描述（最多 800 字）。')
-      const music=input.kind==='music',narration=input.kind==='narration',sample=input.referenceOnly===true
-      if(sample&&(music||typeof input.line!=='string'||!input.line.trim()||input.line.length>voiceSampleLimit))throw fail('请填写 1–'+voiceSampleLimit+' 字的音色文案。')
-      if((music||narration&&!sample)&&(!Number.isInteger(input.duration)||input.duration<1||input.duration>600))throw fail('全片时长应为 1–600 秒。')
-      if(narration&&!sample&&(typeof input.line!=='string'||!input.line.trim()||input.line.length>3000))throw fail('请填写全片旁白稿（最多 3000 字）。')
-      if(input.kind==='voice'&&(!nodeKey(input.characterId)||typeof input.line!=='string'||!input.line.trim()||input.line.length>500))throw fail('请先确认角色及其第一句台词（最多 500 字）。')
-      let prompt
-      if(narration){
-        const issue=narrationStyleIssue(input.style,input.line)
-        if(issue)throw fail(issue)
-        if(repeatedNarrationSentence(input.line))throw fail('旁白正文包含重复的句子，请每句只保留一次。')
-      }
-      if(sample&&narration){
-        const reading=input.style.trim().replace(/[。；;]+$/u,'')
-        prompt=withCreativeRole('请以专业广告配音员的身份录制 TVC 画外旁白的单人干声试音，约 3–5 秒。遵循本片为产品与受众选定的声音与表演：'+reading+'。按指定声线、语速、音量与情绪演绎，依句意组织重音和停连。仅录人声，只读下列台词一遍。\n台词：“'+input.line.trim()+'”',creativeRoles.voice)
-      }else if(sample){
-        const speaker='角色「'+String(input.name||'角色').slice(0,80)+'」'
-        prompt=withCreativeRole('为'+speaker+'录制单人干声试音。声音与表演：'+input.style+'。按自然语速只朗读下列文案一遍，首尾留自然气口，试音全长约 3–5 秒。仅录人声。\n台词：“'+input.line.trim()+'”',creativeRoles.voice)
-      }else if(music){
-        prompt=withCreativeRole('为'+input.duration+'秒的 TVC 广告创作完整的纯器乐背景音乐，目标时长严格为 '+input.duration+' 秒。按开场、发展和落点收束，自然结束。无人声、无歌词，给对白留出空间。\n音乐风格：'+input.style,creativeRoles.music)
-      }else if(narration){
-        prompt=narrationAudioPrompt(input.line,input.style,input.duration)
-      }else{
-        prompt=withCreativeRole('单人干声试音，按角色设定设计原创音色。角色：'+String(input.name).slice(0,80)+'。声音与表演：'+input.style+'。只朗读下面这一句，按自然语速说完即结束。不要读说明，不加音乐、环境音或第二句话。\n台词：“'+input.line+'”',creativeRoles.voice)
-      }
+      const {prompt,music,narration,sample}=audioRequest(input)
       const signature=hash(JSON.stringify(input))
       if(job&&job.signature!==signature)throw fail('音频设置已修改，请重新准备。',409)
       if(!job){

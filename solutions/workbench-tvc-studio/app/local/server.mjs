@@ -16,6 +16,7 @@ import {rpcHandler} from '../companion/server.mjs'
 import {api} from '../services/api.mjs'
 import {canvasDrafts,canvasRunner} from '../companion/canvas-drafts.mjs'
 import {magiService,libtvRunner,libtvLogin} from './libtv.mjs'
+import {ownService} from './own-media.mjs'
 import {libtvCli} from './libtv-cli.mjs'
 import {storyboardJobs} from './storyboard-jobs.mjs'
 import {mediaLibrary,hostAsr} from './media-lib.mjs'
@@ -73,7 +74,9 @@ const drafts=canvasDrafts(join(data,'canvas-drafts'),canvasRunner(process.env.FR
 const libtvTool=libtvCli({work})
 const libtvBin=()=>libtvTool.ensure()
 const magi=magiService(join(data,'libtv-jobs'),libtvRunner(libtvBin),libtvLogin(libtvBin))
-const handleLibtv=rpcHandler((_actor,body)=>magi(body))
+// 「模型配置」选了自有模型：资产图、分镜图、镜头视频、配音配乐改走火山方舟（密钥在 qiye-app，经宿主转发口调用，见 own-media.mjs）
+const own=ownService(join(data,'own-jobs'),{host:hostWriter,token:process.env.FRAME_WRITER_TOKEN||''})
+const handleLibtv=rpcHandler(async(_actor,body)=>await own.owns(body)?own(body):magi(body))
 const storyboard=storyboardJobs(join(data,'storyboard-jobs'))
 const handleStoryboard=rpcHandler((_actor,body)=>storyboard(body))
 const handleAccount=rpcHandler((actor,body)=>{
@@ -199,15 +202,21 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
       if(url.pathname.startsWith('/api/search/'))return await (await import('./embed-index.mjs')).handleSearch(req,res,url,{work,hostWriter,library})
       if(url.pathname==='/api/media-models'){
         // qiye-app 的媒体模型配置（只读、不含密钥），给「模型配置」页面显示
-        let kinds=null
+        let kinds=null,ark=null
         if(hostWriter){
+          const auth={Authorization:'Bearer '+(process.env.FRAME_WRITER_TOKEN||'')}
           try{
-            const r=await fetch(hostWriter+'/media/state',{headers:{Authorization:'Bearer '+(process.env.FRAME_WRITER_TOKEN||'')},signal:AbortSignal.timeout(5000)})
+            const r=await fetch(hostWriter+'/media/state',{headers:auth,signal:AbortSignal.timeout(5000)})
             if(r.ok)kinds=(await r.json()).kinds||null
           }catch{/* 取不到就当不可用 */}
+          // 「AI 文字成片」选自有模型时用的 Seedream / Seedance 型号和分辨率（不含密钥），给「模型配置」的说明
+          try{
+            const r=await fetch(hostWriter+'/media/ark',{headers:auth,signal:AbortSignal.timeout(5000)})
+            if(r.ok){const a=await r.json();ark={ready:!!a.ready,imageModel:String(a.imageModel||''),videoModel:String(a.videoModel||''),resolution:String(a.resolution||''),maxDuration:Number(a.maxDuration)||15,audioModel:String(a.audioModel||'')}}
+          }catch{/* 旧宿主没有 */}
         }
         res.setHeader('Content-Type','application/json')
-        res.end(JSON.stringify({host:!!hostWriter,kinds}));return
+        res.end(JSON.stringify({host:!!hostWriter,kinds,ark}));return
       }
       if(url.pathname==='/api/skills/list'||url.pathname==='/api/skills/import'||url.pathname==='/api/skills/delete'){
         // 我的技能：用户导入的 .md / .txt / .json，先过安全检测（skill-scan.mjs），只当文字要求用，从不执行

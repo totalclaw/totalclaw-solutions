@@ -73,7 +73,7 @@ function mergeImageRequest(asset,latest){
   // An older tab may autosave while the issuing tab is closing or reloading.
   // Remember finished request IDs too, so a late save cannot resurrect one.
   const remote=latest?.job
-  if(remote?.channel==='libtv'&&remote.id!==asset.job?.id&&remote.id!==asset.lastImageRequest?.id&&
+  if((remote?.channel==='libtv'||remote?.channel==='own')&&remote.id!==asset.job?.id&&remote.id!==asset.lastImageRequest?.id&&
       remote.submittedAt>Math.max(asset.imageUpdatedAt||0,asset.job?.submittedAt||0,asset.lastImageRequest?.submittedAt||0)){
     asset.job={...remote}
     asset.lastImageRequest={id:remote.id,submittedAt:remote.submittedAt}
@@ -502,5 +502,6 @@ export function hasCurrentShots(p){
   const story=p.stories.find(s=>s.id===p.selected)
   return !!story&&(!p.shotsStoryContent||p.shotsStoryContent===storyContent(story))
 }
-export function projectName(p,fallback='未命名创意'){return p.stories.find(s=>s.id===p.selected)?.title || p.brief.trim().slice(0,19) || briefPhotos(p)[0]?.name || fallback}
+// 用户起的项目名（新建时填、项目名称栏里可改，2026-12-14 用户要求）优先；没起名的老项目照旧按故事标题 / 创意描述推断
+export function projectName(p,fallback='未命名创意'){return String(p.name||'').trim() || p.stories.find(s=>s.id===p.selected)?.title || p.brief.trim().slice(0,19) || briefPhotos(p)[0]?.name || fallback}
 

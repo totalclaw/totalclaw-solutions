@@ -546,3 +546,24 @@ describe('自检：人工确认后不再阻断', () => {
     expect(runComplianceCheck(p).find((i) => i.id === 'qualification_unknown')).toBeUndefined();
   });
 });
+
+describe('截止 / 开标时间按含义认标签（2026-12-14 用户反馈）', () => {
+  it('「投标截止：2026年12月03日 09:30」抽得到', () => {
+    const text = '项目名称：工业和信息化部电子第五研究所智能体开发管理平台建设项目\n采购单位：工业和信息化部电子第五研究所\n时间节点\n公告发布时间：2026年11月11日 17:12\n投标截止：2026年12月03日 09:30\n开标时间：2026年12月03日 09:30\n联系人：张培';
+    const f = extractNoticeFacts(normalizeNoticeText(text));
+    expect(f.bidDeadline).toContain('2026年12月03日');
+    expect(f.openAt).toContain('2026年12月03日');
+  });
+  it('不枚举写法：「响应文件提交截止时间」「截标日期」都认，报名 / 质疑 / 保证金截止不当投标截止', () => {
+    const a = '报名截止时间：2026年12月01日 17:00\n质疑截止日期：2026年12月02日\n保证金缴纳截止：2026年12月04日\n响应文件提交截止时间：2026年12月05日 09:30';
+    expect(extractNoticeFacts(normalizeNoticeText(a)).bidDeadline).toContain('12月05日');
+    const b = '采购单位：某局\n截标日期：2026-12-08 10:00\n开标地点：线上';
+    expect(extractNoticeFacts(normalizeNoticeText(b)).bidDeadline).toContain('2026-12-08');
+    const c = '报名截止时间：2026年12月01日 17:00\n文件获取截止：2026年12月02日';
+    expect(extractNoticeFacts(normalizeNoticeText(c)).bidDeadline).toBeUndefined();
+  });
+  it('长写法同一篇里仍然优先', () => {
+    const text = '（一）提交投标文件截止时间：2026年12月20日 10时00分\n报名截止：2026年12月10日';
+    expect(extractNoticeFacts(normalizeNoticeText(text)).bidDeadline).toContain('12月20日');
+  });
+});

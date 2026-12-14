@@ -10,7 +10,8 @@ import {subtitleSettings} from './film-subtitles.mjs'
 import {assetImageStatus,awaitingImage,imageInProgress} from './asset-images.mjs'
 import {lookSources,lookStatus,lookWaitMessage,outfitBlocker} from './character-looks.mjs'
 import {reviewedShot,awaitingVideoResult,needsVideo,hasVideo,canRegenerateVideo} from './video-prompts.mjs'
-import {localMagi,sampleIssue} from './sample-videos.mjs'
+import {localMagi,ownMaxSeconds,sampleIssue} from './sample-videos.mjs'
+import {ownMedia} from './jimeng-account.mjs'
 import {storyboardPending} from './storyboard-frames.mjs'
 import {types,shotFields,stages,seeds} from './templates.mjs'
 import {cutTimeline} from './shot-cuts.mjs'
@@ -19,7 +20,8 @@ import {voiceSampleLimit,narrationStyleLimit} from './narration-delivery.mjs'
 import {directionFields,shotDirection,needsDirectionReview} from './shot-direction.mjs'
 import {durationPresets,durationText,maxFilmSeconds,signature,projectName,hasCurrentStories,currentStoryDraft,hasCurrentShots,reachedStage} from './projects.mjs'
 import {numberStoryScript} from './story-numbering.mjs'
-import {polishButton,polishPanel} from './polish-module.mjs'
+import {polishButton,polishPanel,polishFieldButton} from './polish-module.mjs'
+import {rankNarrationPresets} from './narration-presets.mjs'
 
   function e(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   const num=n=>String(n).padStart(2,'0')
@@ -58,6 +60,11 @@ import {polishButton,polishPanel} from './polish-module.mjs'
   // view：当前在哪个页面（start 开始创作 / home 创作工作台 / batch 批量分剪 / projects 我的项目 / skills 技能广场 / models 模型配置）；旧调用传 true 表示 projects
   function header(config,view='home'){const on=v=>(view===true?'projects':view||'home')===v?'active':'';return `<header class="top"><div class="top-inner"><button class="brand" data-action="home" aria-label="${t("泰途创作工作台")}"><small class="brand-name">${t("广告/视频创作工作台")}</small></button><nav aria-label="${t("主导航")}"><button class="nav ${on('start')}" data-action="start">${icon('spark',16)}${t("开始创作")}</button><button class="nav ${on('home')}" data-action="home">${icon('board',16)}${t("创作工作台")}</button><button class="nav ${on('batch')}" data-action="batchCut">${icon('film',16)}${t("批量分剪")}</button><button class="nav ${on('skills')}" data-action="skills">${icon('layers',16)}${t("技能广场")}</button><button class="nav ${on('projects')}" data-action="projects">${icon('folder',16)}${t("我的项目")}</button></nav><div class="top-actions">${languagePicker()}${button('settings',`${t('模型配置')} <i class="${config?'on':''}"></i>`,'settings','api-button'+(on('models')?' active':''))}</div></div></header>`}
   const hero=p=>`<div class="hero"><div><div class="eyebrow">${t("AI PRODUCTION STUDIO")}</div><h1 aria-label="${t('泰途'+'广告/视频创作工作台')}"><em>${t("泰途")}</em>${t("广告/视频创作工作台")}</h1><p>${t("从一句创意，到一支完整的广告片。")}</p></div><span class="hero-corner notranslate" translate="no"><i aria-hidden="true"></i> ${e(p.ratio)} · ${e(durationText(p.duration,t))}</span></div>`
+  /** 项目名称栏（2026-12-14 用户要求在步骤条上方显示项目名）：没起名的老项目显示推断出的名字，点「修改名称」起名 */
+  function projectBar(p){
+    const named=!!String(p.name||'').trim()
+    return `<div class="project-bar"><span class="project-bar-label">${icon('folder',15)}${t('当前项目')}</span><strong class="project-bar-name" title="${e(projectName(p,t('未命名创意')))}">${e(projectName(p,t('未命名创意')))}</strong>${named?'':`<span class="pill">${t('未命名')}</span>`}${button('renameProject',named?'修改名称':'起个名字','edit','soft project-bar-edit')}</div>`
+  }
   function flow(p){
     const outfitIssue=p.assets.length&&outfitBlocker(p.assets)
     return `<nav class="flow" aria-label="${t("制作流程")}">${stages.map((title,i)=>{
@@ -237,17 +244,25 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       const subtitle=music?t('{0} 秒 · 进入视频生成前必需',spec.duration):t(narration?'旁白音色参考 · 试读文案最多 20 字':'角色音色参考 · 试读文案最多 20 字')
       const title=narration?t('选择音色'):music?t(spec.name):t('{0}的音色',spec.name)
       const writeLabel=writing?'正在编写…':narrationIssue?'重新编写':'重新生成'
-      const suggestStyle=narration
-        ? button('useNarrationStyle','应用专业配音风格','','soft',active||writing||spec.style===narrationAuditionStyle(p,spec.line)?'disabled':'')
-        : ''
+      // 「应用专业配音风格」并进朗读风格下面的推荐读法（第一个「为本片推荐」），行动区不再单放
+      const suggestStyle=''
+      const lockedStyle=active||writing
+      // 朗读风格：标题旁一个「润色」（只润色这一栏），框下一排推荐读法，点一下填进去
+      const styleField=()=>{
+        const tailored=narrationAuditionStyle(p,spec.line)
+        const chip=(idx,name,style,mark,fit=false)=>`<button type="button" class="choice style-chip${spec.style===style?' selected':''}${fit?' fit':''}" data-action="pickNarrationStyle" data-value="${idx}" aria-pressed="${spec.style===style}" title="${e(style)}"${lockedStyle?' disabled':''}>${mark?icon('spark',13):''}${e(t(name))}${fit?`<small class="style-fit">${t('适合本片')}</small>`:''}</button>`
+        return `<div class="sound-field"><div class="sound-field-head"><span>${t('朗读风格')}</span>${polishFieldButton('sound',spec.key,'style',{disabled:lockedStyle})}</div><textarea class="textarea" aria-label="${e(t('朗读风格'))}" data-sound-key="${e(spec.key)}" data-sound-field="style" ${active?'readonly':''} maxlength="${narrationStyleLimit}" placeholder="${e(t('最多 '+narrationStyleLimit+' 字，可描述适合这款产品的声线、语速、音量和情绪。'))}">${e(spec.style)}</textarea>
+          ${polishPanel('sound',spec.key)}
+          <div class="style-presets" role="group" aria-label="${e(t('推荐读法'))}"><span class="tiny">${t('推荐读法（点一下填入）：')}</span>${chip(-1,'为本片推荐',tailored,true)}${rankNarrationPresets(p,spec.line).map(x=>chip(x.index,x.name,x.style,false,x.fit)).join('')}</div></div>`
+      }
       return `<article class="sound-card" data-track="${e(spec.key)}"><div class="between"><div class="sound-title">${asset?.url?previewButton(asset.url,asset.name,'data-preview-asset="'+e(asset.id)+'"'):`<span class="heading-icon">${icon('waveform',20)}</span>`}<div><h3>${e(title)}</h3><span class="tiny">${subtitle}</span></div></div>${state?badge(t(state),!!url):''}</div>
         ${music?'':field('音色文案',spec.key,'line',spec.line,voiceSampleLimit,'输入一句用于试音的短句。')}
-        ${field(music?'配乐风格':narration?'朗读风格':'音色与气质',spec.key,'style',spec.style,narration?narrationStyleLimit:800,narration?'最多 '+narrationStyleLimit+' 字，可描述适合这款产品的声线、语速、音量和情绪。':'')}
+        ${narration?styleField():field(music?'配乐风格':'音色与气质',spec.key,'style',spec.style,800,'')}
         ${narration?voiceTakeList(p,media,job):''}
         ${(url&&!(narration&&chosenVoiceTake(p,job)>=0))||previousUrl?`<audio controls preload="metadata" src="${e(url||previousUrl)}" aria-label="${e(t('{0}试听',previousUrl?t('上版旁白'):music||narration?t(spec.name):spec.name))}"></audio>`:''}
         ${job?.reason?`<p class="error">${e(statusText(serviceMessage(job.reason)))}</p>`:''}
         ${narration&&narrationIssue&&!writing?`<p class="error" role="alert" data-narration-issue>${e(statusText(serviceMessage(narrationIssue)))}</p>`:''}
-        <div class="actionrow">${narration?button('disableNarration','不需要旁白','','soft','aria-expanded="true"')+button('writeNarration',writeLabel,'edit','soft','title="'+t("重新生成文案与朗读风格")+'"'+(active||writing?' disabled':'')):''}${suggestStyle}${polishButton('sound',spec.key,{disabled:active||writing})}${narration&&!active?button('generateVoiceTakes',voiceTakes(p).length?'重新生成三个候选音色':'生成三个候选音色','waveform','soft',(writing||!spec.line.trim()||!spec.style.trim()||voiceTakes(p).some(take=>awaitingSound(take.job))?'disabled':'')):button(active?'checkSound':'generateSound',active?'查询进度':failed?(music?'重新生成这条配乐':'重新生成这条音色'):url?(narration?'重新生成旁白音色':'重新生成'):generateLabel,active?'time':'waveform','soft',target+(!active&&!music&&(writing||!spec.line.trim()||!spec.style.trim())?' disabled':''))}</div>${polishPanel('sound',spec.key)}</article>`
+        <div class="actionrow">${narration?button('disableNarration','不需要旁白','','soft','aria-expanded="true"')+button('writeNarration',writeLabel,'edit','soft','title="'+t("重新生成文案与朗读风格")+'"'+(active||writing?' disabled':'')):''}${suggestStyle}${narration?'':polishButton('sound',spec.key,{disabled:active||writing})}${narration&&!active?button('generateVoiceTakes',voiceTakes(p).length?'重新生成三个候选音色':'生成三个候选音色','waveform','soft',(writing||!spec.line.trim()||!spec.style.trim()||voiceTakes(p).some(take=>awaitingSound(take.job))?'disabled':'')):button(active?'checkSound':'generateSound',active?'查询进度':failed?(music?'重新生成这条配乐':'重新生成这条音色'):url?(narration?'重新生成旁白音色':'重新生成'):generateLabel,active?'time':'waveform','soft',target+(!active&&!music&&(writing||!spec.line.trim()||!spec.style.trim())?' disabled':''))}</div>${narration?'':polishPanel('sound',spec.key)}</article>`
   }
   /** 旁白的三个候选音色：各自试听，选一个作为旁白音色 */
   function voiceTakeList(p,media,narrationJob){
@@ -338,7 +353,8 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const url=media.get(shot.mediaKey)||shot.video?.url
     const state=shot.sample?.state
     const awaiting=awaitingVideoResult(shot)
-    const magi=shot.sample?.provider==='libtv'
+    // 回执式视频（LibTV MAGI-2 或自有模型 Seedance）：失败后「重新生成此镜头」，准备好后「生成视频」
+    const magi=['libtv','own'].includes(shot.sample?.provider)
     const originalPending=shot.job&&shot.job.status!=='failed'
     const framing=storyboardPending(shot)
     const waiting=awaiting||originalPending||framing
@@ -371,6 +387,8 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       '<div class="video-preview">'+player+progress+'</div><h3>'+e(shot.title)+'</h3>'+
       (url&&shot.video?.mode==='sample'?'<p class="tiny">'+t("样片 · 480p")+'</p>':'')+
       (url&&shot.video?.mode==='magi-2'?'<p class="tiny">1080p</p>':'')+
+      (url&&shot.video?.mode==='seedance'?'<p class="tiny">'+e(t('自有模型 · {0}',shot.video.resolution||'Seedance'))+'</p>':'')+
+      (!url&&localMagi&&ownMedia()&&shot.duration>ownMaxSeconds?'<p class="error">'+t('自有视频模型每镜最长 {0} 秒：请把这一镜拆成两镜，或把时长改到 {0} 秒以内。',ownMaxSeconds)+'</p>':'')+
       (url&&failed?'<p class="subtle">'+t("本次生成失败，请点击「重新生成」。")+'</p>':'')+
       (shot.sourceDuration>shot.duration?'<p class="tiny">'+t('素材 {0} 秒，合成时取前 {1} 秒。',shot.sourceDuration,shot.duration)+'</p>':'')+
       (issue?'<p class="error">'+e(statusText(serviceMessage(issue)))+'</p>':'')+
@@ -378,7 +396,13 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       (url&&shot.speechChanged?'<p class="tiny">'+t('人声设置已更改，重新生成此镜头后生效。')+'</p>':url&&(shot.promptChanged||(shot.sample&&shot.video?.taskId!==shot.sample.id))?'<p class="tiny">'+t("当前显示旧版视频。修订版将使用已复核的提示词和参考图。")+'</p>':'')+
       '<div class="actionrow">'+button('editVideoPrompt','编辑提示词','edit','soft',target)+regenerate+check+action+download+originalDownload+'</div></article>'
   }
-  function videos(p,media){
+  /** 自有模型的视频说明：分辨率、时长、参考图上限都取宿主按当前型号给的（auth 回执里的 limits），拿不到就不写数字 */
+  function ownVideoNote(l){
+    const ok=l&&Number.isFinite(l.maxVideoRefs)&&Number.isFinite(l.minDuration)&&Number.isFinite(l.maxDuration)
+    return ok?t('自有模型 · {0} · 每镜 {1}–{2} 秒、最多 {3} 张参考图。点击生成即使用你自己的火山方舟账号额度。',l.resolution||'',l.minDuration,l.maxDuration,l.maxVideoRefs)
+      :t('自有模型（豆包 Seedance）。点击生成即使用你自己的火山方舟账号额度。')
+  }
+  function videos(p,media,_channel,ownLimits=null){
     const mix=filmSoundtrack(p,media)
     const hasSpeech=p.shots.some(shot=>shotSpeechLines(p,shot).length>0)
     const trackChoice=(key,label,ready,selected,unavailable)=>{
@@ -399,7 +423,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       (completed?button('batchCut','批量分剪','film','soft'):'')+
       (completed?button('export',p.shots.some(needsVideo)?'合成当前已有视频':'合成并下载广告片','download','primary'):'')
     return '<section class="panel">'+panelhead('分镜视频','film',badge(completed+' / '+p.shots.length))+
-      '<div class="content stack"><div>'+(localMagi?'<p class="subtle">'+t("1080p · 每镜最多 10 张参考图。点击生成即使用当前个人账号额度。")+'</p>':'<strong>'+t("样片模式")+'</strong><p class="subtle">'+t("480p · 关联资产随分镜提交，生成前可查看服务报价。样片最长可在 7 天内转正片。")+'</p>')+'</div><div class="videogrid">'+
+      '<div class="content stack"><div>'+(localMagi?'<p class="subtle">'+(ownMedia()?ownVideoNote(ownLimits):t("1080p · 每镜最多 10 张参考图。点击生成即使用当前个人账号额度。"))+'</p>':'<strong>'+t("样片模式")+'</strong><p class="subtle">'+t("480p · 关联资产随分镜提交，生成前可查看服务报价。样片最长可在 7 天内转正片。")+'</p>')+'</div><div class="videogrid">'+
       p.shots.map((s,i)=>sampleCard(p,s,i,media)).join('')+'</div></div><footer class="formfoot video-footer"><div class="export-tracks" role="group" aria-label="'+t("视频人声与背景音乐")+'">'+choices+'</div><div class="video-footer-actions">'+action+'</div></footer></section>'
   }
   function workspace(p,ctx){
@@ -412,7 +436,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const activeJob=job&&job.status!=='done'&&(job.status!=='failed'||job.blockage?.canRepair)
     // 分镜真正在跑、在等或正在提交修复时才锁住「确认故事，生成分镜」；失败了（哪怕能一键修复）也可以重新生成
     const generatingShots=Boolean(job&&(job.status==='running'||job.status==='waiting'||job.repairing))
-    const main=reviewPanel+[()=>storyForm(p,ctx.mainProvider)+stories(p,hasCurrentStories(p),generatingShots),()=>storyboard(p),()=>assetSection(p,filter,ctx.imageRun?.states),()=>waiting?'':soundSection(p,media,ctx.writingNarration,ctx.narrationIssue),()=>videos(p,media,channel)][p.stage]()
+    const main=reviewPanel+[()=>storyForm(p,ctx.mainProvider)+stories(p,hasCurrentStories(p),generatingShots),()=>storyboard(p),()=>assetSection(p,filter,ctx.imageRun?.states),()=>waiting?'':soundSection(p,media,ctx.writingNarration,ctx.narrationIssue),()=>videos(p,media,channel,ctx.ownLimits)][p.stage]()
     const showJob=(activeJob||job?.blockage)&&!busy
     // 「（已等待 N 秒）」不再拼进文字：状态条右边自己显示已用时间和预计剩余
     const message=(busy&&String(busy).replace(/（已等待 \d+ 秒）$/u,''))||(showJob&&(job.message||'正在安排分镜时长…'))
@@ -432,7 +456,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const problem=error||(job?.status==='failed'&&!job.blockage&&job.message)
     const issue=problem?`<div class="error issue" role="alert">${e(statusText(serviceMessage(problem)))}</div>`:''
     const status=progress||issue?`<div class="workspace-status">${progress}${issue}</div>`:''
-    return `${header(configured)}<main class="workspace">${hero(p)}${flow(p)}${status}<div class="layout"><div class="stack">${main}</div>${p.stage===0?inspiration():summary(p)}</div><div id="saveError" role="status"></div></main>`
+    return `${header(configured)}<main class="workspace">${hero(p)}${projectBar(p)}${flow(p)}${status}<div class="layout"><div class="stack">${main}</div>${p.stage===0?inspiration():summary(p)}</div><div id="saveError" role="status"></div></main>`
   }
 
 export { mainModelHint,e,num,button,input,select,link,header,workspace,maxStage,badge,choice }

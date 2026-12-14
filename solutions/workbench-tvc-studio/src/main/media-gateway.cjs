@@ -20,16 +20,28 @@ const ARK_BASE = 'https://ark.cn-beijing.volces.com/api/v3';
 // 与宿主默认一致：SEEDREAM_DEFAULT_MODEL（directMediaProviders.ts）、SEEDANCE_DEFAULT_MODEL（adsShotRunner.ts）
 const SEEDREAM_MODEL = 'doubao-seedream-5-5-261028';
 const SEEDANCE_MODEL = 'doubao-seedance-2-0-fast-260128';
+// 配音 / 配乐（「AI 文字成片」第 04 步选自有模型时）：豆包 Seed Audio 1.5，同步接口 POST /contents/generations
+const SEED_AUDIO_MODEL = 'doubao-seed-audio-1-5-261128';
 // 素材语义搜索的在线向量：火山方舟多模态向量（文字、图片同一个向量空间）
 const EMBED_MODEL = 'doubao-embedding-vision-251215';
 // Seedream 尺寸：保持画幅、约 2K，总像素在三代模型都收的 [921600, 4624220] 内
-const SEEDREAM_SIZE = { '16:9': '2560x1440', '9:16': '1440x2560', '1:1': '2048x2048', '4:3': '2304x1728', '3:4': '1728x2304' };
+const SEEDREAM_SIZE = { '16:9': '2560x1440', '9:16': '1440x2560', '1:1': '2048x2048', '4:3': '2304x1728', '3:4': '1728x2304', '21:9': '2688x1152' };
 const VIDEO_DONE = new Set(['succeeded', 'success', 'completed', 'done']);
 const VIDEO_FAILED = new Set(['failed', 'error', 'cancelled', 'canceled', 'expired']);
 const fail = (message, status = 502) => Object.assign(new Error(message), { status });
-function arkError(status, text) {
+// 方舟账号没开通某个模型时回 404 ModelNotOpen（"has not activated the model"）；型号在这个账号下不存在回 404 InvalidEndpointOrModel.NotFound
+// 两种 404 分开说：没开通（去控制台开通）和型号不存在（型号写错 / 这个地域没有）。换下一个版本时两种都换
+const modelNotActivated = (status, text) => status === 404 && /ModelNotOpen|not activated/i.test(String(text || ''));
+const modelMissing = (status, text) => status === 404 && /InvalidEndpointOrModel|does not exist|NotFound/i.test(String(text || ''));
+const modelNotOpen = (status, text) => modelNotActivated(status, text) || modelMissing(status, text);
+// 没开通的图片模型依次换下一个版本（404 不出图、不计费）；用户在模型配置里指定了型号就只用那个
+const SEEDREAM_FALLBACKS = [SEEDREAM_MODEL, 'doubao-seedream-5-0-260128', 'doubao-seedream-4-5-251128', 'doubao-seedream-4-0-250828'];
+const ARK_OPEN_HINT = '请到火山方舟控制台 → 开通管理（console.volcengine.com/ark → 开通管理）开通后再点「重绘」；开通不收费，按生成用量计费。';
+function arkError(status, text, what = '') {
   let msg = '';
   try { const j = JSON.parse(text); msg = (j.error && (j.error.message || j.error.code)) || j.message || ''; } catch { msg = String(text || '').slice(0, 200); }
+  if (modelNotActivated(status, text)) return fail(`你的火山方舟账号还没有开通${what || '这个模型'}。${ARK_OPEN_HINT}`, 400);
+  if (modelMissing(status, text)) return fail(`火山方舟找不到${what || '这个模型'}：型号可能写错了，或当前地域没有这个模型。请到「模型配置」核对型号。`, 400);
   if (status === 401 || status === 403) return fail('火山方舟密钥无效或没有开通这个模型，请到「模型配置」核对。' + (msg ? `（${msg}）` : ''), 400);
   if (status === 402 || /insufficient|余额|balance|overdue|arrear|欠费/i.test(msg)) return fail('火山方舟账户余额不足或已欠费，请到火山引擎控制台充值后重试。', 402);
   if (status === 429) return fail('火山方舟请求太频繁或额度用完，请稍后重试。', 429);
@@ -53,6 +65,7 @@ function createMediaGateway(o) {
   const log = o.log || { warn() {} };
   const http = o.fetch || ((u, init) => fetch(u, init));
   const sleep = o.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  let openSeedream = '';   // 这个账号已开通、上次出图成功的 Seedream 版本
   const arkCfg = () => { try { const c = o.ark && o.ark(); return c && String(c.apiKey || '').trim() ? c : null; } catch { return null; } };
   /** 默认服务是方案能直连的火山方舟（Seedream 出图 / Seedance 视频）并且有密钥 */
   const direct = (kind, activeId) => (o.outDir && ((kind === 'image' && activeId === 'seedream') || (kind === 'video' && activeId === 'seedance')) && arkCfg() ? activeId : '');
@@ -136,12 +149,21 @@ function createMediaGateway(o) {
   async function seedream(req, prompt, signal) {
     const c = arkCfg();
     const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/images\/generations$/, '');
-    const model = String(c.imageModel || '').trim() || SEEDREAM_MODEL;
+    const chosen = String(c.imageModel || '').trim();
     const refs = (Array.isArray(req.refImageUrls) ? req.refImageUrls : []).filter((x) => typeof x === 'string' && /^(https:\/\/|data:image\/)/i.test(x)).slice(0, 10);
-    const body = { model, prompt: prompt.slice(0, 4000), response_format: 'b64_json', watermark: false, ...(SEEDREAM_SIZE[req.ratio] ? { size: SEEDREAM_SIZE[req.ratio] } : {}), ...(refs.length ? { image: refs.length === 1 ? refs[0] : refs } : {}) };
-    const r = await http(`${base}/images/generations`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
-    const text = await r.text();
-    if (!r.ok) throw arkError(r.status, text);
+    const body = { prompt: prompt.slice(0, 4000), response_format: 'b64_json', watermark: false, ...(SEEDREAM_SIZE[req.ratio] ? { size: SEEDREAM_SIZE[req.ratio] } : {}), ...(refs.length ? { image: refs.length === 1 ? refs[0] : refs } : {}) };
+    // 没指定型号：先用上次这个账号能用的版本，再按 SEEDREAM_FALLBACKS 依次换（账号没开通默认版本、或刚开通还没生效时都会 404；404 不出图不计费）
+    const candidates = chosen ? [chosen] : [...new Set([openSeedream, ...SEEDREAM_FALLBACKS].filter(Boolean))];
+    let r, text = '', model = candidates[0];
+    for (const m of candidates) {
+      model = m;
+      r = await http(`${base}/images/generations`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, model: m }), signal });
+      text = await r.text();
+      if (r.ok || !modelNotOpen(r.status, text)) break;
+      if (o.log && o.log.warn) o.log.warn('火山方舟账号未开通这个图片模型，换下一个版本', { model: m });
+    }
+    if (!r.ok) throw arkError(r.status, text, chosen ? `模型配置里指定的图片模型（${chosen}）` : '任何一个版本的图片生成模型（Seedream 5.5 / 5.0 / 4.5 / 4.0）');
+    if (!chosen) openSeedream = model;
     let json = {};
     try { json = JSON.parse(text); } catch { throw fail('火山方舟返回的不是有效的 JSON。'); }
     const item = (Array.isArray(json.data) ? json.data : []).find((x) => x && (x.b64_json || x.url));
@@ -240,7 +262,225 @@ function createMediaGateway(o) {
     return { model, dim: vectors[0].length, vectors };
   }
 
-  return { state, generate, embed };
+  // ── 「AI 文字成片」主流程选了自有模型：资产图 / 分镜图走 Seedream（同步出图），镜头视频走 Seedance ──
+  // 视频的建任务和查状态分成两个请求，本机服务不会为一条视频占着连接等几分钟。密钥只在这里用，不回给页面。
+
+  /** 主流程能不能用自有模型、用哪两个模型（给本机服务做校验和页面说明；不含密钥） */
+  function arkInfo() {
+    const c = arkCfg();
+    const videoModel = String((c && c.videoModel) || '').trim() || SEEDANCE_MODEL;
+    const spec = seedanceSpec(videoModel);
+    return {
+      ready: !!(c && o.outDir),
+      imageModel: String((c && c.imageModel) || '').trim() || SEEDREAM_MODEL,
+      videoModel, resolution: spec.tiers[0], maxVideoRefs: spec.maxRefs, maxImageRefs: 10, minDuration: 4, maxDuration: 15,
+      audioModel: String((c && c.audioModel) || '').trim() || SEED_AUDIO_MODEL, maxAudioSeconds: 360,
+    };
+  }
+  const notReady = () => fail(ARK_NOT_READY, 403);
+
+  /** 参考图：只收 data:image / https，单张 < 30 MB（火山方舟上限），总量 < 60 MB（请求体上限 64 MB） */
+  function checkImages(list, max, what) {
+    if (!Array.isArray(list)) throw fail('参考图列表无效。', 400);
+    if (list.length > max) throw fail(`${what}最多 ${max} 张参考图，本次有 ${list.length} 张。`, 400);
+    let total = 0;
+    for (const [i, url] of list.entries()) {
+      if (typeof url !== 'string' || !/^(https:\/\/|data:image\/(png|jpe?g|webp|bmp|tiff|gif|heic|heif);base64,)/i.test(url)) throw fail(`第 ${i + 1} 张参考图不是有效的图片。`, 400);
+      const bytes = url.startsWith('data:') ? Math.ceil((url.length - url.indexOf(',') - 1) * 3 / 4) : 0;
+      if (bytes >= 30 * 1024 * 1024) throw fail(`第 ${i + 1} 张参考图超过 30 MB，请换小一点的图。`, 400);
+      total += bytes;
+    }
+    if (total > 60 * 1024 * 1024) throw fail('参考图合计超过 60 MB，请减少或压缩参考图。', 413);
+    return list;
+  }
+
+  /**
+   * Seedream 出一张图（同步，断开也计费，所以不自动重发）。
+   * @param {{prompt:string, ratio?:string, images?:string[]}} req  images 的顺序就是提示词里的 图1、图2…
+   * @returns {Promise<{file:string, model:string}>}
+   */
+  async function arkImage(req, signal) {
+    if (!arkCfg() || !o.outDir) throw notReady();
+    const prompt = String((req && req.prompt) || '').trim();
+    if (!prompt) throw fail('缺少图片提示词。', 400);
+    if (prompt.length > 4000) throw fail(`图片提示词最多 4000 字，本次 ${prompt.length} 字，请精简资产描述。`, 400);
+    if (req.ratio && !SEEDREAM_SIZE[req.ratio]) throw fail('图片模型不支持这个画面比例。', 400);
+    const images = checkImages(req.images || [], 10, '图片模型（Seedream）');
+    sweep();
+    const r = await seedream({ ratio: req.ratio || '16:9', refImageUrls: images }, prompt, signal);
+    return { file: r.files[0], model: r.model };
+  }
+
+  /**
+   * Seedance 建一条视频任务（只建任务，马上返回任务编号；调用方先存好本地回执再调，回执里记下编号后不再重复建）。
+   * @param {{prompt:string, ratio:string, duration:number, images?:string[]}} req  images 全部按 reference_image 传，顺序就是提示词里的 图1、图2…
+   * @returns {Promise<{remoteTaskId:string, model:string, resolution:string}>}
+   */
+  async function arkVideoCreate(req, signal) {
+    const c = arkCfg();
+    if (!c || !o.outDir) throw notReady();
+    const info = arkInfo();
+    const prompt = String((req && req.prompt) || '').trim();
+    if (!prompt) throw fail('缺少分镜提示词。', 400);
+    if (prompt.length > 15000) throw fail('分镜提示词过长（超过 15000 字），请精简本镜描述。', 400);
+    if (!VIDEO_RATIOS.has(req.ratio)) throw fail('视频模型不支持这个画面比例。', 400);
+    const duration = Number(req.duration);
+    if (!Number.isInteger(duration) || duration < info.minDuration || duration > info.maxDuration) throw fail(`自有视频模型每镜 ${info.minDuration}–${info.maxDuration} 秒，本镜 ${req.duration} 秒。超过 15 秒请在分镜里把这一镜拆成两镜。`, 400);
+    const images = checkImages(req.images || [], info.maxVideoRefs, `视频模型（${info.videoModel}）每镜`);
+    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|contents)\/[\w/]*$/, '');
+    const model = info.videoModel;
+    // 首帧 / 尾帧 / 参考图三种模式互斥：主流程只用参考图模式
+    const content = [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url', image_url: { url }, role: 'reference_image' }))];
+    const tiers = seedanceSpec(model).tiers;
+    for (const [i, resolution] of tiers.entries()) {
+      const r = await http(`${base}/contents/generations/tasks`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, content, ratio: req.ratio, duration, resolution, generate_audio: true, watermark: false }), signal });
+      const text = await r.text();
+      if (r.ok) {
+        let id = '';
+        try { const j = JSON.parse(text); id = String(j.id || j.task_id || j.taskId || ''); } catch { /* 下面报错 */ }
+        if (!REMOTE_ID.test(id)) throw fail('Seedance 没有返回任务编号，请到火山方舟控制台核对是否已建任务。', 502);
+        return { remoteTaskId: id, model, resolution };
+      }
+      if (r.status === 400 && i < tiers.length - 1 && /resolution|分辨率|1080/i.test(text)) continue;
+      throw seedanceError(r.status, text);
+    }
+    throw fail('Seedance 没有接受任何分辨率。', 502);
+  }
+
+  /** 同一条视频同时只下载一次（页面和本机服务可能同时查） */
+  const downloading = new Map();
+  /**
+   * 查 Seedance 任务；成功就马上把视频下载到 outDir（视频地址只保留 24 小时），回本地文件路径。
+   * @param {{remoteTaskId:string}} req
+   * @returns {Promise<{status:'running'|'done'|'failed', state?:string, file?:string, reason?:string}>}
+   */
+  async function arkVideoStatus(req, signal) {
+    const c = arkCfg();
+    if (!c || !o.outDir) throw notReady();
+    const id = String((req && req.remoteTaskId) || '');
+    if (!REMOTE_ID.test(id)) throw fail('视频任务编号无效。', 400);
+    const file = join(o.outDir, `seedance-${id.replace(/[^\w-]/g, '').slice(0, 64)}.mp4`);
+    try { if (statSync(file).size > 0) return { status: 'done', file }; } catch { /* 还没下载 */ }
+    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|contents)\/[\w/]*$/, '');
+    const r = await http(`${base}/contents/generations/tasks/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${c.apiKey}` }, signal });
+    const text = await r.text();
+    if (r.status === 404) return { status: 'failed', reason: '火山方舟找不到这条视频任务（可能已过期），请重新生成这一镜。' };
+    if (!r.ok) throw arkError(r.status, text);
+    let j = {};
+    try { j = JSON.parse(text); } catch { return { status: 'running', state: 'unknown' }; }
+    const st = String(j.status || '').toLowerCase();
+    if (VIDEO_FAILED.has(st)) {
+      const why = String((j.error && (j.error.message || j.error.code)) || j.status_msg || j.message || st);
+      return { status: 'failed', reason: seedanceReason(why, st) };
+    }
+    if (!VIDEO_DONE.has(st)) return { status: 'running', state: st || 'queued' };
+    const url = String((j.content && j.content.video_url) || j.video_url || '');
+    if (!/^https:\/\//i.test(url)) return { status: 'failed', reason: 'Seedance 任务已完成，但没有返回可下载的视频地址。' };
+    if (!downloading.has(id)) {
+      const job = (async () => {
+        mkdirSync(o.outDir, { recursive: true });
+        const part = `${file}.part`;
+        const d = await http(url, { signal: AbortSignal.timeout(10 * 60_000) });
+        if (!d.ok || !d.body) throw fail(`视频下载失败（${d.status}），稍后再查一次。`, 502);
+        try { await pipeline(Readable.fromWeb(d.body), createWriteStream(part)); } catch (e) { try { unlinkSync(part); } catch { /* 忽略 */ } throw fail('视频下载中断，稍后再查一次：' + String(e && e.message || e).slice(0, 200), 502); }
+        if (!statSync(part).size) { try { unlinkSync(part); } catch { /* 忽略 */ } throw fail('下载到的视频是空文件，稍后再查一次。', 502); }
+        require('node:fs').renameSync(part, file);
+      })().finally(() => downloading.delete(id));
+      downloading.set(id, job);
+    }
+    await downloading.get(id);
+    return { status: 'done', file };
+  }
+
+  /**
+   * Seed Audio 1.5 出一条配音 / 配乐（同步；断开也计费，所以不自动重发）。音频地址只保留 24 小时，拿到就下载到本机。
+   * 没有时长、纯音乐参数：时长和「无人声、无歌词」都写在提示词里（与 LibTV Seed Audio 1.0 同一套提示词）。
+   * @param {{prompt:string, references?:string[], loudness?:number}} req  references：参考音色（data:audio/wav|mp3 或 https，≤6 段，每段 ≤15 MB）
+   * @returns {Promise<{file:string, model:string, durationMs?:number}>}
+   */
+  async function arkAudio(req, signal) {
+    const c = arkCfg();
+    if (!c || !o.outDir) throw notReady();
+    const prompt = String((req && req.prompt) || '').trim();
+    if (!prompt) throw fail('缺少配音或配乐的描述。', 400);
+    // 接口超过 10000 字会悄悄截掉后面的内容：这里直接报错
+    if (prompt.length > 10000) throw fail(`配音 / 配乐的文案和描述合计最多 10000 字，本次 ${prompt.length} 字，请精简。`, 400);
+    const refs = Array.isArray(req.references) ? req.references : [];
+    if (refs.length > 6) throw fail('参考音色最多 6 段。', 400);
+    for (const [i, url] of refs.entries()) {
+      if (typeof url !== 'string' || !/^(https:\/\/|data:audio\/(wav|x-wav|wave|mp3|mpeg);base64,)/i.test(url)) throw fail(`第 ${i + 1} 段参考音色不是 wav / mp3。`, 400);
+      if (url.startsWith('data:') && Math.ceil((url.length - url.indexOf(',') - 1) * 3 / 4) > 15 * 1024 * 1024) throw fail(`第 ${i + 1} 段参考音色超过 15 MB。`, 400);
+    }
+    const loudness = Math.max(-50, Math.min(100, Math.round(Number(req.loudness ?? 30)) || 0));
+    const model = arkInfo().audioModel;
+    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|contents|embeddings)\/[\w/]*$/, '');
+    const body = {
+      model, output_format: 'wav', watermark: false, audio_config: { sample_rate: 44100, loudness_rate: loudness },
+      content: [{ type: 'text', text: prompt }, ...refs.map((url) => ({ type: 'audio_url', audio_url: { url }, role: 'reference_audio' }))],
+    };
+    const r = await http(`${base}/contents/generations`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+    const text = await r.text();
+    if (!r.ok) throw seedAudioError(r.status, text);
+    let j = {};
+    try { j = JSON.parse(text); } catch { throw fail('火山方舟返回的不是有效的 JSON。'); }
+    if (j.error && (j.error.code || j.error.message)) throw seedAudioError(400, text);
+    const url = String((j.content && Array.isArray(j.content.audios) && j.content.audios[0] && j.content.audios[0].url) || '');
+    if (!/^https:\/\//i.test(url)) throw fail('Seed Audio 没有返回可下载的音频地址。');
+    sweep();
+    mkdirSync(o.outDir, { recursive: true });
+    const ext = String(j.output_format || 'wav').toLowerCase() === 'mp3' ? 'mp3' : 'wav';
+    const file = join(o.outDir, `seedaudio-${String(j.id || Date.now().toString(36)).replace(/[^\w-]/g, '').slice(0, 64)}.${ext}`);
+    const d = await http(url, { signal: AbortSignal.timeout(5 * 60_000) });
+    if (!d.ok || !d.body) throw fail(`音频下载失败（${d.status}）。`);
+    try { await pipeline(Readable.fromWeb(d.body), createWriteStream(file)); } catch (e) { try { unlinkSync(file); } catch { /* 忽略 */ } throw fail('音频下载中断：' + String(e && e.message || e).slice(0, 200)); }
+    if (!statSync(file).size) throw fail('下载到的音频是空文件。');
+    const durationMs = Number(j.usage && (j.usage.final_duration_ms || j.usage.duration_ms)) || undefined;
+    return { file, model: String(j.model || model), ...(durationMs ? { durationMs } : {}) };
+  }
+
+  return { state, generate, embed, arkInfo, arkImage, arkVideoCreate, arkVideoStatus, arkAudio };
 }
 
-module.exports = { createMediaGateway, KINDS, EMBED_MODEL };
+const ARK_NOT_READY = '请先在「模型配置」里给图片、视频配置自有模型（豆包 Seedream / Seedance）';
+const VIDEO_RATIOS = new Set(['16:9', '4:3', '1:1', '3:4', '9:16', '21:9']);
+const REMOTE_ID = /^[\w.-]{1,128}$/;
+/** Seed Audio 报错：并发（每账号 5 路、每分钟 120 次）满了单独说明，调用方稍后自动重试 */
+function seedAudioError(status, text) {
+  let msg = '', code = '';
+  try { const j = JSON.parse(text); msg = (j.error && j.error.message) || j.message || ''; code = (j.error && j.error.code) || ''; } catch { msg = String(text || '').slice(0, 200); }
+  if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail('火山方舟配音配乐请求已到并发上限，稍后自动重试。', 429);
+  if (/Sensitive|审核|risk|违规|policy/i.test(`${code} ${msg}`)) return fail('Seed Audio 判定文案或描述不合规，没有生成。请调整后重试。', 400);
+  return arkError(status, text, '配音配乐模型（豆包 Seed Audio 1.5）');
+}
+/**
+ * Seedance 各型号的参考图上限和分辨率（官方文档 2026-12）：2.0 / 2.0 fast / 2.0 mini 最多 9 张，2.5 最多 30 张，2.5 flash 最多 10 张；
+ * fast、mini 只出 480p / 720p，其它先要 1080p，服务端不认再退 720p。
+ */
+function seedanceSpec(model) {
+  const m = String(model || '').toLowerCase();
+  const maxRefs = /seedance-2-5-flash/.test(m) ? 10 : /seedance-2-5/.test(m) ? 30 : 9;
+  return { maxRefs, tiers: /fast|mini/.test(m) ? ['720p'] : ['1080p', '720p'] };
+}
+/** Seedance 失败原因换成用户看得懂的话：真人人脸、内容审核、并发 */
+const REAL_FACE = /face|人脸|真人|portrait|real.?person|PrivacyInformation/i;
+function seedanceReason(message, code = '') {
+  const s = `${code} ${message}`;
+  if (REAL_FACE.test(s)) return 'Seedance 判定参考图里有真人人脸，没有生成（不扣费）。' + ((/content\[(\d+)\]/.exec(s) || [])[1] ? `（第 ${Number(/content\[(\d+)\]/.exec(s)[1])} 张参考图）` : '');
+  if (/Sensitive|审核|risk|违规|policy/i.test(s)) return 'Seedance 判定提示词或参考图不合规，没有生成。请调整这一镜的描述或参考图后重试。';
+  return 'Seedance 生成失败：' + String(message || code).slice(0, 300);
+}
+function seedanceError(status, text) {
+  let msg = '', code = '';
+  try { const j = JSON.parse(text); msg = (j.error && j.error.message) || j.message || ''; code = (j.error && j.error.code) || ''; } catch { msg = String(text || '').slice(0, 200); }
+  // 个人账号同时最多 3 个视频任务：并发满了不算失败，调用方排队等前面的完成再提交
+  if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail('火山方舟视频任务已到并发上限（个人账号同时最多 3 个），等前面的镜头生成完再提交。', 429);
+  // 「可能含真人」：带上结构化的 code 和被拒的是第几张参考图（content[0] 是文字，content[N] 就是第 N 张图），调用方据此决定去掉哪张重提
+  if (status === 400 && REAL_FACE.test(`${code} ${msg}`)) {
+    const n = Number((/content\[(\d+)\]/.exec(msg) || [])[1]) || 0;
+    return Object.assign(fail(seedanceReason(msg, code), 400), { code: 'REAL_FACE', ...(n ? { image: n } : {}) });
+  }
+  if (status === 400 && /Sensitive|审核/i.test(`${code} ${msg}`)) return fail(seedanceReason(msg, code), 400);
+  return arkError(status, text, '视频生成模型（Seedance）');
+}
+
+module.exports = { createMediaGateway, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec };

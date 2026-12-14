@@ -23,6 +23,11 @@ const soundLabels={
   narration:{line:'音色文案',style:'朗读风格'},
   voice:{line:'音色文案',style:'音色与气质'}
 }
+// 框顶写明润色的是哪一块（2026-12-14 用户反馈「不知道润色的哪里」）
+const moduleNames={brief:()=>'创意描述',story:()=>'这个故事方案',shot:()=>'这个分镜镜头',
+  sound:(p,id)=>{const k=soundTracks(p).find(s=>s.key===id)?.kind;return k==='narration'?'旁白':k==='music'?'这条配乐':'这个角色的音色'}}
+// 只润色某一个字段时，输入框的示例换成贴这个字段的
+const fieldExamples={style:'想怎么改？例如：更温柔、语速慢一点、更有高级感',line:'想怎么改？例如：更口语、更短、突出卖点'}
 const pick=(record,labels)=>Object.fromEntries(Object.keys(labels).map(key=>[key,String(record?.[key]??'')]))
 
 // 每种模块：从项目里取原文（字段 → 文字）、字段名、发给服务端的内容
@@ -84,7 +89,14 @@ function currentBox(kind,id){
   const box=boxes.get(boxKey(kind,id))
   return box&&box.projectId===hooks?.project()?.id?box:null
 }
+/** 勾选要润色的字段（没勾过 = 全部） */
+function selectedKeys(box,keys){return box.only?keys.filter(key=>box.only.includes(key)):keys}
 function blocked(kind,id){return Boolean(hooks?.busy?.()||locks.get(keyOf(kind,id)))}
+
+/** 某个字段旁的小「润色」按钮：打开同一个润色框，只勾这一个字段 */
+export function polishFieldButton(kind,id,field,{disabled=false}={}){
+  return `<button type="button" class="soft polish-field-toggle" data-polish="toggle" data-polish-kind="${e(kind)}" data-polish-id="${e(id)}" data-polish-only="${e(field)}"${disabled?' disabled title="'+e(t('正在生成或复核，完成后可以润色'))+'"':''}>${icon('wand',13)}${t('润色')}</button>`
+}
 
 /** 模块卡上的「AI 润色」按钮；disabled = 这个模块正在生成或复核 */
 export function polishButton(kind,id,{disabled=false}={}){
@@ -104,10 +116,17 @@ function panelBody(kind,id){
   const locked=blocked(kind,id),working=box.loading||box.applying
   const attrs=`data-polish-kind="${e(kind)}" data-polish-id="${e(id)}"`
   const run=box.loading?`<i class="dot-loader" aria-hidden="true"></i>${t('正在润色…')}`:`${icon('wand',14)}${t('润色')}`
+  const p=hooks.project(),labels=kinds[kind].labels(p,id)||{},keys=Object.keys(labels),only=selectedKeys(box,keys)
+  const name=t(moduleNames[kind]?.(p,id)||'这一块')
+  const scope=keys.length>1
+    ?`<div class="polish-scope" role="group" aria-label="${e(t('润色哪些内容'))}"><span>${t('润色{0}的：',name)}</span>${keys.map(key=>`<label class="polish-scope-item"><input type="checkbox" data-polish="scope" ${attrs} data-polish-field="${e(key)}"${only.includes(key)?' checked':''}${working||locked?' disabled':''}>${e(t(labels[key]))}</label>`).join('')}</div>`
+    :`<div class="polish-scope"><span>${t('润色{0}的：',name)}</span><b>${e(t(labels[keys[0]]||''))}</b></div>`
+  const example=only.length===1&&fieldExamples[only[0]]&&kind==='sound'?fieldExamples[only[0]]:'想怎么改？例如：更有悬念、口语一点、突出续航'
   return `<div class="polish-box" role="group" aria-label="${e(t('AI 润色'))}">
-    <div class="polish-ask"><input class="input polish-input" data-polish="instruction" ${attrs} maxlength="${polishInstructionLimit}" value="${e(box.instruction)}" placeholder="${e(t('想怎么改？例如：更有悬念、口语一点、突出续航'))}" aria-label="${e(t('润色要求（可不填）'))}"${working||locked?' disabled':''}>
-      <button type="button" class="soft polish-run" data-polish="run" ${attrs}${working||locked?' disabled':''}>${run}</button></div>
-    <p class="tiny">${t('不填要求就做通用润色：更顺口、更具体，意思不变。只改这一块的文字，结果先给你对照，点「采用」才保存。')}</p>
+    ${scope}
+    <div class="polish-ask"><input class="input polish-input" data-polish="instruction" ${attrs} maxlength="${polishInstructionLimit}" value="${e(box.instruction)}" placeholder="${e(t(example))}" aria-label="${e(t('润色要求（可不填）'))}"${working||locked?' disabled':''}>
+      <button type="button" class="soft polish-run" data-polish="run" ${attrs}${working||locked||!only.length?' disabled':''}>${run}</button></div>
+    <p class="tiny">${t('不填要求就做通用润色：更顺口、更具体，意思不变。只改上面勾选的内容，结果先给你对照，点「采用」才保存。')}</p>
     ${box.error?`<p class="error" role="alert">${e(box.error)}</p>`:''}
     ${box.after?preview(box,attrs,locked):''}</div>`
 }
@@ -154,13 +173,15 @@ async function request(action,input,signal){
   return data
 }
 
-function toggle(kind,id){
+function toggle(kind,id,only){
   const key=boxKey(kind,id),box=currentBox(kind,id)
+  // 字段旁的「润色」：框已开着就改成只润色这个字段（再点一次同一个字段才关）
+  if(box&&only&&!(box.only?.length===1&&box.only[0]===only)&&!box.loading&&!box.applying){box.only=[only];box.after=null;box.error='';update(kind,id);focusInput(kind,id);return}
   if(box){box.controller?.abort();boxes.delete(key);update(kind,id);return}
   if(blocked(kind,id))return
   // 万一同一个键下还留着旧框（例如项目被替换成同 id 的新对象），先停掉它还在等的润色请求
   boxes.get(key)?.controller?.abort()
-  boxes.set(key,{projectId:hooks.project().id,instruction:'',loading:false,applying:false,error:'',before:null,after:null,labels:{}})
+  boxes.set(key,{projectId:hooks.project().id,instruction:'',loading:false,applying:false,error:'',before:null,after:null,labels:{},...(only?{only:[only]}:{})})
   update(kind,id);focusInput(kind,id)
 }
 
@@ -170,15 +191,22 @@ async function run(kind,id){
   const p=hooks.project(),fields=spec.source(p,id)
   if(!fields){box.error=t('找不到这段内容，请刷新后重试。');update(kind,id);return}
   if(!hooks.writerReady())return
+  const labels=spec.labels(p,id),keys=Object.keys(fields),only=selectedKeys(box,keys)
+  if(!only.length){box.error=t('请至少勾选一项要润色的内容。');update(kind,id);return}
+  const partial=only.length<keys.length
+  const scopeNote=partial?`只改「${only.map(key=>labels[key]).join('」「')}」，其他内容一字不改。`:''
+  const instruction=(scopeNote+box.instruction.trim()).slice(0,polishInstructionLimit)
   const controller=new AbortController()
-  Object.assign(box,{loading:true,error:'',after:null,before:fields,labels:spec.labels(p,id),snapshot:JSON.stringify(fields),controller})
+  Object.assign(box,{loading:true,error:'',after:null,before:fields,labels,snapshot:JSON.stringify(fields),controller})
   update(kind,id)
   try{
-    const reply=await request(spec.action,{...hooks.context(),...(box.instruction.trim()?{instruction:box.instruction.trim()}:{}),...spec.input(fields,p,id)},controller.signal)
+    const reply=await request(spec.action,{...hooks.context(),...(instruction?{instruction}:{}),...spec.input(fields,p,id)},controller.signal)
     if(controller.signal.aborted)return
     const result=reply?.[spec.reply]
     if(!result||Object.keys(fields).some(key=>typeof result[key]!=='string'))throw new Error('AI 润色的回复不完整。')
     box.after=pick(result,fields)
+    // 没勾的字段即使模型改了也不收
+    for(const key of keys)if(!only.includes(key))box.after[key]=fields[key]
   }catch(error){
     if(controller.signal.aborted)return
     box.error=failure(error.message)
@@ -228,7 +256,16 @@ export function initPolish(options){
     if(!target||target.disabled||target.dataset.polish==='instruction')return
     const {polish:act,polishKind:kind,polishId:id}=target.dataset
     if(!kinds[kind])return
-    if(act==='toggle')toggle(kind,id)
+    if(act==='toggle')toggle(kind,id,target.dataset.polishOnly||'')
+    else if(act==='scope'){
+      const box=currentBox(kind,id)
+      if(!box||box.loading||box.applying)return
+      const keys=Object.keys(kinds[kind].labels(hooks.project(),id)||{})
+      const set=new Set(selectedKeys(box,keys)),field=target.dataset.polishField
+      if(target.checked)set.add(field);else set.delete(field)
+      box.only=keys.filter(key=>set.has(key));box.after=null;box.error=''
+      update(kind,id)
+    }
     else if(act==='run')void run(kind,id)
     else if(act==='apply')void apply(kind,id)
     else if(act==='discard')discard(kind,id)

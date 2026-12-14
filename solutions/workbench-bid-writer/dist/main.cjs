@@ -37,7 +37,7 @@ __export(entry_main_exports, {
 module.exports = __toCommonJS(entry_main_exports);
 
 // ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
-var import_electron = require("electron");
+var import_electron2 = require("electron");
 var import_node_path2 = require("node:path");
 var import_node_fs2 = require("node:fs");
 var XLSX = __toESM(require("npm:xlsx"), 1);
@@ -49,12 +49,236 @@ var import_documentExtractor = require("host:apps/desktop-shell/src/main/service
 var import_service = require("host:apps/desktop-shell/src/main/services/knowledgeBase/service.ts");
 var import_retrieval = require("host:apps/desktop-shell/src/main/services/knowledgeBase/retrieval.ts");
 var import_fieldCatalog = require("host:apps/desktop-shell/src/main/services/knowledgeBase/fieldCatalog.ts");
-var import_noticeFetch = require("host:apps/desktop-shell/src/main/services/bidWriter/noticeFetch.ts");
+var import_noticeFetch2 = require("host:apps/desktop-shell/src/main/services/bidWriter/noticeFetch.ts");
 var import_noticeSearch = require("host:apps/desktop-shell/src/main/services/bidWriter/noticeSearch.ts");
+
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/noticeSearchMore.ts
+var import_electron = require("electron");
+var import_embeddedBrowserTabs = require("host:apps/desktop-shell/src/main/services/embeddedBrowserTabs.ts");
+var import_noticeFetch = require("host:apps/desktop-shell/src/main/services/bidWriter/noticeFetch.ts");
+var import_matchPatterns = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
+
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/siteFilter.ts
+function cleanSiteHost(raw) {
+  const host = String(raw || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#:]/)[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : "";
+}
+function onSite(url, host) {
+  if (!host) return false;
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    return h === host || h === `www.${host}` || h.endsWith(`.${host}`);
+  } catch {
+    return false;
+  }
+}
+
+// ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/noticeSearchMore.ts
+var RESULT_TITLE_RE = /(中标|成交|结果|废标|流标|终止|候选人|验收|合同公告|更正公告)/;
+var MAX_LIST = 60;
+var NAV_TIMEOUT_MS = 12e3;
+var RECENT_FILTER = `&filters=${encodeURIComponent('ex1:"ez3"')}`;
+function hostOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+function cleanTitle(raw) {
+  return String(raw || "").replace(/\s+/g, " ").replace(/https?:\/\/\S*$/i, "").replace(/\s*[-_|—]\s*[^-_|—]{2,20}(网|平台|中心|门户|官网)\s*$/u, "").trim();
+}
+function pickDate(text) {
+  const m = /(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/.exec(String(text || ""));
+  if (!m) return void 0;
+  return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+}
+function pickDeadline(text) {
+  const t = String(text || "");
+  const m = /(截止|截至|开标|递交|提交)[^0-9]{0,16}(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/.exec(t);
+  if (m) return `${m[2]}-${m[3].padStart(2, "0")}-${m[4].padStart(2, "0")}`;
+  const r = /(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})日?[^。；;]{0,20}?(前递交|前提交|截止|开标)/.exec(t);
+  return r ? `${r[1]}-${r[2].padStart(2, "0")}-${r[3].padStart(2, "0")}` : void 0;
+}
+function hitStatus(title, deadline, today) {
+  if (RESULT_TITLE_RE.test(title)) return "result";
+  if (!deadline) return "unknown";
+  return deadline < today ? "closed" : "open";
+}
+function todayStr(now = /* @__PURE__ */ new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+function rankAll(raw, keywords, site = "", limit = MAX_LIST, today = todayStr()) {
+  const terms = keywords.split(/\s+/).filter((t) => t.length >= 2);
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const item2 of raw) {
+    const url = String(item2?.url || "").trim().replace(/#.*$/, "");
+    const title = cleanTitle(String(item2?.title || ""));
+    if (!/^https?:\/\//i.test(url) || title.length < 6) continue;
+    const host = hostOf(url);
+    if (!host || seen.has(url) || (0, import_matchPatterns.looksLikeListingUrl)(url)) continue;
+    const isTenderTitle = import_matchPatterns.TENDER_TITLE_RE.test(title);
+    const platform = import_matchPatterns.TENDER_PLATFORMS.find((p) => host.includes(p.host));
+    if (!isTenderTitle && !platform) continue;
+    seen.add(url);
+    const snippet = String(item2?.snippet || "").replace(/\s+/g, " ").replace(/^(\d+\s*(天|小时|分钟)之?前|昨天|前天|20\d{2}年\d{1,2}月\d{1,2}日)\s*[·・\-—]?\s*/, "").slice(0, 200) || void 0;
+    const hits = terms.filter((t) => title.includes(t) || (snippet || "").includes(t)).length;
+    const deadline = pickDeadline(snippet || "");
+    const status = hitStatus(RESULT_TITLE_RE.test((snippet || "").slice(0, 14)) ? `${title} \u7ED3\u679C` : title, deadline, today);
+    out.push({
+      deadline,
+      status,
+      title,
+      url,
+      snippet,
+      source: platform ? platform.name : host,
+      publishedAt: item2?.publishedAt ? String(item2.publishedAt).slice(0, 10) : pickDate(snippet || ""),
+      score: hits * 2 + (isTenderTitle ? 2 : 0) + (platform ? 3 : 0) + (site && onSite(url, site) ? 6 : 0) + (status === "open" ? 4 : status === "unknown" ? 1 : 0) - (status === "result" || status === "closed" ? 4 : 0)
+    });
+  }
+  return out.sort((a, b) => b.score - a.score || String(b.publishedAt || "").localeCompare(String(a.publishedAt || ""))).slice(0, limit);
+}
+function parseResultDate(text, now = /* @__PURE__ */ new Date()) {
+  const t = String(text || "");
+  const ago = /(\d+)\s*(天|小时|分钟)前/.exec(t);
+  if (ago) {
+    const d = new Date(now);
+    if (ago[2] === "\u5929") d.setDate(d.getDate() - Number(ago[1]));
+    return todayStr(d);
+  }
+  if (/昨天/.test(t)) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 1);
+    return todayStr(d);
+  }
+  if (/前天/.test(t)) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 2);
+    return todayStr(d);
+  }
+  return pickDate(t);
+}
+var READ_BAIDU = String.raw`(() => {
+  const out = [];
+  document.querySelectorAll('#content_left > .c-container, #content_left > .result').forEach((d) => {
+    const tpl = d.getAttribute('tpl') || '';
+    const mu = d.getAttribute('mu') || '';
+    const host = (/^https?:\/\/([^/:]+)/.exec(mu) || [])[1] || '';
+    // 百度自家的页面（问答、寻标宝入口…）不要；百家号转发的标讯保留（很多公告只在这类转载里搜得到）
+    if (!host || (/(^|\.)baidu\.com$/.test(host) && host !== 'baijiahao.baidu.com')) return;
+    if (tpl && !/^(www_index|se_com_default|www_normal)$/.test(tpl)) return;
+    const h3 = d.querySelector('h3');
+    const ab = d.querySelector('[data-module=abstract], .c-abstract, .c-span-last, [class*=content-right]');
+    const tm = d.querySelector('.c-color-gray2, [class*=newTimeFactor], [class*=time]');
+    out.push({ title: (h3 ? h3.textContent : '').trim(), url: mu, snippet: (ab ? ab.textContent : '').trim(), date: (tm ? tm.textContent : '').trim() });
+  });
+  return JSON.stringify(out);
+})()`;
+var READ_BING = `(() => {
+  const out = [];
+  document.querySelectorAll('li.b_algo').forEach((li) => {
+    const a = li.querySelector('h2 a');
+    if (!a || !a.href) return;
+    const p = li.querySelector('.b_caption p, p');
+    out.push({ title: (a.textContent || '').trim(), url: a.href, snippet: (p ? p.textContent : '').trim(), date: '' });
+  });
+  return JSON.stringify(out);
+})()`;
+var COUNT_JS = `document.querySelectorAll('#content_left > .c-container, li.b_algo').length + ':' + document.readyState`;
+var DAY = 86400;
+var BAIDU = 0;
+var BING = 1;
+var ENGINES = [
+  {
+    id: "baidu",
+    name: "\u767E\u5EA6",
+    perPage: 20,
+    read: READ_BAIDU,
+    // gpc：只要近 60 天的（还能投的标基本都在这个窗口里）
+    url: (q, page, recent) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}&rn=20${page ? `&pn=${page * 20}` : ""}${recent ? `&gpc=${encodeURIComponent(`stf=${Math.floor(Date.now() / 1e3) - 60 * DAY},${Math.floor(Date.now() / 1e3)}|stftype=1`)}` : ""}`
+  },
+  {
+    id: "bing",
+    name: "\u5FC5\u5E94",
+    perPage: 10,
+    read: READ_BING,
+    url: (q, page, recent) => `https://cn.bing.com/search?q=${encodeURIComponent(q)}&setlang=zh-CN${page ? `&first=${page * 10 + 1}` : ""}${recent ? RECENT_FILTER : ""}`
+  }
+];
+async function searchBrowserPaged(queries, pages = 2, onPage, recentOnly = false, engines = ENGINES, concurrency = 3, signal) {
+  if (signal?.aborted) return [];
+  const partition = (0, import_noticeFetch.browserPartition)();
+  try {
+    import_electron.session.fromPartition(partition).setUserAgent((0, import_embeddedBrowserTabs.chromeCompatibleUserAgent)());
+  } catch {
+  }
+  const out = [];
+  const jobs = engines.flatMap((engine) => queries.map((query) => ({ engine, query })));
+  const total = jobs.length * pages;
+  let done = 0;
+  const now = /* @__PURE__ */ new Date();
+  const worker = async () => {
+    const win = new import_electron.BrowserWindow({
+      show: false,
+      webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: true }
+    });
+    try {
+      win.webContents.setUserAgent((0, import_embeddedBrowserTabs.chromeCompatibleUserAgent)());
+      win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      for (let job = jobs.shift(); job && !signal?.aborted; job = jobs.shift()) {
+        const { engine, query } = job;
+        for (let page = 0; page < pages && !signal?.aborted; page += 1) {
+          let got = 0;
+          let titles = [];
+          try {
+            win.webContents.loadURL(engine.url(query, page, recentOnly)).catch(() => {
+            });
+            const t0 = Date.now();
+            let completeAt = 0;
+            while (Date.now() - t0 < NAV_TIMEOUT_MS && !signal?.aborted) {
+              await new Promise((r) => setTimeout(r, 400));
+              const [n, rs] = String(await win.webContents.executeJavaScript(COUNT_JS, true).catch(() => "0:loading")).split(":");
+              if (Number(n) > 0) {
+                await new Promise((r) => setTimeout(r, 300));
+                break;
+              }
+              if (rs === "complete") {
+                completeAt ||= Date.now();
+                if (Date.now() - completeAt > 2e3) break;
+              }
+            }
+            const list = JSON.parse(String(await win.webContents.executeJavaScript(engine.read, true) || "[]"));
+            got = list.length;
+            titles = list.map((x) => String(x.title || "").trim()).filter(Boolean);
+            for (const item2 of list) {
+              out.push({ title: item2.title, url: item2.url, snippet: item2.snippet, publishedAt: parseResultDate(item2.date || "", now) || pickDate(item2.snippet || "") });
+            }
+          } catch {
+          }
+          if (signal?.aborted) break;
+          done += 1;
+          onPage?.({ done, total, engine: engine.name, query, page: page + 1, got, titles, all: out });
+          if (got < engine.perPage / 2) {
+            done += pages - page - 1;
+            break;
+          }
+        }
+      }
+    } finally {
+      try {
+        if (!win.isDestroyed()) win.destroy();
+      } catch {
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, jobs.length)) }, worker));
+  return out;
+}
 
 // ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/noticeRules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
-var import_matchPatterns = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
+var import_matchPatterns2 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 function normalizeNoticeText(raw) {
   return String(raw || "").replace(/\r/g, "").replace(/[\u3000]{2,}/g, "\n").replace(/([；;。])\s*(?=[（(]?[一二三四五六七八九十]{1,3}[、）)])/g, "$1\n").replace(/([；;。])\s*(?=\d{1,2}\s*[、.．])/g, "$1\n").replace(/(?<=[^\n])(?=[（(][一二三四五六七八九十]{1,3}[）)])/g, "\n").replace(/[ \t\u3000]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -73,7 +297,7 @@ function collectCandidates(text, labels) {
     while ((m = re.exec(text)) !== null) {
       const lineStart = m[1] === "" || /[\n]/.test(m[1]);
       const hasColon = /[:：]/.test(m[0].slice(0, m[0].length - m[2].length));
-      const raw = m[2].replace(import_matchPatterns.LABEL_TAIL_RE, "").replace(/[\s\u3000]+/g, " ").trim();
+      const raw = m[2].replace(import_matchPatterns2.LABEL_TAIL_RE, "").replace(/[\s\u3000]+/g, " ").trim();
       if (!raw) continue;
       out.push({
         value: raw,
@@ -97,27 +321,27 @@ function acceptValue(field, raw) {
   switch (field) {
     case "bidDeadline":
     case "openAt": {
-      if (!import_matchPatterns.DATE_LIKE_RE.test(v)) return null;
+      if (!import_matchPatterns2.DATE_LIKE_RE.test(v)) return null;
       return v;
     }
     case "budget":
     case "deposit": {
-      const m = import_matchPatterns.MONEY_RE.exec(raw);
+      const m = import_matchPatterns2.MONEY_RE.exec(raw);
       return m ? m[0].trim() : null;
     }
     case "buyer":
     case "agency": {
-      if (import_matchPatterns.ORG_REJECT_RE.test(v)) return null;
+      if (import_matchPatterns2.ORG_REJECT_RE.test(v)) return null;
       if (v.length > 30) return null;
       const core = v.replace(/[（(][^）)]*[）)]\s*$/, "");
-      return import_matchPatterns.ORG_TAIL_RE.test(core) || core.length <= 20 ? v : null;
+      return import_matchPatterns2.ORG_TAIL_RE.test(core) || core.length <= 20 ? v : null;
     }
     case "contact": {
-      return import_matchPatterns.CONTACT_LIKE_RE.test(v) ? v : null;
+      return import_matchPatterns2.CONTACT_LIKE_RE.test(v) ? v : null;
     }
     case "projectCode": {
       const token = v.split(/[\s\u3000]/)[0];
-      return import_matchPatterns.CODE_LIKE_RE.test(token) ? token : null;
+      return import_matchPatterns2.CODE_LIKE_RE.test(token) ? token : null;
     }
     default:
       return v;
@@ -136,12 +360,33 @@ function pickFromInfoBlock(lines, blockRe, innerLabels) {
   return void 0;
 }
 function pickFromEntrustSentence(text) {
-  const m = import_matchPatterns.ENTRUST_RE.exec(text);
+  const m = import_matchPatterns2.ENTRUST_RE.exec(text);
   if (!m) return {};
   return { agency: m[1].trim(), buyer: m[2].trim() };
 }
+var TIME_LABEL_SHAPE = {
+  bidDeadline: { has: /截止|截标/, not: /报名|获取|领取|下载|购买|发售|出售|质疑|异议|答疑|澄清|疑问|保证金|公示|有效期/ },
+  openAt: { has: /开标/, not: /报名|获取|下载|购买|质疑|答疑/ }
+};
+function collectShapedCandidates(text, field) {
+  const shape = TIME_LABEL_SHAPE[field];
+  if (!shape) return [];
+  const out = [];
+  const re = /(^|[\n、，,；;（(【[\/／])\s*(?:[（(]?\s*[0-9一二三四五六七八九十]{1,3}\s*[）)、.．]\s*)?([^\n:：。；;，,、（）()]{2,16})\s*[:：]\s*([^\n]{1,60})/gm;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const label = m[2].trim();
+    if (!shape.has.test(label) || shape.not && shape.not.test(label)) continue;
+    const raw = m[3].replace(import_matchPatterns2.LABEL_TAIL_RE, "").replace(/[\s\u3000]+/g, " ").trim();
+    if (!raw) continue;
+    const lineStart = m[1] === "" || m[1] === "\n";
+    out.push({ value: raw, score: (lineStart ? 3 : 0) + 3 + 2 + Math.max(0, 1 - m.index / Math.max(1, text.length)) });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
 function pickField(text, field) {
-  const scored = collectCandidates(text, import_matchPatterns.FIELD_LABELS[field]).map((c) => ({ ...c, clean: acceptValue(field, c.value) })).filter((c) => c.clean);
+  const scored = [...collectCandidates(text, import_matchPatterns2.FIELD_LABELS[field]), ...collectShapedCandidates(text, field)].map((c) => ({ ...c, clean: acceptValue(field, c.value) })).filter((c) => c.clean);
   if (!scored.length) return void 0;
   scored.sort((a, b) => b.score - a.score || a.clean.length - b.clean.length);
   return scored[0].clean;
@@ -162,10 +407,10 @@ function extractRequirementsByRules(text, sourceLabel, locator) {
   let index = 0;
   for (const line of lines) {
     if (!line) continue;
-    const isItem = import_matchPatterns.ITEM_RE.test(line);
-    const body = line.replace(import_matchPatterns.ITEM_RE, "").trim();
-    if ((0, import_matchPatterns.isHeadingShape)(body)) {
-      const hit = import_matchPatterns.SECTION_KIND.find((s) => s.re.test(body));
+    const isItem = import_matchPatterns2.ITEM_RE.test(line);
+    const body = line.replace(import_matchPatterns2.ITEM_RE, "").trim();
+    if ((0, import_matchPatterns2.isHeadingShape)(body)) {
+      const hit = import_matchPatterns2.SECTION_KIND.find((s) => s.re.test(body));
       if (hit) {
         current = hit.kind;
         continue;
@@ -174,14 +419,14 @@ function extractRequirementsByRules(text, sourceLabel, locator) {
     if (!current) continue;
     if (!isItem || body.length < 6) continue;
     if (body.length > 400) continue;
-    if (import_matchPatterns.DEFINITION_SENTENCE_RE.test(body)) continue;
+    if (import_matchPatterns2.DEFINITION_SENTENCE_RE.test(body)) continue;
     index += 1;
     out.push({
       id: requirementId(index),
       kind: current,
       text: body.slice(0, 400),
       points: current === "scoring" ? pointsOf(body) : void 0,
-      mandatory: current === "qualification" || import_matchPatterns.MANDATORY_RE.test(body),
+      mandatory: current === "qualification" || import_matchPatterns2.MANDATORY_RE.test(body),
       source: { kind: "notice", label: sourceLabel, locator, quote: body.slice(0, 160) }
     });
     if (out.length >= 120) break;
@@ -192,9 +437,9 @@ function extractNoticeFacts(text) {
   const t = normalizeNoticeText(text);
   const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
   const entrust = pickFromEntrustSentence(t);
-  const buyerBlock = pickFromInfoBlock(lines, import_matchPatterns.INFO_BLOCK.buyer.head, import_matchPatterns.INFO_BLOCK.buyer.labels);
-  const agencyBlock = pickFromInfoBlock(lines, import_matchPatterns.INFO_BLOCK.agency.head, import_matchPatterns.INFO_BLOCK.agency.labels);
-  const contactBlock = pickFromInfoBlock(lines, import_matchPatterns.INFO_BLOCK.contact.head, import_matchPatterns.INFO_BLOCK.contact.labels);
+  const buyerBlock = pickFromInfoBlock(lines, import_matchPatterns2.INFO_BLOCK.buyer.head, import_matchPatterns2.INFO_BLOCK.buyer.labels);
+  const agencyBlock = pickFromInfoBlock(lines, import_matchPatterns2.INFO_BLOCK.agency.head, import_matchPatterns2.INFO_BLOCK.agency.labels);
+  const contactBlock = pickFromInfoBlock(lines, import_matchPatterns2.INFO_BLOCK.contact.head, import_matchPatterns2.INFO_BLOCK.contact.labels);
   return {
     projectCode: pickField(t, "projectCode"),
     buyer: buyerBlock || pickField(t, "buyer") || entrust.buyer,
@@ -207,7 +452,7 @@ function extractNoticeFacts(text) {
   };
 }
 function verifyAgainstText(text, quote) {
-  const norm = (s) => s.replace(import_matchPatterns.PUNCT_RE, "");
+  const norm = (s) => s.replace(import_matchPatterns2.PUNCT_RE, "");
   const haystack = norm(text);
   const needle = norm(quote);
   if (needle.length < 6) return false;
@@ -223,47 +468,47 @@ function missingFactWarnings(facts) {
 }
 function qualificationKind(text) {
   const t = String(text || "");
-  if (import_matchPatterns.EVIDENCE_QUALIFICATION_RE.test(t)) return "evidence";
-  return import_matchPatterns.DECLARATION_QUALIFICATION_RE.test(t) ? "declaration" : "evidence";
+  if (import_matchPatterns2.EVIDENCE_QUALIFICATION_RE.test(t)) return "evidence";
+  return import_matchPatterns2.DECLARATION_QUALIFICATION_RE.test(t) ? "declaration" : "evidence";
 }
 
 // ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/ipc/bidWriter.ipc.ts
-var import_matchPatterns5 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
+var import_matchPatterns6 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 
 // ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/outline.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
-var import_matchPatterns2 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
+var import_matchPatterns3 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 function numberedLevel(text) {
-  for (const p of import_matchPatterns2.HEADING_PATTERNS) {
+  for (const p of import_matchPatterns3.HEADING_PATTERNS) {
     if (p.re.test(text)) return p.level;
   }
   return null;
 }
 function isPartHeading(text) {
-  return import_matchPatterns2.HEADING_PATTERNS.some((p) => p.part && p.re.test(text));
+  return import_matchPatterns3.HEADING_PATTERNS.some((p) => p.part && p.re.test(text));
 }
 function bareTitleLevel(text, nextLine) {
-  if (text.length > 20 || !import_matchPatterns2.BID_TITLE_WORDS.test(text)) return null;
+  if (text.length > 20 || !import_matchPatterns3.BID_TITLE_WORDS.test(text)) return null;
   if (/[／/]/.test(text)) return null;
   const body = String(nextLine || "").trim();
   return body.length >= 40 ? 2 : null;
 }
 function headingLevel(line, nextLine) {
   const text = line.trim();
-  if (!text || (0, import_matchPatterns2.looksLikeBody)(text)) return null;
+  if (!text || (0, import_matchPatterns3.looksLikeBody)(text)) return null;
   const numbered = numberedLevel(text);
   if (numbered) return numbered;
   return bareTitleLevel(text, nextLine);
 }
 function stripNumbering(raw) {
   let out = String(raw || "");
-  for (const re of import_matchPatterns2.NUMBERING_PREFIXES) out = out.replace(re, "");
+  for (const re of import_matchPatterns3.NUMBERING_PREFIXES) out = out.replace(re, "");
   return out.replace(/[\s:：]+$/, "").trim();
 }
 function placeholderHints(line) {
   const out = [];
-  for (const m of line.matchAll(import_matchPatterns2.PLACEHOLDER_BRACES)) out.push(m[1].trim());
-  for (const m of line.matchAll(import_matchPatterns2.PLACEHOLDER_BRACKETS)) out.push(m[1].trim());
+  for (const m of line.matchAll(import_matchPatterns3.PLACEHOLDER_BRACES)) out.push(m[1].trim());
+  for (const m of line.matchAll(import_matchPatterns3.PLACEHOLDER_BRACKETS)) out.push(m[1].trim());
   return out;
 }
 var seq = 0;
@@ -346,7 +591,7 @@ function parseOutline(text) {
     };
   }
   for (const s of sections) {
-    if (import_matchPatterns2.REQUIRED_TITLE_WORDS.test(s.title)) s.required = true;
+    if (import_matchPatterns3.REQUIRED_TITLE_WORDS.test(s.title)) s.required = true;
   }
   return {
     sections: sections.slice(0, 80),
@@ -357,22 +602,22 @@ function parseOutline(text) {
 
 // ../../../totalclaw-solutions/solutions/workbench-bid-writer/src/main/services/bidWriter/compliance.ts
 var import_i18n3 = require("npm:@totalclaw/i18n");
-var import_matchPatterns3 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 var import_matchPatterns4 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
+var import_matchPatterns5 = require("host:apps/desktop-shell/src/main/services/bidWriter/matchPatterns.ts");
 function collectPlaceholders(content) {
   const text = String(content || "");
   const out = [];
   const known = /* @__PURE__ */ new Set();
-  for (const m of text.matchAll(import_matchPatterns3.PLACEHOLDER_RE)) {
+  for (const m of text.matchAll(import_matchPatterns4.PLACEHOLDER_RE)) {
     out.push(m[1].trim());
     known.add(m[0]);
   }
-  for (const m of text.matchAll(import_matchPatterns3.ANY_BRACKET_TOKEN_RE)) {
+  for (const m of text.matchAll(import_matchPatterns4.ANY_BRACKET_TOKEN_RE)) {
     if (known.has(m[0])) continue;
     const label = m[1].trim();
     if (label && label.length <= 30) out.push(label);
   }
-  for (const m of text.matchAll(import_matchPatterns3.BRACE_TOKEN_RE)) {
+  for (const m of text.matchAll(import_matchPatterns4.BRACE_TOKEN_RE)) {
     const label = m[1].trim();
     if (label) out.push(label);
   }
@@ -415,9 +660,9 @@ function item(id, level, title, detail, stepKey) {
 function deadlinePassed(raw, now = Date.now()) {
   const s = String(raw || "").trim();
   if (!s) return null;
-  const m = import_matchPatterns3.DATE_RE.exec(s);
+  const m = import_matchPatterns4.DATE_RE.exec(s);
   if (!m) return null;
-  const hm = import_matchPatterns3.TIME_RE.exec(s.slice(m.index + m[0].length));
+  const hm = import_matchPatterns4.TIME_RE.exec(s.slice(m.index + m[0].length));
   const d = new Date(
     Number(m[1]),
     Number(m[2]) - 1,
@@ -816,9 +1061,9 @@ var COMPANY_FIELD_KEYS = [
 ];
 function extraFieldDefs() {
   return [
-    { key: "bid_qualifications", label: (0, import_i18n6.t)("\u8D44\u8D28\u4E0E\u8BA4\u8BC1"), query: import_matchPatterns5.EVIDENCE_QUERIES.qualifications },
-    { key: "bid_performance", label: (0, import_i18n6.t)("\u7C7B\u4F3C\u9879\u76EE\u4E1A\u7EE9"), query: import_matchPatterns5.EVIDENCE_QUERIES.performance },
-    { key: "bid_team", label: (0, import_i18n6.t)("\u9879\u76EE\u4EBA\u5458\u914D\u5907"), query: import_matchPatterns5.EVIDENCE_QUERIES.team }
+    { key: "bid_qualifications", label: (0, import_i18n6.t)("\u8D44\u8D28\u4E0E\u8BA4\u8BC1"), query: import_matchPatterns6.EVIDENCE_QUERIES.qualifications },
+    { key: "bid_performance", label: (0, import_i18n6.t)("\u7C7B\u4F3C\u9879\u76EE\u4E1A\u7EE9"), query: import_matchPatterns6.EVIDENCE_QUERIES.performance },
+    { key: "bid_team", label: (0, import_i18n6.t)("\u9879\u76EE\u4EBA\u5458\u914D\u5907"), query: import_matchPatterns6.EVIDENCE_QUERIES.team }
   ];
 }
 function emit(deps, event) {
@@ -991,44 +1236,102 @@ async function extractNotice(deps, payload) {
     warnings
   };
 }
+var runningSearches = /* @__PURE__ */ new Map();
 async function searchNotices(deps, payload) {
+  if (payload?.cancel) {
+    runningSearches.get(String(payload.projectId || ""))?.abort();
+    return { ok: true, keywords: "", hits: [] };
+  }
   const state = readState();
   const project = findProject(state, String(payload?.projectId || ""));
-  const keywords = String(payload?.keywords || "").trim() || (0, import_noticeSearch.deriveKeywords)(project.name, project.goal, project.strategies || []);
+  runningSearches.get(project.id)?.abort();
+  const controller = new AbortController();
+  runningSearches.set(project.id, controller);
+  try {
+    return await searchNoticesRun(deps, payload, project, controller.signal);
+  } finally {
+    if (runningSearches.get(project.id) === controller) runningSearches.delete(project.id);
+  }
+}
+async function searchNoticesRun(deps, payload, project, signal) {
+  const name = project.name === (0, import_i18n6.t)("\u672A\u547D\u540D\u6295\u6807\u9879\u76EE") ? "" : project.name;
+  const keywords = String(payload?.keywords || "").trim() || (0, import_noticeSearch.deriveKeywords)(name, project.goal, project.strategies || []);
   if (!keywords) {
-    return { ok: false, keywords: "", hits: [], error: (0, import_i18n6.t)("\u5148\u586B\u9879\u76EE\u540D\u79F0\u6216\u6295\u6807\u76EE\u6807\uFF0C\u6216\u8005\u81EA\u5DF1\u8F93\u5165\u68C0\u7D22\u5173\u952E\u8BCD") };
+    return { ok: false, keywords: "", hits: [], error: (0, import_i18n6.t)("\u5148\u8F93\u5165\u68C0\u7D22\u5173\u952E\u8BCD\uFF1A\u9879\u76EE\u540D\u3001\u91C7\u8D2D\u4EBA\u6216\u5730\u533A\u90FD\u53EF\u4EE5") };
   }
-  const queries = (0, import_noticeSearch.buildQueries)(keywords);
+  const site = cleanSiteHost(payload?.site);
   const warnings = [];
-  emit(deps, { projectId: project.id, stage: "fetch", done: 0, total: 2, message: (0, import_i18n6.t)("\u6B63\u5728\u68C0\u7D22\u62DB\u6807\u516C\u544A\u2026") });
-  let raw = await (0, import_noticeSearch.searchViaQiyeApi)(deps.qiyeApiProc, queries);
-  let via = "qiye-api";
-  if (!raw.length) {
-    emit(deps, { projectId: project.id, stage: "fetch", done: 1, total: 2, message: (0, import_i18n6.t)("\u641C\u7D22\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u6539\u7528\u5185\u7F6E\u6D4F\u89C8\u5668\u68C0\u7D22\u2026") });
-    raw = await (0, import_noticeSearch.searchViaBrowser)(queries);
-    via = "browser";
-    if (raw.length) warnings.push((0, import_i18n6.t)("\u8FD9\u6B21\u662F\u7528\u5185\u7F6E\u6D4F\u89C8\u5668\u641C\u7684\uFF08AI \u5DE5\u5177\u7BB1\u7684\u641C\u7D22\u670D\u52A1\u6CA1\u542F\u52A8\uFF09\uFF0C\u7ED3\u679C\u53EF\u80FD\u5C11\u4E00\u4E9B\u3002"));
+  const run = async (siteHost) => {
+    const queries = [keywords, ...(0, import_noticeSearch.buildQueries)(keywords)].map((q) => siteHost ? `${q} site:${siteHost}` : q);
+    emit(deps, { projectId: project.id, stage: "fetch", done: 0, total: 1, message: (0, import_i18n6.t)("\u6B63\u5728\u68C0\u7D22\u62DB\u6807\u516C\u544A\u2026") });
+    let raw = await (0, import_noticeSearch.searchViaQiyeApi)(deps.qiyeApiProc, queries, 20);
+    let via2 = "qiye-api";
+    if (!raw.length) {
+      let lastPush = 0;
+      const onPage = (info) => {
+        const say = (message, extra) => emit(deps, { projectId: project.id, stage: "fetch", done: Math.min(info.done, info.total - 1), total: info.total, message, ...extra });
+        say(info.got ? (0, import_i18n6.t)("{engine} \xB7 \u300C{q}\u300D\u7B2C {p} \u9875\uFF1A\u8BFB\u5230 {n} \u6761", { engine: info.engine, q: info.query, p: String(info.page), n: String(info.got) }) : (0, import_i18n6.t)("{engine} \xB7 \u300C{q}\u300D\u7B2C {p} \u9875\uFF1A\u6CA1\u6709\u7ED3\u679C", { engine: info.engine, q: info.query, p: String(info.page) }));
+        info.titles.slice(0, 4).forEach((t, i, arr) => {
+          const now = Date.now();
+          const push = i === arr.length - 1 && now - lastPush > 800;
+          if (push) lastPush = now;
+          say(`  \xB7 ${t.slice(0, 60)}`, push ? { hits: rankAll(info.all, keywords, siteHost) } : void 0);
+        });
+      };
+      emit(deps, { projectId: project.id, stage: "fetch", done: 0, total: 1, message: (0, import_i18n6.t)("AI \u5DE5\u5177\u7BB1\u7684\u641C\u7D22\u670D\u52A1\u6CA1\u542F\u52A8\uFF0C\u6539\u7528\u5185\u7F6E\u6D4F\u89C8\u5668\u68C0\u7D22\uFF1A\u5148\u53EA\u770B\u8FD1\u4E24\u4E2A\u6708\u53D1\u5E03\u7684") });
+      raw = await searchBrowserPaged(queries, 2, onPage, true, [ENGINES[BAIDU]], 3, signal);
+      if (!signal.aborted && rankAll(raw, keywords, siteHost).length < 15) {
+        emit(deps, { projectId: project.id, stage: "fetch", done: 0, total: 1, message: (0, import_i18n6.t)("\u767E\u5EA6\u7ED3\u679C\u4E0D\u591A\uFF0C\u7528\u5FC5\u5E94\u8865\u4E00\u8F6E\u2026") });
+        raw = [...raw, ...await searchBrowserPaged(queries.slice(0, 3), 2, onPage, true, [ENGINES[BING]], 3, signal)];
+      }
+      if (!signal.aborted && rankAll(raw, keywords, siteHost).length < 10) {
+        emit(deps, { projectId: project.id, stage: "fetch", done: 0, total: 1, message: (0, import_i18n6.t)("\u8FD1\u671F\u7ED3\u679C\u592A\u5C11\uFF0C\u653E\u5F00\u65F6\u95F4\u518D\u641C\u4E00\u8F6E\u2026") });
+        raw = [...raw, ...await searchBrowserPaged(queries.slice(0, 2), 2, onPage, false, ENGINES, 3, signal)];
+      }
+      via2 = "browser";
+      if (raw.length) warnings.push((0, import_i18n6.t)("\u8FD9\u6B21\u662F\u7528\u5185\u7F6E\u6D4F\u89C8\u5668\u641C\u7684\uFF08AI \u5DE5\u5177\u7BB1\u7684\u641C\u7D22\u670D\u52A1\u6CA1\u542F\u52A8\uFF09\uFF0C\u7ED3\u679C\u53EF\u80FD\u5C11\u4E00\u4E9B\u3002"));
+    }
+    let hits2 = rankAll(raw, keywords, siteHost);
+    emit(deps, {
+      projectId: project.id,
+      stage: "fetch",
+      done: 0,
+      total: 1,
+      message: (0, import_i18n6.t)("\u5171\u8BFB\u5230 {raw} \u6761\uFF0C\u53BB\u91CD\u5E76\u7B5B\u6389\u9996\u9875\u3001\u680F\u76EE\u9875\u3001\u4E0D\u50CF\u516C\u544A\u7684\u540E\u7559\u4E0B {n} \u6761\uFF1B\u6458\u8981\u91CC\u8BA4\u51FA\u622A\u6B62\u65E5\u671F\u7684 {d} \u6761", {
+        raw: String(raw.length),
+        n: String(hits2.length),
+        d: String(hits2.filter((h) => h.deadline).length)
+      })
+    });
+    if (siteHost) hits2 = [...hits2.filter((h) => onSite(h.url, siteHost)), ...hits2.filter((h) => !onSite(h.url, siteHost))];
+    return { hits: hits2, via: via2 };
+  };
+  let { hits, via } = await run(site);
+  if (signal.aborted) warnings.push((0, import_i18n6.t)("\u5DF2\u505C\u6B62\u68C0\u7D22\uFF0C\u4E0B\u9762\u662F\u505C\u6B62\u524D\u627E\u5230\u7684\u7ED3\u679C\u3002"));
+  if (site && !hits.length && !signal.aborted) {
+    warnings.push((0, import_i18n6.t)("\u5728 {site} \u6CA1\u641C\u5230\uFF0C\u4E0B\u9762\u662F\u5168\u7F51\u7ED3\u679C\uFF1B\u4E5F\u53EF\u4EE5\u70B9\u300C\u6253\u5F00\u7F51\u7AD9\u300D\u5230\u7AD9\u5185\u81EA\u5DF1\u627E\u3002", { site }));
+    ({ hits, via } = await run(""));
   }
-  const hits = (0, import_noticeSearch.rankHits)(raw, keywords);
-  emit(deps, { projectId: project.id, stage: "fetch", done: 2, total: 2, message: (0, import_i18n6.t)("\u68C0\u7D22\u5B8C\u6210") });
+  emit(deps, { projectId: project.id, stage: "fetch", done: 2, total: 2, message: signal.aborted ? (0, import_i18n6.t)("\u5DF2\u505C\u6B62\u68C0\u7D22") : (0, import_i18n6.t)("\u68C0\u7D22\u5B8C\u6210") });
+  const notes = [...new Set(warnings)];
   if (!hits.length) {
     return {
       ok: false,
       keywords,
       hits: [],
       via,
-      warnings,
+      warnings: notes,
       error: (0, import_i18n6.t)("\u6CA1\u641C\u5230\u50CF\u516C\u544A\u8BE6\u60C5\u9875\u7684\u7ED3\u679C\u3002\u6362\u4E2A\u66F4\u5177\u4F53\u7684\u5173\u952E\u8BCD\uFF08\u6BD4\u5982\u52A0\u4E0A\u5730\u533A\u6216\u91C7\u8D2D\u4EBA\u540D\u79F0\uFF09\uFF0C\u6216\u8005\u76F4\u63A5\u628A\u516C\u544A\u7F51\u5740\u7C98\u8FDB\u4E0B\u9762\u3002")
     };
   }
-  deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u68C0\u7D22\u62DB\u6807\u516C\u544A"), { keywords, hits: hits.length, via });
-  return { ok: true, keywords, hits, via, warnings };
+  deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u68C0\u7D22\u62DB\u6807\u516C\u544A"), { keywords, site: site || void 0, hits: hits.length, via });
+  return { ok: true, keywords, hits, via, warnings: notes };
 }
 function templateReason(name, text) {
   const lowerName = name.toLowerCase();
-  const hitName = import_matchPatterns5.TEMPLATE_HINTS.find((h) => lowerName.includes(h.toLowerCase()));
+  const hitName = import_matchPatterns6.TEMPLATE_HINTS.find((h) => lowerName.includes(h.toLowerCase()));
   if (hitName) return { score: 1, reason: (0, import_i18n6.t)("\u6587\u4EF6\u540D\u542B\u300C{w}\u300D", { w: hitName }) };
-  const hitText = import_matchPatterns5.TEMPLATE_HINTS.find((h) => text.includes(h));
+  const hitText = import_matchPatterns6.TEMPLATE_HINTS.find((h) => text.includes(h));
   if (hitText) return { score: 0.6, reason: (0, import_i18n6.t)("\u6B63\u6587\u51FA\u73B0\u300C{w}\u300D", { w: hitText }) };
   return null;
 }
@@ -1043,7 +1346,7 @@ async function suggestTemplates(payload) {
   if (!store) return { candidates: [], note: (0, import_i18n6.t)("\u77E5\u8BC6\u5E93\u8FD8\u6CA1\u521D\u59CB\u5316\u3002") };
   const docs = store.docs();
   if (!docs.length) return { candidates: [], note: (0, import_i18n6.t)("\u77E5\u8BC6\u5E93\u91CC\u8FD8\u6CA1\u6709\u6587\u6863\u3002\u5148\u5230\u300C\u77E5\u8BC6\u5E93\u300D\u5BFC\u5165\u4F60\u4EEC\u5E38\u7528\u7684\u6807\u4E66\u6A21\u677F\uFF0C\u4E0B\u6B21\u5C31\u80FD\u76F4\u63A5\u9009\u3002") };
-  const query = String(payload?.query || "").trim() || import_matchPatterns5.TEMPLATE_HINTS.slice(0, 6).join(" ");
+  const query = String(payload?.query || "").trim() || import_matchPatterns6.TEMPLATE_HINTS.slice(0, 6).join(" ");
   const hits = await knowledgeSearch(query, 30);
   const hitText = /* @__PURE__ */ new Map();
   for (const h of hits) hitText.set(h.docId, `${hitText.get(h.docId) || ""}
@@ -1341,14 +1644,14 @@ async function exportPackage(deps, payload) {
   }
   emit(deps, { projectId: project.id, stage: "export", done: total, total, message: (0, import_i18n6.t)("\u5BFC\u51FA\u5B8C\u6210") });
   try {
-    if (paths[0]) import_electron.shell.showItemInFolder(paths[0]);
+    if (paths[0]) import_electron2.shell.showItemInFolder(paths[0]);
   } catch {
   }
   deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u5BFC\u51FA\u6807\u4E66"), { projectId: project.id, draft, count: paths.length });
   return { ok: true, paths };
 }
 function registerBidWriterHandlers(deps) {
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_STATE_GET, () => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_STATE_GET, () => {
     const knowledge = knowledgeSummary();
     return {
       state: readState(),
@@ -1359,15 +1662,15 @@ function registerBidWriterHandlers(deps) {
       knowledge
     };
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_SEARCH, async (_e, payload) => {
-    (0, import_shared.rateLimit)("BID_WRITER_SEARCH", 20);
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_SEARCH, async (_e, payload) => {
+    if (!payload?.cancel) (0, import_shared.rateLimit)("BID_WRITER_SEARCH", 20);
     try {
       return await searchNotices(deps, payload);
     } catch (e) {
       return { ok: false, keywords: String(payload?.keywords || ""), hits: [], error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_GOAL_DRAFT, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_GOAL_DRAFT, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_GOAL", 60);
     try {
       return await draftGoal(deps, payload);
@@ -1375,7 +1678,7 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_PICK_ROOT, async () => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_PICK_ROOT, async () => {
     (0, import_shared.rateLimit)("BID_WRITER_PICK_ROOT", 30);
     const win = deps.getMainWindow();
     const opts = {
@@ -1383,7 +1686,7 @@ function registerBidWriterHandlers(deps) {
       properties: ["openDirectory", "createDirectory"],
       defaultPath: docRoot()
     };
-    const picked = win ? await import_electron.dialog.showOpenDialog(win, opts) : await import_electron.dialog.showOpenDialog(opts);
+    const picked = win ? await import_electron2.dialog.showOpenDialog(win, opts) : await import_electron2.dialog.showOpenDialog(opts);
     if (picked.canceled || !picked.filePaths.length) return { ok: false, docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     try {
       const next = setDocRoot(picked.filePaths[0]);
@@ -1393,7 +1696,7 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_SET_ROOT, (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_SET_ROOT, (_e, payload) => {
     try {
       const next = setDocRoot(String(payload?.path || ""));
       deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u66F4\u6539\u6807\u4E66\u5B58\u653E\u4F4D\u7F6E"), { path: next });
@@ -1402,16 +1705,16 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), docRoot: docRoot(), defaultDocRoot: defaultDocRoot() };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_STATE_SAVE, (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_STATE_SAVE, (_e, payload) => {
     writeState(payload?.state);
     return { ok: true };
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_FETCH, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_FETCH, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_FETCH", 30);
     const projectId = String(payload?.projectId || "");
     try {
       emit(deps, { projectId, stage: "fetch", done: 0, total: 1, message: (0, import_i18n6.t)("\u6B63\u5728\u6253\u5F00\u516C\u544A\u9875\u2026") });
-      const r = await (0, import_noticeFetch.fetchNoticePage)(String(payload?.url || ""));
+      const r = await (0, import_noticeFetch2.fetchNoticePage)(String(payload?.url || ""));
       emit(deps, { projectId, stage: "fetch", done: 1, total: 1, message: (0, import_i18n6.t)("\u6293\u53D6\u5B8C\u6210") });
       deps.logger.audit?.("bid-writer", (0, import_i18n6.t)("\u6293\u53D6\u62DB\u6807\u516C\u544A"), { url: r.url, chars: r.text.length });
       return {
@@ -1429,7 +1732,7 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_IMPORT, async () => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_IMPORT, async () => {
     (0, import_shared.rateLimit)("BID_WRITER_IMPORT", 30);
     const win = deps.getMainWindow();
     const opts = {
@@ -1437,7 +1740,7 @@ function registerBidWriterHandlers(deps) {
       properties: ["openFile"],
       filters: [{ name: (0, import_i18n6.t)("\u62DB\u6807\u6587\u4EF6"), extensions: ["pdf", "docx", "doc", "xlsx", "xls", "txt", "md", "html"] }]
     };
-    const picked = win ? await import_electron.dialog.showOpenDialog(win, opts) : await import_electron.dialog.showOpenDialog(opts);
+    const picked = win ? await import_electron2.dialog.showOpenDialog(win, opts) : await import_electron2.dialog.showOpenDialog(opts);
     if (picked.canceled || !picked.filePaths.length) return { ok: false };
     const path = picked.filePaths[0];
     try {
@@ -1449,11 +1752,11 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_EXTRACT, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_NOTICE_EXTRACT, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_EXTRACT", 20);
     return extractNotice(deps, payload);
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_IMPORT, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_IMPORT, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_TEMPLATE", 30);
     const win = deps.getMainWindow();
     const opts = {
@@ -1461,7 +1764,7 @@ function registerBidWriterHandlers(deps) {
       properties: ["openFile"],
       filters: [{ name: (0, import_i18n6.t)("\u6807\u4E66\u6A21\u677F"), extensions: ["docx", "doc", "pdf", "xlsx", "txt", "md"] }]
     };
-    const picked = win ? await import_electron.dialog.showOpenDialog(win, opts) : await import_electron.dialog.showOpenDialog(opts);
+    const picked = win ? await import_electron2.dialog.showOpenDialog(win, opts) : await import_electron2.dialog.showOpenDialog(opts);
     if (picked.canceled || !picked.filePaths.length) return { ok: false };
     const source = picked.filePaths[0];
     try {
@@ -1485,11 +1788,11 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_SUGGEST, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_SUGGEST, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_SUGGEST", 30);
     return suggestTemplates(payload);
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_ADOPT, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_TEMPLATE_ADOPT, async (_e, payload) => {
     if (payload?.kind === "builtin") {
       return {
         ok: true,
@@ -1513,11 +1816,11 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_COMPANY_PROFILE, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_COMPANY_PROFILE, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_COMPANY", 20);
     return buildCompanyProfile(deps, payload);
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_SECTION_COMPOSE, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_SECTION_COMPOSE, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_COMPOSE", 120);
     try {
       return await composeSection(deps, payload);
@@ -1525,13 +1828,13 @@ function registerBidWriterHandlers(deps) {
       return { ok: false, sectionId: String(payload?.sectionId || ""), error: (0, import_userFacingError.userFacingError)(e, (0, import_i18n6.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) };
     }
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_COMPLIANCE_CHECK, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_COMPLIANCE_CHECK, async (_e, payload) => {
     const state = readState();
     const project = findProject(state, String(payload?.projectId || ""));
     const items = runComplianceCheck(project);
     return { items, blocked: hasBlocker(items) };
   });
-  import_electron.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_EXPORT, async (_e, payload) => {
+  import_electron2.ipcMain.handle(import_ipc_contracts.IPC_CHANNELS.WORKBENCH_BW_EXPORT, async (_e, payload) => {
     (0, import_shared.rateLimit)("BID_WRITER_EXPORT", 20);
     try {
       return await exportPackage(deps, payload);

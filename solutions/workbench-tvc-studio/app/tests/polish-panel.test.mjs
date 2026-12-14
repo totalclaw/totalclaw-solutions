@@ -161,3 +161,32 @@ test('boxes on the same story id in two projects are kept apart, and neither req
   click('toggle')
   assert.equal(polishPanel('story','story-1'),'<div class="polish-slot" data-polish-slot="story|story-1"></div>')
 })
+
+test('the box says what it polishes; a field button polishes only that field and other edits are dropped',async t=>{
+  const proj={id:'p9',brief:'白茶广告',platform:'抖音',duration:15,stories:[structuredClone(story)],shots:[],assets:[]}
+  const saved=[]
+  initPolish({project:()=>proj,busy:()=>'',writerKey:()=>'key',writerReady:()=>true,
+    context:()=>({brief:proj.brief,platform:proj.platform,duration:proj.duration}),apply:{async story(id,fields){saved.push(fields)}}})
+  const only=(polish,extra)=>handlers.click({target:{closest:()=>({disabled:false,checked:extra?.checked,dataset:dataset(polish,extra)})}})
+  only('toggle',{polishOnly:'summary'})
+  assert.match(slot(),/润色这个故事方案的：/u)
+  assert.match(slot(),/data-polish-field="summary" checked/u)
+  assert.doesNotMatch(slot(),/data-polish-field="title" checked/u)
+  let sent
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    sent=JSON.parse(init.body).input
+    return Response.json({story:{...story,title:'模型顺手改的标题',summary:'她在窗边慢慢泡一壶白茶。'}})
+  })
+  click('run')
+  await settle()
+  assert.match(sent.instruction,/^只改「故事梗概」，其他内容一字不改。/u)
+  assert.doesNotMatch(slot(),/模型顺手改的标题/u,'unchecked fields are never taken')
+  click('apply')
+  await settle()
+  assert.deepEqual(saved,[{title:story.title,angle:story.angle,summary:'她在窗边慢慢泡一壶白茶。',script:story.script}])
+  // 勾选框：全部取消就不能润色
+  only('toggle',{polishOnly:'title'})
+  only('scope',{polishField:'title',checked:false})
+  assert.match(slot(),/data-polish="run"[^>]* disabled/u)
+  click('toggle')
+})

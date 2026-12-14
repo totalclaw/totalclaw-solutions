@@ -10,6 +10,12 @@
  *   POST /settings          { method, payload } → { result }   读写 qiye-app 的模型设置（见 host-settings.cjs）
  *   POST /media/generate    { kind, prompt, ... } → { files, urls, model, audioBase64? }   见 media-gateway.cjs
  *   POST /media/embed       { texts?, images?, model?, probe? } → { model, dim, vectors }   素材语义搜索的在线向量（火山方舟多模态向量）
+ *   「AI 文字成片」选了自有模型时（见 app/local/own-media.mjs）：
+ *   GET  /media/ark                → { ready, imageModel, videoModel, resolution, maxVideoRefs, … }   不含密钥
+ *   POST /media/ark/image          { prompt, ratio, images } → { file, model }   Seedream 同步出图（先回 200，结果 / 错误写在响应体）
+ *   POST /media/ark/video/create   { prompt, ratio, duration, images } → { remoteTaskId, model, resolution }   只建任务
+ *   POST /media/ark/video/status   { remoteTaskId } → { status:'running'|'done'|'failed', file?, reason? }   成功时已下载到本机
+ *   POST /media/ark/audio          { prompt, references?, loudness? } → { file, model, durationMs? }   Seed Audio 1.5 同步出音频（先回 200，结果 / 错误写在响应体）
  */
 const http = require('node:http');
 const zlib = require('node:zlib');
@@ -258,6 +264,7 @@ function createHostWriter(o) {
       if (!o.media) return send(res, 404, { error: { message: '当前 qiye-app 版本不提供媒体模型' } });
       return send(res, 200, { kinds: o.media.state() });
     }
+    if (path === '/media/ark' || path.startsWith('/media/ark/')) return ark(req, res, path);
     if (req.method === 'POST' && (path === '/asr' || path === '/media/generate' || path === '/media/embed' || path === '/settings')) return extra(req, res, path);
     if (req.method !== 'POST' || path !== '/chat/completions') return send(res, 404, { error: { message: '未知接口' } });
     let body;
@@ -388,6 +395,37 @@ function createHostWriter(o) {
       }
       log.warn(path === '/asr' ? '语音转写失败' : path === '/settings' ? '系统模型设置失败' : path === '/media/embed' ? '在线向量失败' : '媒体生成失败', { error: String(err && err.message || err).slice(0, 300) });
       send(res, status >= 400 && status < 600 ? status : 502, { error: { message: String(err && err.message || '调用失败').slice(0, 500) } });
+    }
+  }
+
+  /** 自有模型跑主流程（见 media-gateway.cjs arkInfo / arkImage / arkVideoCreate / arkVideoStatus） */
+  async function ark(req, res, path) {
+    const m = o.media;
+    if (!m || typeof m.arkInfo !== 'function') return send(res, 404, { error: { message: '当前 qiye-app 版本不提供自有模型生成' } });
+    if (path === '/media/ark') return req.method === 'GET' ? send(res, 200, m.arkInfo()) : send(res, 405, { error: { message: '请使用 GET' } });
+    const fn = { '/media/ark/image': m.arkImage, '/media/ark/audio': m.arkAudio, '/media/ark/video/create': m.arkVideoCreate, '/media/ark/video/status': m.arkVideoStatus }[path];
+    if (!fn || req.method !== 'POST') return send(res, 404, { error: { message: '未知接口' } });
+    let body;
+    try { body = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.status === 413 ? 413 : 400, { error: { message: e.status === 413 ? '请求内容过大' : '请求不是有效的 JSON' } }); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return send(res, 400, { error: { message: '请求参数无效' } });
+    const ctrl = new AbortController();
+    res.once('close', () => { if (!res.writableFinished) ctrl.abort(); });
+    // 出图、出音频要一两分钟（长旁白更久）：和 /media/generate 一样先发响应头，结果和错误写在响应体里
+    const late = path === '/media/ark/image' || path === '/media/ark/audio';
+    if (late) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Late-Status': '1' }); res.flushHeaders(); }
+    try {
+      const out = await fn(body, ctrl.signal);
+      return late ? res.end(JSON.stringify(out)) : send(res, 200, out);
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      const s = Number(err && err.status);
+      const status = s >= 400 && s < 600 ? s : 502;
+      const message = String(err && err.message || '调用失败').slice(0, 500);
+      log.warn('自有模型生成失败', { path, status, error: message.slice(0, 300) });
+      // 网关给的结构化原因（如 code:'REAL_FACE'、image:第几张参考图）原样转给本机服务
+      const extra = { ...(typeof err.code === 'string' ? { code: err.code } : {}), ...(Number.isInteger(err.image) ? { image: err.image } : {}) };
+      if (res.headersSent) return res.end(JSON.stringify({ error: { message, status, ...extra } }));
+      send(res, status, { error: { message, ...extra } });
     }
   }
 

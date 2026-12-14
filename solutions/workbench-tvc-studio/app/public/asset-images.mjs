@@ -13,7 +13,10 @@ import {changesClothing,imageChanged,lookImageInput,lookSignature,lookStatus,nam
 import {wardrobeDetails,wardrobeInput} from './wardrobe.mjs'
 import {pollDelay,verificationDue as imageVerificationDue} from './generation-poll.mjs'
 
-export const awaitingImage=asset=>asset.job?.channel==='libtv'
+// 回执式图片任务：channel 'libtv'（LibTV 画布）或 'own'（自有模型 Seedream，见 app/local/own-media.mjs）
+export const imageReceipt=job=>job?.channel==='libtv'||job?.channel==='own'
+export const awaitingImage=asset=>imageReceipt(asset.job)
+const channelOption=job=>({channel:job?.channel==='own'?'own':'libtv'})
 export const imageInProgress=asset=>awaitingImage(asset)||Boolean(asset.imagePreviewPending)
 export {imageVerificationDue}
 export const imageCheckDelay=(job,now)=>pollDelay(job,12000,job.status==='done',now)
@@ -171,7 +174,7 @@ async function assetImageInput(asset,assets,readReference,briefPhotos,branding,p
   return {title:asset.type==='scene'?subject.name:asset.name,assetType:asset.type,prompt,...binding}
 }
 
-export async function submitAssetImage(asset,{project,projectId,projectName,branding=project,briefPhotos=project?namedBriefPhotos(project):[],call,save,redraw=false,wardrobe,lookCorrection,assets=[asset],readReference=a=>a.url}){
+export async function submitAssetImage(asset,{project,projectId,projectName,branding=project,briefPhotos=project?namedBriefPhotos(project):[],call,save,redraw=false,wardrobe,lookCorrection,assets=[asset],readReference=a=>a.url,channel='libtv'}){
   const signature=lookSignature(asset,assets)
   if(redraw&&!wardrobe&&!lookCorrection){
     const lastCorrection=[asset.lastImageRequest?.failedLookCorrection,asset.lookCorrection].find(edit=>
@@ -188,7 +191,7 @@ export async function submitAssetImage(asset,{project,projectId,projectName,bran
     if(imageInProgress(asset)||waitingSource(asset,assets))throw new Error('角色图或穿搭参考正在更新，请等图片就绪后提交修改意见。')
   }else if(imageInProgress(asset)||(!wardrobe&&((asset.custom&&!needsRedraw)||(redraw?assets.some(imageInProgress):asset.url&&!needsRedraw))))return
   const id=crypto.randomUUID()
-  asset.job={id,channel:'libtv',status:'submitting',submittedAt:Date.now()}
+  asset.job={id,channel:channel==='own'?'own':'libtv',status:'submitting',submittedAt:Date.now()}
   if(lookCorrection){
     const {feedback,prompt,sourceRevision}=lookCorrection
     asset.job.lookCorrection={feedback,prompt,sourceRevision,signature}
@@ -247,7 +250,7 @@ export async function submitAssetImage(asset,{project,projectId,projectName,bran
     if(lookSignature(asset,assets)!==signature||signature&&waitingSource(asset,assets))throw new Error('参考图已更新，请使用最新单品图重新生成角色。')
   }catch(err){if(asset.job?.id===id)delete asset.job;throw err}
   try{
-    const result=await call('libtvImageSubmit',input,id)
+    const result=await call('libtvImageSubmit',input,id,channelOption(asset.job))
     if(asset.job?.id!==id)return
     if(result.taskId!==id)throw new Error('尚未确认本次图片任务。')
     asset.job.status=result.status
@@ -354,7 +357,7 @@ export async function refreshAssetImage(asset,{call,download}){
   job.checkedAt=Date.now()
   const verify=imageVerificationDue(job,job.checkedAt)
   if(verify)job.verifiedAt=job.checkedAt
-  try{result=await call('libtvImageStatus',{taskId:job.id,...(verify?{verify:true}:{})})}
+  try{result=await call('libtvImageStatus',{taskId:job.id,...(verify?{verify:true}:{})},channelOption(job))}
   catch(err){
     if(err.status===404&&job.status==='submitting'){
       delete asset.job
@@ -374,7 +377,7 @@ export async function refreshAssetImage(asset,{call,download}){
   delete asset.error
   if(result.status!=='done')return false
   if(asset.discardPendingImage){delete asset.job;delete asset.discardPendingImage;return false}
-  const url=await download(job.id)
+  const url=await download(job.id,channelOption(job))
   if(!url)throw new Error('尚未返回图片文件。')
   if(url===asset.url){
     delete asset.job

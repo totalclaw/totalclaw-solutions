@@ -20,7 +20,7 @@ import {brandContext} from './brand-marks.mjs'
 import {fresh,durationText,maxFilmSeconds,signature,storyContent,hasCurrentStories,currentStoryDraft,projectName,reachedStage,saveProject,getProject,listProjects,deleteProject,getMedia,saveMedia,mergeProjectImages,mergeStoryboardReceipts,mergeCompletedStoryboard,storyboardInput} from './projects.mjs'
 import {storyboardJobs} from './storyboard-job.mjs'
 import {modal,close,dialog,settings,modalError,deleteProjectDialog,assetEditor,accountPanel,storyEditor,shotEditor,captionEditor,briefPhotoEditor} from './dialogs.mjs'
-import {accountRequest,imageData,studioHeaders} from './jimeng-account.mjs'
+import {accountRequest,imageData,ownMedia,studioHeaders} from './jimeng-account.mjs'
 import {icon} from './icons.mjs'
 import {exportFilm} from './export-film.mjs'
 import {createBatchPage} from './batch-cut.mjs'
@@ -28,6 +28,7 @@ import {createMarketingPage} from './marketing-page.mjs'
 import {createToolPages,mediaChannel} from './tool-pages.mjs'
 import {createPages,keepTyped} from './pages.mjs'
 import {createProjectsPage} from './projects-page.mjs'
+import {narrationStylePresets} from './narration-presets.mjs'
 import {readWriterPreference,saveWriterPreference} from './writer-key.mjs'
 import {wardrobeDialog,compareLookDialog} from './dialogs.mjs'
 import {lookSignature,lookSources,lookStatus,lookWaitMessage,namedWearables,needsFeaturedItemReview,reconcileUploadedWearables,uploadedWearableAmbiguities,waitingSource,imageChanged,outfitBlocker} from './character-looks.mjs'
@@ -37,7 +38,7 @@ import {wearableCategoryFields} from './featured-items.mjs'
 import {syncReplacedGarments} from './garment-copy.mjs'
 import {fingerprint,needsVideoPhotoObservation,recordAppearanceChange,recordVideoPhotoObservation,videoPhotoRevision} from './asset-appearance.mjs'
 import {focusOutfitReference} from './outfit-references.mjs'
-import {localMagi,prepareSample,submitSample,fetchSample,sampleCheckDelay,validateVideoInputs} from './sample-videos.mjs'
+import {localMagi,ownMaxSeconds,takesVoiceRefs,prepareSample,submitSample,fetchSample,sampleCheckDelay,validateVideoInputs} from './sample-videos.mjs'
 import {assetFeatureField,certifyMarkCrops,needsMarkVerification,verifyMarkLocations} from './product-mark-details.mjs'
 import {markReviewOverview} from './mark-crop.mjs'
 import {advanceStoryboard,authorizeStoryboard,stillPromptBasis,storyboardPending,storyboardPlan} from './storyboard-frames.mjs'
@@ -195,7 +196,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     const focused=document.activeElement?.closest('.storyboard-blockage')&&document.activeElement.tagName
     // 忙时进度一更新就整页重画；语言下拉开着的话重画后照原样打开、焦点回到原来的选项
     const languageMenu=languageMenuState(root)
-    root.innerHTML=workspace(p,{busy:progressInPreview?'':busy,error,filter,media,imageRun,storyboardJob:localShotJobs?.visible(),mainProvider:keys.mainProvider||'',writingNarration:!!narrationController&&!narrationController.signal.aborted,narrationIssue,configured:keys.writer||hasFilmKey(),channel:'libtv'})
+    root.innerHTML=workspace(p,{ownLimits:keys.account?.channel==='own'?keys.account.limits:null,busy:progressInPreview?'':busy,error,filter,media,imageRun,storyboardJob:localShotJobs?.visible(),mainProvider:keys.mainProvider||'',writingNarration:!!narrationController&&!narrationController.signal.aborted,narrationIssue,configured:keys.writer||hasFilmKey(),channel:'libtv'})
     const disclosure=root.querySelector('.storyboard-blockage')
     if(disclosure){
       disclosure.open=disclosure.dataset.blockage===opened
@@ -358,7 +359,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
         if(blob){media.set(s.mediaKey,URL.createObjectURL(blob));return}
         delete s.mediaKey
         if(!s.video?.url&&s.video?.taskId){
-          if(['sample','magi-2'].includes(s.video.mode))s.sample??={id:s.video.taskId,provider:s.video.mode==='magi-2'?'libtv':'jimeng',state:'submitted'}
+          if(['sample','magi-2','seedance'].includes(s.video.mode))s.sample??={id:s.video.taskId,provider:s.video.mode==='magi-2'?'libtv':s.video.mode==='seedance'?'own':'jimeng',state:'submitted'}
           else s.job={id:s.video.taskId,channel:'account'}
           delete s.video
         }
@@ -514,8 +515,10 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
         const sample=shot.sample
         if(!sample)continue
         const refs=videoReferences(p,shot)
-        const voices=localMagi?shotVoices(p,refs,false,shot).map(v=>v.taskId).join(','):''
-        if(sample.prompt!==videoPrompt(p,shot,refs,localMagi)||voices!==(sample.voiceTasks||'')||
+        // 收不收音色参考看生成通道（takesVoiceRefs）：自有模型、即梦样片都不带，台词写进提示词由模型直接出声
+        const voicesOn=takesVoiceRefs(sample.provider||'jimeng')
+        const voices=voicesOn?shotVoices(p,refs,false,shot).map(v=>v.taskId).join(','):''
+        if(sample.prompt!==videoPrompt(p,shot,refs,voicesOn)||voices!==(sample.voiceTasks||'')||
           sample.assetSignature&&sample.assetSignature!==shotAssetSignature(p,shot,refs)){
           shot.promptChanged=true
           // A pending storyboard needs the old quote ID to renew it before submitting.
@@ -529,6 +532,8 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
   }
   function requireKeys(kind,action){
     if(kind==='writer'?keys.writer:hasFilmKey())return true
+    // 自有模型：图片 / 视频不需要 LibTV 账号；有没有配好由本机服务在提交时核对（没配好会说明去「模型配置」配置）
+    if(kind==='film'&&localMagi&&ownMedia())return true
     pending=action
     settings(keys,kind==='writer'?'生成前请配置 DeepSeek API Key。':'请连接 LibTV 个人账号，授权完成后将继续生成。',kind)
     if(kind==='film')void updateAccount('libtvAuth')
@@ -1461,8 +1466,8 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       try{
         received=await refreshAssetImage(copy,{
           call:accountRequest,
-          download:async id=>{
-            const url=await imageData(await accountRequest('libtvImageFile',{taskId:id}))
+          download:async(id,options)=>{
+            const url=await imageData(await accountRequest('libtvImageFile',{taskId:id},options))
             const image=new Image()
             image.src=url
             try{await image.decode()}catch{throw Object.assign(new Error('生成的图片无法显示，请重绘或换图。'),{invalidImage:true})}
@@ -1667,7 +1672,9 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
             await submitAssetImage(asset,{
               project:p,projectId:p.id,projectName:projectName(p),branding:brandContext(p),redraw,wardrobe,lookCorrection,assets:p.assets,save,
               readReference:async(source,purpose)=>focusOutfitReference(await baseReference(source),purpose),
-              call:(action,input,id)=>accountRequest(action,input,{requestId:id})
+              // 自有模型：资产图走 Seedream（回执记下通道，之后的查询按回执走）
+              channel:localMagi&&ownMedia()?'own':'libtv',
+              call:(action,input,id,options)=>accountRequest(action,input,{...options,requestId:id})
             })
           }catch(err){
             asset.error=err.message
@@ -1810,7 +1817,10 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
   }
   /** 生成账号没连上就弹出授权，授权后重试 retry；已连上返回 true */
   async function soundAccountReady(owner,retry){
-    if((await accountRequest('libtvAuth')).state==='connected')return p===owner
+    // 自有模型：配音配乐走 Seed Audio，不需要 LibTV 账号；没配好时这里直接报错说明去哪里配
+    const own=localMagi&&ownMedia()
+    const auth=await accountRequest('libtvAuth',undefined,own?{channel:'own'}:{})
+    if(auth.state==='connected')return p===owner
     const login=await accountRequest('libtvOpenLogin')
     if(p!==owner)return false
     if(login.state==='connected')return true
@@ -1824,19 +1834,21 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     p.soundJobs??={}
     let job=p.soundJobs[spec.key]?.signature===soundSignature(spec)?p.soundJobs[spec.key]:null
     if(awaitingSound(job))return
-    if(!job||!['preparing','quoted'].includes(job.state)){
-      job=p.soundJobs[spec.key]={id:crypto.randomUUID(),signature:soundSignature(spec),state:'preparing',projectName:projectName(p)}
+    // 自有模型（Seed Audio）和 LibTV 各有各的回执：换了通道的草稿重新准备
+    const channel=localMagi&&ownMedia()?'own':'libtv'
+    if(!job||!['preparing','quoted'].includes(job.state)||(job.channel||'libtv')!==channel){
+      job=p.soundJobs[spec.key]={id:crypto.randomUUID(),signature:soundSignature(spec),state:'preparing',projectName:projectName(p),...(channel==='own'?{channel}:{})}
     }
     delete job.reason
     await saveSamples()
     try{
-      const result=await accountRequest('libtvAudioPrepare',{...spec,projectId:p.id,projectName:job.projectName},{requestId:job.id})
+      const result=await accountRequest('libtvAudioPrepare',{...spec,projectId:p.id,projectName:job.projectName},{requestId:job.id,channel})
       job.state=result.status;job.reason=result.reason
       if(job.state==='quoted'){
         submittingSounds.add(job.id)
         job.state='checking';job.submittedAt=Date.now();delete job.checkedAt;delete job.verifiedAt
         await saveSamples()
-        const accepted=await accountRequest('libtvAudioRun',{taskId:job.id,confirmed:true})
+        const accepted=await accountRequest('libtvAudioRun',{taskId:job.id,confirmed:true},{channel})
         job.state=accepted.status;job.reason=accepted.reason
       }
     }catch(err){
@@ -1904,7 +1916,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       if(!error)void refreshSounds()
     })
   }
-  const pendingSample=s=>s.sample&&(['submitted','checking','done'].includes(s.sample.state)||(s.sample.provider==='libtv'&&s.sample.state==='unknown'))&&!hasLatestVideo(s)
+  const pendingSample=s=>s.sample&&(['submitted','checking','done'].includes(s.sample.state)||(['libtv','own'].includes(s.sample.provider)&&s.sample.state==='unknown'))&&!hasLatestVideo(s)
   async function collectSample(project,shot,forceVerify){
     const source=shot.sample,copy={...shot,sample:{...source}}
     const current=()=>p===project&&project.shots.includes(shot)&&shot.sample===source
@@ -2027,7 +2039,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
             const sample=shot.sample
             if(['submitted','done'].includes(sample.state))return
             if(['checking','unknown'].includes(sample.state)){
-              const status=await accountRequest('libtvStatus',{taskId:sample.id,verify:true})
+              const status=await accountRequest('libtvStatus',{taskId:sample.id,verify:true},{channel:sample.provider==='own'?'own':'libtv'})
               check()
               if(status.taskId!==sample.id)throw new Error('视频回执与当前镜头的任务编号不匹配。')
               sample.state=status.status
@@ -2045,7 +2057,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
           const key=project.id+'/storyboard/'+receipt.frameId
           let blob=await getMedia(key)
           if(!blob){
-            blob=await accountRequest('libtvImageFile',{taskId:receipt.frameId})
+            blob=await accountRequest('libtvImageFile',{taskId:receipt.frameId},receipt.channel?{channel:receipt.channel}:{})
             check()
             if(!blob.size||!blob.type.startsWith('image/'))throw new Error('分镜参考图下载失败。')
             await saveMedia(key,blob)
@@ -2150,6 +2162,8 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
         for(const [i,shot] of shots.entries()){
           if(shot.storyboardRun?.videoId!==previousTakes[i])continue
           const run=authorizeStoryboard(shot,plans[i])
+          // 分镜图的通道跟着回执走（沿用已画好的分镜图时保留原通道）
+          run.channel??=ownMedia()?'own':'libtv'
           run.voicePlan=approvedVoices[i]
           run.projectName??=projectName(project)
           delete shot.error
@@ -2174,7 +2188,9 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     const prepare=mode==='regenerate'?project.shots.filter(s=>(!one||s.id===one)&&!storyboardPending(s)&&canRegenerateVideo(s)):await shotsForBatch(project,one,mode==='separate')
     if(!prepare.length||p!==project||p.stage!==4)return
     const prefix=localMagi?'libtv':'sample'
-    const account=await accountRequest(prefix+'Auth')
+    // 自有模型：分镜图和镜头视频不需要 LibTV 账号；自有模型没配好时这里直接报错说明去哪里配
+    const own=localMagi&&ownMedia()
+    const account=await accountRequest(prefix+'Auth',undefined,own?{channel:'own'}:{})
     if(p!==project||p.stage!==4)return
     if(account.state!=='connected'){
       const login=await accountRequest(prefix==='libtv'?'libtvOpenLogin':prefix+'Login')
@@ -2269,6 +2285,19 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     const target=reviewDestination(p)
     if(target!==undefined&&keys.writer)await reviewForStage(target)
     else if(!p.promptReviewRun)void writeNarration()
+  }
+  /** 新建 / 重命名项目的起名框：必填，最多 40 字；回车等于点确定 */
+  let renameTarget=null   // 「我的项目」卡片上改名的项目（不是当前项目时）
+  function projectNameDialog(creating,target=null){
+    renameTarget=target&&target.id!==p.id?target:null
+    const who=renameTarget||p
+    const value=creating?'':String(who.name||projectName(who,'')||'')
+    dialog(creating?'新建项目':'修改项目名称',
+      `<label class="field project-name-field"><span>${e(t('项目名称'))}</span><input class="input" id="projectNameInput" maxlength="40" value="${e(value)}" placeholder="${e(t('例如：某品牌 618 新品 15 秒抖音广告'))}" autocomplete="off"></label><p class="tiny">${e(t('显示在「我的项目」和创作页顶部，之后可以随时改。'))}</p>`,
+      button('close','取消')+button(creating?'createNamedProject':'saveProjectName',creating?'创建项目':'保存','check','primary'))
+    const input=byId('projectNameInput')
+    input?.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();modal.querySelector('[data-action="createNamedProject"],[data-action="saveProjectName"]')?.click()}})
+    input?.focus();input?.select()
   }
   async function useProject(project){
     localShotJobs?.stop()
@@ -2385,7 +2414,27 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     }
     if(action==='confirmDeleteProject'){await removeConfirmedProject(id);return}
     if(action==='openProject'){if(!pages.show('studio'))return;close();const project=await getProject(id);if(project)await useProject(project);return}
-    if(action==='newProject'){if(!pages.show('studio'))return;close();await useProject(fresh());return}
+    // 新建项目先起名（2026-12-14 用户要求）：名字用在「我的项目」卡片、项目名称栏和存放目录
+    if(action==='newProject'){if(!pages.show('studio'))return;projectNameDialog(true);return}
+    // 创作页项目名称栏（不带 id）或「我的项目」卡片（带项目 id）上的改名
+    if(action==='renameProject'){
+      const target=id&&id!==p.id?await getProject(id):null
+      if(id&&id!==p.id&&!target){await showProjects();return}
+      projectNameDialog(false,target);return
+    }
+    if(action==='createNamedProject'||action==='saveProjectName'){
+      const name=String(byId('projectNameInput')?.value||'').replace(/\s+/g,' ').trim()
+      if(!name){modalError('请填写项目名称。');byId('projectNameInput')?.focus();return}
+      if(action==='createNamedProject'){const project=fresh();project.name=name;close();await useProject(project);return}
+      if(renameTarget){
+        const project=renameTarget;renameTarget=null
+        project.name=name;project.updated=Date.now()
+        try{await saveProject(project)}catch(err){modalError(err.message||'没能保存项目名称。');return}
+      }else{p.name=name;await persist();render()}
+      close()
+      try{if(projectsPage.open)projectsPage.refresh(await listProjects(),p.id)}catch(err){projectsPage.fail(err.message)}
+      return
+    }
     if(action==='start'){close();await flushDraft();await toolPages.show('start');return}
     if(action==='skills'){close();await flushDraft();await toolPages.show('skills');return}
     if(action==='settings'){pending=null;close();await flushDraft();await toolPages.show('models');return}
@@ -2542,11 +2591,13 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
         if(multi&&['visual','framing','camera'].includes(key)){values[key]=shot[key];continue}
         const field=byId('shot-'+key)
         values[key]=key==='duration'?field.valueAsNumber:field.value.trim()
-        const invalidDuration=key==='duration'&&(!Number.isInteger(values[key])||values[key]<4||values[key]>30)
+        // 自有视频模型（Seedance）每镜最长 15 秒，LibTV MAGI-2 最长 30 秒
+        const maxSeconds=localMagi&&ownMedia()?ownMaxSeconds:30
+        const invalidDuration=key==='duration'&&(!Number.isInteger(values[key])||values[key]<4||values[key]>maxSeconds)
         if(invalidDuration||!values[key]){
           const details=field.closest('details')
           if(details)details.open=true
-          modalError(invalidDuration?'镜头时长须为 4–30 秒的整数。':t('请填写「{0}」。',t(label)))
+          modalError(invalidDuration?(maxSeconds===30?'镜头时长须为 4–30 秒的整数。':t('自有视频模型每镜 4–{0} 秒，请填整数；更长的镜头请拆成两镜。',maxSeconds)):t('请填写「{0}」。',t(label)))
           field.focus();return
         }
       }
@@ -2676,12 +2727,16 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       return
     }
     if(action==='writeNarration'){await writeNarration(true);return}
-    if(action==='useNarrationStyle'){
+    // 推荐读法：-1 = 为本片推荐（按创意现算），其余是 narration-presets.mjs 里的常用读法
+    if(action==='useNarrationStyle'||action==='pickNarrationStyle'){
       const card=root.querySelector('[data-track="narration"]')
       const field=card?.querySelector('[data-sound-field=style]')
       if(!field||field.readOnly||narrationController)return
       const line=card.querySelector('[data-sound-field=line]').value
-      field.value=narrationAuditionStyle(p,line)
+      const idx=action==='pickNarrationStyle'?Number(id):-1
+      const preset=idx>=0?narrationStylePresets[idx]:null
+      if(idx>=0&&!preset)return
+      field.value=preset?preset.style:narrationAuditionStyle(p,line)
       field.dispatchEvent(new Event('input',{bubbles:true}))
       const spec=soundTracks(p).find(s=>s.kind==='narration')
       card.outerHTML=soundCard(p,media,spec)

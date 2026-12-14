@@ -654,8 +654,8 @@
       "category": "招投标",
       "icon": "icon-solutions",
       "order": 100,
-      "description": "填投标目标与目标投标网站，自动抓公告拆成逐条要求；模板可上传也可从知识库找；公司资料取自知识库，逐章成文后自检废标风险，导出 Word / PDF。",
-      "version": "2.0.7",
+      "description": "先选目标投标网站（全国 / 各省官方招标与采购网站可下拉选）找到招标公告，自动拆成逐条要求并带出项目名称；模板可上传也可从知识库找；公司资料取自知识库，逐章成文后自检废标风险，导出 Word / PDF。",
+      "version": "2.0.9",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -699,11 +699,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-bid-writer",
-      "fileCount": 8,
-      "size": 281615,
-      "treeDigest": "bec781c32e527412cfe7fe8eb5f3b620c4d65fcda049a0f8b85cfda0fffdf70b",
+      "fileCount": 12,
+      "size": 383937,
+      "treeDigest": "eb3f94b58faf7fb28be8f8117d4a1546239a192dbf344e46ad8f69dddaddcf66",
       "largeAssets": [],
-      "changelog": "- 没配 AI 大脑时点「侧重标签」不再空等：以前照样去打一次模型，侧重标签和「按所选侧重重写」会一起禁用到主进程超时（实测几十秒），结果仍是那句本地草稿。现在直接给本地草稿，页面顶上那条「还没配置 AI 大脑」已经说明了原因。\n- 大脑配了但打不通（密钥失效 / 断网 / 引擎起不来）时，投标目标这一步的等待从 90 秒收到 30 秒 —— 它只是一句话，不该按抽取 / 成文那种量级等；本地草稿点完标签就已经在输入框里了。\n- 刚建好或刚改完名的项目马上点侧重标签，不再偶发「找不到这个标书项目」：问模型前先把当前状态落盘（保存本来是 600 毫秒防抖的，主进程按磁盘上的快照找项目）。",
+      "changelog": "- 截止 / 开标时间改成按含义认标签，不再枚举写法：标签里有「截止 / 截标」就当截止时间（「投标截止：」「响应文件提交截止时间：」「截标日期：」都认），但报名、获取 / 购买文件、质疑、答疑澄清、保证金这些别的截止不算；有「开标」就当开标时间。宿主标签表里的具体写法仍然优先。修正 2.0.8 把「报名截止时间」也当投标截止的问题（同一篇里两者都有时会取错）。",
       "filesRef": "index/workbench-bid-writer.json"
     },
     {
@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.4.6",
+      "version": "1.5.10",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 299,
-      "size": 5812875,
-      "treeDigest": "33a0fdc4b652f1537c7f8a5e18a411df22c9f51e5d7d9de793ef1eab07568682",
+      "fileCount": 301,
+      "size": 5931971,
+      "treeDigest": "eb8f8ef57bebf26ddc49286c887c6ee6b71d02ef7ad2918ab965d5668de5e3fe",
       "largeAssets": [],
-      "changelog": "- 字幕改在第 02 步「分镜设计」里改：每个镜头加「修改字幕」按钮。字幕就是这一镜的对白旁白，改一处，分镜卡的「对白旁白」、视频提示词里的配音台词和成片字幕一起变，三处一致。以前第 04 步可以单独改字幕，改完和配音念的不一样。\n  - 一个镜头念一句，而且要在本镜时长内念得完；不符合时直接说明怎么改（否则后续流程会被 AI 自动改写，用户写的就保不住）。保留「旁白（女声）：」这类标签和语气标注；有角色台词的镜头直接改整段对白旁白。\n  - 旁白是视频里直接念的：已经生成过视频的镜头改了字幕，会标成需要重新生成这一镜，声音才会念新的。提示词复核结果保留，不用重新复核。\n  - 第 04 步以前手改过的字幕不再烧进成片，打开「修改字幕」时会显示「第 04 步曾改为：…」，点「用这句」即可采用。\n- 第 04 步「视频字幕」只留「加字幕」开关：去掉逐镜字幕框、字幕样式、恢复自动字幕和下载 SRT。成片字幕始终等于每镜念的旁白和台词。",
+      "changelog": "把前几版的特例修法改成通用的：\n\n- 「人声设置已更改」：不再按「是不是 Seedance」判断，改成看这一镜生成时**有没有用音色参考**。准备视频时把它记进回执（voiceRefs）；准备、核对、判断改没改都用同一个规则（只有 LibTV 的 MAGI-2 收音色参考）。即梦样片出的镜头同样不再误报；老回执按生成方式推断。\n- Seedance「参考图可能含真人」：网关把被拒的是第几张图结构化地传回（code: REAL_FACE、image: N），本机服务按这张图的来历处理，不再默认是最后一张构图图。派生图（分镜构图图、商品细节裁图）被拒 → 只带资产图重提一次；资产图被拒 → 不重提，报错里点名是哪个资产；说不清哪张（老网关）→ 有派生图先去掉派生图重提。\n- 自有模型的视频说明不再写死「4–15 秒、9 张、fast 为 720p」：连上自有模型时宿主按当前型号回分辨率、每镜时长、参考图上限，页面按它显示；拿不到就不写数字。\n- 生图 404 分两种说：没开通（去控制台开通）和型号不存在（型号写错或该地域没有）。没指定型号时两种都会自动换下一个 Seedream 版本。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

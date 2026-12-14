@@ -163,6 +163,8 @@ function hostTools(ctx) {
           baseUrl: String(img.baseUrl || env.ARK_BASE_URL || '').trim(),
           imageModel: img.model || '',
           videoModel: video && video.activeProvider === 'seedance' ? String(video.activeModel || '') : '',
+          // 配音配乐（Seed Audio）：可用环境变量 ARK_AUDIO_MODEL 指定型号，不填用 media-gateway.cjs 的默认
+          audioModel: String(env.ARK_AUDIO_MODEL || '').trim(),
         };
       };
     }

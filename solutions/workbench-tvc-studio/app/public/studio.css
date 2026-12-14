@@ -973,3 +973,43 @@ button.tp-opt{font:inherit;color:inherit;text-align:start;width:100%}
 .voice-take p.tiny{margin:0;color:#aeb2a8}
 .voice-take audio{width:100%;height:36px}
 .voice-take>button{justify-self:start;width:auto}
+/* 模型配置 · 音乐：地区切换与这一地区的服务清单 */
+.tp-md-region{display:grid;gap:8px;margin-top:12px}.tp-md-region .fieldhead{margin:0;font-size:13px}.tp-md-region .tp-choices .choice{flex:0 1 auto;min-width:96px}.tp-md-region>p.tiny{margin:4px 0 0}
+.tp-md-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tp-md-list li{font-size:13px;color:#dcdedc;line-height:1.6;padding:7px 10px;border:1px solid #2f3134;border-radius:7px;background:#1b1c1f}.tp-md-list .pill{margin-left:4px;padding:1px 6px}
+/* 项目名称栏：步骤条正上方，标签 + 名字 + 修改名称（2026-12-14） */
+.project-bar{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:12px 18px;border:1px solid var(--line);border-radius:10px;background:#1a1b1d;min-width:0}
+.project-bar+.flow{margin-top:10px}
+.project-bar-label{display:inline-flex;align-items:center;gap:6px;color:#94969b;font-size:13px;white-space:nowrap}
+.project-bar-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;color:#f2f3f4}
+.project-bar-edit{margin-inline-start:auto;flex:none}
+.project-name-field{display:grid;gap:8px;font-size:13px;color:#c9cbce}
+/* 朗读风格：标题旁的「润色」+ 框下按广告内容排序的推荐读法（2026-12-14） */
+.sound-field-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.polish-field-toggle{padding:3px 10px;font-size:12px;font-weight:500;gap:4px}
+.style-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:400}
+.style-presets .tiny{margin-inline-end:2px}
+.style-chip{padding:4px 10px;font-size:12px;gap:4px}
+.style-chip.fit{border-color:#586646}
+.style-fit{font-size:10px;line-height:1;padding:2px 5px;border-radius:4px;background:#2c3a1f;color:var(--accent);font-weight:600}
+/* 润色框顶：润色的是哪一块、哪些字段（可勾选） */
+.polish-scope{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:#c9cbce}
+.polish-scope b{color:var(--accent);font-weight:600}
+.polish-scope-item{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.polish-scope-item input{accent-color:var(--accent)}
+/* 批量分剪右侧参数栏不再出现左右滚动条（2026-12-14）：长文件名折行、两栏 / 四栏网格允许收窄、兜底隐藏横向溢出 */
+.bc-props{overflow-x:hidden;overflow-y:auto}
+.bc-props>*{min-width:0;max-width:100%}
+.bc-seg>.tiny,.bc-seg-text{overflow-wrap:anywhere;word-break:break-word}
+.bc-row2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bc-row2 label{min-width:0}
+.bc-count{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bc-props .input{min-width:0;max-width:100%}
+.bc-props textarea.textarea{max-width:100%;box-sizing:border-box}
+/* 我的项目卡片：名字旁的「改名」（2026-12-14） */
+.pp-name{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:3px}
+.pp-name b{flex:1;min-width:0;margin-bottom:0}
+.pp-rename{flex:none;padding:2px 8px;font-size:12px;gap:4px;opacity:.75}
+.pp-card:hover .pp-rename,.pp-rename:focus-visible{opacity:1}
+.style-presets .style-chip{flex:none;white-space:nowrap;width:auto}
+.style-presets .style-chip .style-fit{white-space:nowrap}
+.sound-field .polish-slot{font-weight:400}

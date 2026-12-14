@@ -47,7 +47,7 @@ export function createProjectsPage(o){
     const done=Math.round(stage/Math.max(1,stages.length-1)*100)
     return `<article class="pp-card ${mine?'current':''}">
       <div class="pp-cover" aria-hidden="true" style="${e(coverStyle(p))}"><span>${e(name.slice(0,2))}</span>${mine?`<i class="pill green">${t('当前项目')}</i>`:''}</div>
-      <div class="pp-body"><b dir="auto" title="${e(name)}">${e(name)}</b>
+      <div class="pp-body"><div class="pp-name"><b dir="auto" title="${e(name)}">${e(name)}</b><button type="button" class="soft pp-rename" data-action="renameProject" ${id} aria-label="${e(t('修改项目「{0}」的名称',name))}" title="${e(t('修改名称'))}">${icon('edit',13)}${t('改名')}</button></div>
         <p class="tiny">${e(t(stages[stage]))} · ${e(durationText(p.duration,t))} · ${new Date(p.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}</p>
         <div class="pp-progress" title="${t('进度 {0}%',done)}"><i style="width:${done}%"></i></div>${folderRow(p.id)}</div>
       <div class="pp-actions"><button type="button" class="${mine?'soft':'primary'}" data-action="openProject" ${id}>${t(mine?'继续编辑':'打开')}</button>
