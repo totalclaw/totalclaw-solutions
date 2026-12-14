@@ -605,6 +605,40 @@ test('看图：单图走宿主看图接口（提示拼好、JSON 去包裹）；
   }
 });
 
+test('看图探测：给带思考的模型留够长度；同时几张图只探测一次；超时等错误照实报，不说成看不到图片', async () => {
+  const img = (u) => ({ type: 'image_url', image_url: { url: u } });
+  const body = (u) => JSON.stringify({ response_format: { type: 'json_object' }, max_tokens: 300, messages: [{ role: 'system', content: '识别资产' }, { role: 'user', content: [{ type: 'text', text: '{}' }, img(u)] }] });
+  // 像 deepseek-flash：先思考约 40 token，长度给少了正文就是空的
+  const probes = [];
+  let fail = null;
+  const w = createHostWriter({
+    complete: async () => '{}',
+    vision: async (r) => {
+      if (!isProbe(r)) return { text: '{"name":"大楼"}' };
+      probes.push(r);
+      await new Promise((ok) => setTimeout(ok, 30));
+      if (fail) throw fail;
+      return { text: r.maxTokens > 40 ? '红色' : '' };
+    },
+  });
+  const { base, token } = await w.start();
+  const port = Number(new URL(base).port);
+  const auth = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  try {
+    fail = new Error('The operation was aborted due to timeout');
+    const t = await call(port, { path: '/chat/completions', headers: auth, body: body('data:image/png;base64,T') });
+    assert.notEqual(t.json.error.code, 'NO_VISION', t.text);
+    assert.doesNotMatch(t.json.error.message, /看不到图片/);
+    fail = null;
+    const all = await Promise.all(['A', 'B', 'C', 'D'].map((x) => call(port, { path: '/chat/completions', headers: auth, body: body('data:image/png;base64,' + x) })));
+    for (const r of all) assert.equal(r.status, 200, r.text);
+    assert.equal(probes.length, 2, '超时那次不记结果；四张图同时上传只探测一次');
+    assert.ok(probes.every((r) => r.maxTokens >= 512), '探测长度要容得下思考');
+  } finally {
+    await w.stop();
+  }
+});
+
 // ── AI 剪辑：素材库分析（ffmpeg 镜头 / 停顿 / 缩略图 / 转写）→ 主模型出方案 → 本地校验 ──────────────
 const hasFfmpeg = (() => { try { return require_('node:child_process').spawnSync('ffmpeg', ['-version']).status === 0; } catch { return false; } })();
 function require_(m) { return createRequire(import.meta.url)(m); }

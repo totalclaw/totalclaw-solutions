@@ -3,6 +3,7 @@ import {languageFlag} from './flags.mjs'
 import {briefPhotos} from './brief-product.mjs'
 import {channels,channelLabel,serviceMessage} from './display-copy.mjs'
 import {icon} from './icons.mjs'
+import {displayUrl} from './display-url.mjs'
 import {assetImageStatus,awaitingImage,imageInProgress} from './asset-images.mjs'
 import {lookSources,lookStatus,lookWaitMessage,outfitBlocker} from './character-looks.mjs'
 import {reviewedShot,awaitingVideoResult,needsVideo,hasVideo,canRegenerateVideo} from './video-prompts.mjs'
@@ -33,7 +34,8 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const hint=revisit&&!attrs.includes('title=')?' title="'+t(rebuildLabels[target])+'"':''
     return button(action,revisit?'重新进入下一步':label,symbol,'primary',attrs+hint)
   }
-  export const previewButton=(url,name,attributes='',cls='')=>button('imageview',`<img src="${e(url)}" alt="${e(name)}">`,'','preview-trigger '+cls,'title="'+t("查看原图（1:1）")+'" '+attributes)
+  // 大图（base64）换成 blob: 地址再写进页面：整页重画时不再连带拼接、解析几 MB 的图片文字（见 display-url.mjs）
+  export const previewButton=(url,name,attributes='',cls='')=>button('imageview',`<img src="${e(displayUrl(url))}" alt="${e(name)}" decoding="async">`,'','preview-trigger '+cls,'title="'+t("查看原图（1:1）")+'" '+attributes)
   const choice=(action,val,label,sel)=>button(action,label,'','choice'+(sel?' selected':''),`data-value="${e(val)}" aria-pressed="${sel}"`)
   const panelhead=(title,symbol,extra='')=>`<header class="panelhead"><div class="heading"><span class="heading-icon">${icon(symbol,19)}</span><h2>${t(title)}</h2></div>${extra}</header>`
   const badge=(s,green=false)=>`<span class="pill${green?' green':''}">${e(s)}</span>`

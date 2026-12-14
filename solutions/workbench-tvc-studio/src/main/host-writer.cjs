@@ -151,6 +151,16 @@ function redPng() {
   return 'data:image/png;base64,' + png.toString('base64');
 }
 const PROBE_TTL = 10 * 60_000;
+/** 「看不到」只记 1 分钟：用户改了模型设置后点「重新识别」很快就会重新探测 */
+const PROBE_NO_TTL = 60_000;
+/**
+ * 探测的回答长度上限。带思考的模型（如 DeepSeek 官方 deepseek-flash）先思考再作答，思考也算在 max_tokens 里：
+ * 以前只给 20，思考把它用完、正文是空的，看得到图的模型也被判成看不到。实测思考约 40–160 字。
+ */
+const PROBE_MAX_TOKENS = 1024;
+/** 探测请求被通道拒收（不收图片）的状态码；其它错误（超时、断网、限流）不代表看不到图 */
+const rejectsImage = (e) => [400, 413, 415, 422].includes(Number(e && (e.status ?? e.statusCode)))
+  || /\[QIYE_API_4(00|13|15|22)\]|HTTP 4(00|13|15|22)\b/.test(String(e && e.message || ''));
 const NO_VISION = '当前模型看不到图片，无法识别。请手动填写资产信息；如需自动识别，请在 qiye-app 设置里配置支持看图的「视觉理解」服务，或把主模型换成多模态模型后点「重新识别」。';
 
 /** 宿主的英文报错（带 [QIYE_API_x] 前缀）换成用户看得懂的中文；认不出的原样留着 */
@@ -187,21 +197,40 @@ function createHostWriter(o) {
   let server = null;
   let base = '';
   let token = '';
-  /** 看图能力探测结果：{ ok, at }，按通道（vision / main）分别记 */
+  /** 看图能力探测结果：{ ok, at }，按通道（vision / main）分别记；pending = 正在探测的（同时传几张图只探测一次） */
   const probes = new Map();
+  const pending = new Map();
 
   /** 用一张纯红小图问颜色：答不出「红」就当这条通道看不到图（主模型不支持看图时会瞎答，不能让它编识别结果） */
   async function canSee(kind, signal) {
     const hit = probes.get(kind);
-    if (hit && Date.now() - hit.at < PROBE_TTL) return hit.ok;
+    if (hit && Date.now() - hit.at < (hit.ok ? PROBE_TTL : PROBE_NO_TTL)) return hit.ok;
+    if (!pending.has(kind)) {
+      // 共用的探测不挂在某一个请求上：先发起的请求被取消，不连累同时等着的其它图片
+      const p = probe(kind).finally(() => pending.delete(kind));
+      pending.set(kind, p);
+    }
+    const p = pending.get(kind);
+    if (!signal) return p;
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason || new Error('aborted'));
+      const onAbort = () => reject(signal.reason || new Error('aborted'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      p.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+  }
+
+  async function probe(kind) {
     const ask = '这张图片整体是什么颜色？只回答颜色名称。';
+    const signal = AbortSignal.timeout(90_000);
     let text = '';
     try {
       text = kind === 'vision'
-        ? String((await o.vision({ imageDataUrl: redPng(), prompt: ask, maxTokens: 20, timeoutMs: 60_000, signal })).text || '')
-        : textOf(await o.complete({ messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: redPng() } }] }], maxTokens: 20, timeoutMs: 60_000, signal }));
+        ? String((await o.vision({ imageDataUrl: redPng(), prompt: ask, maxTokens: PROBE_MAX_TOKENS, timeoutMs: 60_000, signal })).text || '')
+        : textOf(await o.complete({ messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: redPng() } }] }], maxTokens: PROBE_MAX_TOKENS, timeoutMs: 60_000, signal }));
     } catch (e) {
-      if (signal && signal.aborted) throw e;
+      // 通道拒收图片 = 看不到；超时、断网、限流等照实报错，不说成「看不到图片」，也不记结果
+      if (!rejectsImage(e)) throw e;
       text = '';
     }
     const ok = /红|red/i.test(text);

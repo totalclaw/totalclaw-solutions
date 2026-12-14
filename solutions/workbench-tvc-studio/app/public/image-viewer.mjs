@@ -1,10 +1,11 @@
 import {t} from './locale.mjs'
 import {icon} from './icons.mjs'
 import {wearableReferencePhoto} from './character-looks.mjs'
+import {displayUrl} from './display-url.mjs'
 
 export function refreshAssetPreviews(asset){
   for(const element of document.querySelectorAll('[data-preview-asset="'+CSS.escape(asset.id)+'"]')){
-    const source=element.hasAttribute('data-wearable-photo')?wearableReferencePhoto(asset):asset.url
+    const source=displayUrl(element.hasAttribute('data-wearable-photo')?wearableReferencePhoto(asset):asset.url)
     const img=element.querySelector('img')
     if(img&&img.getAttribute('src')!==source)img.src=source
     const download=element.querySelector('a[download]')
