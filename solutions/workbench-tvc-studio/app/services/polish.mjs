@@ -176,7 +176,9 @@ export async function polishSound(options){
   return {track:await polish(options,{
     role:spec.role,
     rules:[spec.rule,
-      ...(keys.includes('line')?['line 不超过 '+voiceSampleLimit+' 字，是一句完整、好念的话。']:[]),
+      ...(keys.includes('line')?['line 不超过 '+voiceSampleLimit+' 字，是一句完整、好念的话。',
+        // 音色文案尽量押韵：广告口号式的两个短分句、句尾同韵，好记好念
+        'line 尽量押韵：写成两个短分句（中间用逗号），两句的最后一个字押同一个韵，像广告口号一样顺口好记，例如「旺铺亮新颜，好运到门前」「一杯好茶香，一天好时光」；意思贴合原句和创意，不要为了押韵硬凑生僻字。']:[]),
       'style 不超过 '+styleLimit+' 字。'],
     format:'返回 {'+keys.map(key=>'"'+key+'":""').join(',')+'}，每一项都要写。',
     payload:{track:{kind:options.track.kind,...(name?{name}:{}),...track}},
@@ -195,6 +197,55 @@ export async function polishSound(options){
         if(issue)throw Error(issue)
       }
       return out
+    }
+  })}
+}
+
+// ---------- 创意描述（结合上传的参考图） ----------
+export const briefPolishLimit=2000
+const briefReferenceLimit=30
+const imageNumbers=text=>[...String(text).normalize('NFKC').matchAll(/图\s*(\d+)/gu)].map(m=>Number(m[1]))
+
+/** 页面发来的参考图：只要图号、识别出的名称和画面描述（不发图片本身） */
+function briefReferences(value){
+  if(!Array.isArray(value))return []
+  const out=[],seen=new Set()
+  for(const ref of value.slice(0,briefReferenceLimit)){
+    const number=Number(ref?.number),name=isText(ref?.name)?ref.name.trim().slice(0,60):'',description=isText(ref?.description)?ref.description.trim().slice(0,300):''
+    if(!Number.isSafeInteger(number)||number<1||seen.has(number)||!name&&!description)continue
+    seen.add(number);out.push({number,...(name?{name}:{}),...(description?{description}:{})})
+  }
+  return out
+}
+
+export async function polishBrief(options){
+  const brief=isText(options.creative?.brief)?options.creative.brief.trim():''
+  if(chars(brief)>briefPolishLimit)throw fail('创意描述最多 '+briefPolishLimit+' 字。')
+  const references=briefReferences(options.references)
+  if(!brief&&!references.length)throw fail('先写几句创意描述，或上传参考图并识别后再润色。')
+  const numbers=new Set(references.map(ref=>ref.number))
+  const before=chars(brief)
+  const maxChars=Math.min(briefPolishLimit,Math.max(Math.ceil(before*2.5),before+800))
+  // 创意描述本身就是要改写的内容，不再作为背景重复发送
+  return {creative:await polish({...options,brief:''},{
+    role:'你是一位国际 4A 广告公司的资深创意总监，擅长把客户需求和参考图整理成清晰、有画面感的广告创意简报。',
+    rules:[
+      'creative.brief 是用户写的创意描述（后面会据此写故事脚本和分镜）；references 是用户上传的参考图，每项有图号 number、识别出的名称 name 和画面描述 description。',
+      references.length?'结合参考图润色：写清要拍什么、主推什么、目标人群和画面风格氛围；把参考图里看得到的具体内容（建筑外观、空间布局、材质、光线、色调）用「图N」点名写进去，说明它在片中怎么用（例如开场外景、室内展示、风格基调）。只写图中确实有的内容，不要提没有上传的图号。':'没有参考图：只润色文字本身，写得更具体、更有画面感。',
+      brief?'保留用户原文的全部要求、卖点、数字、联系方式和限制条件（例如「不要杂乱元素」「文字醒目」），可以重新组织语序，但不能丢。':'用户还没写创意描述：根据参考图写一段可直接使用的创意描述，主题按图中内容判断，不编造品牌名和价格。',
+      '不编造优惠、价格、面积、地址、奖项等原文和参考图里都没有的信息。写成连贯的中文段落，不用 Markdown 标题和列表符号，不超过 '+maxChars+' 字。'
+    ],
+    format:'返回 {"brief":""}。',
+    payload:{creative:{brief},...(references.length?{references}:{})},
+    budget:Math.min(3000,800+Math.ceil(maxChars*1.3)),
+    check(value){
+      if(!value||typeof value!=='object'||Array.isArray(value))throw Error('请只返回一个 JSON 对象')
+      if(!isText(value.brief)||!value.brief.trim())throw Error('brief（创意描述）不能为空')
+      const text=value.brief.trim()
+      if(chars(text)>maxChars)throw Error('创意描述写得太长（'+chars(text)+' 字），请控制在 '+maxChars+' 字以内')
+      const unknown=[...new Set(imageNumbers(text).filter(n=>!numbers.has(n)&&!imageNumbers(brief).includes(n)))]
+      if(unknown.length)throw Error('只能引用上传了的参考图，没有 '+unknown.map(n=>'图'+n).join('、'))
+      return {brief:text}
     }
   })}
 }

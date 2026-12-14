@@ -148,3 +148,52 @@ test('oversized text, long instructions or missing modules are rejected before c
   }
   assert.equal(fetch.mock.callCount(),0)
 })
+
+test('创意描述润色：带上参考图的图号、名称和描述（不带图片），不重复发创意原文；引用没上传的图号会重试后拒绝',async t=>{
+  const brief='商业物业火热招商！区位优越，客流稳定，不要杂乱元素。'
+  const references=[{number:1,name:'曲线塔楼商业广场',description:'弧形双塔与底层商业裙房围合出步行广场。'},{number:2,name:'临窗开放式办公区',description:'大面玻璃窗，白色长桌成排。'}]
+  const polished='商业物业火热招商！以图1的弧形双塔和步行广场作为开场外景，图2的临窗办公区展示配套，区位优越、客流稳定，画面干净不杂乱。'
+  let calls=0
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {system,user}=request(init)
+    calls++
+    assert.deepEqual(user,{platform:'抖音',duration:15,creative:{brief},references})
+    assert.match(system,/用「图N」点名/u)
+    assert.match(system,/保留用户原文的全部要求/u)
+    assert.doesNotMatch(JSON.stringify(user),/data:image/)
+    return completion({brief:calls===1?polished.replace('图2','图5'):polished})
+  })
+  const response=await run('polishBrief',{brief,platform:'抖音',duration:15,creative:{brief},references:[...references,{number:3}]})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{creative:{brief:polished}})
+  assert.equal(calls,2,'第一次引用了没上传的图5，重试一次')
+})
+
+test('创意描述润色：没写创意时按参考图写一段；两样都没有时直接提示，不调用模型',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {system,user}=request(init)
+    assert.match(system,/根据参考图写一段可直接使用的创意描述/u)
+    assert.deepEqual(user.creative,{brief:''})
+    return completion({brief:'以图1的弧形塔楼为主角，拍一支写字楼招商广告。'})
+  })
+  const ok=await run('polishBrief',{creative:{brief:''},references:[{number:1,name:'弧形塔楼',description:'三栋流线型塔楼。'}]})
+  assert.equal(ok.status,200)
+  const empty=await run('polishBrief',{creative:{brief:'  '},references:[]})
+  assert.equal(empty.status,400)
+  assert.match((await empty.json()).error,/先写几句创意描述/)
+  assert.equal(fetch.mock.callCount(),1)
+})
+
+test('音色文案润色要求押韵（两个短分句、句尾同韵），仍限 20 字',async t=>{
+  const rhymed={line:'旺铺亮新颜，好运到门前',style:'中性声线，语速适中，句尾收稳'}
+  t.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const {system}=request(init)
+    assert.match(system,/line 尽量押韵/u)
+    assert.match(system,/line 不超过 20 字/u)
+    return completion(rhymed)
+  })
+  for(const kind of ['narration','voice']){
+    const response=await run('polishSound',{...context,track:{kind,line:'旺铺，已经亮在这里。',style:kind==='narration'?'中性声线，语速适中':'沉稳的中年男声'}})
+    assert.equal(response.status,200,kind)
+  }
+})

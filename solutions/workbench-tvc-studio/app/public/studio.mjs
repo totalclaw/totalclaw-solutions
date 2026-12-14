@@ -49,8 +49,10 @@ import {shotDirection,directionFields,directionVersion,alignShotDirection,withSh
 import {soundTracks,soundSignature,currentSound,filmSoundtrack,fitMusic,shotVoices,shotSpeechSignature,speechEnabled,speechTakeChanged,narrationInput,narrationEdits,narrationDirection,narrationAuditionStyle,setNarrationEnabled} from './soundtrack.mjs'
 import {narrationStyleIssue,repeatedNarrationSentence,voiceSampleLimit} from './narration-delivery.mjs'
 import {awaitingSound,soundCheckDelay,readSoundResult} from './sound-results.mjs'
+import {isVoiceTake,voiceTakeSpec,voiceTakeStyles,voiceTakes} from './voice-takes.mjs'
 import {brandFacts,brandInsertText,brandNow,initBrand,onBrand,openBrandPanel,textMentionsBrand} from './brand.mjs'
 import {initPolish} from './polish-module.mjs'
+import {filmSrt,resetSubtitles,setShotCaption,setSubtitleOption} from './film-subtitles.mjs'
 
   loadLanguage()
   // 跟随 qiye-app 系统语言：嵌在 qiye-app 里时地址带 ?hostLang=（宿主 <html lang>），宿主语言变了才覆盖手动选的语言
@@ -253,6 +255,14 @@ import {initPolish} from './polish-module.mjs'
     writerKey:()=>keys.writer,writerReady:()=>requireKeys('writer',async()=>{}),
     context:()=>({brief:p.brief.trim(),platform:p.platform,duration:p.duration}),
     apply:{
+      // 创意描述：等同在输入框里手动改（字数、标签、故事是否过期都走输入框同一套处理）
+      async brief(_id,fields){
+        const box=byId('brief')
+        if(!box||box.disabled)return false
+        box.value=fields.brief.slice(0,2000)
+        box.dispatchEvent(new Event('input',{bubbles:true}))
+        await persist();toast(storageError||'创意描述已更新。')
+      },
       async story(id,fields){
         const story=p.stories.find(s=>s.id===id)
         if(!story||!fields.title.trim()||!fields.script.trim())return false
@@ -802,7 +812,7 @@ import {initPolish} from './polish-module.mjs'
       const {stories,brandMarkSource,featuredSources=[],productNames}=result
       saveBriefProductNames(p,productNames)
       Object.assign(p,{brandMarkSource,brandMarkBrief:input.brief,featuredSources,featuredSourceBrief:input.brief})
-      Object.assign(p,{stories,storySignature:signature(p),selected:(stories.find(s=>s.id===pick)||stories[0]).id,shots:[],shotsStory:'',shotsStoryContent:'',assets:[],inventoryReviewed:false,lookInventoryVersion:0,queuedLookImages:[],soundEdits:{},soundJobs:{},confirmed:false,stage:0,reachedStage:0})
+      Object.assign(p,{stories,storySignature:signature(p),selected:(stories.find(s=>s.id===pick)||stories[0]).id,shots:[],shotsStory:'',shotsStoryContent:'',assets:[],inventoryReviewed:false,lookInventoryVersion:0,queuedLookImages:[],soundEdits:{},soundJobs:{},voiceTakes:undefined,confirmed:false,stage:0,reachedStage:0})
     })
     storyClock=null
     if(!error)byId('stories')?.scrollIntoView({behavior:'smooth',block:'start'})
@@ -812,7 +822,7 @@ import {initPolish} from './polish-module.mjs'
     if(typeof result.brandMarkSource==='string')Object.assign(project,{brandMarkSource:result.brandMarkSource,brandMarkBrief:project.brief.trim()})
     const shots=result.shots
     for(const shot of shots)if(shot.stillPrompt)shot.stillPromptBasis=stillPromptBasis(project,shot)
-    Object.assign(project,{shots,shotsStory:project.selected,shotsStoryContent:storyContent(story),assets:[],inventoryReviewed:false,lookInventoryVersion:0,queuedLookImages:[],soundEdits:{},soundJobs:{},confirmed:false,stage:1,reachedStage:1})
+    Object.assign(project,{shots,shotsStory:project.selected,shotsStoryContent:storyContent(story),assets:[],inventoryReviewed:false,lookInventoryVersion:0,queuedLookImages:[],soundEdits:{},soundJobs:{},voiceTakes:undefined,confirmed:false,stage:1,reachedStage:1})
   }
   async function makeShots(force=false){
     const running=localShotJobs?.visible()
@@ -963,7 +973,7 @@ import {initPolish} from './polish-module.mjs'
         }
       }
       delete p.storyboardNeedsAssets
-      Object.assign(p,{assets:next,assetSetId:crypto.randomUUID(),inventoryReviewed:true,featuredItemsReviewed:true,lookInventoryVersion:signedInventoryVersion,queuedLookImages:[],soundEdits:{},soundJobs:{},confirmed:false,stage:2,reachedStage:2})
+      Object.assign(p,{assets:next,assetSetId:crypto.randomUUID(),inventoryReviewed:true,featuredItemsReviewed:true,lookInventoryVersion:signedInventoryVersion,queuedLookImages:[],soundEdits:{},soundJobs:{},voiceTakes:undefined,confirmed:false,stage:2,reachedStage:2})
       syncUploadedWearers(p)
       saveWearerDecisions(p,result.wearerDecisions)
       if(needsWearerReview(p))p.inventoryReviewed=false
@@ -1115,6 +1125,10 @@ import {initPolish} from './polish-module.mjs'
       if(edit!==editor||!modal.open||editor.photoController)return
       if(upload&&byId('uploadImage')?.files[0]!==file||adding&&value('assetType')!==type)return
       const updated={...a,type,name,description,details,style,shotIds,url,custom:upload||!!a?.custom}
+      // 招牌文字（如公司名称）：只有道具和场景有；改了要重绘这项资产
+      const signText=(type==='prop'||type==='scene')&&byId('assetSignText')?value('assetSignText').slice(0,60):''
+      if(signText)updated.signText=signText
+      else delete updated.signText
       if(type==='prop'&&editor.features.marks.length)updated.featureMarkLabels=editor.features.marks
       else delete updated.featureMarkLabels
       if(!upload&&type==='prop'&&a&&a.name!==name){
@@ -1136,7 +1150,7 @@ import {initPolish} from './polish-module.mjs'
       normalizeSceneSettings([updated],p.assets)
       const sameLinks=a&&JSON.stringify(shotIds)===JSON.stringify(a.shotIds)
       const baseline=a&&{...a,details:editor.features.details}
-      const appearanceChanged=a&&(upload||assetText(updated)!==assetText(baseline))
+      const appearanceChanged=a&&(upload||assetText(updated)!==assetText(baseline)||(updated.signText||'')!==(a.signText||''))
       if(a&&!upload&&!appearanceChanged){
         // Saving the recognized lettering records an existing detail of this photo.
         // It does not change the image, the reviewed appearance or the shot bindings.
@@ -1690,7 +1704,7 @@ import {initPolish} from './polish-module.mjs'
     await saveMedia(key,blob)
     if(!current())return false
     media.set(key,URL.createObjectURL(blob));job.mediaKey=key;job.state='done';delete job.reason
-    if(spec.referenceOnly&&speechEnabled(project))flagSpeechChanges(project)
+    if(spec.referenceOnly&&!isVoiceTake(spec.key)&&speechEnabled(project))flagSpeechChanges(project)
     return true
   }
   function pendingSoundChecks(){
@@ -1720,9 +1734,10 @@ import {initPolish} from './polish-module.mjs'
       await persist()
       if(!current())return
       if(p.stage===3){
-        const visible=soundTracks(p).find(s=>s.key===spec.key)
-        const card=[...root.querySelectorAll('[data-track]')].find(c=>c.dataset.track===spec.key)
-        if(visible&&card&&currentSound(p,visible)===job)card.outerHTML=soundCard(p,media,visible,!!narrationController&&!narrationController.signal.aborted,narrationIssue)
+        const take=isVoiceTake(spec.key),trackKey=take?'narration':spec.key
+        const visible=soundTracks(p).find(s=>s.key===trackKey)
+        const card=[...root.querySelectorAll('[data-track]')].find(c=>c.dataset.track===trackKey)
+        if(visible&&card&&(take||currentSound(p,visible)===job))card.outerHTML=soundCard(p,media,visible,!!narrationController&&!narrationController.signal.aborted,narrationIssue)
       }else if(p.stage===4)render()
     }).finally(()=>{checkingSounds.delete(job.id);scheduleSoundChecks()})
     checkingSounds.set(job.id,check)
@@ -1782,7 +1797,7 @@ import {initPolish} from './polish-module.mjs'
       }
     }
   }
-  async function generateSound(spec){
+  function checkSoundSpec(spec){
     if(!spec.style.trim()||(spec.kind!=='music'&&!spec.line.trim()))throw new Error(spec.kind==='music'?'请先填写配乐风格。':spec.kind==='voice'?'请先填写音色文案和音色与气质。':'请先填写音色文案和朗读风格。')
     if(spec.referenceOnly&&spec.line.length>voiceSampleLimit)throw new Error('请将音色文案缩短到 20 字以内。')
     if(spec.kind==='narration'){
@@ -1791,54 +1806,99 @@ import {initPolish} from './polish-module.mjs'
       const repeated=repeatedNarrationSentence(spec.line)
       if(repeated)throw new Error(t('旁白正文中这句出现了多次，请保留一次：「{0}」',repeated))
     }
-    const owner=p
-    if((await accountRequest('libtvAuth')).state!=='connected'){
-      const login=await accountRequest('libtvOpenLogin')
-      if(p!==owner)return
-      if(login.state!=='connected'){
-        pending=()=>generateSound(spec)
-        dialog('连接生成账号','<a class="primary" href="'+e(login.url)+'" target="_blank" rel="noopener noreferrer" data-external>'+t("前往账号授权页")+'</a>',
-          button('close','取消')+button('confirmAction','已授权，继续','check','primary'))
-        return
-      }
+  }
+  /** 生成账号没连上就弹出授权，授权后重试 retry；已连上返回 true */
+  async function soundAccountReady(owner,retry){
+    if((await accountRequest('libtvAuth')).state==='connected')return p===owner
+    const login=await accountRequest('libtvOpenLogin')
+    if(p!==owner)return false
+    if(login.state==='connected')return true
+    pending=retry
+    dialog('连接生成账号','<a class="primary" href="'+e(login.url)+'" target="_blank" rel="noopener noreferrer" data-external>'+t("前往账号授权页")+'</a>',
+      button('close','取消')+button('confirmAction','已授权，继续','check','primary'))
+    return false
+  }
+  /** 提交一条音频任务（准备 → 报价 → 运行）；同样的设置已在等结果就不重复提交 */
+  async function submitSoundJob(spec){
+    p.soundJobs??={}
+    let job=p.soundJobs[spec.key]?.signature===soundSignature(spec)?p.soundJobs[spec.key]:null
+    if(awaitingSound(job))return
+    if(!job||!['preparing','quoted'].includes(job.state)){
+      job=p.soundJobs[spec.key]={id:crypto.randomUUID(),signature:soundSignature(spec),state:'preparing',projectName:projectName(p)}
     }
+    delete job.reason
+    await saveSamples()
+    try{
+      const result=await accountRequest('libtvAudioPrepare',{...spec,projectId:p.id,projectName:job.projectName},{requestId:job.id})
+      job.state=result.status;job.reason=result.reason
+      if(job.state==='quoted'){
+        submittingSounds.add(job.id)
+        job.state='checking';job.submittedAt=Date.now();delete job.checkedAt;delete job.verifiedAt
+        await saveSamples()
+        const accepted=await accountRequest('libtvAudioRun',{taskId:job.id,confirmed:true})
+        job.state=accepted.status;job.reason=accepted.reason
+      }
+    }catch(err){
+      if([400,401,402,403,404,409,413,422,429].includes(err.status))job.state='failed'
+      job.reason=err.message
+      throw err
+    }finally{
+      submittingSounds.delete(job.id);scheduleSoundChecks()
+      await saveSamples()
+    }
+  }
+  /** 旁白：用当前文案按三种声线各录一条试音，让用户试听后选一个 */
+  async function generateVoiceTakes(spec){
+    checkSoundSpec(spec)
+    const styles=voiceTakeStyles(spec)
+    if(styles.length<3)throw new Error('暂时凑不出三种不同的读法，请调整朗读风格后再试。')
+    const owner=p
+    if(!await soundAccountReady(owner,()=>generateVoiceTakes(spec)))return
+    const same=()=>owner===p&&soundTracks(p).some(s=>soundSignature(s)===soundSignature(spec))
+    if(!same())return
+    confirmAction(t('生成三个候选音色'),t('将用你配置的生成服务按三种不同声线各录一条旁白试音（各约 3–5 秒），费用由该服务账号承担。录好后试听，选一个作为旁白音色。'),async()=>{
+      if(!same())return
+      await task(t('正在提交候选音色…'),async()=>{
+        p.soundEdits??={}
+        p.soundEdits.narration={...p.soundEdits.narration,line:spec.line,style:spec.style,referenceOnly:true,source:JSON.stringify(narrationInput(p)),compactStyle:true}
+        p.voiceTakes={line:spec.line,styles}
+        await saveSamples()
+        for(const [i,style] of styles.entries())await submitSoundJob(voiceTakeSpec(i,spec.line,style))
+      })
+      if(!error)void refreshSounds()
+    })
+  }
+  /** 选用一个候选：把它的读法写回「朗读风格」，那条试音就是旁白音色 */
+  async function useVoiceTake(index){
+    const take=voiceTakes(p)[index]
+    if(!take?.job||take.job.state!=='done'||!take.job.mediaKey)throw new Error('这条候选还没录好，请稍后再选。')
+    p.soundEdits??={}
+    p.soundEdits.narration={...p.soundEdits.narration,line:take.spec.line,style:take.spec.style,referenceOnly:true,source:JSON.stringify(narrationInput(p)),compactStyle:true,userEdited:true}
+    const spec=soundTracks(p).find(s=>s.kind==='narration')
+    if(!spec||spec.line!==take.spec.line||spec.style!==take.spec.style)throw new Error('旁白设置已变化，请重新生成候选音色。')
+    p.soundJobs.narration={...take.job,signature:soundSignature(spec)}
+    if(speechEnabled(p))flagSpeechChanges(p)
+    await persist()
+    render()
+    toast(t('已选用{0}作为旁白音色。',t(take.label)))
+  }
+  async function generateSound(spec){
+    checkSoundSpec(spec)
+    const owner=p
+    if(!await soundAccountReady(owner,()=>generateSound(spec)))return
     if(p!==owner||!soundTracks(owner).some(s=>soundSignature(s)===soundSignature(spec)))return
     const name=spec.kind==='voice'?t('{0}的音色',spec.name):t(spec.name)
     const message=spec.kind==='voice'?t('将用你配置的生成服务按 1.3 倍音量生成一条{0}，费用由该服务账号承担。',name):'将用你配置的生成服务生成，费用由该服务账号承担。'
     confirmAction(t('生成{0}',name),message,async()=>{
       if(owner!==p||!soundTracks(p).some(s=>soundSignature(s)===soundSignature(spec)))return
       await task(t('正在提交{0}…',name),async()=>{
-        p.soundJobs??={}
-        let job=currentSound(p,spec)
-        if(awaitingSound(job))return
+        if(awaitingSound(currentSound(p,spec)))return
         if(spec.referenceOnly){
           p.soundEdits??={}
           p.soundEdits[spec.key]={...p.soundEdits[spec.key],line:spec.line,style:spec.style,referenceOnly:true}
           if(spec.kind==='narration')Object.assign(p.soundEdits[spec.key],{source:JSON.stringify(narrationInput(p)),compactStyle:true})
         }
-        if(!job||!['preparing','quoted'].includes(job.state)){
-          job=p.soundJobs[spec.key]={id:crypto.randomUUID(),signature:soundSignature(spec),state:'preparing',projectName:projectName(p)}
-        }
-        delete job.reason
-        await saveSamples()
-        try{
-          const result=await accountRequest('libtvAudioPrepare',{...spec,projectId:p.id,projectName:job.projectName},{requestId:job.id})
-          job.state=result.status;job.reason=result.reason
-          if(job.state==='quoted'){
-            submittingSounds.add(job.id)
-            job.state='checking';job.submittedAt=Date.now();delete job.checkedAt;delete job.verifiedAt
-            await saveSamples()
-            const accepted=await accountRequest('libtvAudioRun',{taskId:job.id,confirmed:true})
-            job.state=accepted.status;job.reason=accepted.reason
-          }
-        }catch(err){
-          if([400,401,402,403,404,409,413,422,429].includes(err.status))job.state='failed'
-          job.reason=err.message
-          throw err
-        }finally{
-          submittingSounds.delete(job.id);scheduleSoundChecks()
-          await saveSamples()
-        }
+        await submitSoundJob(spec)
       })
       if(!error)void refreshSounds()
     })
@@ -2570,6 +2630,15 @@ import {initPolish} from './polish-module.mjs'
       await reviewForStage(3,rebuild);return
     }
     if(action==='confirmSounds'){await reviewForStage(4,reachedStage(p)>=4);return}
+    if(action==='resetSubtitles'){resetSubtitles(p);changed();render();toast('已恢复为自动字幕。');return}
+    if(action==='downloadSrt'){
+      const srt=filmSrt(p)
+      if(!srt.trim()){toast('还没有字幕内容：各镜没有旁白或台词，可以先在字幕框里填写。');return}
+      const url=URL.createObjectURL(new Blob(['\ufeff'+srt],{type:'application/x-subrip;charset=utf-8'})),a=document.createElement('a')
+      a.href=url;a.download=(projectName(p,'')||'TVC广告')+'.srt'
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+      return
+    }
     if(action==='disableNarration'||action==='enableNarration'){
       const card=root.querySelector('[data-track="narration"]')
       if(!card||!soundTracks(p,{includeDisabledNarration:true}).some(s=>s.kind==='narration'))return
@@ -2597,6 +2666,16 @@ import {initPolish} from './polish-module.mjs'
       card.outerHTML=soundCard(p,media,spec)
       root.querySelector('[data-track="narration"] [data-sound-field=style]')?.focus({preventScroll:true})
       await persist()
+      return
+    }
+    if(action==='generateVoiceTakes'){
+      const spec=soundTracks(p).find(s=>s.kind==='narration')
+      if(spec&&localMagi)await generateVoiceTakes(spec)
+      return
+    }
+    if(action==='useVoiceTake'){await useVoiceTake(Number(id));return}
+    if(action==='checkVoiceTakes'){
+      await Promise.all(voiceTakes(p).filter(take=>awaitingSound(take.job)).map(take=>checkSound(p,take.spec,take.job,true)))
       return
     }
     if(action==='generateSound'||action==='checkSound'){
@@ -2631,6 +2710,15 @@ import {initPolish} from './polish-module.mjs'
   })
   document.addEventListener('input',event=>{
     if(edit?.upload&&Object.hasOwn(photoFields,event.target.id))edit.editedFields?.add(event.target.id)
+    // 第 04 步「视频字幕」：逐镜修改字幕（只改文字，不重画整页）
+    const subtitleShot=event.target.dataset?.subtitleShot
+    if(subtitleShot){
+      const shot=p.shots.find(s=>s.id===subtitleShot)
+      if(shot){setShotCaption(p,shot,event.target.value);changed()}
+      const reset=root.querySelector('[data-action=resetSubtitles]')
+      if(reset)reset.disabled=!p.subtitles?.edits
+      return
+    }
     const {soundKey,soundField}=event.target.dataset
     if(soundKey&&['style','line'].includes(soundField)){
       if(!soundTracks(p).some(s=>s.key===soundKey))return
@@ -2710,6 +2798,11 @@ import {initPolish} from './polish-module.mjs'
   if(parent!==window)try{parent.postMessage({type:'tvc:locale?'},'*')}catch{}
   document.addEventListener('change',event=>{
     if(event.target.id==='durationPreset'){selectDuration(event.target.value);return}
+    const subtitle=event.target.dataset?.subtitle
+    if(subtitle==='enabled'||subtitle==='style'){
+      setSubtitleOption(p,subtitle,subtitle==='enabled'?event.target.checked:event.target.value)
+      changed();render();return
+    }
     if(event.target.id==='studioLanguage'){
       if(setLanguage(event.target.value))languageChanged(true)
       return

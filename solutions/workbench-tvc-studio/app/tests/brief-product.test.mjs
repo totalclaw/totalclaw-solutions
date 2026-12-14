@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {api} from '../services/api.mjs'
 import {verifyProductMarkCrops} from '../services/writer.mjs'
-import {applyPhotoRecognition,attachBriefPhoto,attachProductPhoto,briefProductAssetId,briefPhotos,editableBriefPhotos,namedBriefPhotos,photoAssetId,photoManifest,photoVisibleMarks,recognitionKey,referenceContext,renumberBriefPhotos,productContext,saveBriefProductNames,verifiedMarkRegionVersion} from '../public/brief-product.mjs'
+import {acceptsBriefImage,referenceKinds,applyPhotoRecognition,attachBriefPhoto,attachProductPhoto,briefProductAssetId,briefPhotos,editableBriefPhotos,namedBriefPhotos,photoAssetId,photoManifest,photoVisibleMarks,recognitionKey,referenceContext,renumberBriefPhotos,productContext,saveBriefProductNames,verifiedMarkRegionVersion} from '../public/brief-product.mjs'
 import {submitAssetImage} from '../public/asset-images.mjs'
 import {videoReferences} from '../public/video-prompts.mjs'
 
@@ -129,12 +129,12 @@ test('a visible feature can survive without crop coordinates; blank surfaces and
 test('identifying the same scene as a brief reference or a replacement excludes people from its fields',async t=>{
   t.mock.method(globalThis,'fetch',async()=>reply({kind:'scene',name:'沙丘',description:'中景为女孩与沙丘斜面，后方山脊层叠。',
     details:'沙面有纹理，裙摆拖过沙脊。',style:'逆光落在沙脊，女孩站在暖光里。'}))
-  const requests=[['identifyAssetPhoto',{image,type:'scene'}],['identifyReference',{image,number:1,manifest:[{number:1}]}]]
-  for(const [action,input] of requests){
-    const response=await post(action,input),scene=await response.json()
-    assert.equal(response.status,200)
-    assert.match(scene.description,/中景为沙丘斜面/);assert.doesNotMatch(JSON.stringify(scene),/女孩|裙摆/)
-  }
+  const response=await post('identifyAssetPhoto',{image,type:'scene'}),scene=await response.json()
+  assert.equal(response.status,200)
+  assert.match(scene.description,/中景为沙丘斜面/);assert.doesNotMatch(JSON.stringify(scene),/女孩|裙摆/)
+  // 上传的参考图一律是 reference：原样保留识别描述，人物由生成场景时的空景规则去掉
+  const reference=await (await post('identifyReference',{image,number:1,manifest:[{number:1}]})).json()
+  assert.deepEqual(reference,{kind:'reference',name:'沙丘',description:'中景为女孩与沙丘斜面，后方山脊层叠。'})
   t.mock.method(globalThis,'fetch',async()=>reply({kind:'scene',name:'女孩',description:'女孩在微笑。',details:'',style:''}))
   assert.equal((await post('identifyAssetPhoto',{image,type:'scene'})).status,422)
 })
@@ -227,17 +227,17 @@ test('product photos describe visible marks on the card with an appearance fallb
     return reply({kind:'product',name,description})
   })
   const photo={id:'coat',number:1,url:image,fileName:'unrelated-brand.png'}
-  const manifest=photoManifest([photo])
   for(description of descriptions){
-    const identified=await post('identifyReference',{image,number:1,manifest})
+    const identified=await post('identifyProduct',{image})
     assert.equal(identified.status,200)
-    applyPhotoRecognition(photo,await identified.json(),recognitionKey('',[photo]))
+    const product=await identified.json()
+    // 旧项目里识别成商品的上传图（1.4.0 起上传图一律是参考图）
+    applyPhotoRecognition(photo,{...product,kind:'product'},recognitionKey('',[photo]))
     assert.equal(photo.name,name)
     assert.equal(photo.description,description)
-    const legacy=await post('identifyProduct',{image})
     const visibleMarks=description===descriptions[0]||description===descriptions[1]?[description.split('，')[0]]:[]
     assert.deepEqual(photoVisibleMarks(photo),visibleMarks)
-    assert.deepEqual(await legacy.json(),{name,description,...(visibleMarks.length?{visibleMarks}:{})})
+    assert.deepEqual(product,{name,description,...(visibleMarks.length?{visibleMarks}:{})})
   }
 })
 
@@ -245,9 +245,9 @@ test('an observed inscription belongs to one product photo and follows edits, re
   const mark='左胸白色“CALVIN KLEIN JEANS”标识',print='内领白底印有“Hi, World!”'
   const name='连帽羽绒服',description=mark+'，'+print+'；背景水印为“PHOTO STUDIO”。'
   t.mock.method(globalThis,'fetch',async()=>reply({kind:'product',name,description,visibleMarks:[mark,print,'PHOTO STUDIO','NIKE']}))
-  const response=await post('identifyReference',{image,number:1,manifest:[{number:1}]})
+  const response=await post('identifyProduct',{image})
   assert.equal(response.status,200)
-  const result=await response.json()
+  const result={...await response.json(),kind:'product'}
   assert.deepEqual(result.visibleMarks,[mark,print])
   const coat={id:'coat',number:1,fileName:'NIKE_upload.png'},style={...result,id:'style',number:2,kind:'style'}
   applyPhotoRecognition(coat,result,'first')
@@ -273,31 +273,35 @@ test('original-product, numbered-reference and replacement uploads return only l
   t.mock.method(globalThis,'fetch',async(_url,init)=>{
     const [system,user]=JSON.parse(init.body).messages
     assert.equal(user.content[1].image_url.url,image)
+    calls++
+    if(/用户上传的参考图/.test(system.content)){
+      assert.doesNotMatch(system.content,/markRegions|visibleMarks/,'参考图不做商品标识扫描')
+      return reply({...subjects,kind,visibleMarks:[wordmark.label],markRegions})
+    }
     assert.match(system.content,/整张图片（含全部留白）的左上角/)
     assert.match(system.content,/文字能读清时逐字保留完整原文、大小写与空格/)
     assert.match(system.content,/仅由文字组成的 Logo.*用 logo.*普通印字用 text/)
-    calls++
     return reply({...subjects,kind,visibleMarks:[wordmark.label],markRegions,markRegionVersion:verifiedMarkRegionVersion})
   })
   const brief={image,number:1,manifest:[{number:1}]}
   const photo={id:'coat',url:image,name:'用户命名',nameEdited:true,description:'用户的商品描述',descriptionEdited:true,markRegionVersion:verifiedMarkRegionVersion}
-  for(const [action,input] of [['identifyProduct',{image}],['identifyAssetPhoto',{image,type:'prop'}],['identifyReference',brief]]){
+  for(const [action,input] of [['identifyProduct',{image}],['identifyAssetPhoto',{image,type:'prop'}]]){
     const response=await post(action,input)
     assert.equal(response.status,200)
     const result=await response.json()
     assert.deepEqual(result.markRegions,[wordmark,emblem])
     assert.equal(result.markRegionVersion,undefined)
-    if(action==='identifyReference')applyPhotoRecognition(photo,result,'ref')
+    if(action==='identifyProduct')applyPhotoRecognition(photo,{...result,kind:'product'},'ref')
   }
   assert.equal(photo.name,'用户命名');assert.equal(photo.description,'用户的商品描述')
   assert.deepEqual(structuredClone(photo).markRegions,[wordmark,emblem])
   assert.equal(photo.markRegionVersion,undefined)
-  kind='style'
   const result=await (await post('identifyReference',brief)).json()
-  assert.equal(result.markRegions,undefined)
+  assert.equal(result.kind,'reference')
+  assert.equal(result.markRegions,undefined);assert.equal(result.visibleMarks,undefined)
   applyPhotoRecognition(photo,result,'色调')
   assert.equal(photo.markRegions,undefined)
-  assert.equal(calls,4)
+  assert.equal(calls,3)
 })
 
 test('legacy region detection independently scans the original even if the first pass missed every mark',async t=>{
@@ -549,7 +553,12 @@ test('numbered photos follow the creative brief through identification, story wr
     return reply({zh:'香水',en:'perfume',brandMarkSource:''})
   })
   const identify=async(p,text)=>{const res=await post('identifyReference',{image:p.url,brief:text,number:p.number,manifest:photoManifest(photos)});assert.equal(res.status,200);return res.json()}
-  for(const p of photos)Object.assign(p,await identify(p,brief))
+  for(const p of photos){
+    const result=await identify(p,brief)
+    assert.equal(result.kind,'reference','上传图一律识别为参考图')
+    // 以下按旧项目的分类（产品 / 场景 / 风格）走完整流程，旧草稿仍按原分类工作
+    Object.assign(p,result,{kind:records[p.number-1].kind})
+  }
   Object.assign(photos[0],userProduct,{nameEdited:true,descriptionEdited:true})
   applyPhotoRecognition(photos[0],records[0],recognitionKey(brief,photos))
   const project={brief,briefPhotos:photos},input={brief,...referenceContext(project)}
@@ -569,7 +578,7 @@ test('numbered photos follow the creative brief through identification, story wr
   assert.match(submitted.prompt,/图1：仅参考空间结构/);assert.match(submitted.prompt,/图2：仅参考色调/)
   const edited='图1只参考反光和色调。'
   assert.notEqual(recognitionKey(brief,photos),recognitionKey(edited,photos))
-  assert.equal((await identify(photos[0],edited)).kind,'style');assert.equal(inspected,4)
+  assert.equal((await identify(photos[0],edited)).kind,'reference');assert.equal(inspected,4)
 })
 
 test('a rejected reference reports an image-specific error and can be retried on its own',async t=>{
@@ -671,4 +680,19 @@ test('a saved photo renders with its original file name and replacing it invalid
   p.brief='皮衣'
   assert.equal(actionLabel(p),'重新生成故事')
   assert.doesNotMatch(workspace(p,{}),/id="stories"[^>]* hidden/)
+})
+
+test('上传的图一律是参考图：场景、道具、角色资产都可以引用，生成时按资产类型说明怎么参考',async()=>{
+  assert.ok(referenceKinds.includes('reference'))
+  for(const type of ['scene','prop','character'])assert.ok(acceptsBriefImage(type,'reference'),type)
+  const photos=[{id:'tower',number:1,url:'tower-photo',kind:'reference',name:'曲线塔楼',description:'弧形双塔与步行广场。'}]
+  const sent=[]
+  const call=async(_action,payload,taskId)=>{sent.push(payload);return {taskId,status:'submitted'}}
+  const scene={id:'scene-1',type:'scene',name:'商业广场',description:'塔楼下的步行广场',details:'',style:'',referenceIds:['brief-ref-tower']}
+  const sign={id:'prop-1',type:'prop',name:'木质招牌',description:'胡桃木招牌',details:'',style:'',referenceIds:['brief-ref-tower']}
+  for(const asset of [scene,sign])await submitAssetImage(asset,{briefPhotos:photos,assets:[scene,sign],save:async()=>{},call})
+  assert.deepEqual(sent.map(p=>p.references),[['tower-photo'],['tower-photo']])
+  assert.deepEqual(sent.map(p=>p.briefReferenceKinds),[['reference'],['reference']])
+  assert.match(sent[0].prompt,/图1：参考图中的空间结构/)
+  assert.match(sent[1].prompt,/图1：参考图中与本资产相关的外观/)
 })

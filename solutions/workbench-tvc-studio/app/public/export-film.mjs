@@ -3,6 +3,8 @@ import {mirrorFile} from './project-folders.mjs'
 import {fileLabel} from './locale.mjs'
 import {decodeFilmAudio,playFilmAudio} from './film-audio.mjs'
 import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
+import {exportCaptions} from './film-subtitles.mjs'
+import {captionChunks,drawCaption} from './captions.mjs'
 
   function waitFor(video,event,timeout=30000){
     return new Promise((resolve,reject)=>{
@@ -16,6 +18,8 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
     const {musicReady,musicUrl}=filmSoundtrack(project,media)
     if(!musicReady)throw new Error('请先在第四步生成背景音乐。')
     const files=[]
+    // 第 04 步「视频字幕」：开着时每镜带上字幕文字，合成时按样式烧进画面
+    const subtitles=exportCaptions(project)
     let timeline=0
     for(const shot of project.shots){
       const storyOffset=timeline
@@ -26,7 +30,8 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
       let res
       try{res=await fetch(url,{referrerPolicy:'no-referrer'})}catch{throw new Error('分镜链接不支持跨域读取，请下载分镜原片。')}
       if(!res.ok)throw new Error('分镜链接已失效，请使用已保存的原片。')
-      files.push({blob:await res.blob(),seconds:shot.duration,storyOffset,...clipMix})
+      const caption=subtitles.captions.get(shot.id)||''
+      files.push({blob:await res.blob(),seconds:shot.duration,storyOffset,...clipMix,...(caption?{caption}:{})})
     }
     if(!files.length)throw new Error('请先完成至少一个分镜视频。')
     async function readAudio(url,label){
@@ -37,14 +42,15 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
     }
     const music=await readAudio(musicUrl,'背景音乐')
     const {assembleFilm}=await import('./assemble-film.mjs')
-    const blob=await assembleFilm(files,project.ratio,music,progress,null,timeline)??await recordFilm(files,project.ratio,music,progress,timeline)
+    const captionOptions=subtitles.style&&files.some(file=>file.caption)?{captionStyle:subtitles.style}:{}
+    const blob=await assembleFilm(files,project.ratio,music,progress,null,timeline,captionOptions)??await recordFilm(files,project.ratio,music,progress,timeline,captionOptions.captionStyle)
     const url=URL.createObjectURL(blob),a=document.createElement('a')
     // 成片也存一份到项目的本机文件夹「成片/」
     void mirrorFile(project.id,projectName(project,''),project.id+'/film/'+Date.now(),blob,projectName(project,'')||fileLabel('TVC广告'))
     a.href=url;a.download=(projectName(project,'')||fileLabel('TVC广告'))+'.'+(blob.type.includes('mp4')?'mp4':'webm')
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
   }
-  async function recordFilm(files,ratio,musicBlob,progress,filmDuration){
+  async function recordFilm(files,ratio,musicBlob,progress,filmDuration,captionStyle=''){
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('此浏览器未提供视频合成接口。请使用支持视频合成的桌面浏览器，或下载各分镜。')
     const mime=['video/mp4;codecs=avc1.42001E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
     if(!mime)throw new Error('当前浏览器没有可用的视频编码器，可在分镜卡片下载原片。')
@@ -72,9 +78,12 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
       const wholeFilm=files.reduce((sum,file)=>sum+file.seconds,0)===filmDuration
       const actualDuration=loaded.reduce((sum,video,i)=>sum+Math.min(files[i].seconds,video.duration),0)
       const tracks=await decodeFilmAudio(audio,musicBlob,null,wholeFilm?actualDuration:filmDuration)
-      function draw(video){
+      const cues=files.map(file=>captionStyle&&file.caption?captionChunks(file.caption,file.seconds):[])
+      function draw(video,i){
         const scale=Math.min(w/video.videoWidth,h/video.videoHeight),dw=video.videoWidth*scale,dh=video.videoHeight*scale
         ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh)
+        const cue=cues[i]?.find(c=>video.currentTime>=c.from&&video.currentTime<c.to)
+        if(cue)drawCaption(ctx,w,h,cue.text,captionStyle)
       }
       // A newly resumed AudioContext can stay at time zero while the device
       // initializes. Let its render clock start before playing the first shot.
@@ -92,7 +101,7 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
       for(let i=0;i<loaded.length;i++){
         const video=loaded[i],seconds=files[i].seconds
         progress(`正在合成镜头 ${i+1} / ${loaded.length}，请保持页面在前台…`)
-        draw(video);await video.play()
+        draw(video,i);await video.play()
         if(i===0)recorder.start(1000)
         else if(recorder.state==='paused')recorder.resume()
         const backing=playFilmAudio(audio,mix,tracks,offset,wholeFilm?offset:files[i].storyOffset,seconds,files[i].useShotNarration)
@@ -100,7 +109,7 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
           let last=performance.now(),lastTime=video.currentTime
           function frame(){
             if(recorderError||video.error){reject(new Error('分镜播放或视频编码失败。'));return}
-            draw(video)
+            draw(video,i)
             if(video.currentTime!==lastTime){lastTime=video.currentTime;last=performance.now()}
             if(video.ended||video.currentTime>=seconds){video.pause();resolve();return}
             if(performance.now()-last>20000){reject(new Error('视频播放停滞，请保持页面在前台后再试。'));return}

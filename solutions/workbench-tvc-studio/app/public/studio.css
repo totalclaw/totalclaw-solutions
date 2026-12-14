@@ -411,15 +411,16 @@
 .tp-feat{transition:transform .25s,filter .25s,background-size .4s}.tp-feat:hover{filter:brightness(1.12) saturate(1.08)}
 .tp-feat-text{background:none}
 .tp-feat-text b{text-shadow:0 1px 8px #000a}
-/* 故事设定页：右侧「创意灵感」只和左侧「故事设定」等高，不随下方草稿 / 故事列表变高：
-   左栏各面板直接进网格（第一列逐行排），灵感放第一行第二列；contain:size 让它自己的内容不撑高这一行，卡片在里面滚动 */
+/* 故事设定页：右侧「创意灵感」高度固定，不随左侧变化（左侧上传很多参考图变长时，以前每张示例卡跟着拉高、图片被放得很大）。
+   左栏各面板直接进网格（第一列逐行排），灵感放第一行第二列、靠上对齐：卡片固定高度，整栏最高不超过一屏，多出的在里面滚动；
+   向下滚动时贴在顶部。 */
 @media(min-width:781px){
   .layout:has(> .side.inspo){align-items:start;row-gap:16px}
   .layout:has(> .side.inspo) > .stack{display:contents}
   .layout:has(> .side.inspo) > .stack > *{grid-column:1}
-  .layout > .side.inspo{grid-column:2;grid-row:1;align-self:stretch;contain:size;display:flex;flex-direction:column;min-height:0}
-  .layout > .side.inspo .inspirations{flex:1;min-height:0;overflow-y:auto;grid-auto-rows:minmax(150px,1fr)}
-  .layout > .side.inspo .seed{height:auto;min-height:150px}
+  .layout > .side.inspo{grid-column:2;grid-row:1;align-self:start;position:sticky;top:12px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0}
+  .layout > .side.inspo .inspirations{flex:0 1 auto;min-height:0;overflow-y:auto;grid-auto-rows:150px}
+  .layout > .side.inspo .seed{height:150px}
 }
 /* 技能广场 */
 .sk-main{max-width:1680px}
@@ -955,3 +956,20 @@ button.tp-opt{font:inherit;color:inherit;text-align:start;width:100%}
 .chapter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px;font-weight:600}
 .chapter-head:first-child{margin-top:0}
 .chapter-head span{font-weight:400;font-size:.86em;opacity:.7}
+.fieldhead .polish-toggle{min-height:30px;padding:3px 10px;font-size:13px;font-weight:500}
+.field>.polish-slot{margin-bottom:10px}
+/* 第 04 步「视频字幕」卡 */
+.subtitle-card .subtitle-options{display:grid;grid-template-columns:minmax(0,220px);margin-top:12px}
+.subtitle-card .subtitle-options select{height:38px;padding:0 34px 0 12px;appearance:none;width:100%;color:#e8eae6;background:#141517;border:1px solid #393b3f;border-radius:7px}
+.subtitle-card .subtitle-rows{display:grid;gap:10px;margin-top:12px;max-height:420px;overflow-y:auto;padding-right:4px}
+.subtitle-card .subtitle-row .textarea{min-height:58px}
+.subtitle-card .input-check{margin:0}
+.asset-sign{margin:-2px 0 6px;color:#c9d2bd}
+/* 旁白「候选音色」 */
+.voice-takes{display:grid;gap:10px;padding:12px;border:1px solid #2f3134;border-radius:10px;background:#16171a}
+.voice-takes ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.voice-take{display:grid;gap:8px;padding:10px 12px;border:1px solid #2f3134;border-radius:8px;background:#1b1c1f}
+.voice-take.chosen{border-color:#b6f36a;box-shadow:inset 0 0 0 1px rgba(182,243,106,.35)}
+.voice-take p.tiny{margin:0;color:#aeb2a8}
+.voice-take audio{width:100%;height:36px}
+.voice-take>button{justify-self:start;width:auto}

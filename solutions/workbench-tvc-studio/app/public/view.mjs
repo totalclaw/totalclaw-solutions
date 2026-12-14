@@ -4,6 +4,9 @@ import {briefPhotos} from './brief-product.mjs'
 import {channels,channelLabel,serviceMessage} from './display-copy.mjs'
 import {icon} from './icons.mjs'
 import {displayUrl} from './display-url.mjs'
+import {chosenVoiceTake,voiceTakes} from './voice-takes.mjs'
+import {awaitingSound} from './sound-results.mjs'
+import {autoCaption,shotCaption,subtitleSettings,subtitleStyles,subtitleTextLimit} from './film-subtitles.mjs'
 import {assetImageStatus,awaitingImage,imageInProgress} from './asset-images.mjs'
 import {lookSources,lookStatus,lookWaitMessage,outfitBlocker} from './character-looks.mjs'
 import {reviewedShot,awaitingVideoResult,needsVideo,hasVideo,canRegenerateVideo} from './video-prompts.mjs'
@@ -122,10 +125,10 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     return shownTags
   }
   function briefField(p){
-    const placeholder=t('请描述你的创意。上传多张图时，可写「图1是产品，图2参考背景」，请尽量保持上传的产品图背景干净。')
+    const placeholder=t('请描述你的创意。上传的图都是参考图，可写「图1参考建筑外观，图2参考室内布局」；写好后可点「AI 润色」结合参考图把创意写得更具体。')
     const tags=projectBriefTags(p).map(tag=>button('appendBriefTag',tag,'','brief-tag',`data-value="${e(t(tag))}" aria-controls="brief"`)).join('')
-    return `<div class="field"><div class="fieldhead"><label for="brief">${t("创意描述")}</label></div>
-      <div class="briefbox"><textarea id="brief" maxlength="2000" autocomplete="off" class="textarea" placeholder="${e(placeholder)}">${e(p.brief)}</textarea><span id="count" class="count">${p.brief.length} / 2000</span></div><div class="brief-brand" id="briefBrand" aria-live="polite"></div>
+    return `<div class="field"><div class="fieldhead"><label for="brief">${t("创意描述")}</label>${polishButton('brief','brief')}</div>
+      ${polishPanel('brief','brief')}<div class="briefbox"><textarea id="brief" maxlength="2000" autocomplete="off" class="textarea" placeholder="${e(placeholder)}">${e(p.brief)}</textarea><span id="count" class="count">${p.brief.length} / 2000</span></div><div class="brief-brand" id="briefBrand" aria-live="polite"></div>
       <div class="brief-tags" role="group" aria-label="${e(t('创意标签'))}">${tags}</div>${referencePhotoField(p)}</div>`
   }
   /** 系统主模型还是泰途默认模型时，在故事设定里提醒：故事、分镜经常写不出来，一键去配 DeepSeek（main：主模型服务商 id，未知为空） */
@@ -240,20 +243,53 @@ import {polishButton,polishPanel} from './polish-module.mjs'
       return `<article class="sound-card" data-track="${e(spec.key)}"><div class="between"><div class="sound-title">${asset?.url?previewButton(asset.url,asset.name,'data-preview-asset="'+e(asset.id)+'"'):`<span class="heading-icon">${icon('waveform',20)}</span>`}<div><h3>${e(title)}</h3><span class="tiny">${subtitle}</span></div></div>${state?badge(t(state),!!url):''}</div>
         ${music?'':field('音色文案',spec.key,'line',spec.line,voiceSampleLimit,'输入一句用于试音的短句。')}
         ${field(music?'配乐风格':narration?'朗读风格':'音色与气质',spec.key,'style',spec.style,narration?narrationStyleLimit:800,narration?'最多 '+narrationStyleLimit+' 字，可描述适合这款产品的声线、语速、音量和情绪。':'')}
-        ${url||previousUrl?`<audio controls preload="metadata" src="${e(url||previousUrl)}" aria-label="${e(t('{0}试听',previousUrl?t('上版旁白'):music||narration?t(spec.name):spec.name))}"></audio>`:''}
+        ${narration?voiceTakeList(p,media,job):''}
+        ${(url&&!(narration&&chosenVoiceTake(p,job)>=0))||previousUrl?`<audio controls preload="metadata" src="${e(url||previousUrl)}" aria-label="${e(t('{0}试听',previousUrl?t('上版旁白'):music||narration?t(spec.name):spec.name))}"></audio>`:''}
         ${job?.reason?`<p class="error">${e(statusText(serviceMessage(job.reason)))}</p>`:''}
         ${narration&&narrationIssue&&!writing?`<p class="error" role="alert" data-narration-issue>${e(statusText(serviceMessage(narrationIssue)))}</p>`:''}
-        <div class="actionrow">${narration?button('disableNarration','不需要旁白','','soft','aria-expanded="true"')+button('writeNarration',writeLabel,'edit','soft','title="'+t("重新生成文案与朗读风格")+'"'+(active||writing?' disabled':'')):''}${suggestStyle}${polishButton('sound',spec.key,{disabled:active||writing})}${button(active?'checkSound':'generateSound',active?'查询进度':failed?(music?'重新生成这条配乐':'重新生成这条音色'):url?(narration?'重新生成旁白音色':'重新生成'):generateLabel,active?'time':'waveform','soft',target+(!active&&!music&&(writing||!spec.line.trim()||!spec.style.trim())?' disabled':''))}</div>${polishPanel('sound',spec.key)}</article>`
+        <div class="actionrow">${narration?button('disableNarration','不需要旁白','','soft','aria-expanded="true"')+button('writeNarration',writeLabel,'edit','soft','title="'+t("重新生成文案与朗读风格")+'"'+(active||writing?' disabled':'')):''}${suggestStyle}${polishButton('sound',spec.key,{disabled:active||writing})}${narration&&!active?button('generateVoiceTakes',voiceTakes(p).length?'重新生成三个候选音色':'生成三个候选音色','waveform','soft',(writing||!spec.line.trim()||!spec.style.trim()||voiceTakes(p).some(take=>awaitingSound(take.job))?'disabled':'')):button(active?'checkSound':'generateSound',active?'查询进度':failed?(music?'重新生成这条配乐':'重新生成这条音色'):url?(narration?'重新生成旁白音色':'重新生成'):generateLabel,active?'time':'waveform','soft',target+(!active&&!music&&(writing||!spec.line.trim()||!spec.style.trim())?' disabled':''))}</div>${polishPanel('sound',spec.key)}</article>`
+  }
+  /** 旁白的三个候选音色：各自试听，选一个作为旁白音色 */
+  function voiceTakeList(p,media,narrationJob){
+    const takes=voiceTakes(p)
+    if(!takes.length)return ''
+    const chosen=chosenVoiceTake(p,narrationJob),waiting=takes.some(take=>awaitingSound(take.job))
+    const rows=takes.map(take=>{
+      const job=take.job,url=job?.state==='done'&&job.mediaKey&&media.get(job.mediaKey)
+      const state=url?'可试听':awaitingSound(job)?'录制中…':job?.state==='failed'?'生成失败':job?'等待提交':'未提交'
+      const picked=take.index===chosen
+      return `<li class="voice-take${picked?' chosen':''}"><div class="between"><strong>${e(t(take.label))}</strong>${picked?badge(t('当前使用'),true):badge(t(state),!!url)}</div>
+        <p class="tiny">${e(take.spec.style)}</p>
+        ${url?`<audio controls preload="metadata" src="${e(url)}" aria-label="${e(t('{0}试听',t(take.label)))}"></audio>`:''}
+        ${job?.reason&&job.state==='failed'?`<p class="error">${e(statusText(serviceMessage(job.reason)))}</p>`:''}
+        ${picked?'':button('useVoiceTake','用这个音色','check','soft','data-value="'+take.index+'"'+(url?'':' disabled'))}</li>`
+    }).join('')
+    return `<div class="voice-takes"><div class="between"><strong>${t('候选音色')}</strong>${waiting?button('checkVoiceTakes','查询进度','time','soft'):`<span class="tiny">${t('试听三条，选一个作为旁白音色')}</span>`}</div><ol>${rows}</ol></div>`
   }
   export function voiceCountLabel(p,tracks){
     const count=tracks.filter(s=>s.kind==='voice'||(s.kind==='narration'&&!narrationDisabled(p))).length
     return t('当前启用 {0} 种音色',count)
   }
+  /** 视频字幕：每镜一段（默认是这一镜的旁白和台词，可改），导出成片时烧进画面 */
+  function subtitleCard(p){
+    const {enabled,style}=subtitleSettings(p)
+    const styles=subtitleStyles.map(s=>`<option value="${e(s.id)}" ${s.id===style?'selected':''}>${e(t(s.label))}</option>`).join('')
+    const edited=Object.keys(p.subtitles?.edits||{}).length>0
+    const rows=p.shots.map((shot,i)=>{
+      const auto=autoCaption(p,shot),text=shotCaption(p,shot)
+      return `<label class="sound-field subtitle-row"><span>${e(t('镜头 {0}',num(i+1)))} · ${e(t('{0} 秒',shot.duration))}</span><textarea class="textarea" rows="2" data-subtitle-shot="${e(shot.id)}" maxlength="${subtitleTextLimit}" placeholder="${e(t(auto?'':'这一镜没有旁白或台词，需要字幕可以在这里填写'))}"${enabled?'':' disabled'}>${e(text)}</textarea></label>`
+    }).join('')
+    return `<article class="sound-card subtitle-card"><div class="between"><div class="sound-title"><span class="heading-icon">${icon('text',20)}</span><div><h3>${t('视频字幕')}</h3><span class="tiny">${t('导出成片时把每镜的旁白和台词烧进画面；默认取配音文案，可以逐镜修改')}</span></div></div>
+      <label class="input-check"><input type="checkbox" data-subtitle="enabled" ${enabled?'checked':''}>${t('加字幕')}</label></div>
+      <div class="subtitle-options"><label class="sound-field"><span>${t('字幕样式')}</span><div class="select-wrap"><select data-subtitle="style"${enabled?'':' disabled'}>${styles}</select>${icon('chevron',15)}</div></label></div>
+      <div class="subtitle-rows">${rows||`<p class="tiny">${t('还没有分镜。')}</p>`}</div>
+      <div class="actionrow">${button('resetSubtitles','恢复自动字幕','undo','soft',edited&&enabled?'':'disabled')}${button('downloadSrt','下载字幕 SRT','save','soft',p.shots.length?'':'disabled')}</div></article>`
+  }
   function soundSection(p,media,writingNarration,narrationIssue){
     const tracks=soundTracks(p,{includeDisabledNarration:true})
     const cards=tracks.map(spec=>soundCard(p,media,spec,writingNarration,narrationIssue)).join('')
     const count=localMagi?`<span class="tiny" data-voice-count aria-live="polite">${e(voiceCountLabel(p,tracks))}</span>`:''
-    return `<section class="panel">${panelhead('音乐配音生成','waveform')}<div class="content stack"><div class="between"><strong>${e(projectName(p,t('未命名创意')))}</strong>${count}</div>${localMagi?cards:'<p class="hint">'+t("请在本机工作台连接个人账号后生成配乐与角色音色。")+'</p>'}</div><footer class="formfoot">${button('stage','返回资产','','soft','data-value="2"')}${advanceButton(p,4,'confirmSounds','进入视频生成','film')}</footer></section>`
+    return `<section class="panel">${panelhead('音乐配音生成','waveform')}<div class="content stack"><div class="between"><strong>${e(projectName(p,t('未命名创意')))}</strong>${count}</div>${localMagi?cards:'<p class="hint">'+t("请在本机工作台连接个人账号后生成配乐与角色音色。")+'</p>'}${subtitleCard(p)}</div><footer class="formfoot">${button('stage','返回资产','','soft','data-value="2"')}${advanceButton(p,4,'confirmSounds','进入视频生成','film')}</footer></section>`
   }
   function assetCard(asset,active,manualLocked,assets){
     const target='data-value="'+e(asset.id)+'"',pending=awaitingImage(asset)
@@ -269,7 +305,7 @@ import {polishButton,polishPanel} from './polish-module.mjs'
     const overlay=showStatus?'<div class="asset-image-status" role="status">'+(active||pending?'<i class="dot-loader"></i>':icon('image',26))+
       '<span>'+e(statusText(status))+'</span>'+(asset.error&&!active?'<small>'+e(statusText(serviceMessage(asset.error)))+'</small>':'')+'</div>':''
     return '<article class="assetcard"><div class="asset-preview">'+image+overlay+'</div><div class="between">'+badge(t(types[asset.type]))+(fit&&fit!=='待生成'?badge(t(fit)):'')+'</div>'+
-      '<h3>'+e(asset.name)+'</h3><div class="actionrow">'+button('editAsset','编辑','edit','soft',target)+button('replace','换图','upload','soft',target)+
+      '<h3>'+e(asset.name)+'</h3>'+(asset.signText&&(asset.type==='prop'||asset.type==='scene')?'<p class="tiny asset-sign">'+e(t('招牌文字：{0}',asset.signText))+'</p>':'')+'<div class="actionrow">'+button('editAsset','编辑','edit','soft',target)+button('replace','换图','upload','soft',target)+
       (asset.type==='character'?button('wardrobe',asset.wardrobeDraft?.result?'换装预览':asset.wardrobeDraft?.requestId?'继续换装':'换装','wand','soft',target+(wardrobeLock?' disabled title="'+e(statusText(wardrobeLock))+'"':'')):'')+
       (asset.custom&&fit!=='需要重绘'&&!asset.wardrobeDraft?.submitted?'':button('oneImage',redraw||guideRedraw?'重绘':'生成','spark',guideRedraw?'soft redraw-guide':'soft',generateTarget))+
       (fit==='待核对穿搭'?button('compareLook','核对穿搭','check','soft',target+(waiting||imageInProgress(asset)?' disabled':'')):'')+'</div></article>'

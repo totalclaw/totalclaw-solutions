@@ -1,4 +1,4 @@
-// AI 润色（页面侧）：故事方案卡、分镜卡、音乐配音卡各带一个「AI 润色」按钮。
+// AI 润色（页面侧）：创意描述、故事方案卡、分镜卡、音乐配音卡各带一个「AI 润色」按钮。
 // 点开是一个小框：一句可选的修改要求 +「润色」。模型只改这一个模块的文字，结果先给「润色前 / 润色后」对照，
 // 点「采用」才保存——保存走和手动编辑同一条路径（studio.mjs 传进来的 apply），点「放弃」什么都不改。
 // 页面整块重画（render）时，view.mjs 用 polishButton / polishPanel 把框按当前状态画回去；框自己的变化只重画框。
@@ -8,6 +8,7 @@ import {studioHeaders} from './jimeng-account.mjs'
 import {numberStoryScript} from './story-numbering.mjs'
 import {shotFields} from './templates.mjs'
 import {soundTracks} from './soundtrack.mjs'
+import {briefPhotos} from './brief-product.mjs'
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const polishInstructionLimit=200
@@ -25,6 +26,14 @@ const pick=(record,labels)=>Object.fromEntries(Object.keys(labels).map(key=>[key
 
 // 每种模块：从项目里取原文（字段 → 文字）、字段名、发给服务端的内容
 const kinds={
+  // 创意描述：带上已识别参考图的图号、名称和画面描述（不发图片本身），让模型把图里的内容写进创意
+  brief:{
+    action:'polishBrief',reply:'creative',
+    labels:()=>({brief:'创意描述'}),
+    source:p=>({brief:String(p.brief??'')}),
+    input:(fields,p)=>({creative:fields,references:briefPhotos(p).filter(photo=>photo.name||photo.description)
+      .map(({number,name,description})=>({number,name:name||'',description:description||''}))})
+  },
   story:{
     action:'polishStory',reply:'story',
     labels:()=>({title:'方案标题',angle:'创意方向',summary:'故事梗概',script:'脚本正文'}),

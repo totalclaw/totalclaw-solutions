@@ -2,7 +2,7 @@ import { identifyProduct, identifyAssetPhoto, verifyProductMarkCrops, generateSt
 import { submitImage, getImage, submitVideo, getVideo } from './jimeng.mjs'
 import {generationError} from '../public/story-progress.mjs'
 import {numberStoryScript} from '../public/story-numbering.mjs'
-import {polishStory,polishShot,polishSound} from './polish.mjs'
+import {polishStory,polishShot,polishSound,polishBrief} from './polish.mjs'
 
 // Review quotes and resumable checkpoints refer to the writer's exact draft.
 // Format only approved scripts for delivery, in both JSON and streaming responses.
@@ -59,6 +59,7 @@ export async function api(request) {
       case 'polishStory': return json(await polishStory(writerOptions))
       case 'polishShot': return json(await polishShot(writerOptions))
       case 'polishSound': return json(await polishSound(writerOptions))
+      case 'polishBrief': return json(await polishBrief(writerOptions))
       case 'stories':
       case 'shots':
       case 'assets':

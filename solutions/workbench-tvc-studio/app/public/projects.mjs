@@ -420,7 +420,7 @@ export function mergeCompletedStoryboard(project,stored){
   // downstream content. Do not attach a storyboard for a different script.
   if(!project.stories.some(s=>s.id===stored.shotsStory&&storyContent(s)===stored.shotsStoryContent))return false
   if(project.selected===stored.shotsStory&&signature(project)===signature(stored))project.stage=stored.stage
-  for(const key of ['shots','shotsStory','shotsStoryContent','assets','assetSetId','inventoryReviewed','lookInventoryVersion','queuedLookImages','soundEdits','soundJobs','confirmed','reachedStage']){
+  for(const key of ['shots','shotsStory','shotsStoryContent','assets','assetSetId','inventoryReviewed','lookInventoryVersion','queuedLookImages','soundEdits','soundJobs','voiceTakes','subtitles','confirmed','reachedStage']){
     if(stored[key]===undefined)delete project[key]
     else project[key]=structuredClone(stored[key])
   }

@@ -206,10 +206,10 @@ export function checkSceneEvidence(scene,script,brief='',references=[]){
     const {referenceId}=scene
     for(const excerpt of wholeFilmSettingQuotes(brief,briefQuote,Boolean(referenceId))){
       if(!referenceId)return {kind:'simpleByRequest',briefQuote}
-      const ref=references.find(ref=>ref.kind==='scene'&&ref.id===referenceId)
+      const ref=references.find(ref=>(ref.kind==='scene'||ref.kind==='reference')&&ref.id===referenceId)
       const referenceQuote=ref&&sourceExcerpt([ref.name,ref.description].filter(Boolean).join('\n'),scene.referenceQuote)
       const numbers=[...excerpt.normalize('NFKC').matchAll(/(?:图(?:片)?|照(?:片)?|image|photo)\s*#?\s*(\d+)/giu)].map(m=>Number(m[1]))
-      const sceneRefs=references.filter(ref=>ref.kind==='scene')
+      const sceneRefs=references.filter(ref=>ref.kind==='scene'||ref.kind==='reference')
       if(ref&&(numbers.includes(ref.number)||!numbers.length&&(excerpt.includes(ref.name)||sceneRefs.length===1&&/图|照片|photo|image|reference|referans/iu.test(excerpt)))&&
         referenceQuote&&simpleSet.test(referenceQuote)){
         return {kind:'simpleByRequest',briefQuote,referenceId,referenceQuote}

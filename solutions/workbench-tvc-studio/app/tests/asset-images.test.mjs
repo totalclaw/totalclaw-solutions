@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {applyFinishedImage,assetImageStatus,awaitingImage,imageCheckDelay,imageInProgress,migrateImageJobs,normalizeSceneSettings,refreshAssetImage,rememberFailedLookCorrection,sceneStyleInput,submitAssetImage,supersedeAssetImage} from '../public/asset-images.mjs'
+import {applyFinishedImage,assetImageStatus,awaitingImage,imageCheckDelay,imageInProgress,migrateImageJobs,normalizeSceneSettings,refreshAssetImage,rememberFailedLookCorrection,sceneStyleInput,submitAssetImage,supersedeAssetImage,signTextRule} from '../public/asset-images.mjs'
 import {sceneSpaceText} from '../public/scene-contents.mjs'
 import {assetBrandProducts} from '../public/asset-brand.mjs'
 import {premiumImageDirection} from '../public/creative-direction.mjs'
@@ -626,4 +626,17 @@ test('migration retains finished art, links, old receipts and uploaded wardrobe 
   supersedeAssetImage(items[1]);items[1].url='replacement'
   await refreshAssetImage(items[1],{call:async(_,v)=>({taskId:v.taskId,status:'done'}),download:()=>assert.fail()})
   assert.equal(items[1].url,'replacement');assert.ok(!imageInProgress(items[1]))
+})
+
+test('招牌文字（如公司名称）写进资产图提示词，放在品牌规范之后；没填或角色资产不加',async()=>{
+  const sign={id:'sign',type:'prop',name:'简约木质招牌',description:'胡桃木长方形招牌',details:'圆角',style:'暖光',shotIds:[],signText:'泰途物业'}
+  const sent=[]
+  const call=async(_action,payload,taskId)=>{sent.push(payload);return {taskId,status:'submitted'}}
+  await submitAssetImage(sign,{project:{brief:'商业物业招商广告',brandMarkSource:''},assets:[sign],save:async()=>{},call})
+  const prompt=sent[0].prompt
+  assert.match(prompt,/上清晰写出「泰途物业」/)
+  assert.ok(prompt.indexOf('招牌文字（用户在资产里明确指定')>prompt.indexOf('画面品牌规范'),'在品牌规范之后，不被它去掉')
+  assert.equal(signTextRule('原文',{type:'prop',signText:'  '}),'原文')
+  assert.equal(signTextRule('原文',{type:'character',signText:'泰途物业'}),'原文')
+  assert.match(signTextRule('原文',{type:'scene',signText:'泰途物业'}),/画面中的招牌、门头或标牌上清晰写出「泰途物业」/)
 })

@@ -48,9 +48,10 @@ test('a photographed chest logo survives recognition, wearable binding, inventor
     return reply({looks:[{characterId:wearer.id,identity:'阿宁',state:name,order:1,wearableIds:[coat.id]}],
       shots:[{id:take.id,uses:[use(wearer.id,'character'),{...use(coat.id,'prop'),wearerId:wearer.id,interaction:'阿宁穿着羽绒服，'+mark+'可见。'}]}]})
   })
-  const identified=await request('identifyReference',{image,number:1,manifest:photoManifest([photo]),brief:project.brief})
+  // 旧项目里识别成商品的上传图（1.4.0 起新上传的图一律是参考图，商品标识只在「识别商品」里扫描）
+  const identified=await request('identifyProduct',{image})
   assert.equal(identified.status,200)
-  applyPhotoRecognition(photo,await identified.json(),'test')
+  applyPhotoRecognition(photo,{...await identified.json(),kind:'product'},'test')
   const input={brief:project.brief,brandMarkSource:'',...referenceContext(project),shots:[take]}
   const generated=await request('assets',input),initial=await generated.json()
   assert.equal(generated.status,200,JSON.stringify(initial))

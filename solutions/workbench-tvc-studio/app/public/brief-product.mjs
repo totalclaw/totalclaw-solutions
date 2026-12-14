@@ -6,8 +6,9 @@ export const productPhotoMaxBytes = 10 * 1024 * 1024
 // The source scan plus a separate inspection of the delivered crop pixels
 // is required to certify an inventory at this version.
 export const verifiedMarkRegionVersion = 3
-export const referenceKinds=['product','scene','style','character','other']
-export const acceptsBriefImage=(assetType,kind)=>kind==='style'||(kind==='scene'&&assetType==='scene')||(kind==='character'&&assetType==='character')
+// reference：上传的图一律是参考图（1.4.0 起识别只给这一种），任何资产都可以按创意的指代参考它；其余几种是旧项目里识别出的分类
+export const referenceKinds=['reference','product','scene','style','character','other']
+export const acceptsBriefImage=(assetType,kind)=>kind==='reference'||kind==='style'||(kind==='scene'&&assetType==='scene')||(kind==='character'&&assetType==='character')
 
 export function briefPhotos(project){
   if(Array.isArray(project.briefPhotos))return project.briefPhotos

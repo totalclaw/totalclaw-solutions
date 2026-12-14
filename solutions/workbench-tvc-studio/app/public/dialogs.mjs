@@ -152,6 +152,10 @@ export function wardrobeDialog(asset, draft) {
     if(deleting)modal.querySelector('[data-action="close"]').disabled=true
     else modal.querySelector('[data-action="projects"]').focus()
   }
+  /** 招牌 / 画面文字（如公司名称）：生成或重绘这项资产时按原样写在招牌、标牌上 */
+  function signTextField(a){
+    return `<div class="field"><label for="assetSignText">${t('招牌文字（如公司名称）')}</label>${input('assetSignText',a?.signText||'','text','例如公司名称、店名；不需要文字就留空')}<p class="tiny">${t('填写后，生成或重绘这项资产时会把这段文字原样写在招牌、标牌或门头上。')}</p></div>`
+  }
   function assetEditor(p,a,upload,adding,category){
     const type=adding?category:a.type
     const field=(id,title,value,required=false)=>{
@@ -163,7 +167,7 @@ export function wardrobeDialog(asset, draft) {
     const selectType=select('assetType',Object.entries(types),type)
     const shotIds=a?.shotIds||p.shots.map(s=>s.id)
     const recognition='<div id="assetPhotoAnalysis" class="actionrow" hidden><span class="tiny" role="status"></span>'+button('retryAssetPhoto','重新识别','','soft','hidden')+'</div>'
-    dialog(adding?'新增图片资产':upload?'替换资产图片':'编辑资产',`${adding?`<div class="field"><label for="assetType">${t("资产类别")}</label>${selectType}</div>`:''}${upload?`<div class="field"><label for="uploadImage">${t("本地图片")}</label><input class="input" id="uploadImage" type="file" accept="image/jpeg,image/png,image/webp"><p class="tiny">${t("JPG、PNG 或 WebP，将按原比例置入 16:9 参考图。")}</p>${recognition}</div>`:''}<div class="field"><label for="assetName">${t("名称")}</label>${input('assetName',a?.name||'','text','为这项资产命名')}</div>${field('assetDescription',upload?'新图片的视觉描述':'描述',a?.description,true)}${field('assetDetails',detailLabels[type],a?.details)}${field('assetStyle','视觉风格',a?.style)}<div class="field"><div class="label">${t("关联分镜")}</div>${p.shots.map((s,i)=>`<label class="input-check"><input type="checkbox" name="shotLink" value="${e(s.id)}" ${shotIds.includes(s.id)?'checked':''}>${t('镜头 {0}',num(i+1))}</label>`).join('')}</div>${upload?'':`<details><summary>${t("固定构图规范")}</summary><p class="prompt">${e(currentLanguage()==='zh-CN'?rules[type]:t('图像规则：'+types[type]))}</p></details>`}`,button('close','取消')+button('saveAsset','保存资产','check','primary'))
+    dialog(adding?'新增图片资产':upload?'替换资产图片':'编辑资产',`${adding?`<div class="field"><label for="assetType">${t("资产类别")}</label>${selectType}</div>`:''}${upload?`<div class="field"><label for="uploadImage">${t("本地图片")}</label><input class="input" id="uploadImage" type="file" accept="image/jpeg,image/png,image/webp"><p class="tiny">${t("JPG、PNG 或 WebP，将按原比例置入 16:9 参考图。")}</p>${recognition}</div>`:''}<div class="field"><label for="assetName">${t("名称")}</label>${input('assetName',a?.name||'','text','为这项资产命名')}</div>${adding||type==='prop'||type==='scene'?signTextField(a):''}${field('assetDescription',upload?'新图片的视觉描述':'描述',a?.description,true)}${field('assetDetails',detailLabels[type],a?.details)}${field('assetStyle','视觉风格',a?.style)}<div class="field"><div class="label">${t("关联分镜")}</div>${p.shots.map((s,i)=>`<label class="input-check"><input type="checkbox" name="shotLink" value="${e(s.id)}" ${shotIds.includes(s.id)?'checked':''}>${t('镜头 {0}',num(i+1))}</label>`).join('')}</div>${upload?'':`<details><summary>${t("固定构图规范")}</summary><p class="prompt">${e(currentLanguage()==='zh-CN'?rules[type]:t('图像规则：'+types[type]))}</p></details>`}`,button('close','取消')+button('saveAsset','保存资产','check','primary'))
   }
 
 export {modal,close,dialog,modalError,settings,projects,assetEditor,accountPanel,storyEditor}

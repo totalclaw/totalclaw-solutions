@@ -133,6 +133,14 @@ export function assetImageStatus(asset,active){
   return asset.error?'生成失败，请点击「重绘」':asset.custom?'自定义上传':asset.url?'已生成':'待生成'
 }
 
+/** 用户在资产里填的招牌文字（如公司名称）：放在品牌规范之后，作为用户明确指定的文字写到招牌上 */
+export function signTextRule(prompt,asset){
+  const text=String(asset?.signText||'').trim()
+  if(!text||(asset.type!=='prop'&&asset.type!=='scene'))return prompt
+  return prompt+'\n\n招牌文字（用户在资产里明确指定，优先于上面的品牌规范）：在'+(asset.type==='scene'?'画面中的招牌、门头或标牌':'这件道具的正面')+'上清晰写出「'+text+'」，'+
+    '字形端正完整、醒目易读，与材质协调（如雕刻、烫金或亚克力字），逐字照写，不写错、不增删、不换字，除这段文字外不加其他字样。'
+}
+
 async function assetImageInput(asset,assets,readReference,briefPhotos,branding,products){
   if(asset.type==='prop'&&asset.garmentReference){
     const prompt=[assetText(asset,true),'图1是本次上传的单品实物。以照片为准还原颜色、廓形、裁剪和可见细节，只输出该单品本身的白底道具设定图。',propPortraitRule].join('\n')
@@ -149,7 +157,7 @@ async function assetImageInput(asset,assets,readReference,briefPhotos,branding,p
     binding.briefReferenceKinds??=[]
     binding.references.push(photo.url)
     binding.briefReferenceKinds.push(photo.kind)
-    const scope={scene:'仅参考空间结构、固定布景和光线，生成空景底图。',style:'仅参考色调、光影、质感与构图，不复制图中实体。',character:'仅参考指定角色的外形。'}
+    const scope={reference:asset.type==='scene'?'参考图中的空间结构、建筑外观、固定布景和光线，生成空景底图，人物和临时物件不画进来。':'参考图中与本资产相关的外观、材质、色调与光影，按本资产的设定重新绘制，不照搬图中无关的物体。',scene:'仅参考空间结构、固定布景和光线，生成空景底图。',style:'仅参考色调、光影、质感与构图，不复制图中实体。',character:'仅参考指定角色的外形。'}
     // A style photo can depict a different hero product. Do not describe it in a prop portrait.
     notes.push('图'+binding.references.length+'：'+scope[photo.kind])
   }
@@ -159,7 +167,7 @@ async function assetImageInput(asset,assets,readReference,briefPhotos,branding,p
   if(asset.type==='prop'&&asset.propSubject&&!asset.featuredSources?.includes(asset.name))subject={...asset,name:asset.propSubject}
   const portrait=asset.type==='prop'?'唯一绘制对象：'+subject.name+'。'+propPortraitRule:''
   const body=[assetText(subject,true),singleLook,guidance,...notes,portrait].filter(Boolean).join('\n')
-  const prompt=asset.type==='scene'?withSceneBrand(body,branding):withAssetBrand(body,branding,products)
+  const prompt=signTextRule(asset.type==='scene'?withSceneBrand(body,branding):withAssetBrand(body,branding,products),asset)
   return {title:asset.type==='scene'?subject.name:asset.name,assetType:asset.type,prompt,...binding}
 }
 
