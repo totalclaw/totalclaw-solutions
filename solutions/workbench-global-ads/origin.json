@@ -82,6 +82,10 @@
       "from": "renderer/views/GlobalAdsWorkbenchView.genWatchdog.test.ts"
     },
     {
+      "path": "src/renderer/views/GlobalAdsWorkbenchView.materialFiles.test.ts",
+      "from": "renderer/views/GlobalAdsWorkbenchView.materialFiles.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/adsDailyMetrics.ts",
       "from": "renderer/workbenches/adsDailyMetrics.ts"
     },

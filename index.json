@@ -473,7 +473,7 @@
       "icon": "icon-solutions",
       "order": 70,
       "description": "Facebook、Instagram、Google Ads 与 YouTube 全链路投放、复盘和账户优化。",
-      "version": "2.0.7",
+      "version": "2.0.8",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -520,10 +520,10 @@
       "capabilities": [],
       "path": "solutions/workbench-global-ads",
       "fileCount": 7,
-      "size": 430641,
-      "treeDigest": "25a3ec36a3ae16066b61ffa779c2edfb79f7568ab2a9df1af8a8bb42fcc0a3c6",
+      "size": 433804,
+      "treeDigest": "37fab15bb31c1fbe5367b4f5161b938beeb5296493f56e13b064ab2f46a3f2b0",
       "largeAssets": [],
-      "changelog": "- 报错说人话（K23）：平台状态报错、Web 登录会话提示不再显示接口原文；会话状态不再显示 ready / failed 这类英文枚举，改为界面语言的状态名。",
+      "changelog": "- 顶部导航隐藏「场景执行台」（演示 / 排查用）；日常投放用「投放工作区」五步向导。\n- 五步向导的步骤条不再用下划线标当前步骤，改为当前步骤整体加一个框。\n- 修复第 3 步「多选素材文件」后，第 5 步提示要先选素材所在的文件夹：现在会取到所选文件的真实位置，素材目录换成它们所在的文件夹，图片成片只用选中的这几张图（需配套新版 qiye-app；旧版退回用整个文件夹）。以前如果之前选过别的文件夹，还会悄悄用那个文件夹里的图出片，现在也不会了。\n- 「图片成片失败：素材目录里的图片都读不出来」：本机 ffmpeg / ffprobe 自身运行不起来时（例如 brew 升级后缺依赖库），不再把好好的图片判成坏文件，改为直接说明是本机 ffmpeg 的问题（修复在 qiye-app 自带的视频脚本里）。",
       "filesRef": "index/workbench-global-ads.json"
     },
     {

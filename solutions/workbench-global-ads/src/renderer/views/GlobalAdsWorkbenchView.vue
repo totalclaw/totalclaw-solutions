@@ -35,7 +35,7 @@
     <!-- ══ 多 Tab 导航：投放工作区 / 平台连接 / 指标与复盘 / 操作审计 / 定时自动化 ══ -->
     <nav class="ads-tabs" role="tablist" :aria-label="$t('广告工作台功能分区')">
       <button
-        v-for="tab in ADS_TABS"
+        v-for="tab in VISIBLE_ADS_TABS"
         :key="tab.id"
         type="button"
         role="tab"
@@ -1674,7 +1674,7 @@ interface CreativeAsset {
   previewDataUrl: string;
   /** 浏览器控件给的相对路径（`<文件夹名>/<文件名>`），仅用于展示 */
   relativePath: string;
-  /** 绝对路径 —— 只有走原生目录选择器才有；生成与发布都必须用它 */
+  /** 绝对路径：原生目录选择器给的，或「多选素材文件」/ 拖入时经 getPathForFile 取的；生成与发布都必须用它 */
   absolutePath?: string;
 }
 
@@ -1930,6 +1930,9 @@ const ADS_TABS: ReadonlyArray<{ id: AdsTab; icon: string; label: string; desc: s
     desc: i18nT('把跨平台复盘、平台巡检等环节配置成真实定时任务，让投放链路按节奏自动运转；预算变更始终保留人工确认。'),
   },
 ];
+/** 「场景执行台」（演示 / 排查用）不在导航里显示；日常投放走五步向导 */
+const HIDDEN_ADS_TABS: ReadonlySet<AdsTab> = new Set<AdsTab>(['scenarios']);
+const VISIBLE_ADS_TABS = ADS_TABS.filter((tab) => !HIDDEN_ADS_TABS.has(tab.id));
 const activeTab = ref<AdsTab>('campaign');
 const activeTabDef = computed(() => ADS_TABS.find((tab) => tab.id === activeTab.value) || ADS_TABS[0]);
 
@@ -2672,6 +2675,7 @@ function removeCreativeAsset(target: CreativeAsset): void {
     try { URL.revokeObjectURL(target.previewUrl); } catch { /* */ }
   }
   creativeAssets.value = next;
+  if (target.absolutePath) creativePickedFiles.value = creativePickedFiles.value.filter((path) => path !== target.absolutePath);
   if (!next.length) creativeError.value = '';
 }
 async function pickCreativeFolderNative(): Promise<void> {
@@ -2715,6 +2719,7 @@ async function pickCreativeFolderNative(): Promise<void> {
 /** 把 listMediaDir 的结果填进 creativeAssets（原生扫描与「保存提示词」共用）。 */
 function applyScannedAssets(listed: AnyRecord): void {
     releaseCreativePreviews();
+    creativePickedFiles.value = [];
     // 主进程给的首图缩略图（nativeImage 缩到 96px）——挂给第一张图片，摘要卡才有预览
     const thumb = String(listed.thumbDataUrl || '');
     let thumbUsed = false;
@@ -3852,6 +3857,8 @@ async function runSlideshowFastPath(
     enterStage('render');
     const result = await api.slideshow({
       materialDir, outputs, title: brand, narration, subtitles,
+      // 多选的素材文件：只用这几张（旧版宿主忽略此字段，用 materialDir 整个文件夹）
+      ...(creativePickedFiles.value.length ? { materialFiles: [...creativePickedFiles.value] } : {}),
       // 音色必须跟文案同语言：tts.py 的 edge 引擎默认是中文女声，不传就会用中文声音念外文
       narrationVoice: lang.voice,
     });
@@ -4261,6 +4268,38 @@ function releaseCreativePreviews(): void {
   }
 }
 
+/**
+ * 「多选素材文件」/ 拖入选中的图片（绝对路径）。图片成片只用这几张：
+ * 新版宿主按 materialFiles 清单取图；旧版宿主不认清单，退回它们所在的文件夹。
+ * 走「选择素材文件夹」时为空 —— 用整个文件夹。
+ */
+const creativePickedFiles = ref<string[]>([]);
+/** 浏览器 File 的真实路径（Electron 经 preload 的 getPathForFile；取不到返回空串） */
+function filePathOf(file: File): string {
+  try {
+    const get = (window as any).electronAPI?.getPathForFile;
+    const path = typeof get === 'function' ? get(file) : (file as File & { path?: string }).path;
+    return typeof path === 'string' ? path : '';
+  } catch {
+    return '';
+  }
+}
+const parentDir = (path: string): string => path.replace(/[\\/]+[^\\/]*$/, '');
+/** 几个文件夹的共同上级（同一个文件夹里多选时就是它本身） */
+function commonDir(dirs: string[]): string {
+  if (!dirs.length) return '';
+  const sep = dirs[0].includes('\\') ? '\\' : '/';
+  const parts = dirs.map((dir) => dir.split(/[\\/]+/));
+  const shared: string[] = [];
+  for (let i = 0; i < parts[0].length; i += 1) {
+    if (!parts.every((item) => item[i] === parts[0][i])) break;
+    shared.push(parts[0][i]);
+  }
+  const joined = shared.join(sep);
+  // 只剩根目录（/ 或 C:）说明分散在不相关的位置：退回第一张所在的文件夹（只用来放成片）
+  return shared.filter(Boolean).length >= 2 ? joined : dirs[0];
+}
+
 async function setCreativeFiles(files: File[]): Promise<void> {
   // 用户改用现成素材了，提示词这轮就不算数（提示词本身保留）
   adsPromptChosen.value = false;
@@ -4277,6 +4316,7 @@ async function setCreativeFiles(files: File[]): Promise<void> {
       continue;
     }
     const relativePath = String((file as File & { webkitRelativePath?: string }).webkitRelativePath || '');
+    const absolutePath = filePathOf(file);
     const useAsPreview = kind === 'image' && !imagePreviewAssigned;
     const previewUrl = useAsPreview ? URL.createObjectURL(file) : '';
     if (useAsPreview) imagePreviewAssigned = true;
@@ -4288,6 +4328,7 @@ async function setCreativeFiles(files: File[]): Promise<void> {
       previewUrl,
       previewDataUrl: previewUrl ? await createAdPreviewThumbnail(previewUrl) : '',
       relativePath,
+      ...(absolutePath ? { absolutePath } : {}),
     });
   }
   if (!accepted.length) {
@@ -4298,6 +4339,18 @@ async function setCreativeFiles(files: File[]): Promise<void> {
   }
   releaseCreativePreviews();
   creativeAssets.value = accepted;
+  /**
+   * 素材来源跟着这次选择走（实测反馈：多选文件后第 5 步提示「请选择素材所在的文件夹」，
+   * 或者悄悄用了上一次选的文件夹里的图）。取得到真实路径就把它们所在的文件夹当素材目录，
+   * 并记下选中的图片清单；取不到就清空素材目录，出片时弹原生选择器让用户指一次。
+   */
+  if (accepted.every((item) => item.absolutePath)) {
+    adsVideoMaterialDir.value = commonDir([...new Set(accepted.map((item) => parentDir(item.absolutePath!)))]);
+    creativePickedFiles.value = accepted.filter((item) => item.kind === 'image').map((item) => item.absolutePath!);
+  } else {
+    adsVideoMaterialDir.value = '';
+    creativePickedFiles.value = [];
+  }
   if (rejected.length) {
     creativeError.value = i18nT('已载入 {count} 个素材，跳过 {rejected} 个：{details}', {
       count: accepted.length,
@@ -6428,6 +6481,25 @@ onBeforeUnmount(() => {
 .refresh-history { justify-self: start; }
 
 /* ══ 引导式投放工作区（左步骤 + 右历史）══ */
+/* 五步向导步骤条：不要下划线，当前步骤整体一个框（只改本工作台，不动共享的 WorkbenchStepBar） */
+.campaign-guide :deep(.wsb-steps) {
+  gap: 6px;
+  padding: 6px;
+}
+.campaign-guide :deep(.wsb-step) {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 9px 8px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.campaign-guide :deep(.wsb-step:hover) {
+  background: var(--color-bg-input);
+}
+.campaign-guide :deep(.wsb-step.on) {
+  border: 1.5px solid var(--color-brand);
+  background: color-mix(in srgb, var(--color-brand) 8%, transparent);
+}
+
 .campaign-guide {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;

@@ -1,82 +1,82 @@
 const e = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue"];
 if (!e) throw new Error("宿主模块未就绪：npm:vue");
 e.default;
-const Ol = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
-if (!Ol) throw new Error("宿主模块未就绪：npm:vue-router");
-Ol.default;
-const oo = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
-if (!oo) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
-const Ba = oo.default, ao = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/WorkbenchStepBar.vue"];
-if (!ao) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/WorkbenchStepBar.vue");
-const Ta = ao.default, ro = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/StepRunAlert.vue"];
-if (!ro) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/StepRunAlert.vue");
-const La = ro.default, Wl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
-if (!Wl) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
+const Wl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
+if (!Wl) throw new Error("宿主模块未就绪：npm:vue-router");
 Wl.default;
-const io = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-echarts"];
-if (!io) throw new Error("宿主模块未就绪：npm:vue-echarts");
-const Pa = io.default, Fl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/core"];
-if (!Fl) throw new Error("宿主模块未就绪：npm:echarts/core");
-Fl.default;
-const Rl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/renderers"];
-if (!Rl) throw new Error("宿主模块未就绪：npm:echarts/renderers");
+const ao = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
+if (!ao) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
+const Fa = ao.default, ro = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/WorkbenchStepBar.vue"];
+if (!ro) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/WorkbenchStepBar.vue");
+const Wa = ro.default, io = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/StepRunAlert.vue"];
+if (!io) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/StepRunAlert.vue");
+const Ra = io.default, Rl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts"];
+if (!Rl) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useStepWatchdog.ts");
 Rl.default;
-const ll = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/charts"];
-if (!ll) throw new Error("宿主模块未就绪：npm:echarts/charts");
-ll.default;
-const Pt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/components"];
-if (!Pt) throw new Error("宿主模块未就绪：npm:echarts/components");
-Pt.default;
-function Ia(O) {
+const so = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-echarts"];
+if (!so) throw new Error("宿主模块未就绪：npm:vue-echarts");
+const Ua = so.default, Ul = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/core"];
+if (!Ul) throw new Error("宿主模块未就绪：npm:echarts/core");
+Ul.default;
+const zl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/renderers"];
+if (!zl) throw new Error("宿主模块未就绪：npm:echarts/renderers");
+zl.default;
+const ol = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/charts"];
+if (!ol) throw new Error("宿主模块未就绪：npm:echarts/charts");
+ol.default;
+const Mt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:echarts/components"];
+if (!Mt) throw new Error("宿主模块未就绪：npm:echarts/components");
+Mt.default;
+function za(O) {
   if (!O || O.success === !1 || O.ok === !1) return [];
-  const je = Array.isArray(O.metrics) ? O.metrics : [], H = /* @__PURE__ */ new Map(), b = (g) => {
+  const Ge = Array.isArray(O.metrics) ? O.metrics : [], H = /* @__PURE__ */ new Map(), b = (g) => {
     if (typeof g != "number" && typeof g != "string" || String(g).trim() === "") return null;
-    const j = Number(g);
-    return Number.isFinite(j) ? j : null;
+    const G = Number(g);
+    return Number.isFinite(G) ? G : null;
   };
-  for (const g of je) {
+  for (const g of Ge) {
     if (!g || typeof g != "object") continue;
-    const j = g["segments.date"] ?? g.segments?.date ?? g.date;
-    if (typeof j != "string" || !/^\d{4}-\d{2}-\d{2}$/.test(j)) continue;
-    const le = H.get(j) ?? { date: j, clicks: null, conversions: null, spend: null }, ct = {
+    const G = g["segments.date"] ?? g.segments?.date ?? g.date;
+    if (typeof G != "string" || !/^\d{4}-\d{2}-\d{2}$/.test(G)) continue;
+    const le = H.get(G) ?? { date: G, clicks: null, conversions: null, spend: null }, ut = {
       clicks: b(g.clicks ?? g["metrics.clicks"] ?? g.metrics?.clicks),
       conversions: b(g.conversions ?? g["metrics.conversions"] ?? g.metrics?.conversions),
       spend: b(g.spend)
     };
     for (const ne of ["clicks", "conversions", "spend"])
-      ct[ne] !== null && (le[ne] = (le[ne] ?? 0) + ct[ne]);
-    (le.clicks !== null || le.conversions !== null || le.spend !== null) && H.set(j, le);
+      ut[ne] !== null && (le[ne] = (le[ne] ?? 0) + ut[ne]);
+    (le.clicks !== null || le.conversions !== null || le.spend !== null) && H.set(G, le);
   }
-  return [...H.values()].sort((g, j) => g.date.localeCompare(j.date));
+  return [...H.values()].sort((g, G) => g.date.localeCompare(G.date));
 }
 const o = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
 if (!o) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
 o.default;
-const Ul = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
-if (!Ul) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
-Ul.default;
-const zl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
-if (!zl) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
-zl.default;
-const Kl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts"];
-if (!Kl) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts");
+const st = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
+if (!st) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
+st.default;
+const Kl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
+if (!Kl) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
 Kl.default;
-const so = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/AutomationOpsConsole.vue"];
-if (!so) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/AutomationOpsConsole.vue");
-const Ma = so.default;
-function co() {
+const jl = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts"];
+if (!jl) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/useNativeBrowserModalLock.ts");
+jl.default;
+const co = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/AutomationOpsConsole.vue"];
+if (!co) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/AutomationOpsConsole.vue");
+const Ka = co.default;
+function uo() {
   return window.electronAPI?.globalAdsRun || null;
 }
-const $ = e.ref(""), V = e.ref([]), N = e.ref(!1), k = e.ref([]), T = e.ref(""), pe = e.ref(""), It = e.ref(0), it = e.ref(!1), Mt = e.ref(0), nl = e.ref(0);
-function Oa() {
+const $ = e.ref(""), V = e.ref([]), N = e.ref(!1), k = e.ref([]), T = e.ref(""), pe = e.ref(""), Ot = e.ref(0), ct = e.ref(!1), Ft = e.ref(0), al = e.ref(0);
+function ja() {
   k.value = k.value.map((O) => O.state === "running" ? { ...O, state: "failed" } : O);
 }
 function x() {
-  const O = co();
+  const O = uo();
   if (O?.save)
     try {
       O.save({
-        startedAt: It.value,
+        startedAt: Ot.value,
         busy: !!$.value || N.value,
         // JSON 化一层，剥掉 Vue 的响应式 Proxy —— 直接把 ref 的 .value 交给 IPC，
         // 结构化克隆遇到 Proxy 会抛「An object could not be cloned.」
@@ -84,26 +84,26 @@ function x() {
         genNodes: JSON.parse(JSON.stringify(k.value)),
         genMessage: T.value,
         genPreviewPath: pe.value,
-        genProgressAt: Mt.value,
+        genProgressAt: Ft.value,
         savedAt: Date.now()
       }).catch(() => {
       });
     } catch {
     }
 }
-async function Wa() {
+async function Ga() {
   const O = !!$.value || N.value;
   if ((V.value.length > 0 || k.value.length > 0) && !O)
-    if (!(V.value.some((g) => g.state === "failed" || g.state === "running" || g.state === "pending") || k.value.some((g) => g.state === "failed" || g.state === "running"))) uo();
+    if (!(V.value.some((g) => g.state === "failed" || g.state === "running" || g.state === "pending") || k.value.some((g) => g.state === "failed" || g.state === "running"))) mo();
     else return;
   if (V.value.length || k.value.length) return;
-  const H = co();
+  const H = uo();
   if (H?.load)
     try {
       const g = (await H.load())?.state;
       if (!g || typeof g != "object") return;
-      const j = Array.isArray(g.runs) ? g.runs : [], le = Array.isArray(g.genNodes) ? g.genNodes : [];
-      if (!(!!g.busy || j.some((m) => m?.state === "failed" || m?.state === "running" || m?.state === "pending") || le.some((m) => m?.state === "failed" || m?.state === "running"))) {
+      const G = Array.isArray(g.runs) ? g.runs : [], le = Array.isArray(g.genNodes) ? g.genNodes : [];
+      if (!(!!g.busy || G.some((m) => m?.state === "failed" || m?.state === "running" || m?.state === "pending") || le.some((m) => m?.state === "failed" || m?.state === "running"))) {
         try {
           H.save?.({ startedAt: 0, busy: !1, runs: [], genNodes: [], genMessage: "", genPreviewPath: "", savedAt: Date.now() }).catch(() => {
           });
@@ -111,7 +111,7 @@ async function Wa() {
         }
         return;
       }
-      It.value = Number(g.startedAt) || 0, T.value = String(g.genMessage || ""), pe.value = String(g.genPreviewPath || ""), Mt.value = Number(g.genProgressAt) || 0, nl.value = 0;
+      Ot.value = Number(g.startedAt) || 0, T.value = String(g.genMessage || ""), pe.value = String(g.genPreviewPath || ""), Ft.value = Number(g.genProgressAt) || 0, al.value = 0;
       const ne = (m) => m && typeof m.key == "string" ? { key: String(m.key), label: String(m.label || m.key), state: m.state || "pending" } : null, v = (m) => m && typeof m.platformId == "string" ? {
         // 落库数据清洗后仍只是「大致是个字符串」，不是编译期能保证的 OverseasPlatformId 字面量；
         // 真正的合法性校验交给消费方按 platformId 查平台定义时做（查不到就当无效平台处理）。
@@ -134,7 +134,7 @@ async function Wa() {
         etaSec: Number(m.etaSec) > 0 ? Number(m.etaSec) : void 0,
         startedAt: Number(m.startedAt) > 0 ? Number(m.startedAt) : void 0,
         kind: typeof m.kind == "string" ? m.kind : void 0
-      })), V.value = (Array.isArray(g.runs) ? g.runs : []).map(v).filter(Boolean), g.busy && (it.value = !0, N.value = !1, k.value = k.value.map((m) => m.state === "running" || m.state === "pending" ? { ...m, state: "failed" } : m), V.value = V.value.map((m) => m.state === "running" || m.state === "pending" ? {
+      })), V.value = (Array.isArray(g.runs) ? g.runs : []).map(v).filter(Boolean), g.busy && (ct.value = !0, N.value = !1, k.value = k.value.map((m) => m.state === "running" || m.state === "pending" ? { ...m, state: "failed" } : m), V.value = V.value.map((m) => m.state === "running" || m.state === "pending" ? {
         ...m,
         state: "failed",
         status: m.status === "running" || !m.status ? "interrupted" : m.status,
@@ -144,218 +144,218 @@ async function Wa() {
     } catch {
     }
 }
-function uo() {
-  it.value = !1, It.value = Date.now(), V.value = [], k.value = [], T.value = "", pe.value = "", Mt.value = 0, nl.value = 0;
+function mo() {
+  ct.value = !1, Ot.value = Date.now(), V.value = [], k.value = [], T.value = "", pe.value = "", Ft.value = 0, al.value = 0;
 }
-const ze = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:@totalclaw/core-domain"];
-if (!ze) throw new Error("宿主模块未就绪：npm:@totalclaw/core-domain");
-ze.default;
-const st = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/workflowResult.ts"];
-if (!st) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/workflowResult.ts");
-st.default;
-const Ke = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/workflowAutoRun.ts"];
-if (!Ke) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/workflowAutoRun.ts");
+const Ke = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:@totalclaw/core-domain"];
+if (!Ke) throw new Error("宿主模块未就绪：npm:@totalclaw/core-domain");
 Ke.default;
+const dt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/workflowResult.ts"];
+if (!dt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/workflowResult.ts");
+dt.default;
+const je = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/workflowAutoRun.ts"];
+if (!je) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/workflowAutoRun.ts");
+je.default;
 const Y = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/composables/overseasPublish.ts"];
 if (!Y) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/composables/overseasPublish.ts");
 Y.default;
-const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { class: "eyebrow" }, Ka = { class: "hero-tags" }, ja = ["aria-label"], Ga = ["title"], Ha = {
+const Ha = ["dir"], Ja = { class: "hero" }, qa = { class: "hero-copy" }, Ya = { class: "eyebrow" }, Za = { class: "hero-tags" }, Xa = ["aria-label"], Qa = ["title"], xa = {
   key: 0,
   "aria-hidden": "true"
-}, Ja = { class: "hero-actions" }, qa = ["disabled"], Ya = ["aria-label"], Za = ["aria-selected", "onClick"], Xa = { class: "ads-tab-intro" }, Qa = {
+}, er = { class: "hero-actions" }, tr = ["disabled"], lr = ["aria-label"], nr = ["aria-selected", "onClick"], or = { class: "ads-tab-intro" }, ar = {
   key: 0,
   class: "campaign-guide"
-}, xa = { class: "step-no" }, er = {
+}, rr = { class: "step-no" }, ir = {
   key: 0,
   class: "ri-check-line"
-}, tr = { class: "step-body" }, lr = { class: "media-engine-grid" }, nr = { key: 0 }, or = {
+}, sr = { class: "step-body" }, cr = { class: "media-engine-grid" }, dr = { key: 0 }, ur = {
   key: 0,
   class: "media-engine-warning"
-}, ar = { class: "production-settings" }, rr = { class: "ps-block" }, ir = { class: "ps-label" }, sr = { class: "ps-modes" }, cr = ["onClick"], dr = { class: "ps-block" }, ur = { class: "ps-label" }, mr = { class: "ps-aspects" }, pr = ["checked", "onChange"], vr = { class: "ps-hint" }, gr = { class: "ps-block ps-audio-row" }, fr = { class: "ps-switch-text" }, yr = { class: "ps-field" }, hr = ["value"], kr = { class: "ps-field" }, br = ["value"], Er = { class: "ps-field-hint" }, Nr = { class: "step-no" }, Vr = {
+}, mr = { class: "production-settings" }, pr = { class: "ps-block" }, vr = { class: "ps-label" }, gr = { class: "ps-modes" }, fr = ["onClick"], yr = { class: "ps-block" }, hr = { class: "ps-label" }, kr = { class: "ps-aspects" }, br = ["checked", "onChange"], Er = { class: "ps-hint" }, Nr = { class: "ps-block ps-audio-row" }, Vr = { class: "ps-switch-text" }, Sr = { class: "ps-field" }, wr = ["value"], _r = { class: "ps-field" }, Dr = ["value"], Ar = { class: "ps-field-hint" }, $r = { class: "step-no" }, Br = {
   key: 0,
   class: "ri-check-line"
-}, Sr = { class: "step-body" }, wr = { class: "guide-platform-strip" }, _r = ["checked", "onChange"], Dr = ["title"], Ar = { class: "guide-id-note" }, $r = ["onClick"], Cr = { class: "step-no" }, Br = {
+}, Cr = { class: "step-body" }, Tr = { class: "guide-platform-strip" }, Lr = ["checked", "onChange"], Pr = ["title"], Ir = { class: "guide-id-note" }, Mr = ["onClick"], Or = { class: "step-no" }, Fr = {
   key: 0,
   class: "ri-check-line"
-}, Tr = { class: "step-body" }, Lr = { class: "creative-source-actions" }, Pr = ["disabled"], Ir = ["disabled"], Mr = {
+}, Wr = { class: "step-body" }, Rr = { class: "creative-source-actions" }, Ur = ["disabled"], zr = ["disabled"], Kr = {
   key: 0,
   class: "ri-checkbox-circle-fill chosen-mark"
-}, Or = {
+}, jr = {
   key: 0,
   class: "prompt-inline"
-}, Wr = { class: "prompt-brief" }, Fr = { class: "prompt-scenes" }, Rr = ["onUpdate:modelValue", "title"], Ur = { value: "" }, zr = ["value"], Kr = ["onUpdate:modelValue"], jr = ["onUpdate:modelValue"], Gr = ["onUpdate:modelValue"], Hr = { class: "creative-preview" }, Jr = ["src"], qr = {
+}, Gr = { class: "prompt-brief" }, Hr = { class: "prompt-scenes" }, Jr = ["onUpdate:modelValue", "title"], qr = { value: "" }, Yr = ["value"], Zr = ["onUpdate:modelValue"], Xr = ["onUpdate:modelValue"], Qr = ["onUpdate:modelValue"], xr = { class: "creative-preview" }, ei = ["src"], ti = {
   key: 1,
   class: "ri-image-line"
-}, Yr = {
+}, li = {
   key: 2,
   class: "ri-video-line"
-}, Zr = { class: "creative-meta" }, Xr = { class: "creative-meta" }, Qr = ["aria-label"], xr = ["title", "onClick"], ei = {
+}, ni = { class: "creative-meta" }, oi = { class: "creative-meta" }, ai = ["aria-label"], ri = ["title", "onClick"], ii = {
   key: 2,
   class: "creative-error"
-}, ti = { class: "step-no" }, li = {
+}, si = { class: "step-no" }, ci = {
   key: 0,
   class: "ri-check-line"
-}, ni = { class: "step-body" }, oi = { class: "creative-fields" }, ai = ["placeholder"], ri = { class: "span-wide" }, ii = ["placeholder"], si = ["aria-label"], ci = { class: "platform-topics-head" }, di = ["onUpdate:modelValue", "placeholder"], ui = {
+}, di = { class: "step-body" }, ui = { class: "creative-fields" }, mi = ["placeholder"], pi = { class: "span-wide" }, vi = ["placeholder"], gi = ["aria-label"], fi = { class: "platform-topics-head" }, yi = ["onUpdate:modelValue", "placeholder"], hi = {
   key: 0,
   class: "platform-topics-empty"
-}, mi = { class: "step-body run-body" }, pi = ["disabled"], vi = { class: "run-live-head" }, gi = ["disabled"], fi = { class: "publish-progress-bar" }, yi = { class: "run-live-nodes" }, hi = { class: "node-eta" }, ki = {
+}, ki = { class: "step-body run-body" }, bi = ["disabled"], Ei = { class: "run-live-head" }, Ni = ["disabled"], Vi = { class: "publish-progress-bar" }, Si = { class: "run-live-nodes" }, wi = { class: "node-eta" }, _i = {
   key: 0,
   class: "run-gen-msg"
-}, bi = { class: "run-live-head" }, Ei = { class: "publish-progress-bar" }, Ni = { class: "run-live-nodes" }, Vi = ["title", "onClick"], Si = {
+}, Di = { class: "run-live-head" }, Ai = { class: "publish-progress-bar" }, $i = { class: "run-live-nodes" }, Bi = ["title", "onClick"], Ci = {
   key: 2,
   class: "run-blocked"
-}, wi = { class: "run-blocked" }, _i = { class: "run-ok" }, Di = { class: "guide-side" }, Ai = { class: "side-head" }, $i = ["disabled"], Ci = { class: "side-note" }, Bi = { class: "ps-toggle auto-publish-toggle" }, Ti = {
+}, Ti = { class: "run-blocked" }, Li = { class: "run-ok" }, Pi = { class: "guide-side" }, Ii = { class: "side-head" }, Mi = ["disabled"], Oi = { class: "side-note" }, Fi = { class: "ps-toggle auto-publish-toggle" }, Wi = {
   key: 0,
   class: "section-state"
-}, Li = {
+}, Ri = {
   key: 1,
   class: "ads-video-history"
-}, Pi = { class: "ads-video-icon" }, Ii = { class: "ads-video-meta" }, Mi = {
+}, Ui = { class: "ads-video-icon" }, zi = { class: "ads-video-meta" }, Ki = {
   key: 0,
   class: "ads-video-aspect"
-}, Oi = {
+}, ji = {
   key: 0,
   class: "ads-video-fit"
-}, Wi = { class: "fit-ok" }, Fi = {
+}, Gi = { class: "fit-ok" }, Hi = {
   key: 0,
   class: "fit-miss"
-}, Ri = { class: "ads-video-actions" }, Ui = ["disabled", "title", "onClick"], zi = ["disabled", "onClick"], Ki = ["disabled", "onClick"], ji = ["onClick"], Gi = { class: "ads-video-pager" }, Hi = ["disabled"], Ji = ["disabled"], qi = ["aria-label"], Yi = { class: "publish-runs-head" }, Zi = { class: "publish-progress-bar" }, Xi = { class: "run-aspect" }, Qi = ["title"], xi = { class: "run-steps" }, es = {
+}, Ji = { class: "ads-video-actions" }, qi = ["disabled", "title", "onClick"], Yi = ["disabled", "onClick"], Zi = ["disabled", "onClick"], Xi = ["onClick"], Qi = { class: "ads-video-pager" }, xi = ["disabled"], es = ["disabled"], ts = ["aria-label"], ls = { class: "publish-runs-head" }, ns = { class: "publish-progress-bar" }, os = { class: "run-aspect" }, as = ["title"], rs = { class: "run-steps" }, is = {
   key: 0,
   class: "run-detail"
-}, ts = {
+}, ss = {
   key: 1,
   class: "growth-entry-grid solo"
-}, ls = {
+}, cs = {
   key: 0,
   class: "platform-entry-card"
-}, ns = { class: "entry-heading" }, os = { class: "section-kicker" }, as = { class: "platform-login-grid" }, rs = { class: "access-tile-heading" }, is = { class: "platform-logo" }, ss = ["title"], cs = ["checked", "onChange"], ds = ["aria-label"], us = ["aria-checked", "onClick"], ms = ["aria-checked", "onClick"], ps = {
+}, ds = { class: "entry-heading" }, us = { class: "section-kicker" }, ms = { class: "platform-login-grid" }, ps = { class: "access-tile-heading" }, vs = { class: "platform-logo" }, gs = ["title"], fs = ["checked", "onChange"], ys = ["aria-label"], hs = ["aria-checked", "onClick"], ks = ["aria-checked", "onClick"], bs = {
   key: 0,
   class: "access-google-note"
-}, vs = ["disabled", "onClick"], gs = {
+}, Es = ["disabled", "onClick"], Ns = {
   key: 0,
   class: "quick-login-note"
-}, fs = {
+}, Vs = {
   key: 2,
   class: "generated-ad-preview"
-}, ys = { class: "ad-preview-copy" }, hs = { class: "section-kicker" }, ks = ["aria-label"], bs = ["aria-selected", "onClick"], Es = { class: "ad-preview-avatar" }, Ns = { class: "ad-preview-visual" }, Vs = ["src", "alt"], Ss = {
+}, Ss = { class: "ad-preview-copy" }, ws = { class: "section-kicker" }, _s = ["aria-label"], Ds = ["aria-selected", "onClick"], As = { class: "ad-preview-avatar" }, $s = { class: "ad-preview-visual" }, Bs = ["src", "alt"], Cs = {
   key: 1,
   class: "ad-preview-video"
-}, ws = {
+}, Ts = {
   class: "ad-preview-body",
   dir: "rtl"
-}, _s = { class: "gate-icon" }, Ds = {
+}, Ls = { class: "gate-icon" }, Ps = {
   key: 0,
   class: "ri-loader-4-line spin"
-}, As = {
+}, Is = {
   key: 1,
   class: "ri-cloud-off-line"
-}, $s = {
+}, Ms = {
   key: 2,
   class: "ri-shield-check-line"
-}, Cs = {
+}, Os = {
   key: 3,
   class: "ri-forbid-2-line"
-}, Bs = { key: 0 }, Ts = { key: 1 }, Ls = { key: 2 }, Ps = { key: 3 }, Is = { key: 4 }, Ms = { key: 5 }, Os = { key: 6 }, Ws = {
+}, Fs = { key: 0 }, Ws = { key: 1 }, Rs = { key: 2 }, Us = { key: 3 }, zs = { key: 4 }, Ks = { key: 5 }, js = { key: 6 }, Gs = {
   key: 0,
   class: "gate-state"
-}, Fs = ["aria-label"], Rs = {
+}, Hs = ["aria-label"], Js = {
   key: 6,
   class: "panel"
-}, Us = { class: "section-head" }, zs = { class: "section-kicker" }, Ks = { class: "section-note" }, js = { class: "muted" }, Gs = {
+}, qs = { class: "section-head" }, Ys = { class: "section-kicker" }, Zs = { class: "section-note" }, Xs = { class: "muted" }, Qs = {
   key: 0,
   class: "section-state"
-}, Hs = {
+}, xs = {
   key: 1,
   class: "platform-grid"
-}, Js = { class: "platform-title" }, qs = { class: "platform-mark" }, Ys = { key: 0 }, Zs = { key: 1 }, Xs = {
+}, ec = { class: "platform-title" }, tc = { class: "platform-mark" }, lc = { key: 0 }, nc = { key: 1 }, oc = {
   key: 0,
   class: "platform-warning"
-}, Qs = {
+}, ac = {
   key: 1,
   class: "platform-warning"
-}, xs = {
+}, rc = {
   key: 2,
   class: "capabilities"
-}, ec = { key: 0 }, tc = { class: "platform-actions" }, lc = ["disabled", "onClick"], nc = ["disabled", "onClick"], oc = ["disabled", "onClick"], ac = {
+}, ic = { key: 0 }, sc = { class: "platform-actions" }, cc = ["disabled", "onClick"], dc = ["disabled", "onClick"], uc = ["disabled", "onClick"], mc = {
   key: 4,
   class: "web-session"
-}, rc = { class: "web-session-actions" }, ic = ["disabled", "onClick"], sc = ["disabled", "onClick"], cc = {
+}, pc = { class: "web-session-actions" }, vc = ["disabled", "onClick"], gc = ["disabled", "onClick"], fc = {
   key: 2,
   class: "inline-error"
-}, dc = {
+}, yc = {
   key: 7,
   class: "panel"
-}, uc = { class: "section-head" }, mc = { class: "section-kicker" }, pc = { class: "muted" }, vc = { class: "review-controls" }, gc = { class: "field" }, fc = { class: "field" }, yc = { class: "field" }, hc = ["value"], kc = { class: "field" }, bc = { class: "review-platforms" }, Ec = ["value"], Nc = { class: "review-actions" }, Vc = ["disabled"], Sc = ["disabled"], wc = { class: "ads-chart-card" }, _c = { class: "ads-chart-head" }, Dc = {
+}, hc = { class: "section-head" }, kc = { class: "section-kicker" }, bc = { class: "muted" }, Ec = { class: "review-controls" }, Nc = { class: "field" }, Vc = { class: "field" }, Sc = { class: "field" }, wc = ["value"], _c = { class: "field" }, Dc = { class: "review-platforms" }, Ac = ["value"], $c = { class: "review-actions" }, Bc = ["disabled"], Cc = ["disabled"], Tc = { class: "ads-chart-card" }, Lc = { class: "ads-chart-head" }, Pc = {
   key: 1,
   class: "ads-chart sd-hint"
-}, Ac = {
+}, Ic = {
   key: 0,
   class: "result-block wide"
-}, $c = { class: "result-title" }, Cc = {
+}, Mc = { class: "result-title" }, Oc = {
   key: 1,
   class: "report"
-}, Bc = { class: "metric-grid" }, Tc = { class: "ads-chart-card" }, Lc = { class: "ads-chart-head" }, Pc = { class: "ads-chart sd-hint" }, Ic = {
+}, Fc = { class: "metric-grid" }, Wc = { class: "ads-chart-card" }, Rc = { class: "ads-chart-head" }, Uc = { class: "ads-chart sd-hint" }, zc = {
   key: 0,
   class: "report-platform-grid"
-}, Mc = {
+}, Kc = {
   key: 1,
   class: "findings"
-}, Oc = { key: 0 }, Wc = {
+}, jc = { key: 0 }, Gc = {
   key: 2,
   class: "report-notes"
-}, Fc = { class: "result-block wide" }, Rc = { class: "result-title" }, Uc = {
+}, Hc = { class: "result-block wide" }, Jc = { class: "result-title" }, qc = {
   key: 8,
   class: "panel"
-}, zc = { class: "section-head" }, Kc = { class: "section-kicker" }, jc = ["disabled"], Gc = { class: "audit-filters" }, Hc = { class: "field" }, Jc = { value: "" }, qc = ["value"], Yc = { class: "field" }, Zc = ["placeholder"], Xc = ["disabled"], Qc = {
+}, Yc = { class: "section-head" }, Zc = { class: "section-kicker" }, Xc = ["disabled"], Qc = { class: "audit-filters" }, xc = { class: "field" }, ed = { value: "" }, td = ["value"], ld = { class: "field" }, nd = ["placeholder"], od = ["disabled"], ad = {
   key: 0,
   class: "section-state"
-}, xc = {
+}, rd = {
   key: 1,
   class: "inline-error"
-}, ed = {
+}, id = {
   key: 2,
   class: "section-state"
-}, td = {
+}, sd = {
   key: 3,
   class: "audit-table-wrap"
-}, ld = { class: "audit-table" }, nd = ["aria-label"], od = ["disabled"], ad = ["aria-current", "onClick"], rd = ["disabled"], id = {
+}, cd = { class: "audit-table" }, dd = ["aria-label"], ud = ["disabled"], md = ["aria-current", "onClick"], pd = ["disabled"], vd = {
   key: 9,
   class: "panel automation-panel"
-}, sd = { class: "section-head" }, cd = { class: "section-kicker" }, dd = ["disabled"], ud = { class: "tab-section-note" }, md = { class: "cron-list" }, pd = { class: "cron-toggle" }, vd = ["onUpdate:modelValue", "disabled"], gd = { class: "cron-plan" }, fd = ["onUpdate:modelValue"], yd = { value: "daily" }, hd = { value: "weekly" }, kd = { value: "hours" }, bd = { key: 0 }, Ed = ["onUpdate:modelValue"], Nd = ["value"], Vd = { key: 1 }, Sd = ["onUpdate:modelValue"], wd = ["value"], _d = { key: 2 }, Dd = { class: "cron-time" }, Ad = ["onUpdate:modelValue"], $d = ["value"], Cd = ["onUpdate:modelValue"], Bd = ["value"], Td = { class: "cron-hint" }, Ld = {
+}, gd = { class: "section-head" }, fd = { class: "section-kicker" }, yd = ["disabled"], hd = { class: "tab-section-note" }, kd = { class: "cron-list" }, bd = { class: "cron-toggle" }, Ed = ["onUpdate:modelValue", "disabled"], Nd = { class: "cron-plan" }, Vd = ["onUpdate:modelValue"], Sd = { value: "daily" }, wd = { value: "weekly" }, _d = { value: "hours" }, Dd = { key: 0 }, Ad = ["onUpdate:modelValue"], $d = ["value"], Bd = { key: 1 }, Cd = ["onUpdate:modelValue"], Td = ["value"], Ld = { key: 2 }, Pd = { class: "cron-time" }, Id = ["onUpdate:modelValue"], Md = ["value"], Od = ["onUpdate:modelValue"], Fd = ["value"], Wd = { class: "cron-hint" }, Rd = {
   key: 0,
   class: "cron-video-dir"
-}, Pd = { class: "credential-input with-action" }, Id = ["placeholder"], Md = {
+}, Ud = { class: "credential-input with-action" }, zd = ["placeholder"], Kd = {
   key: 0,
   class: "operation-state"
-}, Od = ["aria-label"], Wd = { class: "section-kicker" }, Fd = ["aria-label"], Rd = { class: "credential-fields" }, Ud = ["value"], zd = { key: 0 }, Kd = { key: 1 }, jd = { key: 3 }, Gd = ["onUpdate:modelValue", "type", "placeholder"], Hd = ["aria-label", "onClick"], Jd = { class: "credential-input" }, qd = ["placeholder"], Yd = {
+}, jd = ["aria-label"], Gd = { class: "section-kicker" }, Hd = ["aria-label"], Jd = { class: "credential-fields" }, qd = ["value"], Yd = { key: 0 }, Zd = { key: 1 }, Xd = { key: 3 }, Qd = ["onUpdate:modelValue", "type", "placeholder"], xd = ["aria-label", "onClick"], eu = { class: "credential-input" }, tu = ["placeholder"], lu = {
   key: 0,
   class: "credential-error"
-}, Zd = ["disabled"], Xd = ["disabled"], Qd = ["aria-label"], xd = { class: "section-kicker" }, eu = ["aria-label"], tu = { class: "credential-fields" }, lu = { class: "credential-input with-action" }, nu = ["placeholder"], ou = { class: "span-wide" }, au = { class: "prompt-actions" }, ru = ["disabled"], iu = { key: 0 }, su = {
+}, nu = ["disabled"], ou = ["disabled"], au = ["aria-label"], ru = { class: "section-kicker" }, iu = ["aria-label"], su = { class: "credential-fields" }, cu = { class: "credential-input with-action" }, du = ["placeholder"], uu = { class: "span-wide" }, mu = { class: "prompt-actions" }, pu = ["disabled"], vu = { key: 0 }, gu = {
   key: 0,
   class: "prompt-scenes"
-}, cu = ["onUpdate:modelValue", "title"], du = { value: "" }, uu = ["value"], mu = ["onUpdate:modelValue"], pu = ["onUpdate:modelValue"], vu = ["onUpdate:modelValue"], gu = {
+}, fu = ["onUpdate:modelValue", "title"], yu = { value: "" }, hu = ["value"], ku = ["onUpdate:modelValue"], bu = ["onUpdate:modelValue"], Eu = ["onUpdate:modelValue"], Nu = {
   key: 1,
   class: "credential-hint"
-}, fu = {
+}, Vu = {
   key: 2,
   class: "credential-error"
-}, yu = ["disabled"], hu = ["aria-label"], ku = { class: "section-kicker" }, bu = { class: "preview-path" }, Eu = ["aria-label"], Nu = { class: "video-preview-body" }, Vu = {
+}, Su = ["disabled"], wu = ["aria-label"], _u = { class: "section-kicker" }, Du = { class: "preview-path" }, Au = ["aria-label"], $u = { class: "video-preview-body" }, Bu = {
   key: 0,
   class: "ri-loader-4-line spin"
-}, Su = ["src"], wu = { key: 2 }, _u = ["aria-label"], Du = { class: "section-kicker" }, Au = ["aria-label"], $u = {
+}, Cu = ["src"], Tu = { key: 2 }, Lu = ["aria-label"], Pu = { class: "section-kicker" }, Iu = ["aria-label"], Mu = {
   key: 0,
   class: "credential-info"
-}, Cu = {
+}, Ou = {
   key: 1,
   class: "credential-info"
-}, Bu = { class: "credential-fields" }, Tu = { key: 0 }, Lu = { key: 1 }, Pu = ["onUpdate:modelValue", "type", "placeholder"], Iu = ["aria-label", "onClick"], Mu = { key: 0 }, Ou = {
+}, Fu = { class: "credential-fields" }, Wu = { key: 0 }, Ru = { key: 1 }, Uu = ["onUpdate:modelValue", "type", "placeholder"], zu = ["aria-label", "onClick"], Ku = { key: 0 }, ju = {
   key: 0,
   class: "credential-error"
-}, Wu = ["disabled"], Fu = ["disabled"], rt = 10, Zn = "totalclaw:global-ads-material-fallback:v1", Xn = "totalclaw:global-ads-auto-publish:v1", Qn = "totalclaw:global-ads-video-history:v1", Ml = 5, xn = "totalclaw:global-ads-prompt-scenes:v1", eo = "totalclaw:global-ads-prompt-chosen:v1", to = "totalclaw:global-ads-material-dir:v1", lo = "totalclaw:global-ads-cron-video-dir:v1", no = "totalclaw:global-ads-publish-log:v1", Ru = /* @__PURE__ */ e.defineComponent({
+}, Gu = ["disabled"], Hu = ["disabled"], it = 10, Xn = "totalclaw:global-ads-material-fallback:v1", Qn = "totalclaw:global-ads-auto-publish:v1", xn = "totalclaw:global-ads-video-history:v1", Fl = 5, eo = "totalclaw:global-ads-prompt-scenes:v1", to = "totalclaw:global-ads-prompt-chosen:v1", lo = "totalclaw:global-ads-material-dir:v1", no = "totalclaw:global-ads-cron-video-dir:v1", oo = "totalclaw:global-ads-publish-log:v1", Ju = /* @__PURE__ */ e.defineComponent({
   __name: "GlobalAdsWorkbenchView",
   setup(O) {
-    Fl.use([Rl.CanvasRenderer, ll.BarChart, ll.LineChart, Pt.GridComponent, Pt.LegendComponent, Pt.TooltipComponent]);
-    const je = [
+    Ul.use([zl.CanvasRenderer, ol.BarChart, ol.LineChart, Mt.GridComponent, Mt.LegendComponent, Mt.TooltipComponent]);
+    const Ge = [
       {
         id: "facebook",
         label: "Facebook",
@@ -388,12 +388,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         icon: "ri-youtube-fill",
         color: "#ff0033"
       }
-    ], H = /* @__PURE__ */ new Set(["google_ads"]), b = je.filter((t) => !H.has(t.id)), g = {
+    ], H = /* @__PURE__ */ new Set(["google_ads"]), b = Ge.filter((t) => !H.has(t.id)), g = {
       facebook: o.t("FB 广告账户 act_…"),
       instagram: o.t("IG 商业账号 ID"),
       youtube: o.t("YouTube 频道 ID"),
       google_ads: "Google Ads Customer ID"
-    }, j = H.has("google_ads") ? ["web-login"] : [], le = b.map((t) => t.label).join(o.t("、")), ct = b.map((t) => o.t(g[t.id])).join(o.t("、")), ne = {
+    }, G = H.has("google_ads") ? ["web-login"] : [], le = b.map((t) => t.label).join(o.t("、")), ut = b.map((t) => o.t(g[t.id])).join(o.t("、")), ne = {
       facebook: [
         { key: "system_user_token", label: "Meta System User Token", placeholder: "EAAG…", secret: !0, required: !0 },
         { key: "app_secret", label: "Meta App Secret", placeholder: "App Secret", secret: !0 },
@@ -445,28 +445,28 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         { key: "oauth_client_id", label: "OAuth Client ID", placeholder: "8888-yyyy.apps.googleusercontent.com" },
         { key: "paid_delegate_to", label: o.t("付费广告委派平台"), placeholder: "google_ads", defaultValue: "google_ads" }
       ]
-    }, v = zl.useNotificationStore(), m = Ol.useRouter(), L = e.ref(null), dt = e.ref(!1), De = e.ref(""), ol = e.ref([]), al = e.ref(!1), ut = e.ref(""), mt = e.ref(!1), K = e.reactive({}), ve = e.reactive({}), P = e.reactive({}), ee = e.reactive({
+    }, v = Kl.useNotificationStore(), m = Wl.useRouter(), L = e.ref(null), mt = e.ref(!1), De = e.ref(""), rl = e.ref([]), il = e.ref(!1), pt = e.ref(""), vt = e.ref(!1), j = e.reactive({}), ve = e.reactive({}), P = e.reactive({}), ee = e.reactive({
       facebook: "web",
       instagram: "web",
       google_ads: "web",
       youtube: "web"
-    }), pt = e.ref(!1), jl = Kl.createNativeBrowserModalLock(), Ge = e.ref("facebook"), ge = e.reactive({}), Ae = e.reactive({}), $e = e.ref(!1), He = e.ref(""), rl = e.ref(null), Gl = e.ref(null), w = e.ref([]), vt = e.ref(!1), oe = e.ref(""), _ = e.reactive({
+    }), gt = e.ref(!1), Gl = jl.createNativeBrowserModalLock(), He = e.ref("facebook"), ge = e.reactive({}), Ae = e.reactive({}), $e = e.ref(!1), Je = e.ref(""), sl = e.ref(null), Hl = e.ref(null), w = e.ref([]), ft = e.ref(!1), oe = e.ref(""), _ = e.reactive({
       brandName: "UAE Growth Campaign",
       arabicHeadline: "اكتشف علامتنا في الإمارات"
-    }), Ot = e.ref("facebook"), Ce = e.ref(""), ae = e.ref(""), A = e.reactive({
+    }), Wt = e.ref("facebook"), Be = e.ref(""), ae = e.ref(""), A = e.reactive({
       mode: "api",
       tenantId: "tenant-uae-demo"
-    }), Hl = e.ref(null), Be = e.ref([]), h = e.reactive({
-      since: qn(6),
-      until: qn(0),
+    }), Jl = e.ref(null), Ce = e.ref([]), h = e.reactive({
+      since: Yn(6),
+      until: Yn(0),
       insightsPlatform: "facebook",
       insightsMode: "api",
       platforms: b.map((t) => t.id),
       comparePrevious: !0
-    }), Wt = e.ref(!1), fe = e.ref(null), Ft = e.ref(!1), ye = e.ref(null), Je = e.ref(!1), Rt = e.ref(""), he = e.ref([]), qe = e.reactive({ platform: "", tenantId: "" }), Z = e.ref(1), il = e.computed(() => Math.max(1, Math.ceil(he.value.length / rt))), mo = e.computed(() => {
-      const t = (Z.value - 1) * rt;
-      return he.value.slice(t, t + rt);
-    }), po = e.computed(() => Array.from({ length: il.value }, (t, n) => n + 1)), vo = e.computed(() => he.value.length ? (Z.value - 1) * rt + 1 : 0), go = e.computed(() => Math.min(Z.value * rt, he.value.length)), sl = [
+    }), Rt = e.ref(!1), fe = e.ref(null), Ut = e.ref(!1), ye = e.ref(null), qe = e.ref(!1), zt = e.ref(""), he = e.ref([]), Ye = e.reactive({ platform: "", tenantId: "" }), Z = e.ref(1), cl = e.computed(() => Math.max(1, Math.ceil(he.value.length / it))), po = e.computed(() => {
+      const t = (Z.value - 1) * it;
+      return he.value.slice(t, t + it);
+    }), vo = e.computed(() => Array.from({ length: cl.value }, (t, n) => n + 1)), go = e.computed(() => he.value.length ? (Z.value - 1) * it + 1 : 0), fo = e.computed(() => Math.min(Z.value * it, he.value.length)), dl = [
       {
         id: "campaign",
         icon: "ri-advertisement-line",
@@ -503,27 +503,27 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         label: o.t("定时自动化"),
         desc: o.t("把跨平台复盘、平台巡检等环节配置成真实定时任务，让投放链路按节奏自动运转；预算变更始终保留人工确认。")
       }
-    ], z = e.ref("campaign"), fo = e.computed(() => sl.find((t) => t.id === z.value) || sl[0]), cl = e.reactive({ platforms: !1, info: !1 }), gt = e.computed(() => X.value.length > 0), Ut = e.computed(() => J.value === "dynamic" && Ne.value && I.value.length > 0 && !!G.value.trim()), Ye = e.computed(() => !!ce.value || !!B.value || Ut.value), ft = e.computed(() => cl.info && !!A.tenantId.trim()), Jl = [
+    ], yo = /* @__PURE__ */ new Set(["scenarios"]), ho = dl.filter((t) => !yo.has(t.id)), z = e.ref("campaign"), ko = e.computed(() => dl.find((t) => t.id === z.value) || dl[0]), ul = e.reactive({ platforms: !1, info: !1 }), yt = e.computed(() => X.value.length > 0), Kt = e.computed(() => J.value === "dynamic" && Ne.value && I.value.length > 0 && !!K.value.trim()), Ze = e.computed(() => !!ce.value || !!C.value || Kt.value), ht = e.computed(() => ul.info && !!A.tenantId.trim()), ql = [
       { icon: "ri-briefcase-4-line", label: o.t("客户需求"), detail: o.t("品牌、市场、预算、KPI、受众") },
       { icon: "ri-focus-3-line", label: o.t("市场策略"), detail: o.t("阿英双语 · 本地化 · 渠道组合") },
       { icon: "ri-palette-line", label: o.t("素材适配"), detail: o.t("客户上传素材 · 阿语文案") },
       { icon: "ri-advertisement-line", label: o.t("跨平台投放"), detail: "Facebook · Instagram · Ads · YouTube" },
       { icon: "ri-line-chart-line", label: o.t("数据复盘"), detail: o.t("花费 · 触达 · 点击 · 转化") },
       { icon: "ri-settings-4-line", label: o.t("账户优化"), detail: o.t("预算 · 受众 · 素材 · 落地页") }
-    ], dl = e.ref([]), ql = e.ref(!1);
-    let ul = null;
+    ], ml = e.ref([]), Yl = e.ref(!1);
+    let pl = null;
     e.onUnmounted(() => {
       try {
-        ul?.();
+        pl?.();
       } catch {
       }
-      ul = null;
+      pl = null;
     });
     async function Te(t = 0) {
-      ql.value = !0;
+      Yl.value = !0;
       try {
         const n = await window.electronAPI?.mediaModel?.get?.(), a = Array.isArray(n?.kinds) ? n.kinds : [];
-        a.length ? dl.value = a : !dl.value.length && t < 5 && window.setTimeout(() => {
+        a.length ? ml.value = a : !ml.value.length && t < 5 && window.setTimeout(() => {
           Te(t + 1);
         }, 2e3 * (t + 1));
       } catch (n) {
@@ -531,31 +531,31 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           Te(t + 1);
         }, 2e3 * (t + 1));
       } finally {
-        ql.value = !1;
+        Yl.value = !1;
       }
     }
-    function Ze(t) {
-      return dl.value.find((n) => n.kind === t) || null;
+    function Xe(t) {
+      return ml.value.find((n) => n.kind === t) || null;
     }
     const ke = e.computed(() => {
-      const t = Ze("video"), n = t?.providers.find((a) => a.id === t.activeProvider);
+      const t = Xe("video"), n = t?.providers.find((a) => a.id === t.activeProvider);
       return n?.configured ? String(t?.activeModel || "").trim() || n.defaultModel || n.label : "";
-    }), yt = e.computed(() => {
-      const t = Ze("video");
+    }), kt = e.computed(() => {
+      const t = Xe("video");
       if (!t) return { tone: "missing", detail: o.t("登录后可读取视频生成模型配置") };
       if (t.providers.find((l) => l.id === t.activeProvider)?.configured)
         return { tone: "ready", detail: "" };
       const a = t.providers.find((l) => l.configured);
       return a ? { tone: "partial", detail: o.t("{p0} 已接入，还未设为默认视频生成引擎", { p0: a.label }) } : { tone: "missing", detail: o.t("未配置 —— 请选择接入引擎并填入密钥") };
-    }), ml = e.computed(() => {
-      const t = Ze("tts");
+    }), vl = e.computed(() => {
+      const t = Xe("tts");
       if (!t) return { tone: "missing", detail: o.t("登录后可读取当前 TTS 配置") };
       const n = t.providers.find((l) => l.id === t.activeProvider);
       if (n?.configured)
         return { tone: "ready", detail: o.t("当前默认：{p0}", { p0: n.label }) };
       const a = t.providers.find((l) => l.configured);
       return a ? { tone: "partial", detail: o.t("已接入 {p0}，建议设为默认", { p0: a.label }) } : { tone: "missing", detail: o.t("配置一个配音引擎后旁白才可用") };
-    }), pl = e.computed(() => yt.value.tone === "ready"), yo = e.computed(() => [
+    }), gl = e.computed(() => kt.value.tone === "ready"), bo = e.computed(() => [
       { id: "slideshow", icon: "ri-slideshow-3-line", label: o.t("图片成片"), desc: o.t("素材图片一键成片（oneclick_from_folder 脚本，快、稳定）") },
       {
         id: "dynamic",
@@ -563,18 +563,18 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         label: o.t("动态视频生成"),
         desc: ke.value ? o.t("由 {p0} 用参考图生成运镜与动态镜头", { p0: ke.value }) : o.t("用参考图生成运镜与动态镜头（需先在上方配置视频生成模型）")
       }
-    ]), J = e.ref("slideshow"), ho = [
+    ]), J = e.ref("slideshow"), Eo = [
       { value: "9:16", label: "9:16", hint: o.t("竖屏 / Reels / Shorts") },
       { value: "4:5", label: "4:5", hint: o.t("竖版信息流帖子") },
       { value: "16:9", label: "16:9", hint: o.t("横屏 / 常规视频") },
       { value: "1:1", label: "1:1", hint: o.t("方形") }
-    ], Le = e.ref(["9:16"]), Yl = e.ref(!1);
-    function ko(t) {
-      Yl.value = !0;
+    ], Le = e.ref(["9:16"]), Zl = e.ref(!1);
+    function No(t) {
+      Zl.value = !0;
       const n = new Set(Le.value);
       n.has(t) ? n.delete(t) : n.add(t), Le.value = n.size ? [...n] : [t];
     }
-    const ht = {
+    const bt = {
       instagram: { recommended: "9:16", accepts: ["9:16", "4:5", "1:1", "16:9"], note: o.t("Reels 收 9:16；普通帖只接受 4:5 ~ 16:9") },
       // ⚠️ accepts 里**不能**有 9:16：Business Suite 的帖子编辑器发布目标是 IG 账号，
       // 实测直接拒 9:16（"doesn't fit within Instagram's accepted aspect ratio range of 4:5 to 16:9"），
@@ -582,32 +582,32 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       facebook: { recommended: "4:5", accepts: ["4:5", "1:1", "16:9"], note: o.t("Feed 帖只接受 4:5 ~ 16:9；9:16 请走 Reels") },
       youtube: { recommended: "16:9", accepts: ["16:9", "9:16"], note: o.t("常规视频 16:9；≤60 秒 9:16 自动识别为 Shorts") },
       google_ads: { recommended: "16:9", accepts: ["16:9", "1:1", "4:5"], note: o.t("视频广告由 YouTube 承载，以 16:9 为主") }
-    }, zt = e.computed(() => Le.value.length ? Le.value : ["9:16"]);
-    function bo(t) {
-      const n = X.value.filter((l) => ht[l.id]?.recommended === t).map((l) => l.label);
+    }, jt = e.computed(() => Le.value.length ? Le.value : ["9:16"]);
+    function Vo(t) {
+      const n = X.value.filter((l) => bt[l.id]?.recommended === t).map((l) => l.label);
       if (n.length) return o.t("{p0} 推荐", { p0: n.join(" / ") });
-      const a = X.value.filter((l) => (ht[l.id]?.accepts || []).includes(t)).map((l) => l.label);
+      const a = X.value.filter((l) => (bt[l.id]?.accepts || []).includes(t)).map((l) => l.label);
       return a.length ? o.t("{p0} 可用", { p0: a.join(" / ") }) : "";
     }
-    function vl(t) {
-      const n = t.path.replace(/-(9x16|4x5|16x9|1x1)\.mp4$/i, ""), a = W.value.filter((i) => i.path === t.path || i.path.startsWith(n) && C[i.path]), l = [], r = [];
+    function fl(t) {
+      const n = t.path.replace(/-(9x16|4x5|16x9|1x1)\.mp4$/i, ""), a = F.value.filter((i) => i.path === t.path || i.path.startsWith(n) && B[i.path]), l = [], r = [];
       for (const i of X.value)
-        a.some((d) => Zl(i.id, d.path)) ? l.push(i.label) : r.push(i.label);
+        a.some((d) => Xl(i.id, d.path)) ? l.push(i.label) : r.push(i.label);
       return { ok: l, miss: r };
     }
-    function Eo(t) {
+    function So(t) {
       const n = String(t.projectName || "").replace(/[（(]\s*\d+\s*[:：]\s*\d+\s*[）)]\s*$/, "").trim() || o.t("广告成片");
-      return C[t.path] ? n : `${n}${o.t("（{p0}）", { p0: o.t("生成中") })}`;
+      return B[t.path] ? n : `${n}${o.t("（{p0}）", { p0: o.t("生成中") })}`;
     }
-    function Xe(t) {
+    function Qe(t) {
       const n = String(t || "").match(/-(9x16|4x5|16x9|1x1)\./i);
       return n ? n[1].replace("x", ":") : "";
     }
-    function Zl(t, n) {
-      const a = Xe(n);
-      return a ? (ht[t]?.accepts || []).includes(a) : !0;
+    function Xl(t, n) {
+      const a = Qe(n);
+      return a ? (bt[t]?.accepts || []).includes(a) : !0;
     }
-    const Pe = e.ref(!0), No = [
+    const Pe = e.ref(!0), wo = [
       { id: "upbeat", label: o.t("轻快活力") },
       { id: "energetic", label: o.t("热烈有冲击力") },
       { id: "chill", label: o.t("松弛治愈") },
@@ -615,72 +615,72 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       { id: "dramatic", label: o.t("戏剧张力（电影感）") },
       { id: "corporate", label: o.t("商务专业") },
       { id: "lofi", label: o.t("Lo-Fi 慵懒") }
-    ], Kt = e.ref("dramatic"), Ie = e.ref(
-      localStorage.getItem(Zn) || ze.DEFAULT_MATERIAL_FALLBACK
+    ], Gt = e.ref("dramatic"), Ie = e.ref(
+      localStorage.getItem(Xn) || Ke.DEFAULT_MATERIAL_FALLBACK
     );
-    ze.isMaterialFallbackStrategy(Ie.value) || (Ie.value = ze.DEFAULT_MATERIAL_FALLBACK), e.watch(Ie, (t) => {
+    Ke.isMaterialFallbackStrategy(Ie.value) || (Ie.value = Ke.DEFAULT_MATERIAL_FALLBACK), e.watch(Ie, (t) => {
       try {
-        localStorage.setItem(Zn, t);
+        localStorage.setItem(Xn, t);
       } catch {
       }
     });
-    const Vo = e.computed(
-      () => ze.MATERIAL_FALLBACK_OPTIONS.find((t) => t.id === Ie.value)?.hint ?? ""
-    ), kt = e.ref(localStorage.getItem(Xn) !== "false");
-    e.watch(kt, (t) => {
+    const _o = e.computed(
+      () => Ke.MATERIAL_FALLBACK_OPTIONS.find((t) => t.id === Ie.value)?.hint ?? ""
+    ), Et = e.ref(localStorage.getItem(Qn) !== "false");
+    e.watch(Et, (t) => {
       try {
-        localStorage.setItem(Xn, t ? "true" : "false");
+        localStorage.setItem(Qn, t ? "true" : "false");
       } catch {
       }
     });
-    const be = e.computed(() => J.value === "slideshow" || pl.value), Xl = e.ref(null), Ql = e.ref(1), So = e.computed(() => [
+    const be = e.computed(() => J.value === "slideshow" || gl.value), Ql = e.ref(null), xl = e.ref(1), Do = e.computed(() => [
       { id: 1, label: o.t("配置制作引擎"), done: be.value },
-      { id: 2, label: o.t("选择投放平台"), done: gt.value },
-      { id: 3, label: o.t("准备素材"), done: Ye.value },
-      { id: 4, label: o.t("填写投放信息"), done: ft.value },
+      { id: 2, label: o.t("选择投放平台"), done: yt.value },
+      { id: 3, label: o.t("准备素材"), done: Ze.value },
+      { id: 4, label: o.t("填写投放信息"), done: ht.value },
       { id: 5, label: o.t("一键执行投放"), done: !1 }
     ]);
-    function wo(t) {
-      Ql.value = t;
-      const n = Xl.value?.querySelectorAll(".guide-step")[t - 1];
+    function Ao(t) {
+      xl.value = t;
+      const n = Ql.value?.querySelectorAll(".guide-step")[t - 1];
       n && typeof n.scrollIntoView == "function" && n.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    const jt = e.ref(!1), re = e.ref("video"), Ee = e.ref(""), Me = e.reactive({}), Oe = e.reactive({}), bt = e.ref(""), We = e.ref(!1), Qe = e.ref(""), xl = e.computed(() => Ze(re.value)?.providers || []), en = e.computed(() => xl.value.find((t) => t.id === Ee.value) || null), gl = e.computed(() => en.value?.keys || []), _o = e.computed(() => re.value === "tts" ? o.t("留空使用引擎默认声线") : en.value?.defaultModel || o.t("留空使用引擎默认模型"));
+    const Ht = e.ref(!1), re = e.ref("video"), Ee = e.ref(""), Me = e.reactive({}), Oe = e.reactive({}), Nt = e.ref(""), Fe = e.ref(!1), xe = e.ref(""), en = e.computed(() => Xe(re.value)?.providers || []), tn = e.computed(() => en.value.find((t) => t.id === Ee.value) || null), yl = e.computed(() => tn.value?.keys || []), $o = e.computed(() => re.value === "tts" ? o.t("留空使用引擎默认声线") : tn.value?.defaultModel || o.t("留空使用引擎默认模型"));
     e.watch(Ee, () => {
       for (const n of Object.keys(Me)) delete Me[n];
-      const t = Ze(re.value);
-      bt.value = t?.activeProvider === Ee.value ? String(t?.activeModel || "") : "";
+      const t = Xe(re.value);
+      Nt.value = t?.activeProvider === Ee.value ? String(t?.activeModel || "") : "";
     });
-    function fl(t) {
-      re.value = t, Qe.value = "";
+    function hl(t) {
+      re.value = t, xe.value = "";
       for (const n of Object.keys(Me)) delete Me[n];
       for (const n of Object.keys(Oe)) delete Oe[n];
-      Ee.value = "", jt.value = !0;
+      Ee.value = "", Ht.value = !0;
       try {
-        ul = window.electronAPI?.onMediaModelChanged?.(() => {
+        pl = window.electronAPI?.onMediaModelChanged?.(() => {
           Te();
         });
       } catch {
       }
       Te().then(() => {
-        const n = Ze(t), a = t === "video" ? n?.providers.find((l) => l.id === "seedance")?.id || n?.activeProvider || n?.providers[0]?.id || "" : n?.activeProvider || n?.providers.find((l) => l.configured)?.id || n?.providers[0]?.id || "";
+        const n = Xe(t), a = t === "video" ? n?.providers.find((l) => l.id === "seedance")?.id || n?.activeProvider || n?.providers[0]?.id || "" : n?.activeProvider || n?.providers.find((l) => l.configured)?.id || n?.providers[0]?.id || "";
         Ee.value = a;
       });
     }
-    function yl() {
-      We.value || (jt.value = !1, Qe.value = "");
+    function kl() {
+      Fe.value || (Ht.value = !1, xe.value = "");
     }
-    async function Do() {
+    async function Bo() {
       const t = Ee.value;
       if (t) {
-        We.value = !0, Qe.value = "";
+        Fe.value = !0, xe.value = "";
         try {
           const n = {};
-          for (const r of gl.value) {
+          for (const r of yl.value) {
             const i = String(Me[r.env] || "").trim();
             i && (n[r.env] = i);
           }
-          const a = gl.value.filter((r) => r.required && !r.set && !n[r.env]);
+          const a = yl.value.filter((r) => r.required && !r.set && !n[r.env]);
           if (a.length)
             throw new Error(o.t("请填写：{p0}", { p0: a.map((r) => r.label).join(", ") }));
           const l = window.electronAPI;
@@ -690,61 +690,61 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             provider: t,
             env: n,
             setDefault: !0,
-            ...bt.value.trim() ? { model: bt.value.trim() } : {}
+            ...Nt.value.trim() ? { model: Nt.value.trim() } : {}
           }), await Te(), window.dispatchEvent(new CustomEvent("totalclaw:media-model-changed", {
             detail: { kind: re.value, provider: t }
-          })), v.success(re.value === "video" ? o.t("视频生成模型已保存并设为默认") : o.t("TTS 配音引擎已保存并设为默认")), jt.value = !1;
+          })), v.success(re.value === "video" ? o.t("视频生成模型已保存并设为默认") : o.t("TTS 配音引擎已保存并设为默认")), Ht.value = !1;
         } catch (n) {
-          Qe.value = R(n);
+          xe.value = W(n);
         } finally {
-          We.value = !1;
+          Fe.value = !1;
         }
       }
     }
-    function Ao() {
+    function Co() {
       try {
-        const t = localStorage.getItem(Qn), n = t ? JSON.parse(t) : [];
+        const t = localStorage.getItem(xn), n = t ? JSON.parse(t) : [];
         return Array.isArray(n) ? n.filter((a) => !!a && typeof a.path == "string" && !!a.path) : [];
       } catch {
         return [];
       }
     }
-    const W = e.ref(Ao()), C = e.reactive({}), te = e.ref(1), tn = e.computed(() => [...W.value].sort((t, n) => (n.createdAt || 0) - (t.createdAt || 0))), xe = e.computed(() => Math.max(1, Math.ceil(tn.value.length / Ml))), $o = e.computed(() => tn.value.slice((te.value - 1) * Ml, te.value * Ml));
-    e.watch(xe, (t) => {
+    const F = e.ref(Co()), B = e.reactive({}), te = e.ref(1), ln = e.computed(() => [...F.value].sort((t, n) => (n.createdAt || 0) - (t.createdAt || 0))), et = e.computed(() => Math.max(1, Math.ceil(ln.value.length / Fl))), To = e.computed(() => ln.value.slice((te.value - 1) * Fl, te.value * Fl));
+    e.watch(et, (t) => {
       te.value > t && (te.value = t);
     });
-    const Et = e.ref(!1), B = e.ref(""), I = e.ref((() => {
+    const Vt = e.ref(!1), C = e.ref(""), I = e.ref((() => {
       try {
-        const t = JSON.parse(localStorage.getItem(xn) || "[]");
+        const t = JSON.parse(localStorage.getItem(eo) || "[]");
         return Array.isArray(t) ? t.filter((n) => n && typeof n.prompt == "string") : [];
       } catch {
         return [];
       }
-    })()), ln = e.computed(() => {
+    })()), nn = e.computed(() => {
       const t = /* @__PURE__ */ new Set();
       for (const n of w.value) n.kind === "image" && n.absolutePath && t.add(String(n.absolutePath));
       for (const n of I.value) n.referenceImage && t.add(n.referenceImage);
       return [...t];
     }), Ne = e.ref((() => {
-      const t = localStorage.getItem(eo);
+      const t = localStorage.getItem(to);
       return t === null ? I.value.length > 0 : t === "1";
     })());
     e.watch(Ne, (t) => {
       try {
-        localStorage.setItem(eo, t ? "1" : "0");
+        localStorage.setItem(to, t ? "1" : "0");
       } catch {
       }
     });
     const se = e.ref(!1), Ve = e.ref("");
-    function et() {
+    function tt() {
       try {
-        localStorage.setItem(xn, JSON.stringify(I.value));
+        localStorage.setItem(eo, JSON.stringify(I.value));
       } catch {
       }
     }
-    async function Co() {
+    async function Lo() {
       if (se.value) return;
-      const t = window.electronAPI?.solution?.listMediaDir, n = G.value.trim();
+      const t = window.electronAPI?.solution?.listMediaDir, n = K.value.trim();
       if (!n || typeof t != "function") {
         Ve.value = o.t("请先选择素材文件夹");
         return;
@@ -763,155 +763,155 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             o.t("为品牌「{p0}」写一条面向阿联酋市场的 15–30 秒广告分镜，3 个场景。", { p0: r }),
             Se.value.trim(),
             o.t("可用的首帧参考图（按顺序分配，一个场景一张）：") + `
-` + l.map((s, p) => `${p + 1}. ${s}`).join(`
+` + l.map((c, p) => `${p + 1}. ${c}`).join(`
 `),
             // 运镜 prompt 必须是英文（视频模型只吃英文），但字幕是给人看/给 TTS 念的，跟随界面语言。
             // 2026-11-27 用户要求：本工作台生成的视频一律中文（运镜提示、字幕、旁白），不再带阿语副字幕。
             // 运镜 prompt 必须英文（视频模型只吃英文）。
-            Gn(),
+            Hn(),
             o.t("只输出 JSON，不要解释、不要代码块。格式：") + ' {"scenes":[{"reference_image":"上面列出的绝对路径","duration":5,"prompt":"中文运镜提示…","caption":"中文字幕"}]}',
             o.t("严禁编造价格、优惠、功效或上下文里没有的事实。")
           ].filter(Boolean).join(`
-`), 4e4), c = Y.extractJsonObject(d);
-          i = (Array.isArray(c?.scenes) ? c.scenes : []).slice(0, 4).map((s, p) => ({
+`), 4e4), s = Y.extractJsonObject(d);
+          i = (Array.isArray(s?.scenes) ? s.scenes : []).slice(0, 4).map((c, p) => ({
             id: `0${p + 1}`,
-            referenceImage: l.includes(String(s?.reference_image)) ? String(s.reference_image) : l[p % l.length],
-            duration: Number(s?.duration) > 0 ? Math.min(10, Number(s.duration)) : 5,
-            prompt: String(s?.prompt || "").trim(),
-            caption: String(s?.caption || "").trim(),
+            referenceImage: l.includes(String(c?.reference_image)) ? String(c.reference_image) : l[p % l.length],
+            duration: Number(c?.duration) > 0 ? Math.min(10, Number(c.duration)) : 5,
+            prompt: String(c?.prompt || "").trim(),
+            caption: String(c?.caption || "").trim(),
             // 成片统一中文（2026-11-27 用户要求）：不再要阿语副字幕
             captionAr: ""
-          })).filter((s) => s.prompt), Ve.value = i.length ? o.t("已按素材生成分镜提示词，可逐条修改。") : "";
+          })).filter((c) => c.prompt), Ve.value = i.length ? o.t("已按素材生成分镜提示词，可逐条修改。") : "";
         } catch (d) {
-          Ve.value = o.t("模型未按时返回，已按参考图顺序生成基础提示词，可自行修改：{p0}", { p0: R(d) });
+          Ve.value = o.t("模型未按时返回，已按参考图顺序生成基础提示词，可自行修改：{p0}", { p0: W(d) });
         }
         if (!i.length) {
-          const d = Hn(), c = r;
-          i = l.slice(0, 3).map((s, p) => ({
+          const d = Jn(), s = r;
+          i = l.slice(0, 3).map((c, p) => ({
             id: `0${p + 1}`,
-            referenceImage: s,
+            referenceImage: c,
             duration: 5,
             prompt: d[p % d.length],
-            caption: p === 0 ? c : "",
+            caption: p === 0 ? s : "",
             captionAr: ""
           }));
         }
-        I.value = i, et();
+        I.value = i, tt();
       } catch (a) {
-        Ve.value = R(a);
+        Ve.value = W(a);
       } finally {
         se.value = !1;
       }
     }
-    async function Bo() {
-      I.value = I.value.map((a) => ({ ...a, prompt: a.prompt.trim(), caption: a.caption.trim(), captionAr: (a.captionAr || "").trim() })).filter((a) => a.prompt), et(), Ne.value = I.value.length > 0;
-      const t = G.value.trim(), n = window.electronAPI?.solution?.listMediaDir;
+    async function Po() {
+      I.value = I.value.map((a) => ({ ...a, prompt: a.prompt.trim(), caption: a.caption.trim(), captionAr: (a.captionAr || "").trim() })).filter((a) => a.prompt), tt(), Ne.value = I.value.length > 0;
+      const t = K.value.trim(), n = window.electronAPI?.solution?.listMediaDir;
       if (t && typeof n == "function" && !w.value.length)
         try {
           const a = await n(t);
-          a?.ok && Array.isArray(a.files) && a.files.length && cn(a);
+          a?.ok && Array.isArray(a.files) && a.files.length && dn(a);
         } catch (a) {
           console.warn("[ads-assets] 保存提示词时载入素材失败（不影响提示词已保存）", a);
         }
-      tt.value = !1, v.success(o.t("已保存 {p0} 个分镜提示词；第 5 步将按它出片", { p0: I.value.length }));
+      lt.value = !1, v.success(o.t("已保存 {p0} 个分镜提示词；第 5 步将按它出片", { p0: I.value.length }));
     }
-    const tt = e.ref(!1);
+    const lt = e.ref(!1);
     e.ref(!1);
-    const G = e.ref(localStorage.getItem(to) || "");
-    e.watch(G, (t) => {
+    const K = e.ref(localStorage.getItem(lo) || "");
+    e.watch(K, (t) => {
       try {
-        localStorage.setItem(to, t || "");
+        localStorage.setItem(lo, t || "");
       } catch {
       }
     });
-    function nn() {
-      const t = zt.value.join(" / "), n = J.value === "slideshow" ? o.t("图片成片") : ke.value || o.t("动态视频生成"), a = Pe.value ? o.t("中文字幕 + 中文 TTS 旁白") : o.t("中文字幕（不加 AI 旁白，保留素材原声）");
+    function on() {
+      const t = jt.value.join(" / "), n = J.value === "slideshow" ? o.t("图片成片") : ke.value || o.t("动态视频生成"), a = Pe.value ? o.t("中文字幕 + 中文 TTS 旁白") : o.t("中文字幕（不加 AI 旁白，保留素材原声）");
       return o.t("制作一条 15–30 秒广告视频（画幅：{p0}；成片方式：{p1}）：{p2}，画面内文字一律用简体中文；突出品牌核心卖点与明确的行动引导；只使用素材内可核验的事实。", {
         p0: t,
         p1: n,
         p2: a
       });
     }
-    const Se = e.ref(""), on = e.ref(!1);
+    const Se = e.ref(""), an = e.ref(!1);
     e.watch(Se, (t) => {
-      t && t !== nn() && (on.value = !0);
+      t && t !== on() && (an.value = !0);
     });
-    const Gt = e.ref(!1), hl = e.ref(!1), Nt = e.ref(""), kl = e.ref("");
-    function Ht() {
+    const Jt = e.ref(!1), bl = e.ref(!1), St = e.ref(""), El = e.ref("");
+    function qt() {
       try {
-        localStorage.setItem(Qn, JSON.stringify(W.value));
+        localStorage.setItem(xn, JSON.stringify(F.value));
       } catch {
       }
     }
-    function an(t) {
+    function rn(t) {
       const n = new Date(t), a = (l) => String(l).padStart(2, "0");
       return `${n.getFullYear()}-${a(n.getMonth() + 1)}-${a(n.getDate())} ${a(n.getHours())}:${a(n.getMinutes())}`;
     }
-    async function To() {
-      const t = G.value.trim(), n = window.electronAPI?.solution?.listMediaDir;
+    async function Io() {
+      const t = K.value.trim(), n = window.electronAPI?.solution?.listMediaDir;
       if (!t || typeof n != "function") return;
       const a = t.includes("\\") ? "\\" : "/", l = `${t.replace(/[\\/]+$/, "")}${a}${o.t("广告成片")}`;
       try {
         const r = await n(l);
         if (!r?.ok || !Array.isArray(r.files)) return;
-        const i = new Set(W.value.map((c) => c.path)), d = r.files.filter((c) => c?.kind === "video" && !i.has(String(c.path))).map((c, s) => ({
-          id: `disk-${Number(c.mtimeMs) || Date.now()}-${s}`,
-          projectName: _.brandName.trim() || String(c.name).replace(/\.[^.]+$/, ""),
-          path: String(c.path),
-          createdAt: Number(c.mtimeMs) || Date.now()
+        const i = new Set(F.value.map((s) => s.path)), d = r.files.filter((s) => s?.kind === "video" && !i.has(String(s.path))).map((s, c) => ({
+          id: `disk-${Number(s.mtimeMs) || Date.now()}-${c}`,
+          projectName: _.brandName.trim() || String(s.name).replace(/\.[^.]+$/, ""),
+          path: String(s.path),
+          createdAt: Number(s.mtimeMs) || Date.now()
         }));
         if (!d.length) return;
-        W.value = [...d, ...W.value].sort((c, s) => (s.createdAt || 0) - (c.createdAt || 0)).slice(0, 200), Ht();
+        F.value = [...d, ...F.value].sort((s, c) => (c.createdAt || 0) - (s.createdAt || 0)).slice(0, 200), qt();
       } catch (r) {
         console.warn("[ads-video] 扫描成片目录失败（不影响已有历史）", r);
       }
     }
-    async function rn() {
-      if (!Et.value) {
-        Et.value = !0;
+    async function sn() {
+      if (!Vt.value) {
+        Vt.value = !0;
         try {
-          await To();
-          for (const t of W.value)
+          await Io();
+          for (const t of F.value)
             try {
               const n = await window.electronAPI?.solution?.inspectMedia?.(t.path);
-              C[t.path] = n?.ok === !0;
+              B[t.path] = n?.ok === !0;
             } catch {
-              C[t.path] = !1;
+              B[t.path] = !1;
             }
-          B.value && !C[B.value] && (B.value = "");
+          C.value && !B[C.value] && (C.value = "");
         } finally {
-          Et.value = !1;
+          Vt.value = !1;
         }
       }
     }
-    function sn() {
+    function cn() {
       if (!be.value) {
-        v.warn(o.t("请先配置视频生成模型，再生成广告视频")), fl("video");
+        v.warn(o.t("请先配置视频生成模型，再生成广告视频")), hl("video");
         return;
       }
-      on.value || (Se.value = nn()), tt.value = !0;
+      an.value || (Se.value = on()), lt.value = !0;
     }
-    const lt = e.ref(!1), Jt = e.ref(8);
-    function Lo(t) {
+    const nt = e.ref(!1), Yt = e.ref(8);
+    function Mo(t) {
       const n = t.absolutePath || t.relativePath || t.name, a = w.value.filter((l) => (l.absolutePath || l.relativePath || l.name) !== n);
       if (t.previewUrl && t.previewUrl.startsWith("blob:"))
         try {
           URL.revokeObjectURL(t.previewUrl);
         } catch {
         }
-      w.value = a, a.length || (oe.value = "");
+      w.value = a, t.absolutePath && (Ue.value = Ue.value.filter((l) => l !== t.absolutePath)), a.length || (oe.value = "");
     }
-    async function Po() {
-      if (Ne.value = !1, lt.value) return;
+    async function Oo() {
+      if (Ne.value = !1, nt.value) return;
       const t = window.electronAPI?.solution;
       if (typeof t?.pickFolder != "function" || typeof t?.listMediaDir != "function") {
-        Gl.value?.click();
+        Hl.value?.click();
         return;
       }
       try {
         const n = await t.pickFolder({ title: o.t("选择素材文件夹") });
         if (console.info("[ads-assets] 选择素材文件夹", { dir: n }), !n) return;
-        lt.value = !0;
+        nt.value = !0;
         const a = await t.listMediaDir(String(n));
         if (console.info("[ads-assets] 扫描结果", { ok: a?.ok, count: a?.files?.length, error: a?.error }), !a?.ok) {
           oe.value = a?.error || o.t("读取素材文件夹失败");
@@ -921,15 +921,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           oe.value = o.t("这个文件夹里没有找到可用的图片或视频素材。");
           return;
         }
-        cn(a), G.value = String(a.dir || n), oe.value = "", console.info("[ads-assets] 已载入素材", { count: w.value.length, dir: G.value }), v.success(o.t("已载入 {p0} 个素材", { p0: w.value.length }));
+        dn(a), K.value = String(a.dir || n), oe.value = "", console.info("[ads-assets] 已载入素材", { count: w.value.length, dir: K.value }), v.success(o.t("已载入 {p0} 个素材", { p0: w.value.length }));
       } catch (n) {
-        console.error("[ads-assets] 读取素材文件夹失败", n), oe.value = R(n), v.fromException(o.t("读取素材文件夹失败"), n);
+        console.error("[ads-assets] 读取素材文件夹失败", n), oe.value = W(n), v.fromException(o.t("读取素材文件夹失败"), n);
       } finally {
-        lt.value = !1;
+        nt.value = !1;
       }
     }
-    function cn(t) {
-      _l();
+    function dn(t) {
+      Al(), Ue.value = [];
       const n = String(t.thumbDataUrl || "");
       let a = !1;
       w.value = t.files.map((l) => {
@@ -947,27 +947,27 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         };
       });
     }
-    async function dn() {
+    async function un() {
       try {
         const t = await window.electronAPI?.solution?.pickFolder?.();
-        t && (G.value = t);
+        t && (K.value = t);
       } catch (t) {
         v.fromException(o.t("选择素材文件夹失败"), t);
       }
     }
-    function Io(t) {
-      B.value = B.value === t.path ? "" : t.path;
+    function Fo(t) {
+      C.value = C.value === t.path ? "" : t.path;
     }
-    function un(t) {
+    function mn(t) {
       return [
         { key: "pick", label: o.t("按平台挑选成片画幅"), state: "pending" },
         ...Y.overseasPublishStepsFor(t)
       ];
     }
-    function bl(t, n, a, l) {
+    function Nl(t, n, a, l) {
       Y.finishOverseasPublishRun(t, n, a, l), V.value = [...V.value];
     }
-    function Mo(t) {
+    function Wo(t) {
       const n = (l) => l >= 60 ? o.t("{p0} 分 {p1} 秒", { p0: Math.floor(l / 60), p1: l % 60 }) : o.t("{p0} 秒", { p0: l }), a = Number(t.etaSec) > 0 ? n(Number(t.etaSec)) : "";
       if (t.state === "running" && t.startedAt) {
         const l = Math.max(0, Math.round((we.now.value - t.startedAt) / 1e3));
@@ -982,28 +982,28 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       }
       return t.state === "done" ? "" : a ? o.t("预计 {p0}", { p0: a }) : "";
     }
-    const qt = e.ref(null), nt = e.computed(() => k.value.find((t) => t.state === "running") || null), we = Wl.useStepWatchdog({
-      running: () => N.value && !!nt.value,
-      startedAt: () => nt.value?.startedAt,
-      estimateMs: () => Number(nt.value?.etaSec) > 0 ? Number(nt.value.etaSec) * 1e3 : null,
-      kind: () => nt.value?.kind || "generic",
-      lastProgressAt: () => Mt.value || null,
-      waitExtendedAt: () => nl.value || null,
+    const Zt = e.ref(null), ot = e.computed(() => k.value.find((t) => t.state === "running") || null), we = Rl.useStepWatchdog({
+      running: () => N.value && !!ot.value,
+      startedAt: () => ot.value?.startedAt,
+      estimateMs: () => Number(ot.value?.etaSec) > 0 ? Number(ot.value.etaSec) * 1e3 : null,
+      kind: () => ot.value?.kind || "generic",
+      lastProgressAt: () => Ft.value || null,
+      waitExtendedAt: () => al.value || null,
       onHeartbeat: (t) => {
-        Mt.value = t;
+        Ft.value = t;
       },
       onKeepWaiting: (t) => {
-        nl.value = t;
+        al.value = t;
       }
     });
-    function mn() {
+    function pn() {
       we.heartbeat();
     }
-    const Vt = e.ref(""), St = e.ref(!1), wt = e.computed(() => N.value ? we.suspect.value ? { state: "suspect", message: "" } : null : k.value.some((n) => n.state === "failed") ? it.value && !V.value.length ? { state: "interrupted", message: T.value } : { state: "failed", message: T.value || o.t("成片生成失败") } : null);
+    const wt = e.ref(""), _t = e.ref(!1), Dt = e.computed(() => N.value ? we.suspect.value ? { state: "suspect", message: "" } : null : k.value.some((n) => n.state === "failed") ? ct.value && !V.value.length ? { state: "interrupted", message: T.value } : { state: "failed", message: T.value || o.t("成片生成失败") } : null);
     e.onBeforeUnmount(() => {
-      window.removeEventListener("totalclaw:media-model-changed", Yn);
+      window.removeEventListener("totalclaw:media-model-changed", Zn);
     });
-    function Oo(t, n) {
+    function Ro(t, n) {
       return new Promise((a) => {
         const l = Date.now(), r = window.setInterval(() => {
           if (t()) {
@@ -1014,26 +1014,26 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         }, 200);
       });
     }
-    async function Wo() {
-      if (!(St.value || $.value)) {
-        St.value = !0;
+    async function Uo() {
+      if (!(_t.value || $.value)) {
+        _t.value = !0;
         try {
-          if (N.value && (await _n(), !await Oo(() => !N.value, 2e4))) {
+          if (N.value && (await Dn(), !await Ro(() => !N.value, 2e4))) {
             v.warn(o.t("旧任务还没有退出，暂时无法重新生成；请稍后再试或重启应用。"));
             return;
           }
-          await wn();
+          await _n();
         } finally {
-          St.value = !1;
+          _t.value = !1;
         }
       }
     }
-    class El extends Error {
+    class Vl extends Error {
       constructor() {
         super(...arguments), this.preflight = !0;
       }
     }
-    async function Fo(t) {
+    async function zo(t) {
       const n = window.electronAPI?.solution?.listMediaDir;
       if (typeof n != "function") return;
       if (J.value === "dynamic") {
@@ -1044,21 +1044,21 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       try {
         a = await n(t);
       } catch (r) {
-        throw new El(o.t("素材文件夹读取失败：{p0}", { p0: R(r) }));
+        throw new Vl(o.t("素材文件夹读取失败：{p0}", { p0: W(r) }));
       }
       if (!a?.ok)
-        throw new El(a?.error ? o.t("素材文件夹读取失败：{p0}", { p0: String(a.error) }) : o.t("素材文件夹读不到（可能已被移动或删除）：{p0}", { p0: t }));
+        throw new Vl(a?.error ? o.t("素材文件夹读取失败：{p0}", { p0: String(a.error) }) : o.t("素材文件夹读不到（可能已被移动或删除）：{p0}", { p0: t }));
       if (!(Array.isArray(a.files) ? a.files : []).filter((r) => r?.kind === "image").length)
-        throw new El(J.value === "slideshow" ? o.t("素材文件夹里没有图片（jpg/png/webp/heic…），图片成片无法开始：{p0}。请在第 3 步换一个含图片的文件夹。", { p0: t }) : o.t("素材文件夹里没有图片，动态视频生成需要图片作为首帧参考图：{p0}。请在第 3 步换一个含图片的文件夹，或先生成分镜提示词。", { p0: t }));
+        throw new Vl(J.value === "slideshow" ? o.t("素材文件夹里没有图片（jpg/png/webp/heic…），图片成片无法开始：{p0}。请在第 3 步换一个含图片的文件夹。", { p0: t }) : o.t("素材文件夹里没有图片，动态视频生成需要图片作为首帧参考图：{p0}。请在第 3 步换一个含图片的文件夹，或先生成分镜提示词。", { p0: t }));
     }
-    function Ro(t) {
+    function Ko(t) {
       if (t.state === "running") {
         const n = (Array.isArray(t.steps) ? t.steps : []).find((a) => a.state === "running");
         return n ? o.t(n.label) : o.t("执行中…");
       }
       return t.state === "done" ? t.status || o.t("已完成") : t.state === "failed" ? t.status || o.t("未完成") : o.t("待执行");
     }
-    const pn = e.computed(() => V.value.filter((t) => t.state === "failed").length), ot = e.computed(() => {
+    const vn = e.computed(() => V.value.filter((t) => t.state === "failed").length), at = e.computed(() => {
       const t = V.value, n = (r) => Array.isArray(r?.steps) ? r.steps : [], a = t.reduce((r, i) => r + n(i).length, 0), l = t.reduce(
         (r, i) => r + n(i).filter((d) => d.state === "done" || d.state === "failed" || d.state === "skipped").length,
         0
@@ -1071,32 +1071,32 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         platforms: t.length
       };
     });
-    async function vn(t) {
+    async function gn(t) {
       if ($.value) return;
-      if (!C[t.path]) {
+      if (!B[t.path]) {
         v.warn(o.t("这条成片的文件当前读不到（可能已被移动或删除）：{p0}", { p0: t.path }));
         return;
       }
-      const n = Dl();
+      const n = $l();
       if (!n || typeof n.publish != "function") {
         v.warn(o.t("当前版本未开放广告内容发布"));
         return;
       }
-      B.value = t.path;
-      const a = t.path.replace(/-(9x16|4x5|16x9|1x1)\.mp4$/i, ""), l = W.value.filter((c) => c.path === t.path || c.path.startsWith(a) && C[c.path]), r = (c) => {
-        const s = ht[c], p = l.find((y) => Xe(y.path) === s?.recommended);
-        return p || l.find((y) => Zl(c, y.path)) || null;
+      C.value = t.path;
+      const a = t.path.replace(/-(9x16|4x5|16x9|1x1)\.mp4$/i, ""), l = F.value.filter((s) => s.path === t.path || s.path.startsWith(a) && B[s.path]), r = (s) => {
+        const c = bt[s], p = l.find((y) => Qe(y.path) === c?.recommended);
+        return p || l.find((y) => Xl(s, y.path)) || null;
       }, i = [], d = [];
-      for (const c of X.value) {
-        const s = r(c.id);
-        s ? i.push({ platform: c, video: s }) : d.push(c.label);
+      for (const s of X.value) {
+        const c = r(s.id);
+        c ? i.push({ platform: s, video: c }) : d.push(s.label);
       }
       if (d.length) {
-        const c = new Set(de.value);
-        for (const s of X.value)
-          d.includes(s.label) && c.add(s.id);
-        de.value = c, v.warn(o.t("这批成片的画幅（{p0}）不适用于 {p1}，已在第 2 步取消勾选。需要投这些平台请在「成片比例」里补勾对应画幅后重新生成。", {
-          p0: [...new Set(l.map((s) => Xe(s.path)).filter(Boolean))].join(" / ") || o.t("未知"),
+        const s = new Set(de.value);
+        for (const c of X.value)
+          d.includes(c.label) && s.add(c.id);
+        de.value = s, v.warn(o.t("这批成片的画幅（{p0}）不适用于 {p1}，已在第 2 步取消勾选。需要投这些平台请在「成片比例」里补勾对应画幅后重新生成。", {
+          p0: [...new Set(l.map((c) => Qe(c.path)).filter(Boolean))].join(" / ") || o.t("未知"),
           p1: d.join(" / ")
         }));
       }
@@ -1104,33 +1104,33 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         v.warn(o.t("没有平台能接受这批成片的画幅，未执行发布。"));
         return;
       }
-      $.value = t.id, V.value = i.map(({ platform: c, video: s }) => ({
-        platformId: c.id,
-        platform: c.label,
-        icon: c.icon,
-        color: c.color,
-        file: s.path.split(/[\\/]/).pop() || s.path,
+      $.value = t.id, V.value = i.map(({ platform: s, video: c }) => ({
+        platformId: s.id,
+        platform: s.label,
+        icon: s.icon,
+        color: s.color,
+        file: c.path.split(/[\\/]/).pop() || c.path,
         // 重试要按这条绝对路径重新发，只留文件名是不够的
-        filePath: s.path,
-        aspect: Xe(s.path) || o.t("未标注"),
-        steps: un(c.id),
+        filePath: c.path,
+        aspect: Qe(c.path) || o.t("未标注"),
+        steps: mn(s.id),
         state: "pending",
         status: "pending",
         detail: ""
       }));
       try {
-        for (let c = 0; c < i.length; c += 1) {
-          const { platform: s, video: p } = i[c], y = V.value[c];
-          await gn(y, s, p);
+        for (let s = 0; s < i.length; s += 1) {
+          const { platform: c, video: p } = i[s], y = V.value[s];
+          await fn(y, c, p);
         }
       } finally {
         $.value = "", x();
       }
     }
-    async function gn(t, n, a) {
-      const l = Dl();
+    async function fn(t, n, a) {
+      const l = $l();
       if (!l || typeof l.publish != "function") {
-        bl(t, !1, "blocked", o.t("当前版本未开放广告内容发布"));
+        Nl(t, !1, "blocked", o.t("当前版本未开放广告内容发布"));
         return;
       }
       const r = String(ue.youtube || "").trim(), i = _.arabicHeadline.trim(), d = [
@@ -1149,26 +1149,26 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
 `),
         hashtags: String(ue[n.id] || "").split(/[\s,，]+/).filter(Boolean),
         tenantId: A.tenantId.trim() || "tenant-uae-demo",
-        autoPublish: kt.value,
+        autoPublish: Et.value,
         contextBrief: d
       }, () => {
         V.value = [...V.value], x();
       });
     }
-    async function fn(t) {
+    async function yn(t) {
       if ($.value || N.value) return;
       const n = V.value.filter((a) => a.state === "failed" && (!t || a.platformId === t));
       if (n.length) {
-        it.value = !1, $.value = `retry-${Date.now()}`;
+        ct.value = !1, $.value = `retry-${Date.now()}`;
         try {
           for (const a of n) {
             const l = b.find((d) => d.id === a.platformId), r = String(a.filePath || "");
             if (!l || !r) {
-              bl(a, !1, "blocked", o.t("这条运行记录缺少成片路径，无法重试；请重新选择成片后执行。"));
+              Nl(a, !1, "blocked", o.t("这条运行记录缺少成片路径，无法重试；请重新选择成片后执行。"));
               continue;
             }
             if ((await window.electronAPI?.solution?.inspectMedia?.(r))?.ok !== !0) {
-              bl(
+              Nl(
                 a,
                 !1,
                 "blocked",
@@ -1176,7 +1176,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               );
               continue;
             }
-            C[r] = !0, a.steps = un(l.id), a.state = "pending", a.status = "pending", a.detail = "", V.value = [...V.value], await gn(a, l, {
+            B[r] = !0, a.steps = mn(l.id), a.state = "pending", a.status = "pending", a.detail = "", V.value = [...V.value], await fn(a, l, {
               id: `retry-${l.id}`,
               projectName: _.brandName.trim() || l.label,
               path: r,
@@ -1188,23 +1188,23 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         }
       }
     }
-    function Uo(t) {
-      const n = W.value.find((a) => a.id === t);
-      W.value = W.value.filter((a) => a.id !== t), Ht(), n && B.value === n.path && (B.value = "");
+    function jo(t) {
+      const n = F.value.find((a) => a.id === t);
+      F.value = F.value.filter((a) => a.id !== t), qt(), n && C.value === n.path && (C.value = "");
     }
-    async function yn(t) {
-      Gt.value = !0, hl.value = !0, Nt.value = "", kl.value = t.path;
+    async function hn(t) {
+      Jt.value = !0, bl.value = !0, St.value = "", El.value = t.path;
       try {
         const n = await window.electronAPI?.solution?.previewMedia?.(t.path), a = n?.srcUrl || n?.dataUrl;
         if (!n?.ok || !a) throw new Error(n?.error || o.t("无法读取成片"));
-        Nt.value = a, kl.value = n.path || t.path;
+        St.value = a, El.value = n.path || t.path;
       } catch (n) {
         v.fromException(o.t("成片预览失败"), n);
       } finally {
-        hl.value = !1;
+        bl.value = !1;
       }
     }
-    const Yt = [
+    const Xt = [
       {
         key: "review",
         name: o.t("阿联酋广告·每日跨平台复盘"),
@@ -1233,28 +1233,28 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         cron: "30 10 * * *",
         prompt: o.t("用「阿联酋广告投放」能力执行一轮定时视频投放：从素材库 {materialDir} 读取素材，真实生成一条 15–30 秒 9:16 的广告视频（中文字幕 + 中文 TTS 旁白，画面内文字一律用简体中文），随后对已登录的平台执行真实发布（YouTube 经外部 Chrome 上传，Meta 经 Business Suite），发布结果与回执写入审计；未登录的平台如实标记跳过，不得伪造成功。")
       }
-    ], _t = e.reactive({ review: !0, patrol: !0, weekly: !0, video: !1 }), Dt = e.ref(!1), At = e.ref(""), Fe = e.ref(localStorage.getItem(lo) || "");
-    e.watch(Fe, (t) => {
+    ], At = e.reactive({ review: !0, patrol: !0, weekly: !0, video: !1 }), $t = e.ref(!1), Bt = e.ref(""), We = e.ref(localStorage.getItem(no) || "");
+    e.watch(We, (t) => {
       try {
-        localStorage.setItem(lo, t || "");
+        localStorage.setItem(no, t || "");
       } catch {
       }
-      t.trim() || (_t.video = !1);
+      t.trim() || (At.video = !1);
     });
-    async function zo() {
+    async function Go() {
       try {
         const t = await window.electronAPI?.solution?.pickFolder?.();
-        t && (Fe.value = t);
+        t && (We.value = t);
       } catch (t) {
         v.fromException(o.t("选择素材文件夹失败"), t);
       }
     }
-    const F = e.reactive({
+    const R = e.reactive({
       review: { freq: "daily", hour: 9, minute: 0, weekday: 1, everyHours: 6 },
       patrol: { freq: "hours", hour: 9, minute: 0, weekday: 1, everyHours: 6 },
       weekly: { freq: "weekly", hour: 10, minute: 0, weekday: 1, everyHours: 6 },
       video: { freq: "daily", hour: 10, minute: 30, weekday: 1, everyHours: 6 }
-    }), Ko = Array.from({ length: 24 }, (t, n) => n), jo = [0, 15, 30, 45], Go = [1, 2, 3, 4, 6, 8, 12], Ho = [
+    }), Ho = Array.from({ length: 24 }, (t, n) => n), Jo = [0, 15, 30, 45], qo = [1, 2, 3, 4, 6, 8, 12], Yo = [
       { value: 1, label: o.t("周一") },
       { value: 2, label: o.t("周二") },
       { value: 3, label: o.t("周三") },
@@ -1263,70 +1263,70 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       { value: 6, label: o.t("周六") },
       { value: 0, label: o.t("周日") }
     ];
-    function hn(t) {
+    function kn(t) {
       return t.freq === "hours" ? `0 */${t.everyHours} * * *` : t.freq === "weekly" ? `${t.minute} ${t.hour} * * ${t.weekday}` : `${t.minute} ${t.hour} * * *`;
     }
-    function Jo(t, n) {
+    function Zo(t, n) {
       const a = String(t || "").trim().split(/\s+/);
       if (a.length !== 5) return { ...n };
       const [l, r, , , i] = a;
       return r.startsWith("*/") ? { ...n, freq: "hours", everyHours: Number(r.slice(2)) || n.everyHours } : /^\d+$/.test(l) && /^\d+$/.test(r) ? /^\d+$/.test(i) ? { ...n, freq: "weekly", minute: Number(l), hour: Number(r), weekday: Number(i) } : { ...n, freq: "daily", minute: Number(l), hour: Number(r) } : { ...n };
     }
-    const kn = (t) => String(t).padStart(2, "0");
-    function qo(t) {
+    const bn = (t) => String(t).padStart(2, "0");
+    function Xo(t) {
       const n = String(t || "").trim().split(/\s+/);
       if (n.length !== 5) return o.t("5 段 cron 表达式：分 时 日 月 周");
       const [a, l, , , r] = n;
       return /^\d+$/.test(a) && /^\d+$/.test(l) && r === "*" ? o.t("每天 {p0}:{p1} 执行", { p0: l.padStart(2, "0"), p1: a.padStart(2, "0") }) : /^\d+$/.test(a) && l.startsWith("*/") ? o.t("每 {p0} 小时执行一次", { p0: l.slice(2) }) : /^\d+$/.test(a) && /^\d+$/.test(l) && /^\d+$/.test(r) ? o.t("每周第 {p0} 天 {p1}:{p2} 执行", { p0: r, p1: l.padStart(2, "0"), p2: a.padStart(2, "0") }) : o.t("按 cron 表达式执行");
     }
-    async function Yo() {
+    async function Qo() {
       try {
         const t = await window.electronAPI?.listOpenclawCronJobs?.(), n = Array.isArray(t) ? t : t?.jobs || [];
-        for (const a of Yt) {
+        for (const a of Xt) {
           const l = n.find((r) => String(r?.name || "") === o.t(a.name));
-          l && (_t[a.key] = l.enabled !== !1, l.cron && (F[a.key] = Jo(String(l.cron), F[a.key])));
+          l && (At[a.key] = l.enabled !== !1, l.cron && (R[a.key] = Zo(String(l.cron), R[a.key])));
         }
       } catch {
       }
     }
-    async function Zo() {
-      if (!Dt.value) {
-        Dt.value = !0, At.value = "";
+    async function xo() {
+      if (!$t.value) {
+        $t.value = !0, Bt.value = "";
         try {
           const t = window.electronAPI;
           if (!t?.saveOpenclawCronJobs) throw new Error(o.t("当前版本未开放定时任务"));
-          const n = await t.listOpenclawCronJobs?.(), a = Array.isArray(n) ? n : n?.jobs || [], l = Yt.map((c) => o.t(c.name)), r = Yt.filter((c) => _t[c.key] ? c.key === "video" && !Fe.value.trim() ? (v.warn(o.t("「定时视频投放」需要先选择素材库，本次未写入该任务")), !1) : !0 : !1).map((c) => ({
-            name: o.t(c.name),
-            cron: hn(F[c.key]),
-            prompt: c.key === "video" ? o.t(c.prompt, { materialDir: Fe.value.trim() }) : o.t(c.prompt),
+          const n = await t.listOpenclawCronJobs?.(), a = Array.isArray(n) ? n : n?.jobs || [], l = Xt.map((s) => o.t(s.name)), r = Xt.filter((s) => At[s.key] ? s.key === "video" && !We.value.trim() ? (v.warn(o.t("「定时视频投放」需要先选择素材库，本次未写入该任务")), !1) : !0 : !1).map((s) => ({
+            name: o.t(s.name),
+            cron: kn(R[s.key]),
+            prompt: s.key === "video" ? o.t(s.prompt, { materialDir: We.value.trim() }) : o.t(s.prompt),
             deliver: "local",
             enabled: !0
-          })), { upserts: i, deleteIds: d } = Ke.reconcileModuleCronJobs(a, r, l);
+          })), { upserts: i, deleteIds: d } = je.reconcileModuleCronJobs(a, r, l);
           i.length && await t.saveOpenclawCronJobs(i);
-          for (const c of d) await t.deleteOpenclawCronJob?.(c);
-          At.value = o.t("已写入 {p0} 条定时任务，可在「定时任务」页查看管理", { p0: r.length }), v.success(At.value);
+          for (const s of d) await t.deleteOpenclawCronJob?.(s);
+          Bt.value = o.t("已写入 {p0} 条定时任务，可在「定时任务」页查看管理", { p0: r.length }), v.success(Bt.value);
         } catch (t) {
           v.fromException(o.t("定时任务保存失败"), t);
         } finally {
-          Dt.value = !1;
+          $t.value = !1;
         }
       }
     }
-    const Xo = e.computed(
+    const ea = e.computed(
       () => o.i18n.global.locale.value === "ar" || document.documentElement.getAttribute("dir") === "rtl"
-    ), $t = e.computed(() => !!L.value && !dt.value), _e = e.computed(() => (L.value?.regionAllowed ?? L.value?.region_allowed) !== !1), Zt = e.computed(
+    ), Ct = e.computed(() => !!L.value && !mt.value), _e = e.computed(() => (L.value?.regionAllowed ?? L.value?.region_allowed) !== !1), Qt = e.computed(
       () => !!h.since && !!h.until && h.since <= h.until
-    ), bn = e.computed(() => ne[Ge.value]), Qo = e.computed(() => ie(Ge.value)), En = e.computed(
-      () => bn.value.some((t) => String(ge[t.key] || "").trim())
+    ), En = e.computed(() => ne[He.value]), ta = e.computed(() => ie(He.value)), Nn = e.computed(
+      () => En.value.some((t) => String(ge[t.key] || "").trim())
     );
     e.watch(
-      pt,
-      (t) => jl.set(t),
+      gt,
+      (t) => Gl.set(t),
       { flush: "post" }
     );
-    const Ct = e.computed(() => {
+    const Tt = e.computed(() => {
       const t = /* @__PURE__ */ new Map();
-      for (const n of ol.value) {
+      for (const n of rl.value) {
         const a = String(n?.platform || n?.id || "").toLowerCase();
         a && t.set(a, n);
       }
@@ -1344,42 +1344,42 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             missingSecrets: [],
             capabilities: [],
             webLogin: null,
-            error: ut.value || o.t("平台未返回状态"),
+            error: pt.value || o.t("平台未返回状态"),
             tone: "muted",
             statusLabel: o.t("未知"),
             isSandbox: !1
           };
-        const r = a.configured === !0, i = a.enabled !== !1, d = l || (a.mode === "web" ? "web" : "api"), c = (a.demoSandbox === !0 || a.demo_sandbox === !0) && d === "api", s = Il(a.missingSecrets ?? a.missing_secrets), p = String(a.errorMessage || a.error_message || a.error || ""), y = Q(a.webLogin ?? a.web_login) ? a.webLogin ?? a.web_login : null, U = String(y?.state || "");
+        const r = a.configured === !0, i = a.enabled !== !1, d = l || (a.mode === "web" ? "web" : "api"), s = (a.demoSandbox === !0 || a.demo_sandbox === !0) && d === "api", c = Ol(a.missingSecrets ?? a.missing_secrets), p = String(a.errorMessage || a.error_message || a.error || ""), y = Q(a.webLogin ?? a.web_login) ? a.webLogin ?? a.web_login : null, U = String(y?.state || "");
         let M = "ready", f = o.t("就绪");
-        return c ? (M = "ready", f = o.t("Mock 沙箱")) : i ? d === "web" && U !== "ready" ? (M = "warning", f = o.t("待登录")) : d === "api" && (!r || s.length) ? (M = "warning", f = r ? o.t("待补凭据") : o.t("未配置")) : p && (M = "error", f = o.t("异常")) : (M = "muted", f = o.t("未启用")), {
+        return s ? (M = "ready", f = o.t("Mock 沙箱")) : i ? d === "web" && U !== "ready" ? (M = "warning", f = o.t("待登录")) : d === "api" && (!r || c.length) ? (M = "warning", f = r ? o.t("待补凭据") : o.t("未配置")) : p && (M = "error", f = o.t("异常")) : (M = "muted", f = o.t("未启用")), {
           id: n.id,
           label: String(a.label || n.label),
           enabled: i,
           configured: r,
           mode: d,
           driverFamily: String(a.driverFamily || a.driver_family || ""),
-          accountKeys: Il(a.accountKeys ?? a.account_keys).filter(Boolean),
-          missingSecrets: s,
-          capabilities: Il(a.capabilities),
+          accountKeys: Ol(a.accountKeys ?? a.account_keys).filter(Boolean),
+          missingSecrets: c,
+          capabilities: Ol(a.capabilities),
           webLogin: y,
           error: p,
           tone: M,
           statusLabel: f,
-          isSandbox: c
+          isSandbox: s
         };
       });
-    }), Re = e.computed(() => Ct.value.some((t) => t.isSandbox && t.tone === "ready")), xo = e.computed(
-      () => Ct.value.filter((t) => t.configured && t.enabled).length
-    ), ce = e.computed(() => w.value.find((t) => t.kind === "image") ?? w.value[0] ?? null), Xt = e.computed(() => ce.value), Nn = e.computed(() => b.find((t) => t.id === Ot.value) || b[0]), Bt = e.computed(() => w.value.filter((t) => t.kind === "image").length), Tt = e.computed(() => w.value.filter((t) => t.kind === "video").length), Nl = e.computed(() => w.value.reduce((t, n) => t + n.size, 0)), ea = e.computed(() => {
+    }), Re = e.computed(() => Tt.value.some((t) => t.isSandbox && t.tone === "ready")), la = e.computed(
+      () => Tt.value.filter((t) => t.configured && t.enabled).length
+    ), ce = e.computed(() => w.value.find((t) => t.kind === "image") ?? w.value[0] ?? null), xt = e.computed(() => ce.value), Vn = e.computed(() => b.find((t) => t.id === Wt.value) || b[0]), Lt = e.computed(() => w.value.filter((t) => t.kind === "image").length), Pt = e.computed(() => w.value.filter((t) => t.kind === "video").length), Sl = e.computed(() => w.value.reduce((t, n) => t + n.size, 0)), na = e.computed(() => {
       const t = [];
-      return Bt.value && t.push(o.t("{count} 张图片", { count: Bt.value })), Tt.value && t.push(o.t("{count} 个视频", { count: Tt.value })), t.join(" · ");
+      return Lt.value && t.push(o.t("{count} 张图片", { count: Lt.value })), Pt.value && t.push(o.t("{count} 个视频", { count: Pt.value })), t.join(" · ");
     }), de = e.ref(/* @__PURE__ */ new Set()), ue = e.reactive({
       facebook: "",
       instagram: "",
       google_ads: "",
       youtube: ""
     }), X = e.computed(() => b.filter((t) => !de.value.has(t.id)));
-    function ta() {
+    function oa() {
       return JSON.stringify(Object.fromEntries(
         X.value.map((t) => [t.id, String(ue[t.id] || "").trim()]).filter(([, t]) => t.length > 0)
       ));
@@ -1387,52 +1387,52 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
     e.watch(
       [() => _.brandName, () => _.arabicHeadline, () => A.tenantId, ue],
       () => {
-        cl.info = !0;
+        ul.info = !0;
       },
       { deep: !0 }
     ), e.watch(
       X,
       (t) => {
-        if (Yl.value) return;
+        if (Zl.value) return;
         const n = /* @__PURE__ */ new Set();
-        for (const a of t) n.add(ht[a.id]?.recommended || "9:16");
+        for (const a of t) n.add(bt[a.id]?.recommended || "9:16");
         n.size && (Le.value = [...n]);
       },
       { immediate: !0 }
     );
-    function Vn(t) {
-      const n = new Set(de.value);
-      n.has(t) ? n.delete(t) : n.add(t), de.value = n, cl.platforms = !0;
-    }
-    const Vl = e.computed(() => Ke.selectGlobalAdsWorkflowPlatforms(Ct.value).filter((t) => !de.value.has(t.id)));
-    function Qt(t) {
-      return t !== "campaign-launch" ? !0 : be.value && Ye.value && !!A.tenantId.trim() && Vl.value.length > 0;
-    }
     function Sn(t) {
-      return t !== "campaign-launch" ? "" : be.value ? Ye.value ? A.tenantId.trim() ? Vl.value.length ? "" : o.t("请至少启用一个 Web 目标平台，或为一个 API 平台配齐凭据；Web 登录会在工作流中完成。") : o.t("请填写客户标识，用于账户隔离与审计。") : o.t("请先在上方上传客户广告素材，或在「广告视频」历史列表中选择一条已生成的成片。") : o.t("请先配置视频生成模型：在「投放工作区 → 制作引擎配置」点开弹层完成接入后，才能执行后续投放流程。");
+      const n = new Set(de.value);
+      n.has(t) ? n.delete(t) : n.add(t), de.value = n, ul.platforms = !0;
     }
-    async function wn() {
+    const wl = e.computed(() => je.selectGlobalAdsWorkflowPlatforms(Tt.value).filter((t) => !de.value.has(t.id)));
+    function el(t) {
+      return t !== "campaign-launch" ? !0 : be.value && Ze.value && !!A.tenantId.trim() && wl.value.length > 0;
+    }
+    function wn(t) {
+      return t !== "campaign-launch" ? "" : be.value ? Ze.value ? A.tenantId.trim() ? wl.value.length ? "" : o.t("请至少启用一个 Web 目标平台，或为一个 API 平台配齐凭据；Web 登录会在工作流中完成。") : o.t("请填写客户标识，用于账户隔离与审计。") : o.t("请先在上方上传客户广告素材，或在「广告视频」历史列表中选择一条已生成的成片。") : o.t("请先配置视频生成模型：在「投放工作区 → 制作引擎配置」点开弹层完成接入后，才能执行后续投放流程。");
+    }
+    async function _n() {
       if ($.value || N.value) return;
-      Vt.value = "", uo();
+      wt.value = "", mo();
       let t = null;
       try {
-        const n = await aa();
-        t = W.value.find((a) => a.path === n) || null;
+        const n = await sa();
+        t = F.value.find((a) => a.path === n) || null;
       } catch (n) {
-        if (N.value = !1, la(n)) {
+        if (N.value = !1, aa(n)) {
           k.value = k.value.map((a) => a.state === "running" || a.state === "pending" ? { ...a, state: "cancelled" } : a), T.value = o.t("已取消本次成片");
           try {
             x();
           } catch {
           }
-          St.value || v.info(o.t("已取消本次成片"));
+          _t.value || v.info(o.t("已取消本次成片"));
           return;
         }
         if (n?.preflight) {
-          Vt.value = R(n), v.warn(Vt.value);
+          wt.value = W(n), v.warn(wt.value);
           return;
         }
-        Oa(), T.value = R(n);
+        ja(), T.value = W(n);
         try {
           x();
         } catch {
@@ -1444,46 +1444,46 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         v.warn(o.t("本轮没有产出可用成片，未进入发布。"));
         return;
       }
-      if (!C[t.path])
+      if (!B[t.path])
         try {
           const n = await window.electronAPI?.solution?.inspectMedia?.(t.path);
-          C[t.path] = n?.ok === !0;
+          B[t.path] = n?.ok === !0;
         } catch {
-          C[t.path] = !1;
+          B[t.path] = !1;
         }
-      if (!C[t.path]) {
+      if (!B[t.path]) {
         v.warn(o.t("这条成片的文件当前读不到（可能已被移动或删除）：{p0}", { p0: t.path }));
         return;
       }
-      await vn(t), sa(t);
+      await gn(t), ua(t);
     }
-    const Sl = e.computed(() => {
+    const _l = e.computed(() => {
       const t = k.value.length || 1, n = k.value.filter((a) => a.state === "done" || a.state === "failed").length;
       return { done: n, total: t, percent: Math.round(n / t * 100) };
-    }), at = e.ref(!1);
+    }), rt = e.ref(!1);
     e.watch(N, (t) => {
-      t || (at.value = !1);
+      t || (rt.value = !1);
     });
-    async function _n() {
-      if (!(!N.value || at.value)) {
-        at.value = !0, T.value = o.t("正在停止本次成片…");
+    async function Dn() {
+      if (!(!N.value || rt.value)) {
+        rt.value = !0, T.value = o.t("正在停止本次成片…");
         try {
           const t = window.electronAPI?.globalAdsRun;
           if (typeof t?.cancelSlideshow != "function") throw new Error(o.t("当前版本不支持取消成片"));
           await t.cancelSlideshow();
         } catch (t) {
-          at.value = !1, v.fromException(o.t("取消成片失败"), t);
+          rt.value = !1, v.fromException(o.t("取消成片失败"), t);
         }
       }
     }
-    function Dn() {
+    function An() {
       const t = new Error(o.t("已取消本次成片"));
       return t.cancelled = !0, t;
     }
-    function la(t) {
+    function aa(t) {
       return !!t?.cancelled;
     }
-    function na(t) {
+    function ra(t) {
       const n = Array.isArray(t?.skippedFiles) ? t.skippedFiles : [];
       if (!n.length) return;
       const a = n.slice(0, 5).map((l) => `${String(l.name)}${o.t("（{p0}）", { p0: String(l.reason) })}`).join(o.t("、"));
@@ -1492,7 +1492,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         p1: a + (n.length > 5 ? "…" : "")
       }));
     }
-    async function oa(t, n, a) {
+    async function ia(t, n, a) {
       const l = window.electronAPI?.globalAdsRun;
       if (typeof l?.slideshow != "function")
         throw N.value = !1, new Error(o.t("当前版本未开放图片成片快路"));
@@ -1511,8 +1511,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           console.warn("[ads-gen] 运行态落库失败（不影响出片）", u);
         }
       };
-      let d = [], c = [];
-      const s = jn(), p = () => {
+      let d = [], s = [];
+      const c = Gn(), p = () => {
         const f = a.trim(), S = String(ue.instagram || ue.facebook || "").trim(), u = [];
         return f && u.push({ en: f, ar: "" }), S && u.push({ en: S, ar: "" }), u.filter((E) => E.en || E.ar);
       };
@@ -1522,27 +1522,27 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           const f = await Y.askLlmOnce("marketing-content-creator", [
             o.t("为品牌「{p0}」写一条短视频广告旁白，3 句，每句 12–24 个字，口语、可直接朗读。", { p0: a }),
             // 旁白语言跟随界面语言（原来写死英文），否则中文用户会听到中文音色念英文
-            o.t("旁白（primary 字段）必须用{p0}撰写。", { p0: s.label }),
-            o.t("只输出 JSON，不要解释、不要代码块。格式：") + ` {"lines":[{"primary":"${s.label}旁白"}]}`,
+            o.t("旁白（primary 字段）必须用{p0}撰写。", { p0: c.label }),
+            o.t("只输出 JSON，不要解释、不要代码块。格式：") + ` {"lines":[{"primary":"${c.label}旁白"}]}`,
             o.t("严禁编造价格、优惠、功效或上下文里没有的事实。")
           ].filter(Boolean).join(`
-`), 25e3), S = Y.extractJsonObject(f), u = Array.isArray(S?.lines) && S.lines.length ? S.lines.slice(0, 3) : p(), E = (D) => String(D?.primary || D?.[s.code] || D?.en || "").trim();
-          d = u.map((D, Ue) => ({
-            id: `s${Ue + 1}`,
+`), 25e3), S = Y.extractJsonObject(f), u = Array.isArray(S?.lines) && S.lines.length ? S.lines.slice(0, 3) : p(), E = (D) => String(D?.primary || D?.[c.code] || D?.en || "").trim();
+          d = u.map((D, ze) => ({
+            id: `s${ze + 1}`,
             text: E(D)
-          })).filter((D) => D.text), c = u.map((D, Ue) => ({
-            start: 1 + Ue * 7,
-            end: 6.5 + Ue * 7,
+          })).filter((D) => D.text), s = u.map((D, ze) => ({
+            start: 1 + ze * 7,
+            end: 6.5 + ze * 7,
             text: E(D)
           })).filter((D) => D.text);
         } catch (f) {
           const S = p();
-          d = S.map((u, E) => ({ id: `s${E + 1}`, text: String(u.en || u.ar || "").trim() })).filter((u) => u.text), c = S.map((u, E) => ({
+          d = S.map((u, E) => ({ id: `s${E + 1}`, text: String(u.en || u.ar || "").trim() })).filter((u) => u.text), s = S.map((u, E) => ({
             start: 1 + E * 7,
             end: 6.5 + E * 7,
             // 兜底文案只含用户自己填过的品牌 / 话题，原样呈现
             text: String(u.en || "").trim()
-          })).filter((u) => u.text), T.value = d.length ? o.t("模型未在 25 秒内返回，已改用你填写的品牌与标题作为文案：{p0}", { p0: R(f) }) : o.t("旁白文案生成失败，本次成片不带旁白与字幕：{p0}", { p0: R(f) });
+          })).filter((u) => u.text), T.value = d.length ? o.t("模型未在 25 秒内返回，已改用你填写的品牌与标题作为文案：{p0}", { p0: W(f) }) : o.t("旁白文案生成失败，本次成片不带旁白与字幕：{p0}", { p0: W(f) });
         }
         i("script", d.length ? "done" : "failed");
       } else
@@ -1560,9 +1560,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           }
         }
       }, M = window.electronAPI?.globalAdsRun?.onSlideshowProgress?.((f) => {
-        mn(), f?.msg && (T.value = String(f.msg));
+        pn(), f?.msg && (T.value = String(f.msg));
         const S = Number(f?.total) || 0;
-        qt.value = S > 1 ? { done: Number(f?.done) || 0, total: S } : null, typeof f?.stage == "string" && U(String(f.stage));
+        Zt.value = S > 1 ? { done: Number(f?.done) || 0, total: S } : null, typeof f?.stage == "string" && U(String(f.stage));
       });
       try {
         U("render");
@@ -1571,56 +1571,58 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           outputs: n,
           title: a,
           narration: d,
-          subtitles: c,
+          subtitles: s,
+          // 多选的素材文件：只用这几张（旧版宿主忽略此字段，用 materialDir 整个文件夹）
+          ...Ue.value.length ? { materialFiles: [...Ue.value] } : {},
           // 音色必须跟文案同语言：tts.py 的 edge 引擎默认是中文女声，不传就会用中文声音念外文
-          narrationVoice: s.voice
+          narrationVoice: c.voice
         });
-        if (f?.cancelled) throw Dn();
+        if (f?.cancelled) throw An();
         if (!f?.ok) throw new Error(f?.error || o.t("图片成片失败"));
         for (const E of ["render", "mix", "subtitle"]) i(E, "done");
-        na(f);
+        ra(f);
         const S = (f.produced || []).map((E) => String(E.path)), u = [];
         for (const E of S)
-          (await window.electronAPI?.solution?.inspectMedia?.(E))?.ok === !0 && (C[E] = !0, u.push(E));
+          (await window.electronAPI?.solution?.inspectMedia?.(E))?.ok === !0 && (B[E] = !0, u.push(E));
         if (!u.length) throw new Error(o.t("脚本已结束但没有产出可用成片"));
-        return W.value = [
+        return F.value = [
           ...u.map((E, D) => ({
             id: `adv-${Date.now()}-${D}`,
             projectName: a,
             path: E,
             createdAt: Date.now()
           })),
-          ...W.value
-        ].slice(0, 200), Ht(), te.value = 1, B.value = u[0], pe.value = u[0], T.value = o.t("成片已生成，可预览；即将进入发布。"), x(), u[0];
+          ...F.value
+        ].slice(0, 200), qt(), te.value = 1, C.value = u[0], pe.value = u[0], T.value = o.t("成片已生成，可预览；即将进入发布。"), x(), u[0];
       } finally {
         typeof M == "function" && M(), N.value = !1;
       }
     }
-    async function aa() {
-      G.value.trim() || (T.value = o.t("请选择素材所在的文件夹（生成脚本需要绝对路径）"), await dn());
-      const t = G.value.trim();
+    async function sa() {
+      K.value.trim() || (T.value = o.t("请选择素材所在的文件夹（生成脚本需要绝对路径）"), await un());
+      const t = K.value.trim();
       if (!t) throw new Error(o.t("没有选择素材文件夹，无法生成成片。"));
-      await Fo(t);
-      const n = t.includes("\\") ? "\\" : "/", a = /* @__PURE__ */ new Date(), l = (p) => String(p).padStart(2, "0"), r = `${a.getFullYear()}${l(a.getMonth() + 1)}${l(a.getDate())}-${l(a.getHours())}${l(a.getMinutes())}${l(a.getSeconds())}`, i = `${t.replace(/[\\/]+$/, "")}${n}${o.t("广告成片")}`, c = zt.value.map((p) => ({
+      await zo(t);
+      const n = t.includes("\\") ? "\\" : "/", a = /* @__PURE__ */ new Date(), l = (p) => String(p).padStart(2, "0"), r = `${a.getFullYear()}${l(a.getMonth() + 1)}${l(a.getDate())}-${l(a.getHours())}${l(a.getMinutes())}${l(a.getSeconds())}`, i = `${t.replace(/[\\/]+$/, "")}${n}${o.t("广告成片")}`, s = jt.value.map((p) => ({
         aspect: p,
         path: `${i}${n}uae-ad-${r}-${p.replace(":", "x")}.mp4`
-      })), s = {
+      })), c = {
         brand: _.brandName.trim() || "UAE Growth Campaign",
         headlineAr: _.arabicHeadline.trim(),
-        outputPath: c[0].path,
+        outputPath: s[0].path,
         brief: Se.value.trim(),
         mode: J.value,
         videoModel: ke.value,
-        aspectRatio: c[0].aspect,
+        aspectRatio: s[0].aspect,
         voiceover: Pe.value ? "true" : "false",
-        bgmMood: Kt.value,
-        extraOutputs: c.slice(1).map((p) => `${p.aspect}=${p.path}`).join(","),
+        bgmMood: Gt.value,
+        extraOutputs: s.slice(1).map((p) => `${p.aspect}=${p.path}`).join(","),
         // 素材不足时怎么办由用户显式选（P3-6），不让链路自己决定要不要花钱生图
         materialFallback: Ie.value
       };
-      return N.value = !0, pe.value = "", J.value === "slideshow" ? oa(t, c, s.brand) : ia(c, s.brand);
+      return N.value = !0, pe.value = "", J.value === "slideshow" ? ia(t, s, c.brand) : da(s, c.brand);
     }
-    function ra(t) {
+    function ca(t) {
       let n = 0;
       const a = [];
       for (const [l, r] of t.entries()) {
@@ -1629,7 +1631,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       }
       return a;
     }
-    async function ia(t, n) {
+    async function da(t, n) {
       const a = window.electronAPI?.globalAdsRun;
       if (typeof a?.slideshow != "function") throw new Error(o.t("当前版本未开放视频生成快路"));
       Math.max(1, t.length), k.value = [
@@ -1637,24 +1639,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         // 镜头只生成一次、多画幅共用（主进程侧重排版），不再按画幅乘倍数
         { id: "render", name: o.t("② 视频模型出片并拼接"), state: "pending", etaSec: 180, kind: "video" }
       ];
-      const l = (s, p) => {
-        k.value = k.value.map((y) => y.id === s ? { ...y, state: p, startedAt: p === "running" ? Date.now() : y.startedAt } : y), x();
-      }, r = (Ne.value ? I.value : []).filter((s) => s.prompt.trim()).map((s, p) => ({
-        id: s.id || `0${p + 1}`,
-        reference_image: s.referenceImage || "",
-        duration: Number(s.duration) > 0 ? Math.min(10, Number(s.duration)) : 5,
-        prompt: s.prompt.trim(),
+      const l = (c, p) => {
+        k.value = k.value.map((y) => y.id === c ? { ...y, state: p, startedAt: p === "running" ? Date.now() : y.startedAt } : y), x();
+      }, r = (Ne.value ? I.value : []).filter((c) => c.prompt.trim()).map((c, p) => ({
+        id: c.id || `0${p + 1}`,
+        reference_image: c.referenceImage || "",
+        duration: Number(c.duration) > 0 ? Math.min(10, Number(c.duration)) : 5,
+        prompt: c.prompt.trim(),
         // 成片统一中文：只烧中文字幕（旧数据里存着的阿语副字幕不再带进画面）
-        caption: s.caption.trim()
+        caption: c.caption.trim()
       }));
       if (r.length)
-        return k.value = k.value.map((s) => s.id === "script" ? { ...s, state: "done", etaSec: 1 } : s), T.value = o.t("使用第 3 步保存的 {p0} 个分镜提示词", { p0: r.length }), x(), An(r, t, n, a);
-      const i = w.value.filter((s) => s.kind === "image" && s.absolutePath).map((s) => String(s.absolutePath)).slice(0, 6);
+        return k.value = k.value.map((c) => c.id === "script" ? { ...c, state: "done", etaSec: 1 } : c), T.value = o.t("使用第 3 步保存的 {p0} 个分镜提示词", { p0: r.length }), x(), $n(r, t, n, a);
+      const i = w.value.filter((c) => c.kind === "image" && c.absolutePath).map((c) => String(c.absolutePath)).slice(0, 6);
       if (!i.length)
         throw l("script", "failed"), new Error(o.t("动态视频生成需要图片素材作为首帧参考图；请在第 3 步先「生成广告视频提示词」，或用「选择素材文件夹」载入素材。"));
-      const d = (s) => {
-        const p = Hn(), y = n.trim();
-        return s.slice(0, 4).map((U, M) => ({
+      const d = (c) => {
+        const p = Jn(), y = n.trim();
+        return c.slice(0, 4).map((U, M) => ({
           id: `0${M + 1}`,
           reference_image: U,
           duration: 5,
@@ -1663,50 +1665,50 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         }));
       };
       l("script", "running"), T.value = o.t("正在生成分镜与运镜提示…");
-      let c = [];
+      let s = [];
       try {
-        const s = await Y.askLlmOnce("marketing-content-creator", [
+        const c = await Y.askLlmOnce("marketing-content-creator", [
           o.t("为品牌「{p0}」写一条面向阿联酋市场的 15–30 秒广告分镜，3 个场景。", { p0: n }),
           o.t("可用的首帧参考图（按顺序分配，一个场景一张）：") + `
 ` + i.map((y, U) => `${U + 1}. ${y}`).join(`
 `),
-          Gn(),
+          Hn(),
           o.t("只输出 JSON，不要解释、不要代码块。格式：") + ' {"scenes":[{"reference_image":"上面列出的绝对路径","duration":5,"prompt":"中文运镜提示…","caption":"中文字幕"}]}',
           o.t("严禁编造价格、优惠、功效或上下文里没有的事实。")
         ].filter(Boolean).join(`
-`), 4e4), p = Y.extractJsonObject(s);
-        c = (Array.isArray(p?.scenes) ? p.scenes : []).slice(0, 4).map((y, U) => ({
+`), 4e4), p = Y.extractJsonObject(c);
+        s = (Array.isArray(p?.scenes) ? p.scenes : []).slice(0, 4).map((y, U) => ({
           id: `0${U + 1}`,
           reference_image: i.includes(String(y?.reference_image)) ? String(y.reference_image) : i[U % i.length],
           duration: Number(y?.duration) > 0 ? Math.min(10, Number(y.duration)) : 5,
           prompt: String(y?.prompt || "").trim(),
           caption: String(y?.caption || "").trim()
         })).filter((y) => y.prompt);
-      } catch (s) {
-        c = d(i), T.value = c.length ? o.t("模型未按时返回分镜，已改用参考图顺序与你填写的标题生成分镜：{p0}", { p0: R(s) }) : o.t("分镜生成失败：{p0}", { p0: R(s) });
+      } catch (c) {
+        s = d(i), T.value = s.length ? o.t("模型未按时返回分镜，已改用参考图顺序与你填写的标题生成分镜：{p0}", { p0: W(c) }) : o.t("分镜生成失败：{p0}", { p0: W(c) });
       }
-      if (!c.length)
+      if (!s.length)
         throw l("script", "failed"), new Error(o.t("模型没有返回可用的分镜，未开始出片。"));
-      return l("script", "done"), An(c, t, n, a);
+      return l("script", "done"), $n(s, t, n, a);
     }
-    async function An(t, n, a, l) {
-      const r = (d, c) => {
-        k.value = k.value.map((s) => s.id === d ? { ...s, state: c, startedAt: c === "running" ? Date.now() : s.startedAt } : s);
+    async function $n(t, n, a, l) {
+      const r = (d, s) => {
+        k.value = k.value.map((c) => c.id === d ? { ...c, state: s, startedAt: s === "running" ? Date.now() : c.startedAt } : c);
         try {
           x();
         } catch {
         }
       }, i = l.onSlideshowProgress?.((d) => {
-        mn(), d?.msg && (T.value = String(d.msg)), (d?.stage === "render" || d?.stage === "mix") && r("render", "running");
+        pn(), d?.msg && (T.value = String(d.msg)), (d?.stage === "render" || d?.stage === "mix") && r("render", "running");
       });
       try {
         r("render", "running");
         const d = await l.slideshow({
           mode: "fal",
-          materialDir: G.value.trim(),
+          materialDir: K.value.trim(),
           outputs: n,
           title: a,
-          bgmMood: Kt.value,
+          bgmMood: Gt.value,
           scenes: t,
           /**
            * 旁白开关对动态模式同样生效。
@@ -1714,36 +1716,36 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
            * 不再单独多问一次模型 —— 那会再压上一次 agent 冷启动的等待。
            * 起始秒按各镜头累计时长推，和画面对齐。
            */
-          narration: Pe.value ? ra(t) : [],
+          narration: Pe.value ? ca(t) : [],
           // 与图片成片同理：音色跟随文案语言，否则中文音色念外文
-          narrationVoice: jn().voice
+          narrationVoice: Gn().voice
         });
-        if (d?.cancelled) throw Dn();
+        if (d?.cancelled) throw An();
         if (!d?.ok) throw new Error(d?.error || o.t("动态视频生成失败"));
         r("render", "done");
-        const c = [];
-        for (const s of d.produced || []) {
-          const p = String(s.path);
-          (await window.electronAPI?.solution?.inspectMedia?.(p))?.ok === !0 && (C[p] = !0, c.push(p));
+        const s = [];
+        for (const c of d.produced || []) {
+          const p = String(c.path);
+          (await window.electronAPI?.solution?.inspectMedia?.(p))?.ok === !0 && (B[p] = !0, s.push(p));
         }
-        if (!c.length) throw new Error(o.t("脚本已结束但没有产出可用成片"));
-        return W.value = [
-          ...c.map((s, p) => ({
+        if (!s.length) throw new Error(o.t("脚本已结束但没有产出可用成片"));
+        return F.value = [
+          ...s.map((c, p) => ({
             id: `adv-${Date.now()}-${p}`,
             projectName: a,
-            path: s,
+            path: c,
             createdAt: Date.now()
           })),
-          ...W.value
-        ].slice(0, 200), Ht(), te.value = 1, B.value = c[0], pe.value = c[0], T.value = o.t("成片已生成，可预览；即将进入发布。"), x(), c[0];
+          ...F.value
+        ].slice(0, 200), qt(), te.value = 1, C.value = s[0], pe.value = s[0], T.value = o.t("成片已生成，可预览；即将进入发布。"), x(), s[0];
       } finally {
         typeof i == "function" && i(), N.value = !1;
       }
     }
-    function sa(t) {
+    function ua(t) {
       if (V.value.length)
         try {
-          const n = JSON.parse(localStorage.getItem(no) || "[]"), l = [{
+          const n = JSON.parse(localStorage.getItem(oo) || "[]"), l = [{
             at: Date.now(),
             tenantId: A.tenantId.trim(),
             brand: _.brandName.trim(),
@@ -1757,13 +1759,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               detail: r.detail
             }))
           }, ...Array.isArray(n) ? n : []].slice(0, 100);
-          localStorage.setItem(no, JSON.stringify(l));
+          localStorage.setItem(oo, JSON.stringify(l));
         } catch {
         }
     }
-    async function ca(t) {
+    async function ma(t) {
       if (t !== "campaign-launch") return !1;
-      const n = Vl.value, a = w.value.map((r) => ({
+      const n = wl.value, a = w.value.map((r) => ({
         name: r.name,
         kind: r.kind,
         type: r.type,
@@ -1771,15 +1773,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         relativePath: r.relativePath,
         previewDataUrl: r.previewDataUrl
       }));
-      if (B.value) {
-        const r = B.value.split(/[\\/]/).pop() || "ad-video.mp4";
+      if (C.value) {
+        const r = C.value.split(/[\\/]/).pop() || "ad-video.mp4";
         a.push({
           name: r,
           kind: "video",
           type: "video/mp4",
           size: 0,
-          relativePath: B.value,
-          absolutePath: B.value,
+          relativePath: C.value,
+          absolutePath: C.value,
           source: "generated",
           previewDataUrl: ""
         });
@@ -1790,7 +1792,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         platforms: JSON.stringify(n),
         assets: JSON.stringify(a),
         headlineAr: _.arabicHeadline.trim(),
-        topics: ta(),
+        topics: oa(),
         workflowSource: "global-ads",
         returnPath: "/workbenches/global-ads",
         returnLabel: o.t("返回广告投放工作台")
@@ -1799,50 +1801,69 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         const r = window.electronAPI;
         if (!r?.saveWorkflow || !r?.runWorkflow)
           throw new Error(o.t("当前版本未开放工作流运行"));
-        return await r.saveWorkflow(Ke.buildGlobalAdsPublishWorkflow(l)), Ke.setWorkflowAutoRun(Ke.FIXED_ADS_PUBLISH_WORKFLOW_ID, l), await m.push({ path: "/workflow" }), !0;
+        return await r.saveWorkflow(je.buildGlobalAdsPublishWorkflow(l)), je.setWorkflowAutoRun(je.FIXED_ADS_PUBLISH_WORKFLOW_ID, l), await m.push({ path: "/workflow" }), !0;
       } catch (r) {
         return v.fromException(o.t("无法进入广告投放工作流"), r), !0;
       }
     }
-    function wl(t) {
+    function Dl(t) {
       return t < 1024 ? `${t} B` : t < 1024 * 1024 ? `${(t / 1024).toFixed(1)} KB` : `${(t / 1024 / 1024).toFixed(1)} MB`;
     }
-    function da(t) {
+    function pa(t) {
       if (t.type.startsWith("image/")) return "image";
       if (t.type.startsWith("video/")) return "video";
       const n = t.name.split(".").pop()?.toLowerCase() || "";
       return ["jpg", "jpeg", "png", "webp", "gif"].includes(n) ? "image" : ["mp4", "mov", "webm"].includes(n) ? "video" : "";
     }
-    function _l() {
+    function Al() {
       for (const t of w.value)
         t.previewUrl && URL.revokeObjectURL(t.previewUrl);
     }
-    async function $n(t) {
-      if (Ne.value = !1, vt.value = !1, oe.value = "", !t.length) return;
+    const Ue = e.ref([]);
+    function va(t) {
+      try {
+        const n = window.electronAPI?.getPathForFile, a = typeof n == "function" ? n(t) : t.path;
+        return typeof a == "string" ? a : "";
+      } catch {
+        return "";
+      }
+    }
+    const ga = (t) => t.replace(/[\\/]+[^\\/]*$/, "");
+    function fa(t) {
+      if (!t.length) return "";
+      const n = t[0].includes("\\") ? "\\" : "/", a = t.map((i) => i.split(/[\\/]+/)), l = [];
+      for (let i = 0; i < a[0].length && a.every((d) => d[i] === a[0][i]); i += 1)
+        l.push(a[0][i]);
+      const r = l.join(n);
+      return l.filter(Boolean).length >= 2 ? r : t[0];
+    }
+    async function Bn(t) {
+      if (Ne.value = !1, ft.value = !1, oe.value = "", !t.length) return;
       const n = [], a = [];
       let l = !1;
       for (const r of t) {
-        const i = da(r);
+        const i = pa(r);
         if (!i) {
           a.push(o.t("{p0}（不支持的格式）", { p0: r.name }));
           continue;
         }
-        const d = String(r.webkitRelativePath || ""), c = i === "image" && !l, s = c ? URL.createObjectURL(r) : "";
+        const d = String(r.webkitRelativePath || ""), s = va(r), c = i === "image" && !l, p = c ? URL.createObjectURL(r) : "";
         c && (l = !0), n.push({
           name: r.name,
           size: r.size,
           type: r.type,
           kind: i,
-          previewUrl: s,
-          previewDataUrl: s ? await ua(s) : "",
-          relativePath: d
+          previewUrl: p,
+          previewDataUrl: p ? await ya(p) : "",
+          relativePath: d,
+          ...s ? { absolutePath: s } : {}
         });
       }
       if (!n.length) {
         oe.value = a.length ? o.t("没有可用素材：{details}", { details: a.slice(0, 3).join(o.t("；")) }) : o.t("请选择图片或视频文件。");
         return;
       }
-      _l(), w.value = n, a.length && (oe.value = o.t("已载入 {count} 个素材，跳过 {rejected} 个：{details}", {
+      Al(), w.value = n, n.every((r) => r.absolutePath) ? (K.value = fa([...new Set(n.map((r) => ga(r.absolutePath)))]), Ue.value = n.filter((r) => r.kind === "image").map((r) => r.absolutePath)) : (K.value = "", Ue.value = []), a.length && (oe.value = o.t("已载入 {count} 个素材，跳过 {rejected} 个：{details}", {
         count: n.length,
         rejected: a.length,
         details: a.slice(0, 3).join(o.t("；"))
@@ -1850,7 +1871,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         count: n.length
       });
     }
-    async function ua(t) {
+    async function ya(t) {
       return new Promise((n) => {
         const a = new Image();
         a.onload = () => {
@@ -1864,18 +1885,18 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
     }
     function Cn(t) {
       const n = t.target;
-      $n(Array.from(n.files || [])), n.value = "";
+      Bn(Array.from(n.files || [])), n.value = "";
     }
-    function ma(t) {
-      $n(Array.from(t.dataTransfer?.files || []));
+    function ha(t) {
+      Bn(Array.from(t.dataTransfer?.files || []));
     }
     const me = e.computed(
       () => Q(ye.value?.report) ? ye.value.report : ye.value || {}
-    ), Bn = e.computed(
-      () => Array.isArray(me.value.byPlatform) ? me.value.byPlatform : Array.isArray(me.value.by_platform) ? me.value.by_platform : []
     ), Tn = e.computed(
+      () => Array.isArray(me.value.byPlatform) ? me.value.byPlatform : Array.isArray(me.value.by_platform) ? me.value.by_platform : []
+    ), Ln = e.computed(
       () => Array.isArray(me.value.findings) ? me.value.findings : []
-    ), Ln = e.computed(() => String(me.value.notes || "")), pa = e.computed(() => {
+    ), Pn = e.computed(() => String(me.value.notes || "")), ka = e.computed(() => {
       const t = Q(me.value.totals) ? me.value.totals : {};
       return [
         ["spend", o.t("花费")],
@@ -1887,20 +1908,20 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       ].map(([a, l]) => ({
         key: a,
         label: l,
-        value: t[a] == null ? "—" : Lt(t[a])
+        value: t[a] == null ? "—" : It(t[a])
       }));
     });
-    function Dl() {
+    function $l() {
       return window.electronAPI?.workbenches?.globalAds || null;
     }
-    let Pn;
-    function Al() {
+    let In;
+    function Bl() {
       const t = window.electronAPI?.browserTabs;
       if (!t?.create || !t?.command)
         throw new Error(o.t("内置浏览器自动操作接口不可用"));
       return t;
     }
-    function va(t) {
+    function ba(t) {
       if (t?.success === !1) throw new Error(String(t?.error || o.t("浏览器操作失败")));
       const n = t?.data?.result;
       if (typeof n != "string") return n ?? t?.data ?? t;
@@ -1913,16 +1934,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         }
       return n;
     }
-    async function In(t, n = [], a) {
-      const l = await Al().command({
+    async function Mn(t, n = [], a) {
+      const l = await Bl().command({
         contextId: a,
         command: t,
         args: n
       });
-      return va(l);
+      return ba(l);
     }
-    const Mn = e.computed(() => {
-      const t = Ia(fe.value);
+    const On = e.computed(() => {
+      const t = za(fe.value);
       if (!t.length) return null;
       const n = b.find((a) => a.id === fe.value?.platform);
       return {
@@ -1941,68 +1962,68 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         ]
       };
     });
-    function $l(t) {
+    function Cl(t) {
       return t === "google_ads" || t === "youtube";
     }
-    async function On(t) {
+    async function Fn(t) {
       const n = b.find((l) => l.id === t);
       if (!n) return !1;
-      Ce.value = t, ae.value = "";
+      Be.value = t, ae.value = "";
       const a = `ads-publish-${t}`;
       try {
-        if ($l(t)) {
+        if (Cl(t)) {
           const l = window.electronAPI?.browserTabs?.openForeground;
           if (typeof l != "function") throw new Error(o.t("当前版本未开放外部浏览器登录"));
           return await l({ contextId: a, url: n.loginUrl, browserKey: Y.FOREGROUND_SHARED_BROWSER_KEY }), ae.value = o.t("{platform} 已在弹出的系统 Chrome 窗口打开（Google 限制内嵌浏览器登录），请由客户本人完成账号、密码与 MFA。", {
             platform: n.label
           }), !0;
         }
-        return await Al().create({ contextId: a, source: "user", activate: !0 }), await In("open", [n.loginUrl], a), ae.value = o.t("{platform} 官方登录页已在右侧打开，请由客户本人完成账号、密码与 MFA。", {
+        return await Bl().create({ contextId: a, source: "user", activate: !0 }), await Mn("open", [n.loginUrl], a), ae.value = o.t("{platform} 官方登录页已在右侧打开，请由客户本人完成账号、密码与 MFA。", {
           platform: n.label
         }), !0;
       } catch (l) {
         return ae.value = o.t("无法打开 {platform}：{message}", {
           platform: n.label,
-          message: R(l)
+          message: W(l)
         }), !1;
       } finally {
-        Ce.value = "";
+        Be.value = "";
       }
     }
     function Wn(t, n) {
       ee[t] = n, ve[t] = null, ae.value = n === "api" ? o.t("{p0} 已选择 API 模式，请配置 Token 后验证访问。", { p0: ie(t) }) : o.t("{p0} 已选择 Web 模式，点击“打开 Web 登录”由客户本人完成登录。", { p0: ie(t) });
     }
-    function Cl(t) {
-      Ge.value = t, He.value = "";
+    function Tl(t) {
+      He.value = t, Je.value = "";
       for (const n of Object.keys(ge)) delete ge[n];
       for (const n of Object.keys(Ae)) delete Ae[n];
       for (const n of ne[t])
         ge[n.key] = n.defaultValue || "";
-      pt.value = !0;
+      gt.value = !0;
     }
-    function Bl() {
-      $e.value || (pt.value = !1, He.value = "");
+    function Ll() {
+      $e.value || (gt.value = !1, Je.value = "");
     }
-    async function ga(t) {
+    async function Ea(t) {
       if (ee[t] === "api") {
-        Cl(t);
+        Tl(t);
         return;
       }
-      Ce.value = t;
+      Be.value = t;
       try {
         const n = q();
         if (typeof n.platformConfigure != "function") throw new Error(o.t("平台配置接口不可用"));
-        await n.platformConfigure({ platform: t, enabled: !0, mode: "web" }), await xt();
+        await n.platformConfigure({ platform: t, enabled: !0, mode: "web" }), await tl();
       } catch (n) {
-        v.fromException(o.t("切换 Web 模式失败"), n), Ce.value = "";
+        v.fromException(o.t("切换 Web 模式失败"), n), Be.value = "";
         return;
       }
-      Ce.value = "", await On(t);
+      Be.value = "", await Fn(t);
     }
-    async function fa() {
-      if (!En.value) return;
-      const t = Ge.value;
-      $e.value = !0, He.value = "";
+    async function Na() {
+      if (!Nn.value) return;
+      const t = He.value;
+      $e.value = !0, Je.value = "";
       try {
         const n = q();
         if (typeof n.platformConfigure != "function") throw new Error(o.t("平台配置接口不可用"));
@@ -2026,15 +2047,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         }
         await n.platformConfigure(l), ve[t] = null, ae.value = o.t("{p0} 凭据/账号 ID 已保存。", {
           p0: ie(t)
-        }), pt.value = !1, v.success(o.t("{p0} API 凭据已保存", { p0: ie(t) })), await xt();
+        }), gt.value = !1, v.success(o.t("{p0} API 凭据已保存", { p0: ie(t) })), await tl();
       } catch (n) {
-        He.value = R(n);
+        Je.value = W(n);
       } finally {
         $e.value = !1;
       }
     }
-    function Tl(t = 550) {
-      const n = Pn?.signal;
+    function Pl(t = 550) {
+      const n = In?.signal;
       return n ? (n.throwIfAborted(), new Promise((a, l) => {
         const r = window.setTimeout(() => {
           n.removeEventListener("abort", i), a();
@@ -2044,8 +2065,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         n.addEventListener("abort", i, { once: !0 });
       })) : new Promise((a) => window.setTimeout(a, t));
     }
-    async function ya(t, n, a, l) {
-      if (Pn = l, l?.throwIfCancelled(), t === "campaign-launch" && n === "prepare") {
+    async function Va(t, n, a, l) {
+      if (In = l, l?.throwIfCancelled(), t === "campaign-launch" && n === "prepare") {
         const r = ce.value;
         if (!r) throw new Error(o.t("请先上传客户广告素材"));
         const i = w.value.map((u) => ({
@@ -2054,19 +2075,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           type: u.type,
           size: u.size,
           relativePath: u.relativePath
-        })), d = Ct.value.filter((u) => u.tone === "ready");
+        })), d = Tt.value.filter((u) => u.tone === "ready");
         if (!d.length)
           throw new Error(o.t("没有通过真实验证的投放平台，已阻止创建广告系列"));
-        const c = {
+        const s = {
           tenantId: A.tenantId.trim(),
           brand: _.brandName,
           asset: { name: r.name, kind: r.kind, size: r.size },
           assets: i,
           assetSummary: {
             total: i.length,
-            images: Bt.value,
-            videos: Tt.value,
-            totalBytes: Nl.value
+            images: Lt.value,
+            videos: Pt.value,
+            totalBytes: Sl.value
           },
           targetMarket: "United Arab Emirates",
           languages: ["ar", "en"],
@@ -2080,21 +2101,21 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           actorId: "client-strategy",
           actorType: "agent",
           tool: o.t("客户 Brief / 批量素材库"),
-          evidence: `${Bt.value} images · ${Tt.value} videos · ${wl(Nl.value)}`,
+          evidence: `${Lt.value} images · ${Pt.value} videos · ${Dl(Sl.value)}`,
           output: i.map((u) => u.relativePath || u.name).slice(0, 20).join(`
 `)
         });
-        const s = q();
-        if (typeof s.runWorkflow != "function") throw new Error(o.t("广告多 Agent 工作流接口不可用"));
+        const c = q();
+        if (typeof c.runWorkflow != "function") throw new Error(o.t("广告多 Agent 工作流接口不可用"));
         const p = l?.runId || `ads-${Date.now()}`, y = l?.registerCancellation(async () => {
-          await s.cancelWorkflow?.({ runId: p });
-        }), U = await s.runWorkflow({
+          await c.cancelWorkflow?.({ runId: p });
+        }), U = await c.runWorkflow({
           runId: p,
           taskType: "campaign",
-          brief: c
+          brief: s
         }).finally(() => y?.());
         l?.throwIfCancelled();
-        const M = st.workflowOutput(U, ["reviewed_package"]), f = st.workflowRunId(U) || l?.runId || "";
+        const M = dt.workflowOutput(U, ["reviewed_package"]), f = dt.workflowRunId(U) || l?.runId || "";
         if (a?.(1, o.t("广告动态工作流已完成策略拆解、渠道分工和预算边界"), {
           actor: o.t("广告多 Agent 工作流"),
           actorId: "client-strategy",
@@ -2109,8 +2130,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           tool: "Dynamic AST · parallel + reduce",
           evidence: f,
           output: M.slice(0, 320)
-        }), typeof s.campaignCreate != "function") throw new Error(o.t("真实广告创建接口不可用"));
-        Be.value = [];
+        }), typeof c.campaignCreate != "function") throw new Error(o.t("真实广告创建接口不可用"));
+        Ce.value = [];
         for (const u of d) {
           l?.throwIfCancelled();
           const E = {
@@ -2131,13 +2152,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               asset_kind: r.kind,
               asset_count: i.length,
               asset_batch: i,
-              image_count: Bt.value,
-              video_count: Tt.value,
+              image_count: Lt.value,
+              video_count: Pt.value,
               headline_ar: _.arabicHeadline,
               localized_copy: M
             },
             demo_sandbox: u.isSandbox
-          }, D = await s.campaignCreate({
+          }, D = await c.campaignCreate({
             platform: u.id,
             mode: u.mode,
             tenantId: A.tenantId.trim(),
@@ -2147,39 +2168,39 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             dry_run: !0,
             spec: E
           });
-          tl(D, o.t("{p0} 广告计划校验失败", { p0: u.label }));
-          const Ue = String(
+          nl(D, o.t("{p0} 广告计划校验失败", { p0: u.label }));
+          const ze = String(
             D?.confirmToken || D?.confirm_token || D?.raw?.confirmToken || D?.raw?.confirm_token || ""
           );
-          if (!Ue)
+          if (!ze)
             throw new Error(o.t("{p0} 未返回人工确认令牌，已阻止真实花费动作", { p0: u.label }));
-          Be.value.push({
+          Ce.value.push({
             platform: u.id,
             mode: u.mode,
             spec: E,
-            confirmToken: Ue,
+            confirmToken: ze,
             validation: D
           });
         }
         a?.(3, o.t("媒体投放 Agent 已通过平台驱动校验 {count} 个 Mock 广告系列计划", {
-          count: Be.value.length
+          count: Ce.value.length
         }), {
           actor: o.t("媒体投放 Agent"),
           actorId: "media-buyer",
           actorType: "agent",
           tool: "/v1/global_ads/campaign/create",
-          evidence: Be.value.map((u) => `${u.platform}:validated`).join(" · ")
+          evidence: Ce.value.map((u) => `${u.platform}:validated`).join(" · ")
         }), a?.(4, o.t("预算、受众、素材和目标平台已固化，正在提交 Mock 平台发布"), {
           actor: o.t("媒体投放 Agent"),
           actorId: "media-buyer",
           actorType: "agent",
           tool: "Platform Drivers",
-          evidence: o.t("{count} 个已校验发布计划", { count: Be.value.length })
+          evidence: o.t("{count} 个已校验发布计划", { count: Ce.value.length })
         });
         const S = [];
-        for (const u of Be.value) {
+        for (const u of Ce.value) {
           l?.throwIfCancelled();
-          const E = JSON.parse(JSON.stringify(u.spec)), D = await s.campaignCreate({
+          const E = JSON.parse(JSON.stringify(u.spec)), D = await c.campaignCreate({
             platform: u.platform,
             mode: u.mode,
             tenantId: A.tenantId.trim(),
@@ -2191,9 +2212,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             confirm_token: u.confirmToken,
             spec: E
           });
-          tl(D, o.t("{p0} 广告系列创建失败", { p0: ie(u.platform) })), S.push({ platform: u.platform, result: D });
+          nl(D, o.t("{p0} 广告系列创建失败", { p0: ie(u.platform) })), S.push({ platform: u.platform, result: D });
         }
-        return Hl.value = {
+        return Jl.value = {
           status: "created",
           execution: "global-ads-platform-drivers",
           results: S,
@@ -2207,7 +2228,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           tool: "/v1/global_ads/campaign/create",
           evidence: S.map((u) => `${u.platform}:success`).join(" · "),
           output: JSON.stringify(S).slice(0, 360)
-        }), Be.value = [], await el(), {
+        }), Ce.value = [], await ll(), {
           note: o.t("Mock 广告平台发布已完成，系列回执与执行证据已进入审计。"),
           progressManaged: !0
         };
@@ -2218,11 +2239,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           actorId: "growth-analyst",
           actorType: "agent",
           tool: "/v1/global_ads/review-report"
-        }), await Al().create({
+        }), await Bl().create({
           contextId: "global-ads-review",
           source: "agent",
           activate: !0
-        }), await In("open", ["https://ads.google.com/aw/overview"], "global-ads-review"), await Tl(700);
+        }), await Mn("open", ["https://ads.google.com/aw/overview"], "global-ads-review"), await Pl(700);
         const r = q();
         if (typeof r.reviewReport != "function") throw new Error(o.t("跨平台复盘接口不可用"));
         const i = await r.reviewReport({
@@ -2235,9 +2256,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           demoSandbox: Re.value,
           demo_sandbox: Re.value
         });
-        tl(i, o.t("真实平台指标读取失败；已停止后续复盘，不生成虚假结论")), ye.value = i;
-        const d = Q(i?.report) ? i.report : i, c = Array.isArray(d?.byPlatform) ? d.byPlatform.map((f) => f.platform).filter(Boolean) : [];
-        if (!c.length && !Object.keys(d?.totals || {}).length)
+        nl(i, o.t("真实平台指标读取失败；已停止后续复盘，不生成虚假结论")), ye.value = i;
+        const d = Q(i?.report) ? i.report : i, s = Array.isArray(d?.byPlatform) ? d.byPlatform.map((f) => f.platform).filter(Boolean) : [];
+        if (!s.length && !Object.keys(d?.totals || {}).length)
           throw new Error(o.t("复盘接口没有返回任何真实指标，已停止后续 Agent 分析"));
         if (a?.(1, o.t("确定性接口已统一真实返回的花费、展示、点击、转化与时间口径"), {
           actor: o.t("增长分析 Agent"),
@@ -2245,20 +2266,20 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           actorType: "agent",
           tool: "Metric Normalizer",
           evidence: o.t("{count} 个数据源 · {since}—{until}", {
-            count: c.length || 1,
+            count: s.length || 1,
             since: h.since,
             until: h.until
           })
         }), typeof r.runWorkflow != "function") throw new Error(o.t("广告复盘工作流接口不可用"));
-        const s = l?.runId || `ads-review-${Date.now()}`, p = l?.registerCancellation(async () => {
-          await r.cancelWorkflow?.({ runId: s });
+        const c = l?.runId || `ads-review-${Date.now()}`, p = l?.registerCancellation(async () => {
+          await r.cancelWorkflow?.({ runId: c });
         }), y = await r.runWorkflow({
-          runId: s,
+          runId: c,
           taskType: "review",
           brief: { report: i, since: h.since, until: h.until }
         }).finally(() => p?.());
         l?.throwIfCancelled();
-        const U = st.workflowOutput(y, ["reviewed_package"]), M = st.workflowRunId(y) || l?.runId || "";
+        const U = dt.workflowOutput(y, ["reviewed_package"]), M = dt.workflowRunId(y) || l?.runId || "";
         return a?.(2, o.t("增长、创意和账户审计 Agent 已在动态工作流中并行复核真实指标"), {
           actor: o.t("广告复盘工作流"),
           actorId: "growth-analyst",
@@ -2295,7 +2316,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           actorId: "media-buyer",
           actorType: "agent",
           tool: o.t("系统 Chrome · Google Ads")
-        }), !await On("google_ads")) throw new Error(ae.value || o.t("Google Ads 官方登录页打开失败"));
+        }), !await Fn("google_ads")) throw new Error(ae.value || o.t("Google Ads 官方登录页打开失败"));
         return P.google_ads = {
           state: "awaiting_customer",
           platform: "google_ads",
@@ -2317,16 +2338,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         const i = await r({
           contextId: "ads-publish-google_ads",
           browserKey: Y.FOREGROUND_SHARED_BROWSER_KEY
-        }), d = String(i?.url || ""), c = String(i?.text || "");
-        if (!/ads\.google\.com/i.test(d) || /sign in|choose an account|登录|选择帐号|verify it'?s you/i.test(c))
+        }), d = String(i?.url || ""), s = String(i?.text || "");
+        if (!/ads\.google\.com/i.test(d) || /sign in|choose an account|登录|选择帐号|verify it'?s you/i.test(s))
           throw new Error(o.t("尚未验证 Google Ads 已登录账户；请完成账号与 MFA 后再确认"));
-        return await Tl(320), a?.(3, o.t("已验证登录后页面，并按当前账户能力注册读取、预览与受控写入操作"), {
+        return await Pl(320), a?.(3, o.t("已验证登录后页面，并按当前账户能力注册读取、预览与受控写入操作"), {
           actor: o.t("媒体投放 Agent"),
           actorId: "media-buyer",
           actorType: "agent",
           tool: "browser.eval",
           evidence: d
-        }), await Tl(320), a?.(4, o.t("人工接管结束，会话状态与访问地址已写入审计记录"), {
+        }), await Pl(320), a?.(4, o.t("人工接管结束，会话状态与访问地址已写入审计记录"), {
           actor: o.t("媒体投放 Agent"),
           actorId: "media-buyer",
           actorType: "agent",
@@ -2344,12 +2365,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       return { note: o.t("人工确认已记录，优化动作进入审计队列。") };
     }
     function q() {
-      const t = Dl();
+      const t = $l();
       if (!t) throw new Error(o.t("当前版本未提供海外广告工作台 IPC"));
       return t;
     }
-    async function Fn() {
-      dt.value = !0, De.value = "";
+    async function Rn() {
+      mt.value = !0, De.value = "";
       try {
         const t = q();
         if (typeof t.status != "function") throw new Error(o.t("状态接口不可用"));
@@ -2357,36 +2378,36 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         if (!Q(n)) throw new Error(o.t("状态接口返回格式无效"));
         L.value = n;
       } catch (t) {
-        L.value = null, De.value = R(t);
+        L.value = null, De.value = W(t);
       } finally {
-        dt.value = !1;
+        mt.value = !1;
       }
     }
-    async function xt() {
-      al.value = !0, ut.value = "";
+    async function tl() {
+      il.value = !0, pt.value = "";
       try {
         const t = q();
         if (typeof t.platforms != "function") throw new Error(o.t("平台状态接口不可用"));
         const n = await t.platforms(), a = Array.isArray(n) ? n : n?.platforms;
         if (!Array.isArray(a)) throw new Error(o.t("平台状态接口返回格式无效"));
-        ol.value = a;
+        rl.value = a;
         for (const r of a) {
-          const i = String(r?.platform || r?.id || ""), d = String(r?.mode || ""), c = r?.demoSandbox === !0 || r?.demo_sandbox === !0;
-          b.some((s) => s.id === i) && (d === "api" || d === "web") && !c && r?.configured === !0 && (ee[i] = d);
+          const i = String(r?.platform || r?.id || ""), d = String(r?.mode || ""), s = r?.demoSandbox === !0 || r?.demo_sandbox === !0;
+          b.some((c) => c.id === i) && (d === "api" || d === "web") && !s && r?.configured === !0 && (ee[i] = d);
         }
         const l = n?.defaultMode ?? n?.default_mode;
         (l === "api" || l === "web") && (A.mode = l);
       } catch (t) {
-        ol.value = [], ut.value = R(t);
+        rl.value = [], pt.value = W(t);
       } finally {
-        al.value = !1;
+        il.value = !1;
       }
     }
-    async function Rn() {
-      mt.value = !0, await Promise.allSettled([Fn(), xt(), el()]), mt.value = !1;
+    async function Un() {
+      vt.value = !0, await Promise.allSettled([Rn(), tl(), ll()]), vt.value = !1;
     }
-    async function ha(t) {
-      K[t.id] = "verify";
+    async function Sa(t) {
+      j[t.id] = "verify";
       try {
         const n = q();
         if (typeof n.platformVerify != "function") throw new Error(o.t("平台验证接口不可用"));
@@ -2395,22 +2416,22 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           mode: t.mode || A.mode
         });
         if (!Q(a)) throw new Error(o.t("平台验证接口返回格式无效"));
-        ve[t.id] = a, a.verified === !0 && a.success === !0 ? v.success(o.t("{p0} 访问验证通过", { p0: t.label })) : v.warn(Un(a));
+        ve[t.id] = a, a.verified === !0 && a.success === !0 ? v.success(o.t("{p0} 访问验证通过", { p0: t.label })) : v.warn(zn(a));
       } catch (n) {
         ve[t.id] = {
           verified: !1,
-          error_message: R(n)
+          error_message: W(n)
         }, v.fromException(o.t("{p0} 访问验证失败", { p0: t.label }), n);
       } finally {
-        K[t.id] = "";
+        j[t.id] = "";
       }
     }
-    async function ka(t) {
-      if (!$t.value || !_e.value) {
+    async function wa(t) {
+      if (!Ct.value || !_e.value) {
         v.warn(o.t("当前区域不允许启动 Web 登录会话"));
         return;
       }
-      K[t.id] = "start";
+      j[t.id] = "start";
       try {
         const n = q();
         if (typeof n.webLoginStart != "function") throw new Error(o.t("Web 登录接口不可用"));
@@ -2420,38 +2441,38 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         });
         if (!Q(l) || !String(l.sessionId || l.session_id || "").trim())
           throw new Error(o.t("Web 登录接口没有返回有效会话"));
-        P[t.id] = l, l.state === "ready" ? v.success(o.t("{p0} Web 登录已验证就绪", { p0: t.label })) : l.state === "failed" || l.state === "timeout" ? v.warn(String(l.errorMessage || l.error_message || o.t("Web 登录会话未就绪"))) : v.info(o.t("请在已打开的浏览器窗口中由本人完成登录，再点击“探测一次”"));
+        P[t.id] = l, l.state === "ready" ? v.success(o.t("{p0} Web 登录已验证就绪", { p0: t.label })) : l.state === "failed" || l.state === "timeout" ? v.warn(st.humanizeErrorMessage(l.errorMessage || l.error_message, o.t("Web 登录会话未就绪"))) : v.info(o.t("请在已打开的浏览器窗口中由本人完成登录，再点击“探测一次”"));
       } catch (n) {
         v.fromException(o.t("启动 Web 登录失败"), n);
       } finally {
-        K[t.id] = "";
+        j[t.id] = "";
       }
     }
-    async function ba(t) {
+    async function _a(t) {
       const n = String(
         P[t]?.sessionId || P[t]?.session_id || ""
       ).trim();
       if (n) {
-        K[t] = "poll";
+        j[t] = "poll";
         try {
           const a = q();
           if (typeof a.webLoginStatus != "function") throw new Error(o.t("Web 登录状态接口不可用"));
           const l = await a.webLoginStatus({ sessionId: n });
           if (!Q(l)) throw new Error(o.t("Web 登录状态返回格式无效"));
-          P[t] = l, l.state === "ready" ? (v.success(o.t("{p0} Web 登录已验证就绪", { p0: ie(t) })), await xt()) : (l.state === "failed" || l.state === "timeout") && v.warn(String(l.errorMessage || l.error_message || o.t("Web 登录会话未就绪")));
+          P[t] = l, l.state === "ready" ? (v.success(o.t("{p0} Web 登录已验证就绪", { p0: ie(t) })), await tl()) : (l.state === "failed" || l.state === "timeout") && v.warn(st.humanizeErrorMessage(l.errorMessage || l.error_message, o.t("Web 登录会话未就绪")));
         } catch (a) {
           v.fromException(o.t("探测 Web 登录失败"), a);
         } finally {
-          K[t] = "";
+          j[t] = "";
         }
       }
     }
-    async function Ea(t) {
+    async function Da(t) {
       const n = String(
         P[t]?.sessionId || P[t]?.session_id || ""
       ).trim();
       if (n) {
-        K[t] = "cancel";
+        j[t] = "cancel";
         try {
           const a = q();
           if (typeof a.webLoginCancel != "function") throw new Error(o.t("Web 登录取消接口不可用"));
@@ -2460,20 +2481,20 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             reason: o.t("用户在广告工作台主动取消")
           });
           if (!Q(l)) throw new Error(o.t("Web 登录取消接口返回格式无效"));
-          P[t] = l, v.info(o.t("Web 登录会话已取消")), await Fn();
+          P[t] = l, v.info(o.t("Web 登录会话已取消")), await Rn();
         } catch (a) {
           v.fromException(o.t("取消 Web 登录失败"), a);
         } finally {
-          K[t] = "";
+          j[t] = "";
         }
       }
     }
-    async function Na() {
-      if (!Zt.value) {
+    async function Aa() {
+      if (!Qt.value) {
         v.warn(o.t("复盘日期无效"));
         return;
       }
-      Wt.value = !0, fe.value = null;
+      Rt.value = !0, fe.value = null;
       try {
         const t = q();
         if (typeof t.insights != "function") throw new Error(o.t("广告指标接口不可用"));
@@ -2486,19 +2507,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           demoSandbox: Re.value,
           demo_sandbox: Re.value
         });
-        fe.value = Q(n) ? n : { response: n }, tl(n, o.t("指标拉取未成功")), v.success(o.t("已读取平台真实指标"));
+        fe.value = Q(n) ? n : { response: n }, nl(n, o.t("指标拉取未成功")), v.success(o.t("已读取平台真实指标"));
       } catch (t) {
         v.fromException(o.t("指标拉取失败"), t);
       } finally {
-        Wt.value = !1;
+        Rt.value = !1;
       }
     }
-    async function Va() {
-      if (!Zt.value || !h.platforms.length) {
+    async function $a() {
+      if (!Qt.value || !h.platforms.length) {
         v.warn(o.t("请选择有效日期和至少一个复盘平台"));
         return;
       }
-      Ft.value = !0, ye.value = null;
+      Ut.value = !0, ye.value = null;
       try {
         const t = q();
         if (typeof t.reviewReport != "function") throw new Error(o.t("广告复盘接口不可用"));
@@ -2519,140 +2540,156 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
       } catch (t) {
         v.fromException(o.t("生成复盘失败"), t);
       } finally {
-        Ft.value = !1;
+        Ut.value = !1;
       }
     }
-    async function el() {
-      Je.value = !0, Rt.value = "", Z.value = 1;
+    async function ll() {
+      qe.value = !0, zt.value = "", Z.value = 1;
       try {
         const t = q();
         if (typeof t.audit != "function") throw new Error(o.t("广告审计接口不可用"));
         const n = await t.audit({
-          platform: qe.platform,
-          tenantId: qe.tenantId.trim(),
+          platform: Ye.platform,
+          tenantId: Ye.tenantId.trim(),
           limit: 100
         }), a = Array.isArray(n) ? n : n?.entries;
         if (!Array.isArray(a)) throw new Error(o.t("审计接口返回格式无效"));
         he.value = a;
       } catch (t) {
-        he.value = [], Rt.value = R(t);
+        he.value = [], zt.value = W(t);
       } finally {
-        Je.value = !1;
+        qe.value = !1;
       }
     }
-    function Ll(t) {
-      Z.value = Math.min(il.value, Math.max(1, t));
+    function Il(t) {
+      Z.value = Math.min(cl.value, Math.max(1, t));
     }
-    function tl(t, n) {
+    function nl(t, n) {
       if (!Q(t)) throw new Error(n);
       if (t.ok === !1 || t.success !== !0)
         throw new Error(String(
           t.error_message || t.errorMessage || t.error || t.remediation || t.status || n
         ));
     }
-    function Sa(t) {
+    function Ba(t) {
       if (t?.success !== !0 || t?.ok === !1) return "result-bad";
       const n = String(t?.status || "").toLowerCase();
       return n === "needs_human" || t?.handbackId || t?.handback_id ? "result-warn" : n === "pending_review" ? "result-pending" : "result-ok";
     }
-    function wa(t) {
+    function Ca(t) {
       return t?.success === !0 && t?.ok !== !1 ? String(t.status || o.t("成功")) : String(t?.status || t?.errorCode || t?.error_code || o.t("未成功"));
     }
-    function _a(t) {
+    function Ta(t) {
       return t ? t.loggedIn === !0 || t.logged_in === !0 ? o.t("已登录") : t.configured === !0 || t.profileExists === !0 || t.profile_exists === !0 ? o.t("已准备，待验证") : String(t.status || t.state || "") || o.t("未登录") : o.t("未报告");
     }
-    function Un(t) {
+    function zn(t) {
       return t ? t.verified === !0 && t.success === !0 ? o.t("真实访问验证通过") : String(
         t.error_message || t.errorMessage || t.remediation || t.status || o.t("访问验证未通过")
       ) : o.t("尚未验证");
     }
-    function zn(t) {
+    function La(t) {
+      switch (String(t || "")) {
+        case "ready":
+          return o.t("已就绪");
+        case "failed":
+          return o.t("失败");
+        case "cancelled":
+          return o.t("已取消");
+        case "timeout":
+          return o.t("超时");
+        case "":
+          return o.t("未知");
+        default:
+          return o.t("进行中");
+      }
+    }
+    function Kn(t) {
       return ["ready", "failed", "cancelled", "timeout"].includes(String(t?.state || ""));
     }
-    function Da(t) {
+    function Pa(t) {
       return t === "api" ? "API" : t === "web" ? "Web" : t || "—";
     }
-    function Aa(t) {
+    function Ia(t) {
       return { facebook: "f", instagram: "◎", google_ads: "G", youtube: "▶" }[t];
     }
     function ie(t) {
       return b.find((n) => n.id === t)?.label || t || "—";
     }
-    function $a(t) {
+    function Ma(t) {
       if (t.iso) {
         const n = new Date(t.iso);
-        return Number.isNaN(n.getTime()) ? String(t.iso) : n.toLocaleString(Pl());
+        return Number.isNaN(n.getTime()) ? String(t.iso) : n.toLocaleString(Ml());
       }
-      return t.ts ? new Date(Number(t.ts) * 1e3).toLocaleString(Pl()) : "—";
+      return t.ts ? new Date(Number(t.ts) * 1e3).toLocaleString(Ml()) : "—";
     }
-    function Lt(t) {
+    function It(t) {
       const n = Number(t);
-      return Number.isFinite(n) ? new Intl.NumberFormat(Pl(), { maximumFractionDigits: 4 }).format(n) : String(t ?? "—");
+      return Number.isFinite(n) ? new Intl.NumberFormat(Ml(), { maximumFractionDigits: 4 }).format(n) : String(t ?? "—");
     }
-    function Kn(t) {
+    function jn(t) {
       return Number.isFinite(Number(t)) ? String(Number(t)) : "—";
     }
-    function jn() {
+    function Gn() {
       return { code: "zh", label: o.t("简体中文"), voice: "zh-CN-XiaoxiaoNeural" };
     }
-    function Gn() {
+    function Hn() {
       return o.t('每个场景给两样：① 运镜与画面的中文提示词（交给视频模型，写清镜头运动、主体、光线与质感，要有明确的镜头运动，不要只"轻微动"，画面里不要出现可读文字）；② 一句简体中文字幕（会同时用于配音朗读）。全部用简体中文，不要阿拉伯语或英文字幕。');
     }
-    const Ca = [
+    const Oa = [
       "缓慢推镜，电影感布光，轻微视差",
       "缓慢向右横移，浅景深，自然光",
       "缓慢拉远展现全景，电影级调色",
       "缓慢上摇，柔和高光，高级质感"
     ];
-    function Hn() {
-      return [...Ca];
+    function Jn() {
+      return [...Oa];
     }
-    function Pl() {
+    function Ml() {
       return o.i18n.global.locale.value === "ar" ? "ar-AE" : o.i18n.global.locale.value;
     }
-    function Jn(t) {
+    function qn(t) {
       try {
         return JSON.stringify(t, null, 2);
       } catch {
         return String(t);
       }
     }
-    function R(t) {
-      return Ul.humanizeErrorMessage(t, o.t("未知错误"));
+    function W(t) {
+      return st.humanizeErrorMessage(t, o.t("未知错误"));
     }
     function Q(t) {
       return !!t && typeof t == "object" && !Array.isArray(t);
     }
-    function Il(t) {
+    function Ol(t) {
       return Array.isArray(t) ? t.map((n) => String(n)) : [];
     }
-    function qn(t) {
+    function Yn(t) {
       const n = /* @__PURE__ */ new Date();
       return n.setHours(12, 0, 0, 0), n.setDate(n.getDate() - t), n.toISOString().slice(0, 10);
     }
-    function Yn() {
+    function Zn() {
       Te();
     }
     return e.onMounted(() => {
-      Wa(), window.addEventListener("totalclaw:media-model-changed", Yn);
+      Ga(), window.addEventListener("totalclaw:media-model-changed", Zn);
       try {
         const t = JSON.parse(localStorage.getItem("totalclaw:publish-workflow-result:global-ads") || "null");
-        t?.kind === "run:completed" && (Hl.value = JSON.parse(String(t?.finalVariables?.node_receipt_result || "{}")));
+        t?.kind === "run:completed" && (Jl.value = JSON.parse(String(t?.finalVariables?.node_receipt_result || "{}")));
       } catch {
       }
-      Rn(), Te(), rn(), Yo();
+      Un(), Te(), sn(), Qo();
     }), e.onBeforeUnmount(() => {
-      jl.release(), _l();
+      Gl.release(), Al();
     }), (t, n) => {
       const a = e.resolveDirective("kb-fill");
       return e.openBlock(), e.createElementBlock("div", {
         class: "ads-workbench",
-        dir: Xo.value ? "rtl" : "ltr"
+        dir: ea.value ? "rtl" : "ltr"
       }, [
-        e.createElementVNode("header", Ra, [
-          e.createVNode(Ba),
-          e.createElementVNode("div", Ua, [
-            e.createElementVNode("span", za, [
+        e.createElementVNode("header", Ja, [
+          e.createVNode(Fa),
+          e.createElementVNode("div", qa, [
+            e.createElementVNode("span", Ya, [
               n[46] || (n[46] = e.createElementVNode(
                 "i",
                 { class: "ri-map-pin-2-line" },
@@ -2680,7 +2717,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               1
               /* TEXT */
             ),
-            e.createElementVNode("div", Ka, [
+            e.createElementVNode("div", Za, [
               e.createElementVNode("span", null, [
                 n[47] || (n[47] = e.createElementVNode(
                   "i",
@@ -2732,7 +2769,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(Jl, (l, r) => e.createElementVNode("span", {
+                e.renderList(ql, (l, r) => e.createElementVNode("span", {
                   key: l.label,
                   class: "hero-chain-step",
                   title: t.$t(l.detail)
@@ -2751,34 +2788,34 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     1
                     /* TEXT */
                   ),
-                  r < Jl.length - 1 ? (e.openBlock(), e.createElementBlock("em", Ha, "›")) : e.createCommentVNode("v-if", !0)
-                ], 8, Ga)),
+                  r < ql.length - 1 ? (e.openBlock(), e.createElementBlock("em", xa, "›")) : e.createCommentVNode("v-if", !0)
+                ], 8, Qa)),
                 64
                 /* STABLE_FRAGMENT */
               ))
-            ], 8, ja)
+            ], 8, Xa)
           ]),
-          e.createElementVNode("div", Ja, [
+          e.createElementVNode("div", er, [
             e.createElementVNode("button", {
               class: "button ghost",
-              disabled: mt.value,
-              onClick: Rn
+              disabled: vt.value,
+              onClick: Un
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(mt.value ? "ri-loader-4-line spin" : "ri-refresh-line")
+                  class: e.normalizeClass(vt.value ? "ri-loader-4-line spin" : "ri-refresh-line")
                 },
                 null,
                 2
                 /* CLASS */
               ),
               e.createTextVNode(
-                " " + e.toDisplayString(mt.value ? t.$t("刷新中…") : t.$t("刷新状态")),
+                " " + e.toDisplayString(vt.value ? t.$t("刷新中…") : t.$t("刷新状态")),
                 1
                 /* TEXT */
               )
-            ], 8, qa)
+            ], 8, tr)
           ])
         ]),
         e.createCommentVNode(" ══ 多 Tab 导航：投放工作区 / 平台连接 / 指标与复盘 / 操作审计 / 定时自动化 ══ "),
@@ -2787,10 +2824,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
           role: "tablist",
           "aria-label": t.$t("广告工作台功能分区")
         }, [
-          (e.openBlock(), e.createElementBlock(
+          (e.openBlock(!0), e.createElementBlock(
             e.Fragment,
             null,
-            e.renderList(sl, (l) => e.createElementVNode("button", {
+            e.renderList(e.unref(ho), (l) => (e.openBlock(), e.createElementBlock("button", {
               key: l.id,
               type: "button",
               role: "tab",
@@ -2812,12 +2849,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 1
                 /* TEXT */
               )
-            ], 10, Za)),
-            64
-            /* STABLE_FRAGMENT */
+            ], 10, nr))),
+            128
+            /* KEYED_FRAGMENT */
           ))
-        ], 8, Ya),
-        e.createElementVNode("p", Xa, [
+        ], 8, lr),
+        e.createElementVNode("p", or, [
           n[50] || (n[50] = e.createElementVNode(
             "i",
             { class: "ri-information-line" },
@@ -2826,26 +2863,26 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             /* CACHED */
           )),
           e.createTextVNode(
-            e.toDisplayString(t.$t(fo.value.desc)),
+            e.toDisplayString(t.$t(ko.value.desc)),
             1
             /* TEXT */
           )
         ]),
         e.createCommentVNode(" ══ 投放工作区 Tab：引导式分步（左）+ 历史视频（右）══ "),
-        z.value === "campaign" ? (e.openBlock(), e.createElementBlock("section", Qa, [
+        z.value === "campaign" ? (e.openBlock(), e.createElementBlock("section", ar, [
           e.createElementVNode(
             "div",
             {
               ref_key: "guideMainEl",
-              ref: Xl,
+              ref: Ql,
               class: "guide-main"
             },
             [
               e.createCommentVNode(" 解决方案工作台硬规则：共享步骤条粘顶常驻视口；点选滚到对应步骤卡片 "),
-              e.createVNode(Ta, {
-                steps: So.value,
-                "model-value": Ql.value,
-                "onUpdate:modelValue": wo
+              e.createVNode(Wa, {
+                steps: Do.value,
+                "model-value": xl.value,
+                "onUpdate:modelValue": Ao
               }, null, 8, ["steps", "model-value"]),
               e.createCommentVNode(" 第 1 步：制作引擎 "),
               e.createElementVNode(
@@ -2855,8 +2892,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 },
                 [
                   e.createElementVNode("header", null, [
-                    e.createElementVNode("span", xa, [
-                      be.value ? (e.openBlock(), e.createElementBlock("i", er)) : (e.openBlock(), e.createElementBlock(
+                    e.createElementVNode("span", rr, [
+                      be.value ? (e.openBlock(), e.createElementBlock("i", ir)) : (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         { key: 1 },
                         [
@@ -2892,14 +2929,14 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("div", tr, [
-                    e.createElementVNode("div", lr, [
+                  e.createElementVNode("div", sr, [
+                    e.createElementVNode("div", cr, [
                       e.createElementVNode(
                         "button",
                         {
                           type: "button",
-                          class: e.normalizeClass(["media-engine-chip", `tone-${yt.value.tone}`]),
-                          onClick: n[0] || (n[0] = (l) => fl("video"))
+                          class: e.normalizeClass(["media-engine-chip", `tone-${kt.value.tone}`]),
+                          onClick: n[0] || (n[0] = (l) => hl("video"))
                         },
                         [
                           n[51] || (n[51] = e.createElementVNode(
@@ -2930,10 +2967,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 /* STABLE_FRAGMENT */
                               )) : e.createCommentVNode("v-if", !0)
                             ]),
-                            yt.value.detail ? (e.openBlock(), e.createElementBlock(
+                            kt.value.detail ? (e.openBlock(), e.createElementBlock(
                               "small",
-                              nr,
-                              e.toDisplayString(yt.value.detail),
+                              dr,
+                              e.toDisplayString(kt.value.detail),
                               1
                               /* TEXT */
                             )) : e.createCommentVNode("v-if", !0)
@@ -2941,7 +2978,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.createElementVNode(
                             "em",
                             null,
-                            e.toDisplayString(yt.value.tone === "ready" ? t.$t("已就绪") : t.$t("去配置")),
+                            e.toDisplayString(kt.value.tone === "ready" ? t.$t("已就绪") : t.$t("去配置")),
                             1
                             /* TEXT */
                           )
@@ -2953,8 +2990,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         "button",
                         {
                           type: "button",
-                          class: e.normalizeClass(["media-engine-chip", `tone-${ml.value.tone}`]),
-                          onClick: n[1] || (n[1] = (l) => fl("tts"))
+                          class: e.normalizeClass(["media-engine-chip", `tone-${vl.value.tone}`]),
+                          onClick: n[1] || (n[1] = (l) => hl("tts"))
                         },
                         [
                           n[52] || (n[52] = e.createElementVNode(
@@ -2975,7 +3012,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             e.createElementVNode(
                               "small",
                               null,
-                              e.toDisplayString(ml.value.detail),
+                              e.toDisplayString(vl.value.detail),
                               1
                               /* TEXT */
                             )
@@ -2983,7 +3020,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.createElementVNode(
                             "em",
                             null,
-                            e.toDisplayString(ml.value.tone === "ready" ? t.$t("已就绪") : t.$t("去配置")),
+                            e.toDisplayString(vl.value.tone === "ready" ? t.$t("已就绪") : t.$t("去配置")),
                             1
                             /* TEXT */
                           )
@@ -2992,7 +3029,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         /* CLASS */
                       )
                     ]),
-                    J.value === "dynamic" && !pl.value ? (e.openBlock(), e.createElementBlock("p", or, [
+                    J.value === "dynamic" && !gl.value ? (e.openBlock(), e.createElementBlock("p", ur, [
                       n[53] || (n[53] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -3007,20 +3044,20 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       )
                     ])) : e.createCommentVNode("v-if", !0),
                     e.createCommentVNode(" #17 成片设置：成片方式 / 成片比例 / 配音与配乐 "),
-                    e.createElementVNode("div", ar, [
-                      e.createElementVNode("div", rr, [
+                    e.createElementVNode("div", mr, [
+                      e.createElementVNode("div", pr, [
                         e.createElementVNode(
                           "span",
-                          ir,
+                          vr,
                           e.toDisplayString(t.$t("成片方式")),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("div", sr, [
+                        e.createElementVNode("div", gr, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(yo.value, (l) => (e.openBlock(), e.createElementBlock("button", {
+                            e.renderList(bo.value, (l) => (e.openBlock(), e.createElementBlock("button", {
                               key: l.id,
                               type: "button",
                               class: e.normalizeClass({ active: J.value === l.id }),
@@ -3051,26 +3088,26 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                   /* TEXT */
                                 )
                               ])
-                            ], 10, cr))),
+                            ], 10, fr))),
                             128
                             /* KEYED_FRAGMENT */
                           ))
                         ])
                       ]),
                       e.createCommentVNode(" #22 成片比例：多选，勾几个出几份；默认随第 2 步平台自动预勾 "),
-                      e.createElementVNode("div", dr, [
+                      e.createElementVNode("div", yr, [
                         e.createElementVNode(
                           "span",
-                          ur,
+                          hr,
                           e.toDisplayString(t.$t("成片比例")),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("div", mr, [
+                        e.createElementVNode("div", kr, [
                           (e.openBlock(), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(ho, (l) => e.createElementVNode(
+                            e.renderList(Eo, (l) => e.createElementVNode(
                               "label",
                               {
                                 key: l.value,
@@ -3080,8 +3117,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 e.createElementVNode("input", {
                                   type: "checkbox",
                                   checked: Le.value.includes(l.value),
-                                  onChange: (r) => ko(l.value)
-                                }, null, 40, pr),
+                                  onChange: (r) => No(l.value)
+                                }, null, 40, br),
                                 e.createElementVNode("span", null, [
                                   e.createElementVNode(
                                     "strong",
@@ -3093,7 +3130,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                   e.createElementVNode(
                                     "small",
                                     null,
-                                    e.toDisplayString(bo(l.value) || t.$t(l.hint)),
+                                    e.toDisplayString(Vo(l.value) || t.$t(l.hint)),
                                     1
                                     /* TEXT */
                                   )
@@ -3108,17 +3145,17 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         ]),
                         e.createElementVNode(
                           "small",
-                          vr,
+                          Er,
                           e.toDisplayString(t.$t("将按勾选的比例各出一份成片（当前 {p0} 份：{p1}）；发布时自动挑该平台收得下的那一份。", {
-                            p0: zt.value.length,
-                            p1: zt.value.join(" / ")
+                            p0: jt.value.length,
+                            p1: jt.value.join(" / ")
                           })),
                           1
                           /* TEXT */
                         )
                       ]),
                       e.createCommentVNode(" #23 配音与配乐：独立一行，不跟成片比例挤在一起 "),
-                      e.createElementVNode("div", gr, [
+                      e.createElementVNode("div", Nr, [
                         e.createElementVNode(
                           "label",
                           {
@@ -3134,7 +3171,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               -1
                               /* CACHED */
                             )),
-                            e.createElementVNode("span", fr, [
+                            e.createElementVNode("span", Vr, [
                               e.createElementVNode(
                                 "strong",
                                 null,
@@ -3178,7 +3215,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           2
                           /* CLASS */
                         ),
-                        e.createElementVNode("label", yr, [
+                        e.createElementVNode("label", Sr, [
                           e.createElementVNode(
                             "span",
                             null,
@@ -3189,16 +3226,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.withDirectives(e.createElementVNode(
                             "select",
                             {
-                              "onUpdate:modelValue": n[3] || (n[3] = (l) => Kt.value = l)
+                              "onUpdate:modelValue": n[3] || (n[3] = (l) => Gt.value = l)
                             },
                             [
                               (e.openBlock(), e.createElementBlock(
                                 e.Fragment,
                                 null,
-                                e.renderList(No, (l) => e.createElementVNode("option", {
+                                e.renderList(wo, (l) => e.createElementVNode("option", {
                                   key: l.id,
                                   value: l.id
-                                }, e.toDisplayString(t.$t(l.label)), 9, hr)),
+                                }, e.toDisplayString(t.$t(l.label)), 9, wr)),
                                 64
                                 /* STABLE_FRAGMENT */
                               ))
@@ -3206,7 +3243,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             512
                             /* NEED_PATCH */
                           ), [
-                            [e.vModelSelect, Kt.value]
+                            [e.vModelSelect, Gt.value]
                           ])
                         ]),
                         e.createCommentVNode(`
@@ -3214,7 +3251,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   用户既不知道会发生什么，也无从选择。这几条的差别是要不要花钱、要不要等，
                   必须显式选；**默认那条不花钱**（点「生成」不等于同意为补素材额外付费）。
                 `),
-                        e.createElementVNode("label", kr, [
+                        e.createElementVNode("label", _r, [
                           e.createElementVNode(
                             "span",
                             null,
@@ -3231,10 +3268,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               (e.openBlock(!0), e.createElementBlock(
                                 e.Fragment,
                                 null,
-                                e.renderList(e.unref(ze.MATERIAL_FALLBACK_OPTIONS), (l) => (e.openBlock(), e.createElementBlock("option", {
+                                e.renderList(e.unref(Ke.MATERIAL_FALLBACK_OPTIONS), (l) => (e.openBlock(), e.createElementBlock("option", {
                                   key: l.id,
                                   value: l.id
-                                }, e.toDisplayString(t.$t(l.label)) + e.toDisplayString(l.costs ? t.$t("（花钱）") : ""), 9, br))),
+                                }, e.toDisplayString(t.$t(l.label)) + e.toDisplayString(l.costs ? t.$t("（花钱）") : ""), 9, Dr))),
                                 128
                                 /* KEYED_FRAGMENT */
                               ))
@@ -3246,8 +3283,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           ]),
                           e.createElementVNode(
                             "small",
-                            Er,
-                            e.toDisplayString(t.$t(Vo.value)),
+                            Ar,
+                            e.toDisplayString(t.$t(_o.value)),
                             1
                             /* TEXT */
                           )
@@ -3263,12 +3300,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "article",
                 {
-                  class: e.normalizeClass(["guide-step", { done: gt.value }])
+                  class: e.normalizeClass(["guide-step", { done: yt.value }])
                 },
                 [
                   e.createElementVNode("header", null, [
-                    e.createElementVNode("span", Nr, [
-                      gt.value ? (e.openBlock(), e.createElementBlock("i", Vr)) : (e.openBlock(), e.createElementBlock(
+                    e.createElementVNode("span", $r, [
+                      yt.value ? (e.openBlock(), e.createElementBlock("i", Br)) : (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         { key: 1 },
                         [
@@ -3297,15 +3334,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "em",
                       {
-                        class: e.normalizeClass(["step-state", gt.value ? "ok" : "todo"])
+                        class: e.normalizeClass(["step-state", yt.value ? "ok" : "todo"])
                       },
-                      e.toDisplayString(gt.value ? t.$t("已选 {p0} 个平台", { p0: X.value.length }) : t.$t("待确认")),
+                      e.toDisplayString(yt.value ? t.$t("已选 {p0} 个平台", { p0: X.value.length }) : t.$t("待确认")),
                       3
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("div", Sr, [
-                    e.createElementVNode("div", wr, [
+                  e.createElementVNode("div", Cr, [
+                    e.createElementVNode("div", Tr, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -3320,8 +3357,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             e.createElementVNode("input", {
                               type: "checkbox",
                               checked: !de.value.has(l.id),
-                              onChange: (r) => Vn(l.id)
-                            }, null, 40, _r),
+                              onChange: (r) => Sn(l.id)
+                            }, null, 40, Lr),
                             e.createElementVNode(
                               "i",
                               {
@@ -3338,7 +3375,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               1
                               /* TEXT */
                             ),
-                            $l(l.id) ? (e.openBlock(), e.createElementBlock("em", {
+                            Cl(l.id) ? (e.openBlock(), e.createElementBlock("em", {
                               key: 0,
                               title: t.$t("受 Google 登录限制，该平台无法在内置浏览器登录，会自动弹出外部系统浏览器（Chrome）完成登录。")
                             }, [...n[56] || (n[56] = [
@@ -3349,7 +3386,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 -1
                                 /* CACHED */
                               )
-                            ])], 8, Dr)) : e.createCommentVNode("v-if", !0)
+                            ])], 8, Pr)) : e.createCommentVNode("v-if", !0)
                           ],
                           6
                           /* CLASS, STYLE */
@@ -3376,7 +3413,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         )
                       ])
                     ]),
-                    e.createElementVNode("div", Ar, [
+                    e.createElementVNode("div", Ir, [
                       e.createElementVNode("span", null, [
                         n[58] || (n[58] = e.createElementVNode(
                           "i",
@@ -3386,7 +3423,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          e.toDisplayString(t.$t("真实发布需要各平台账号 ID（{p0}），点击补填：", { p0: e.unref(ct) })),
+                          e.toDisplayString(t.$t("真实发布需要各平台账号 ID（{p0}），点击补填：", { p0: e.unref(ut) })),
                           1
                           /* TEXT */
                         )
@@ -3398,7 +3435,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           key: `id-${l.id}`,
                           class: "mini-button",
                           type: "button",
-                          onClick: (r) => Cl(l.id)
+                          onClick: (r) => Tl(l.id)
                         }, [
                           e.createElementVNode(
                             "i",
@@ -3414,7 +3451,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             1
                             /* TEXT */
                           )
-                        ], 8, $r))),
+                        ], 8, Mr))),
                         128
                         /* KEYED_FRAGMENT */
                       ))
@@ -3428,12 +3465,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "article",
                 {
-                  class: e.normalizeClass(["guide-step", { done: Ye.value }])
+                  class: e.normalizeClass(["guide-step", { done: Ze.value }])
                 },
                 [
                   e.createElementVNode("header", null, [
-                    e.createElementVNode("span", Cr, [
-                      Ye.value ? (e.openBlock(), e.createElementBlock("i", Br)) : (e.openBlock(), e.createElementBlock(
+                    e.createElementVNode("span", Or, [
+                      Ze.value ? (e.openBlock(), e.createElementBlock("i", Fr)) : (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         { key: 1 },
                         [
@@ -3462,19 +3499,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "em",
                       {
-                        class: e.normalizeClass(["step-state", Ye.value ? "ok" : "todo"])
+                        class: e.normalizeClass(["step-state", Ze.value ? "ok" : "todo"])
                       },
-                      e.toDisplayString(B.value ? t.$t("已选历史成片") : ce.value ? t.$t("素材已就绪") : Ut.value ? t.$t("提示词已就绪") : t.$t("待完成")),
+                      e.toDisplayString(C.value ? t.$t("已选历史成片") : ce.value ? t.$t("素材已就绪") : Kt.value ? t.$t("提示词已就绪") : t.$t("待完成")),
                       3
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("div", Tr, [
+                  e.createElementVNode("div", Wr, [
                     e.createElementVNode(
                       "input",
                       {
                         ref_key: "creativeInput",
-                        ref: rl,
+                        ref: sl,
                         class: "file-input",
                         type: "file",
                         multiple: "",
@@ -3489,7 +3526,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       "input",
                       {
                         ref_key: "creativeFolderInput",
-                        ref: Gl,
+                        ref: Hl,
                         class: "file-input",
                         type: "file",
                         multiple: "",
@@ -3502,11 +3539,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       544
                       /* NEED_HYDRATION, NEED_PATCH */
                     ),
-                    e.createElementVNode("div", Lr, [
+                    e.createElementVNode("div", Rr, [
                       e.createElementVNode("button", {
                         class: "creative-source-button",
                         type: "button",
-                        onClick: n[6] || (n[6] = (l) => rl.value?.click())
+                        onClick: n[6] || (n[6] = (l) => sl.value?.click())
                       }, [
                         n[59] || (n[59] = e.createElementVNode(
                           "i",
@@ -3535,13 +3572,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       e.createElementVNode("button", {
                         class: "creative-source-button",
                         type: "button",
-                        disabled: lt.value,
-                        onClick: Po
+                        disabled: nt.value,
+                        onClick: Oo
                       }, [
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(lt.value ? "ri-loader-4-line spin" : "ri-folder-upload-line")
+                            class: e.normalizeClass(nt.value ? "ri-loader-4-line spin" : "ri-folder-upload-line")
                           },
                           null,
                           2
@@ -3558,19 +3595,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.createElementVNode(
                             "small",
                             null,
-                            e.toDisplayString(lt.value ? t.$t("正在扫描素材…") : t.$t("递归读取文件夹中的全部支持素材")),
+                            e.toDisplayString(nt.value ? t.$t("正在扫描素材…") : t.$t("递归读取文件夹中的全部支持素材")),
                             1
                             /* TEXT */
                           )
                         ])
-                      ], 8, Pr),
+                      ], 8, Ur),
                       e.createCommentVNode(" 只有「动态视频生成」需要提示词：图片成片是确定性拼接，没有分镜可写 "),
                       J.value === "dynamic" ? (e.openBlock(), e.createElementBlock("button", {
                         key: 0,
-                        class: e.normalizeClass(["creative-source-button generate", { chosen: Ut.value }]),
+                        class: e.normalizeClass(["creative-source-button generate", { chosen: Kt.value }]),
                         type: "button",
                         disabled: se.value,
-                        onClick: sn
+                        onClick: cn
                       }, [
                         e.createElementVNode(
                           "i",
@@ -3581,7 +3618,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           2
                           /* CLASS */
                         ),
-                        Ut.value && !se.value ? (e.openBlock(), e.createElementBlock("i", Mr)) : e.createCommentVNode("v-if", !0),
+                        Kt.value && !se.value ? (e.openBlock(), e.createElementBlock("i", Kr)) : e.createCommentVNode("v-if", !0),
                         e.createElementVNode("span", null, [
                           e.createElementVNode(
                             "strong",
@@ -3598,11 +3635,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             /* TEXT */
                           )
                         ])
-                      ], 10, Ir)) : e.createCommentVNode("v-if", !0)
+                      ], 10, zr)) : e.createCommentVNode("v-if", !0)
                     ]),
                     e.createCommentVNode(` 保存后的分镜提示词就地展示、就地可改：第 5 步按这份出片，
                  藏在弹层里用户看不到自己到底在用什么提示词（实测反馈） `),
-                    J.value === "dynamic" && Ne.value && I.value.length ? (e.openBlock(), e.createElementBlock("section", Or, [
+                    J.value === "dynamic" && Ne.value && I.value.length ? (e.openBlock(), e.createElementBlock("section", jr, [
                       e.createElementVNode("header", null, [
                         e.createElementVNode("span", null, [
                           n[60] || (n[60] = e.createElementVNode(
@@ -3628,7 +3665,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         e.createElementVNode("button", {
                           class: "mini-button",
                           type: "button",
-                          onClick: sn
+                          onClick: cn
                         }, [
                           n[61] || (n[61] = e.createElementVNode(
                             "i",
@@ -3644,7 +3681,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           )
                         ])
                       ]),
-                      e.createElementVNode("label", Wr, [
+                      e.createElementVNode("label", Gr, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3670,7 +3707,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           ]
                         ])
                       ]),
-                      e.createElementVNode("ol", Fr, [
+                      e.createElementVNode("ol", Hr, [
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
@@ -3689,11 +3726,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 "onUpdate:modelValue": (i) => l.referenceImage = i,
                                 class: "scene-ref",
                                 title: t.$t("首帧参考图"),
-                                onChange: et
+                                onChange: tt
                               }, [
                                 e.createElementVNode(
                                   "option",
-                                  Ur,
+                                  qr,
                                   e.toDisplayString(t.$t("不用参考图（纯文生视频）")),
                                   1
                                   /* TEXT */
@@ -3701,14 +3738,14 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 (e.openBlock(!0), e.createElementBlock(
                                   e.Fragment,
                                   null,
-                                  e.renderList(ln.value, (i) => (e.openBlock(), e.createElementBlock("option", {
+                                  e.renderList(nn.value, (i) => (e.openBlock(), e.createElementBlock("option", {
                                     key: i,
                                     value: i
-                                  }, e.toDisplayString(t.$t("首帧：{p0}", { p0: i.split(/[\\/]/).pop() })), 9, zr))),
+                                  }, e.toDisplayString(t.$t("首帧：{p0}", { p0: i.split(/[\\/]/).pop() })), 9, Yr))),
                                   128
                                   /* KEYED_FRAGMENT */
                                 ))
-                              ], 40, Rr), [
+                              ], 40, Jr), [
                                 [e.vModelSelect, l.referenceImage]
                               ]),
                               e.createElementVNode("em", null, [
@@ -3717,8 +3754,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                   type: "number",
                                   min: "2",
                                   max: "10",
-                                  onChange: et
-                                }, null, 40, Kr), [
+                                  onChange: tt
+                                }, null, 40, Zr), [
                                   [
                                     e.vModelText,
                                     l.duration,
@@ -3744,8 +3781,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               e.withDirectives(e.createElementVNode("textarea", {
                                 "onUpdate:modelValue": (i) => l.prompt = i,
                                 rows: "2",
-                                onChange: et
-                              }, null, 40, jr), [
+                                onChange: tt
+                              }, null, 40, Xr), [
                                 [
                                   e.vModelText,
                                   l.prompt,
@@ -3765,8 +3802,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               e.withDirectives(e.createElementVNode("input", {
                                 "onUpdate:modelValue": (i) => l.caption = i,
                                 type: "text",
-                                onChange: et
-                              }, null, 40, Gr), [
+                                onChange: tt
+                              }, null, 40, Qr), [
                                 [
                                   e.vModelText,
                                   l.caption,
@@ -3784,28 +3821,28 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "button",
                       {
-                        class: e.normalizeClass(["creative-dropzone", { filled: w.value.length, dragging: vt.value }]),
+                        class: e.normalizeClass(["creative-dropzone", { filled: w.value.length, dragging: ft.value }]),
                         type: "button",
-                        onClick: n[8] || (n[8] = (l) => rl.value?.click()),
-                        onDragenter: n[9] || (n[9] = e.withModifiers((l) => vt.value = !0, ["prevent"])),
-                        onDragover: n[10] || (n[10] = e.withModifiers((l) => vt.value = !0, ["prevent"])),
-                        onDragleave: n[11] || (n[11] = e.withModifiers((l) => vt.value = !1, ["prevent"])),
-                        onDrop: e.withModifiers(ma, ["prevent"])
+                        onClick: n[8] || (n[8] = (l) => sl.value?.click()),
+                        onDragenter: n[9] || (n[9] = e.withModifiers((l) => ft.value = !0, ["prevent"])),
+                        onDragover: n[10] || (n[10] = e.withModifiers((l) => ft.value = !0, ["prevent"])),
+                        onDragleave: n[11] || (n[11] = e.withModifiers((l) => ft.value = !1, ["prevent"])),
+                        onDrop: e.withModifiers(ha, ["prevent"])
                       },
                       [
                         ce.value ? (e.openBlock(), e.createElementBlock(
                           e.Fragment,
                           { key: 0 },
                           [
-                            e.createElementVNode("span", Hr, [
+                            e.createElementVNode("span", xr, [
                               e.createCommentVNode(' 只有真有预览图才渲染 <img>：走原生目录选择器时素材没有 blob 预览，\n                       `src=""` 会被浏览器画成裂图占位符（实测就是这个现象） '),
                               ce.value.kind === "image" && ce.value.previewUrl ? (e.openBlock(), e.createElementBlock("img", {
                                 key: 0,
                                 src: ce.value.previewUrl,
                                 alt: ""
-                              }, null, 8, Jr)) : ce.value.kind === "image" ? (e.openBlock(), e.createElementBlock("i", qr)) : (e.openBlock(), e.createElementBlock("i", Yr))
+                              }, null, 8, ei)) : ce.value.kind === "image" ? (e.openBlock(), e.createElementBlock("i", ti)) : (e.openBlock(), e.createElementBlock("i", li))
                             ]),
-                            e.createElementVNode("span", Zr, [
+                            e.createElementVNode("span", ni, [
                               e.createElementVNode(
                                 "strong",
                                 null,
@@ -3816,7 +3853,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               e.createElementVNode(
                                 "small",
                                 null,
-                                e.toDisplayString(ea.value) + " · " + e.toDisplayString(wl(Nl.value)),
+                                e.toDisplayString(na.value) + " · " + e.toDisplayString(Dl(Sl.value)),
                                 1
                                 /* TEXT */
                               ),
@@ -3858,7 +3895,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               -1
                               /* CACHED */
                             )),
-                            e.createElementVNode("span", Xr, [
+                            e.createElementVNode("span", oi, [
                               e.createElementVNode(
                                 "strong",
                                 null,
@@ -3897,7 +3934,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(w.value.slice(0, Jt.value), (l) => (e.openBlock(), e.createElementBlock("span", {
+                        e.renderList(w.value.slice(0, Yt.value), (l) => (e.openBlock(), e.createElementBlock("span", {
                           key: `${l.relativePath}-${l.name}`
                         }, [
                           e.createElementVNode(
@@ -3920,7 +3957,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             e.createElementVNode(
                               "small",
                               null,
-                              e.toDisplayString(l.relativePath || wl(l.size)),
+                              e.toDisplayString(l.relativePath || Dl(l.size)),
                               1
                               /* TEXT */
                             )
@@ -3930,7 +3967,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             class: "creative-remove",
                             type: "button",
                             title: t.$t("移除这个素材"),
-                            onClick: e.withModifiers((r) => Lo(l), ["stop"])
+                            onClick: e.withModifiers((r) => Mo(l), ["stop"])
                           }, [...n[65] || (n[65] = [
                             e.createElementVNode(
                               "i",
@@ -3939,25 +3976,25 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               -1
                               /* CACHED */
                             )
-                          ])], 8, xr)
+                          ])], 8, ri)
                         ]))),
                         128
                         /* KEYED_FRAGMENT */
                       )),
-                      w.value.length > Jt.value ? (e.openBlock(), e.createElementBlock(
+                      w.value.length > Yt.value ? (e.openBlock(), e.createElementBlock(
                         "button",
                         {
                           key: 0,
                           class: "creative-more",
                           type: "button",
-                          onClick: n[12] || (n[12] = (l) => Jt.value += 40)
+                          onClick: n[12] || (n[12] = (l) => Yt.value += 40)
                         },
-                        " +" + e.toDisplayString(w.value.length - Jt.value) + " " + e.toDisplayString(t.$t("个素材，点击展开")),
+                        " +" + e.toDisplayString(w.value.length - Yt.value) + " " + e.toDisplayString(t.$t("个素材，点击展开")),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0)
-                    ], 8, Qr)) : e.createCommentVNode("v-if", !0),
-                    oe.value ? (e.openBlock(), e.createElementBlock("p", ei, [
+                    ], 8, ai)) : e.createCommentVNode("v-if", !0),
+                    oe.value ? (e.openBlock(), e.createElementBlock("p", ii, [
                       n[66] || (n[66] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -3980,12 +4017,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "article",
                 {
-                  class: e.normalizeClass(["guide-step", { done: ft.value }])
+                  class: e.normalizeClass(["guide-step", { done: ht.value }])
                 },
                 [
                   e.createElementVNode("header", null, [
-                    e.createElementVNode("span", ti, [
-                      ft.value ? (e.openBlock(), e.createElementBlock("i", li)) : (e.openBlock(), e.createElementBlock(
+                    e.createElementVNode("span", si, [
+                      ht.value ? (e.openBlock(), e.createElementBlock("i", ci)) : (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         { key: 1 },
                         [
@@ -4014,15 +4051,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "em",
                       {
-                        class: e.normalizeClass(["step-state", ft.value ? "ok" : "todo"])
+                        class: e.normalizeClass(["step-state", ht.value ? "ok" : "todo"])
                       },
-                      e.toDisplayString(ft.value ? t.$t("已完成") : t.$t("待确认")),
+                      e.toDisplayString(ht.value ? t.$t("已完成") : t.$t("待确认")),
                       3
                       /* TEXT, CLASS */
                     )
                   ]),
-                  e.createElementVNode("div", ni, [
-                    e.createElementVNode("div", oi, [
+                  e.createElementVNode("div", di, [
+                    e.createElementVNode("div", ui, [
                       e.createElementVNode("label", null, [
                         e.createElementVNode(
                           "span",
@@ -4035,7 +4072,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           "onUpdate:modelValue": n[13] || (n[13] = (l) => _.brandName = l),
                           type: "text",
                           placeholder: t.$t("例如：UAE Market Entry")
-                        }, null, 8, ai), [
+                        }, null, 8, mi), [
                           [
                             e.vModelText,
                             _.brandName,
@@ -4073,7 +4110,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           ]
                         ])
                       ]),
-                      e.createElementVNode("label", ri, [
+                      e.createElementVNode("label", pi, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -4085,7 +4122,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           "onUpdate:modelValue": n[15] || (n[15] = (l) => A.tenantId = l),
                           type: "text",
                           placeholder: t.$t("例如：tenant-uae-demo")
-                        }, null, 8, ii), [
+                        }, null, 8, vi), [
                           [
                             e.vModelText,
                             A.tenantId,
@@ -4099,7 +4136,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       class: "platform-topics",
                       "aria-label": t.$t("各平台话题")
                     }, [
-                      e.createElementVNode("div", ci, [
+                      e.createElementVNode("div", fi, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -4149,7 +4186,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             "onUpdate:modelValue": (r) => ue[l.id] = r,
                             type: "text",
                             placeholder: t.$t("例如：#UAE #Dubai #迪拜")
-                          }, null, 8, di), [
+                          }, null, 8, yi), [
                             [
                               e.vModelText,
                               ue[l.id],
@@ -4163,12 +4200,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       )),
                       X.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock(
                         "p",
-                        ui,
+                        hi,
                         e.toDisplayString(t.$t("当前没有勾选任何「本次投放」平台；先在平台连接 Tab 勾选后再填写话题。")),
                         1
                         /* TEXT */
                       ))
-                    ], 8, si)
+                    ], 8, gi)
                   ])
                 ],
                 2
@@ -4178,7 +4215,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "article",
                 {
-                  class: e.normalizeClass(["guide-step run-step", { ready: Qt("campaign-launch") }])
+                  class: e.normalizeClass(["guide-step run-step", { ready: el("campaign-launch") }])
                 },
                 [
                   e.createElementVNode("header", null, [
@@ -4208,12 +4245,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       )
                     ])
                   ]),
-                  e.createElementVNode("div", mi, [
+                  e.createElementVNode("div", ki, [
                     e.createElementVNode("button", {
                       class: "button primary run-button",
                       type: "button",
-                      disabled: !Qt("campaign-launch") || !!e.unref($) || e.unref(N),
-                      onClick: wn
+                      disabled: !el("campaign-launch") || !!e.unref($) || e.unref(N),
+                      onClick: _n
                     }, [
                       e.createElementVNode(
                         "i",
@@ -4229,7 +4266,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         1
                         /* TEXT */
                       )
-                    ], 8, pi),
+                    ], 8, bi),
                     e.createCommentVNode(" 生成阶段：动态视频生成模式下第 5 步先真调模型出片，进度与预览都在这里 "),
                     e.createCommentVNode(` 失败后也要留着：只认 active/preview 的话，一出错整块就消失，
                  用户看不到哪一步挂了、也无从判断要不要重试（实测反馈） `),
@@ -4240,7 +4277,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         class: e.normalizeClass(["run-live", { active: e.unref(N) }])
                       },
                       [
-                        e.createElementVNode("div", vi, [
+                        e.createElementVNode("div", Ei, [
                           e.createCommentVNode(" 取消是中性终态：不用告警图标、不说「失败」（用户自己叫停的，不是出错） "),
                           e.createElementVNode(
                             "i",
@@ -4259,12 +4296,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             /* TEXT */
                           ),
                           e.createElementVNode("em", null, [
-                            qt.value ? (e.openBlock(), e.createElementBlock(
+                            Zt.value ? (e.openBlock(), e.createElementBlock(
                               e.Fragment,
                               { key: 0 },
                               [
                                 e.createTextVNode(
-                                  e.toDisplayString(t.$t("画幅 {p0}/{p1}", { p0: qt.value.done + 1, p1: qt.value.total })) + " · ",
+                                  e.toDisplayString(t.$t("画幅 {p0}/{p1}", { p0: Zt.value.done + 1, p1: Zt.value.total })) + " · ",
                                   1
                                   /* TEXT */
                                 )
@@ -4273,7 +4310,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               /* STABLE_FRAGMENT */
                             )) : e.createCommentVNode("v-if", !0),
                             e.createTextVNode(
-                              " " + e.toDisplayString(Sl.value.done) + " / " + e.toDisplayString(Sl.value.total),
+                              " " + e.toDisplayString(_l.value.done) + " / " + e.toDisplayString(_l.value.total),
                               1
                               /* TEXT */
                             )
@@ -4284,8 +4321,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             key: 0,
                             class: "mini-button run-retry",
                             type: "button",
-                            disabled: at.value,
-                            onClick: n[16] || (n[16] = (l) => _n())
+                            disabled: rt.value,
+                            onClick: n[16] || (n[16] = (l) => Dn())
                           }, [
                             n[68] || (n[68] = e.createElementVNode(
                               "i",
@@ -4295,24 +4332,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               /* CACHED */
                             )),
                             e.createTextVNode(
-                              e.toDisplayString(at.value ? t.$t("正在停止…") : t.$t("取消生成")),
+                              e.toDisplayString(rt.value ? t.$t("正在停止…") : t.$t("取消生成")),
                               1
                               /* TEXT */
                             )
-                          ], 8, gi)) : e.createCommentVNode("v-if", !0)
+                          ], 8, Ni)) : e.createCommentVNode("v-if", !0)
                         ]),
-                        e.createElementVNode("div", fi, [
+                        e.createElementVNode("div", Vi, [
                           e.createElementVNode(
                             "span",
                             {
-                              style: e.normalizeStyle({ width: `${Sl.value.percent}%` })
+                              style: e.normalizeStyle({ width: `${_l.value.percent}%` })
                             },
                             null,
                             4
                             /* STYLE */
                           )
                         ]),
-                        e.createElementVNode("ol", yi, [
+                        e.createElementVNode("ol", Si, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
@@ -4341,8 +4378,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 ),
                                 e.createElementVNode(
                                   "span",
-                                  hi,
-                                  e.toDisplayString(Mo(l)),
+                                  wi,
+                                  e.toDisplayString(Wo(l)),
                                   1
                                   /* TEXT */
                                 )
@@ -4355,9 +4392,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           ))
                         ]),
                         e.createCommentVNode(" 失败原因进下面的告警卡（带重新生成）；其它阶段性消息仍在这里 "),
-                        e.unref(T) && wt.value?.state !== "failed" ? (e.openBlock(), e.createElementBlock(
+                        e.unref(T) && Dt.value?.state !== "failed" ? (e.openBlock(), e.createElementBlock(
                           "p",
-                          ki,
+                          _i,
                           e.toDisplayString(e.unref(T)),
                           1
                           /* TEXT */
@@ -4368,23 +4405,23 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 超时由看门狗判（跑过 max(预计×3, 预计+5min) 或很久没进度），可「继续等待」或「重新生成」
                 （重新生成会先取消还在跑的旧任务，不堆僵尸进程）。
               `),
-                        wt.value ? (e.openBlock(), e.createBlock(La, {
+                        Dt.value ? (e.openBlock(), e.createBlock(Ra, {
                           key: 1,
-                          state: wt.value.state,
-                          message: wt.value.message,
+                          state: Dt.value.state,
+                          message: Dt.value.message,
                           "elapsed-sec": e.unref(we).elapsedSec.value,
-                          "estimate-sec": nt.value?.etaSec || null,
+                          "estimate-sec": ot.value?.etaSec || null,
                           "since-heartbeat-sec": e.unref(we).sinceHeartbeatSec.value,
                           "retry-label": t.$t("重新生成并执行投放"),
-                          busy: St.value,
-                          onRetry: n[17] || (n[17] = (l) => Wo()),
+                          busy: _t.value,
+                          onRetry: n[17] || (n[17] = (l) => Uo()),
                           onKeepWaiting: n[18] || (n[18] = (l) => e.unref(we).keepWaiting())
                         }, null, 8, ["state", "message", "elapsed-sec", "estimate-sec", "since-heartbeat-sec", "retry-label", "busy"])) : e.createCommentVNode("v-if", !0),
                         e.unref(pe) ? (e.openBlock(), e.createElementBlock("button", {
                           key: 2,
                           class: "mini-button primary",
                           type: "button",
-                          onClick: n[19] || (n[19] = (l) => yn({ id: "gen", projectName: _.brandName, path: e.unref(pe), createdAt: Date.now() }))
+                          onClick: n[19] || (n[19] = (l) => hn({ id: "gen", projectName: _.brandName, path: e.unref(pe), createdAt: Date.now() }))
                         }, [
                           n[69] || (n[69] = e.createElementVNode(
                             "i",
@@ -4411,11 +4448,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         class: e.normalizeClass(["run-live", { active: !!e.unref($) }])
                       },
                       [
-                        e.createElementVNode("div", bi, [
+                        e.createElementVNode("div", Di, [
                           e.createElementVNode(
                             "i",
                             {
-                              class: e.normalizeClass(e.unref($) ? "ri-loader-4-line spin" : e.unref(it) ? "ri-error-warning-line" : "ri-checkbox-circle-line")
+                              class: e.normalizeClass(e.unref($) ? "ri-loader-4-line spin" : e.unref(ct) ? "ri-error-warning-line" : "ri-checkbox-circle-line")
                             },
                             null,
                             2
@@ -4424,17 +4461,17 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.createElementVNode(
                             "strong",
                             null,
-                            e.toDisplayString(e.unref($) ? t.$t("投放执行中") : e.unref(it) ? t.$t("上次执行被中断") : t.$t("本次投放已结束")),
+                            e.toDisplayString(e.unref($) ? t.$t("投放执行中") : e.unref(ct) ? t.$t("上次执行被中断") : t.$t("本次投放已结束")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode("em", null, [
-                            e.unref(It) && !e.unref($) ? (e.openBlock(), e.createElementBlock(
+                            e.unref(Ot) && !e.unref($) ? (e.openBlock(), e.createElementBlock(
                               e.Fragment,
                               { key: 0 },
                               [
                                 e.createTextVNode(
-                                  e.toDisplayString(an(e.unref(It))) + " · ",
+                                  e.toDisplayString(rn(e.unref(Ot))) + " · ",
                                   1
                                   /* TEXT */
                                 )
@@ -4443,17 +4480,17 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               /* STABLE_FRAGMENT */
                             )) : e.createCommentVNode("v-if", !0),
                             e.createTextVNode(
-                              " " + e.toDisplayString(ot.value.platformsDone) + " / " + e.toDisplayString(ot.value.platforms),
+                              " " + e.toDisplayString(at.value.platformsDone) + " / " + e.toDisplayString(at.value.platforms),
                               1
                               /* TEXT */
                             )
                           ]),
                           e.createCommentVNode(" 中断/失败可重试：只重跑没成功的那几条，已发出去的不动（重发会在平台侧堆重复内容） "),
-                          pn.value && !e.unref($) && !e.unref(N) ? (e.openBlock(), e.createElementBlock("button", {
+                          vn.value && !e.unref($) && !e.unref(N) ? (e.openBlock(), e.createElementBlock("button", {
                             key: 0,
                             class: "mini-button primary run-retry",
                             type: "button",
-                            onClick: n[20] || (n[20] = (l) => fn())
+                            onClick: n[20] || (n[20] = (l) => yn())
                           }, [
                             n[70] || (n[70] = e.createElementVNode(
                               "i",
@@ -4463,24 +4500,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               /* CACHED */
                             )),
                             e.createTextVNode(
-                              e.toDisplayString(t.$t("重试未完成的 {p0} 个平台", { p0: pn.value })),
+                              e.toDisplayString(t.$t("重试未完成的 {p0} 个平台", { p0: vn.value })),
                               1
                               /* TEXT */
                             )
                           ])) : e.createCommentVNode("v-if", !0)
                         ]),
-                        e.createElementVNode("div", Ei, [
+                        e.createElementVNode("div", Ai, [
                           e.createElementVNode(
                             "span",
                             {
-                              style: e.normalizeStyle({ width: `${ot.value.percent}%` })
+                              style: e.normalizeStyle({ width: `${at.value.percent}%` })
                             },
                             null,
                             4
                             /* STYLE */
                           )
                         ]),
-                        e.createElementVNode("ol", Ni, [
+                        e.createElementVNode("ol", $i, [
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
@@ -4510,7 +4547,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 e.createElementVNode(
                                   "span",
                                   null,
-                                  e.toDisplayString(Ro(l)),
+                                  e.toDisplayString(Ko(l)),
                                   1
                                   /* TEXT */
                                 ),
@@ -4519,7 +4556,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                   class: "mini-button run-retry-one",
                                   type: "button",
                                   title: t.$t("只重跑这个平台"),
-                                  onClick: (r) => fn(l.platformId)
+                                  onClick: (r) => yn(l.platformId)
                                 }, [
                                   n[71] || (n[71] = e.createElementVNode(
                                     "i",
@@ -4533,7 +4570,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                     1
                                     /* TEXT */
                                   )
-                                ], 8, Vi)) : e.createCommentVNode("v-if", !0)
+                                ], 8, Bi)) : e.createCommentVNode("v-if", !0)
                               ],
                               2
                               /* CLASS */
@@ -4546,7 +4583,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       2
                       /* CLASS */
                     )) : e.createCommentVNode("v-if", !0),
-                    !Qt("campaign-launch") && !e.unref($) && !e.unref(N) ? (e.openBlock(), e.createElementBlock("p", Si, [
+                    !el("campaign-launch") && !e.unref($) && !e.unref(N) ? (e.openBlock(), e.createElementBlock("p", Ci, [
                       n[72] || (n[72] = e.createElementVNode(
                         "i",
                         { class: "ri-information-line" },
@@ -4555,16 +4592,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         /* CACHED */
                       )),
                       e.createTextVNode(
-                        e.toDisplayString(Sn("campaign-launch")),
+                        e.toDisplayString(wn("campaign-launch")),
                         1
                         /* TEXT */
                       )
-                    ])) : Vt.value ? (e.openBlock(), e.createElementBlock(
+                    ])) : wt.value ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 3 },
                       [
                         e.createCommentVNode(" 开跑前的预检没过（例如素材目录里一张图都没有）：原地说清，不去起任务 "),
-                        e.createElementVNode("p", wi, [
+                        e.createElementVNode("p", Ti, [
                           n[73] || (n[73] = e.createElementVNode(
                             "i",
                             { class: "ri-error-warning-line" },
@@ -4573,7 +4610,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             /* CACHED */
                           )),
                           e.createTextVNode(
-                            e.toDisplayString(Vt.value),
+                            e.toDisplayString(wt.value),
                             1
                             /* TEXT */
                           )
@@ -4581,12 +4618,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       ],
                       2112
                       /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
-                    )) : !e.unref(V).length && !e.unref(N) && !wt.value ? (e.openBlock(), e.createElementBlock(
+                    )) : !e.unref(V).length && !e.unref(N) && !Dt.value ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 4 },
                       [
                         e.createCommentVNode(" 「全部就绪」只在真的空闲且上一轮没有失败/超时时显示；和失败态同屏是自相矛盾（实测截图） "),
-                        e.createElementVNode("p", _i, [
+                        e.createElementVNode("p", Li, [
                           n[74] || (n[74] = e.createElementVNode(
                             "i",
                             { class: "ri-checkbox-circle-line" },
@@ -4614,8 +4651,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             /* NEED_PATCH */
           ),
           e.createCommentVNode(" 右侧：历史生成视频 + 发布回执 "),
-          e.createElementVNode("aside", Di, [
-            e.createElementVNode("div", Ai, [
+          e.createElementVNode("aside", Pi, [
+            e.createElementVNode("div", Ii, [
               e.createElementVNode(
                 "strong",
                 null,
@@ -4625,39 +4662,39 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               ),
               e.createElementVNode("button", {
                 class: "mini-button",
-                disabled: Et.value,
-                onClick: rn
+                disabled: Vt.value,
+                onClick: sn
               }, [
                 e.createElementVNode(
                   "i",
                   {
-                    class: e.normalizeClass(Et.value ? "ri-loader-4-line spin" : "ri-refresh-line")
+                    class: e.normalizeClass(Vt.value ? "ri-loader-4-line spin" : "ri-refresh-line")
                   },
                   null,
                   2
                   /* CLASS */
                 )
-              ], 8, $i)
+              ], 8, Mi)
             ]),
             e.createElementVNode(
               "p",
-              Ci,
+              Oi,
               e.toDisplayString(t.$t("生成过的广告视频都在这里：可预览、选为发布视频，或直接一键发布测试发布链路。")),
               1
               /* TEXT */
             ),
-            e.createElementVNode("label", Bi, [
+            e.createElementVNode("label", Fi, [
               e.withDirectives(e.createElementVNode(
                 "input",
                 {
-                  "onUpdate:modelValue": n[21] || (n[21] = (l) => kt.value = l),
+                  "onUpdate:modelValue": n[21] || (n[21] = (l) => Et.value = l),
                   type: "checkbox"
                 },
                 null,
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelCheckbox, kt.value]
+                [e.vModelCheckbox, Et.value]
               ]),
               e.createElementVNode("span", null, [
                 e.createElementVNode(
@@ -4670,47 +4707,47 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode(
                   "small",
                   null,
-                  e.toDisplayString(kt.value ? t.$t("注入成片后自动填文案并点击「发布」，全程无需人工") : t.$t("只准备成片与文案，最终「发布」由你手动点击")),
+                  e.toDisplayString(Et.value ? t.$t("注入成片后自动填文案并点击「发布」，全程无需人工") : t.$t("只准备成片与文案，最终「发布」由你手动点击")),
                   1
                   /* TEXT */
                 )
               ])
             ]),
-            W.value.length ? (e.openBlock(), e.createElementBlock("div", Li, [
+            F.value.length ? (e.openBlock(), e.createElementBlock("div", Ri, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList($o.value, (l) => (e.openBlock(), e.createElementBlock(
+                e.renderList(To.value, (l) => (e.openBlock(), e.createElementBlock(
                   "article",
                   {
                     key: l.id,
-                    class: e.normalizeClass(["ads-video-item", { selected: B.value === l.path }])
+                    class: e.normalizeClass(["ads-video-item", { selected: C.value === l.path }])
                   },
                   [
-                    e.createElementVNode("span", Pi, [
+                    e.createElementVNode("span", Ui, [
                       e.createElementVNode(
                         "i",
                         {
-                          class: e.normalizeClass(C[l.path] ? "ri-movie-2-line" : "ri-time-line")
+                          class: e.normalizeClass(B[l.path] ? "ri-movie-2-line" : "ri-time-line")
                         },
                         null,
                         2
                         /* CLASS */
                       )
                     ]),
-                    e.createElementVNode("div", Ii, [
+                    e.createElementVNode("div", zi, [
                       e.createElementVNode("strong", null, [
                         e.createTextVNode(
-                          e.toDisplayString(Eo(l)) + " ",
+                          e.toDisplayString(So(l)) + " ",
                           1
                           /* TEXT */
                         ),
                         e.createCommentVNode(` 画幅徽标从**文件名**解析，不依赖 projectName 怎么拼 ——
                      名字是生成时拼好存进 localStorage 的，历史数据/改过命名规则时就没有画幅了 `),
-                        Xe(l.path) ? (e.openBlock(), e.createElementBlock(
+                        Qe(l.path) ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          Mi,
-                          e.toDisplayString(Xe(l.path)),
+                          Ki,
+                          e.toDisplayString(Qe(l.path)),
                           1
                           /* TEXT */
                         )) : e.createCommentVNode("v-if", !0)
@@ -4718,43 +4755,43 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       e.createElementVNode(
                         "small",
                         null,
-                        e.toDisplayString(an(l.createdAt)) + " · " + e.toDisplayString(l.path),
+                        e.toDisplayString(rn(l.createdAt)) + " · " + e.toDisplayString(l.path),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "em",
                         {
-                          class: e.normalizeClass(C[l.path] ? "ok" : "pending")
+                          class: e.normalizeClass(B[l.path] ? "ok" : "pending")
                         },
-                        e.toDisplayString(C[l.path] ? t.$t("已生成，可用于发布") : t.$t("生成中 / 文件尚未出现")),
+                        e.toDisplayString(B[l.path] ? t.$t("已生成，可用于发布") : t.$t("生成中 / 文件尚未出现")),
                         3
                         /* TEXT, CLASS */
                       ),
                       e.createCommentVNode(" 画幅是硬约束：先摆出这批成片能覆盖哪些平台，免得点了才发现平台被摘 "),
-                      C[l.path] ? (e.openBlock(), e.createElementBlock("small", Oi, [
+                      B[l.path] ? (e.openBlock(), e.createElementBlock("small", ji, [
                         e.createElementVNode(
                           "span",
-                          Wi,
-                          e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("可发布"), p1: vl(l).ok.join(" / ") || t.$t("无") })),
+                          Gi,
+                          e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("可发布"), p1: fl(l).ok.join(" / ") || t.$t("无") })),
                           1
                           /* TEXT */
                         ),
-                        vl(l).miss.length ? (e.openBlock(), e.createElementBlock(
+                        fl(l).miss.length ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          Fi,
-                          e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("画幅不符"), p1: vl(l).miss.join(" / ") })),
+                          Hi,
+                          e.toDisplayString(t.$t("{p0}：{p1}", { p0: t.$t("画幅不符"), p1: fl(l).miss.join(" / ") })),
                           1
                           /* TEXT */
                         )) : e.createCommentVNode("v-if", !0)
                       ])) : e.createCommentVNode("v-if", !0)
                     ]),
-                    e.createElementVNode("div", Ri, [
+                    e.createElementVNode("div", Ji, [
                       e.createElementVNode("button", {
                         class: "mini-button primary",
-                        disabled: !C[l.path] || !!e.unref($),
+                        disabled: !B[l.path] || !!e.unref($),
                         title: t.$t("对勾选的「本次投放」平台直接执行真实视频发布（测试发布链路）"),
-                        onClick: (r) => vn(l)
+                        onClick: (r) => gn(l)
                       }, [
                         e.createElementVNode(
                           "i",
@@ -4770,11 +4807,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           1
                           /* TEXT */
                         )
-                      ], 8, Ui),
+                      ], 8, qi),
                       e.createElementVNode("button", {
                         class: "mini-button",
-                        disabled: !C[l.path],
-                        onClick: (r) => yn(l)
+                        disabled: !B[l.path],
+                        onClick: (r) => hn(l)
                       }, [
                         n[75] || (n[75] = e.createElementVNode(
                           "i",
@@ -4788,30 +4825,30 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           1
                           /* TEXT */
                         )
-                      ], 8, zi),
+                      ], 8, Yi),
                       e.createElementVNode("button", {
-                        class: e.normalizeClass(["mini-button", { primary: B.value !== l.path }]),
-                        disabled: !C[l.path],
-                        onClick: (r) => Io(l)
+                        class: e.normalizeClass(["mini-button", { primary: C.value !== l.path }]),
+                        disabled: !B[l.path],
+                        onClick: (r) => Fo(l)
                       }, [
                         e.createElementVNode(
                           "i",
                           {
-                            class: e.normalizeClass(B.value === l.path ? "ri-checkbox-circle-fill" : "ri-checkbox-blank-circle-line")
+                            class: e.normalizeClass(C.value === l.path ? "ri-checkbox-circle-fill" : "ri-checkbox-blank-circle-line")
                           },
                           null,
                           2
                           /* CLASS */
                         ),
                         e.createTextVNode(
-                          " " + e.toDisplayString(B.value === l.path ? t.$t("已选为发布视频") : t.$t("选为发布视频")),
+                          " " + e.toDisplayString(C.value === l.path ? t.$t("已选为发布视频") : t.$t("选为发布视频")),
                           1
                           /* TEXT */
                         )
-                      ], 10, Ki),
+                      ], 10, Zi),
                       e.createElementVNode("button", {
                         class: "mini-button warn",
-                        onClick: (r) => Uo(l.id)
+                        onClick: (r) => jo(l.id)
                       }, [
                         n[76] || (n[76] = e.createElementVNode(
                           "i",
@@ -4825,7 +4862,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           1
                           /* TEXT */
                         )
-                      ], 8, ji)
+                      ], 8, Xi)
                     ])
                   ],
                   2
@@ -4836,8 +4873,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               )),
               e.createCommentVNode(` #32 分页：第 1 页恒为最新（按生成时间倒序）。
                只有一页时也保留这一行显示总条数 —— 否则条数减少后整块凭空消失，看着像功能没了。 `),
-              e.createElementVNode("div", Gi, [
-                xe.value > 1 ? (e.openBlock(), e.createElementBlock("button", {
+              e.createElementVNode("div", Qi, [
+                et.value > 1 ? (e.openBlock(), e.createElementBlock("button", {
                   key: 0,
                   class: "mini-button",
                   disabled: te.value <= 1,
@@ -4855,19 +4892,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     1
                     /* TEXT */
                   )
-                ], 8, Hi)) : e.createCommentVNode("v-if", !0),
+                ], 8, xi)) : e.createCommentVNode("v-if", !0),
                 e.createElementVNode("span", null, [
                   e.createTextVNode(
-                    e.toDisplayString(t.$t("共 {p0} 条", { p0: W.value.length })) + " ",
+                    e.toDisplayString(t.$t("共 {p0} 条", { p0: F.value.length })) + " ",
                     1
                     /* TEXT */
                   ),
-                  xe.value > 1 ? (e.openBlock(), e.createElementBlock(
+                  et.value > 1 ? (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: 0 },
                     [
                       e.createTextVNode(
-                        " · " + e.toDisplayString(te.value) + " / " + e.toDisplayString(xe.value),
+                        " · " + e.toDisplayString(te.value) + " / " + e.toDisplayString(et.value),
                         1
                         /* TEXT */
                       )
@@ -4876,10 +4913,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     /* STABLE_FRAGMENT */
                   )) : e.createCommentVNode("v-if", !0)
                 ]),
-                xe.value > 1 ? (e.openBlock(), e.createElementBlock("button", {
+                et.value > 1 ? (e.openBlock(), e.createElementBlock("button", {
                   key: 1,
                   class: "mini-button",
-                  disabled: te.value >= xe.value,
+                  disabled: te.value >= et.value,
                   onClick: n[23] || (n[23] = (l) => te.value += 1)
                 }, [
                   e.createTextVNode(
@@ -4894,11 +4931,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     -1
                     /* CACHED */
                   ))
-                ], 8, Ji)) : e.createCommentVNode("v-if", !0)
+                ], 8, es)) : e.createCommentVNode("v-if", !0)
               ])
             ])) : (e.openBlock(), e.createElementBlock(
               "div",
-              Ti,
+              Wi,
               e.toDisplayString(t.$t("还没有生成过广告视频。点击右上角「生成广告视频」开始第一条。")),
               1
               /* TEXT */
@@ -4909,7 +4946,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               class: "publish-runs",
               "aria-label": t.$t("发布运行状态")
             }, [
-              e.createElementVNode("div", Yi, [
+              e.createElementVNode("div", ls, [
                 e.createElementVNode(
                   "strong",
                   null,
@@ -4920,16 +4957,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode(
                   "em",
                   null,
-                  e.toDisplayString(ot.value.platformsDone) + "/" + e.toDisplayString(ot.value.platforms),
+                  e.toDisplayString(at.value.platformsDone) + "/" + e.toDisplayString(at.value.platforms),
                   1
                   /* TEXT */
                 )
               ]),
-              e.createElementVNode("div", Zi, [
+              e.createElementVNode("div", ns, [
                 e.createElementVNode(
                   "span",
                   {
-                    style: e.normalizeStyle({ width: `${ot.value.percent}%` })
+                    style: e.normalizeStyle({ width: `${at.value.percent}%` })
                   },
                   null,
                   4
@@ -4966,7 +5003,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       ),
                       e.createElementVNode(
                         "span",
-                        Xi,
+                        os,
                         e.toDisplayString(l.aspect),
                         1
                         /* TEXT */
@@ -4984,8 +5021,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode("small", {
                       class: "run-file",
                       title: l.file
-                    }, e.toDisplayString(l.file), 9, Qi),
-                    e.createElementVNode("ol", xi, [
+                    }, e.toDisplayString(l.file), 9, as),
+                    e.createElementVNode("ol", rs, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -5022,7 +5059,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     ]),
                     l.detail ? (e.openBlock(), e.createElementBlock(
                       "p",
-                      es,
+                      is,
                       e.toDisplayString(l.detail),
                       1
                       /* TEXT */
@@ -5034,15 +5071,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 128
                 /* KEYED_FRAGMENT */
               ))
-            ], 8, qi)) : e.createCommentVNode("v-if", !0)
+            ], 8, ts)) : e.createCommentVNode("v-if", !0)
           ])
         ])) : e.createCommentVNode("v-if", !0),
-        z.value === "connect" ? (e.openBlock(), e.createElementBlock("section", ts, [
-          z.value === "connect" ? (e.openBlock(), e.createElementBlock("article", ls, [
-            e.createElementVNode("div", ns, [
+        z.value === "connect" ? (e.openBlock(), e.createElementBlock("section", ss, [
+          z.value === "connect" ? (e.openBlock(), e.createElementBlock("article", cs, [
+            e.createElementVNode("div", ds, [
               e.createElementVNode(
                 "span",
-                os,
+                us,
                 e.toDisplayString(t.$t("Channel Access")),
                 1
                 /* TEXT */
@@ -5062,7 +5099,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", as, [
+            e.createElementVNode("div", ms, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -5074,8 +5111,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     style: e.normalizeStyle({ "--platform-color": l.color })
                   },
                   [
-                    e.createElementVNode("div", rs, [
-                      e.createElementVNode("span", is, [
+                    e.createElementVNode("div", ps, [
+                      e.createElementVNode("span", vs, [
                         e.createElementVNode(
                           "i",
                           {
@@ -5109,8 +5146,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         e.createElementVNode("input", {
                           type: "checkbox",
                           checked: !de.value.has(l.id),
-                          onChange: (r) => Vn(l.id)
-                        }, null, 40, cs),
+                          onChange: (r) => Sn(l.id)
+                        }, null, 40, fs),
                         e.createElementVNode(
                           "span",
                           null,
@@ -5118,7 +5155,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           1
                           /* TEXT */
                         )
-                      ], 8, ss)
+                      ], 8, gs)
                     ]),
                     e.createElementVNode("div", {
                       class: "access-mode-switch",
@@ -5144,7 +5181,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           -1
                           /* CACHED */
                         )
-                      ])], 10, us),
+                      ])], 10, hs),
                       e.createElementVNode("button", {
                         type: "button",
                         role: "radio",
@@ -5164,9 +5201,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           -1
                           /* CACHED */
                         )
-                      ])], 10, ms)
-                    ], 8, ds),
-                    $l(l.id) ? (e.openBlock(), e.createElementBlock("p", ps, [
+                      ])], 10, ks)
+                    ], 8, ys),
+                    Cl(l.id) ? (e.openBlock(), e.createElementBlock("p", bs, [
                       n[81] || (n[81] = e.createElementVNode(
                         "i",
                         { class: "ri-external-link-line" },
@@ -5183,13 +5220,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode("button", {
                       class: "access-connect-button",
                       type: "button",
-                      disabled: Ce.value === l.id,
-                      onClick: (r) => ga(l.id)
+                      disabled: Be.value === l.id,
+                      onClick: (r) => Ea(l.id)
                     }, [
                       e.createElementVNode(
                         "i",
                         {
-                          class: e.normalizeClass(Ce.value === l.id ? "ri-loader-4-line spin" : ee[l.id] === "api" ? "ri-settings-3-line" : "ri-arrow-right-up-line")
+                          class: e.normalizeClass(Be.value === l.id ? "ri-loader-4-line spin" : ee[l.id] === "api" ? "ri-settings-3-line" : "ri-arrow-right-up-line")
                         },
                         null,
                         2
@@ -5200,7 +5237,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         1
                         /* TEXT */
                       )
-                    ], 8, vs)
+                    ], 8, Es)
                   ],
                   4
                   /* STYLE */
@@ -5209,7 +5246,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* KEYED_FRAGMENT */
               ))
             ]),
-            ae.value ? (e.openBlock(), e.createElementBlock("p", gs, [
+            ae.value ? (e.openBlock(), e.createElementBlock("p", Ns, [
               n[82] || (n[82] = e.createElementVNode(
                 "i",
                 { class: "ri-window-line" },
@@ -5225,11 +5262,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             ])) : e.createCommentVNode("v-if", !0)
           ])) : e.createCommentVNode("v-if", !0)
         ])) : e.createCommentVNode("v-if", !0),
-        z.value === "campaign" && w.value.length ? (e.openBlock(), e.createElementBlock("section", fs, [
-          e.createElementVNode("div", ys, [
+        z.value === "campaign" && w.value.length ? (e.openBlock(), e.createElementBlock("section", Vs, [
+          e.createElementVNode("div", Ss, [
             e.createElementVNode(
               "span",
-              hs,
+              ws,
               e.toDisplayString(t.$t("Agent Creative Preview")),
               1
               /* TEXT */
@@ -5260,10 +5297,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   key: `preview-${l.id}`,
                   type: "button",
                   role: "tab",
-                  "aria-selected": Ot.value === l.id,
-                  class: e.normalizeClass({ active: Ot.value === l.id }),
+                  "aria-selected": Wt.value === l.id,
+                  class: e.normalizeClass({ active: Wt.value === l.id }),
                   style: e.normalizeStyle({ "--platform-color": l.color }),
-                  onClick: (r) => Ot.value = l.id
+                  onClick: (r) => Wt.value = l.id
                 }, [
                   e.createElementVNode(
                     "i",
@@ -5279,11 +5316,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     1
                     /* TEXT */
                   )
-                ], 14, bs))),
+                ], 14, Ds))),
                 128
                 /* KEYED_FRAGMENT */
               ))
-            ], 8, ks),
+            ], 8, _s),
             e.createElementVNode("ul", null, [
               e.createElementVNode("li", null, [
                 n[83] || (n[83] = e.createElementVNode(
@@ -5333,13 +5370,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             "article",
             {
               class: "ad-preview-device",
-              style: e.normalizeStyle({ "--platform-color": Nn.value.color })
+              style: e.normalizeStyle({ "--platform-color": Vn.value.color })
             },
             [
               e.createElementVNode("header", null, [
                 e.createElementVNode(
                   "span",
-                  Es,
+                  As,
                   e.toDisplayString(_.brandName.slice(0, 1).toUpperCase() || "U"),
                   1
                   /* TEXT */
@@ -5355,7 +5392,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   e.createElementVNode(
                     "small",
                     null,
-                    e.toDisplayString(t.$t(Nn.value.label)) + " · " + e.toDisplayString(t.$t("赞助内容")),
+                    e.toDisplayString(t.$t(Vn.value.label)) + " · " + e.toDisplayString(t.$t("赞助内容")),
                     1
                     /* TEXT */
                   )
@@ -5368,12 +5405,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   /* CACHED */
                 ))
               ]),
-              e.createElementVNode("div", Ns, [
-                Xt.value?.kind === "image" && Xt.value.previewUrl ? (e.openBlock(), e.createElementBlock("img", {
+              e.createElementVNode("div", $s, [
+                xt.value?.kind === "image" && xt.value.previewUrl ? (e.openBlock(), e.createElementBlock("img", {
                   key: 0,
-                  src: Xt.value.previewUrl,
+                  src: xt.value.previewUrl,
                   alt: t.$t("客户素材生成的广告预览")
-                }, null, 8, Vs)) : (e.openBlock(), e.createElementBlock("div", Ss, [
+                }, null, 8, Bs)) : (e.openBlock(), e.createElementBlock("div", Cs, [
                   n[87] || (n[87] = e.createElementVNode(
                     "i",
                     { class: "ri-video-line" },
@@ -5384,7 +5421,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(Xt.value?.name),
+                    e.toDisplayString(xt.value?.name),
                     1
                     /* TEXT */
                   )
@@ -5397,7 +5434,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   /* CACHED */
                 ))
               ]),
-              e.createElementVNode("div", ws, [
+              e.createElementVNode("div", Ts, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -5453,64 +5490,64 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             /* STYLE */
           )
         ])) : e.createCommentVNode("v-if", !0),
-        z.value === "scenarios" ? (e.openBlock(), e.createBlock(Ma, {
+        z.value === "scenarios" ? (e.openBlock(), e.createBlock(Ka, {
           key: 3,
           domain: "global-ads",
-          execute: ya,
-          "can-start": Qt,
-          "start-blocked-reason": Sn,
-          "before-start": ca,
-          "hidden-scenarios": e.unref(j)
+          execute: Va,
+          "can-start": el,
+          "start-blocked-reason": wn,
+          "before-start": ma,
+          "hidden-scenarios": e.unref(G)
         }, null, 8, ["hidden-scenarios"])) : e.createCommentVNode("v-if", !0),
         z.value === "connect" ? (e.openBlock(), e.createElementBlock(
           "section",
           {
             key: 4,
             class: e.normalizeClass(["region-gate", {
-              blocked: $t.value && !_e.value,
-              allowed: $t.value && _e.value,
+              blocked: Ct.value && !_e.value,
+              allowed: Ct.value && _e.value,
               unavailable: De.value
             }])
           },
           [
-            e.createElementVNode("span", _s, [
-              dt.value ? (e.openBlock(), e.createElementBlock("i", Ds)) : De.value ? (e.openBlock(), e.createElementBlock("i", As)) : _e.value ? (e.openBlock(), e.createElementBlock("i", $s)) : (e.openBlock(), e.createElementBlock("i", Cs))
+            e.createElementVNode("span", Ls, [
+              mt.value ? (e.openBlock(), e.createElementBlock("i", Ps)) : De.value ? (e.openBlock(), e.createElementBlock("i", Is)) : _e.value ? (e.openBlock(), e.createElementBlock("i", Ms)) : (e.openBlock(), e.createElementBlock("i", Os))
             ]),
             e.createElementVNode("div", null, [
-              dt.value ? (e.openBlock(), e.createElementBlock(
+              mt.value ? (e.openBlock(), e.createElementBlock(
                 "strong",
-                Bs,
+                Fs,
                 e.toDisplayString(t.$t("正在核验区域与投放护栏")),
                 1
                 /* TEXT */
               )) : De.value ? (e.openBlock(), e.createElementBlock(
                 "strong",
-                Ts,
+                Ws,
                 e.toDisplayString(t.$t("区域状态不可用，写操作保持关闭")),
                 1
                 /* TEXT */
               )) : _e.value ? (e.openBlock(), e.createElementBlock(
                 "strong",
-                Ls,
+                Rs,
                 e.toDisplayString(t.$t("当前区域允许广告写操作")),
                 1
                 /* TEXT */
               )) : (e.openBlock(), e.createElementBlock(
                 "strong",
-                Ps,
+                Us,
                 e.toDisplayString(t.$t("当前区域禁止广告写操作")),
                 1
                 /* TEXT */
               )),
               De.value ? (e.openBlock(), e.createElementBlock(
                 "p",
-                Is,
+                zs,
                 e.toDisplayString(De.value),
                 1
                 /* TEXT */
               )) : _e.value ? (e.openBlock(), e.createElementBlock(
                 "p",
-                Os,
+                js,
                 e.toDisplayString(t.$t(`{p0}：{p1}
           · {p2}：{p3}
           · {p4}：{p5}
@@ -5519,15 +5556,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* TEXT */
               )) : (e.openBlock(), e.createElementBlock(
                 "p",
-                Ms,
+                Ks,
                 e.toDisplayString(t.$t(String(L.value?.regionBlockReason || L.value?.region_block_reason || "请由管理员核对运行区域与 global_ads 配置。"))),
                 1
                 /* TEXT */
               ))
             ]),
-            $t.value ? (e.openBlock(), e.createElementBlock(
+            Ct.value ? (e.openBlock(), e.createElementBlock(
               "span",
-              Ws,
+              Gs,
               e.toDisplayString(_e.value ? t.$t("可投放") : t.$t("只读")),
               1
               /* TEXT */
@@ -5585,7 +5622,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(t.$t("当前活跃")) + " " + e.toDisplayString(Kn(L.value?.web?.activeSessions ?? L.value?.web?.active_sessions)) + " / " + e.toDisplayString(t.$t("上限")) + " " + e.toDisplayString(Kn(L.value?.web?.maxParallelSessions ?? L.value?.web?.max_parallel_sessions)),
+                e.toDisplayString(t.$t("当前活跃")) + " " + e.toDisplayString(jn(L.value?.web?.activeSessions ?? L.value?.web?.active_sessions)) + " / " + e.toDisplayString(t.$t("上限")) + " " + e.toDisplayString(jn(L.value?.web?.maxParallelSessions ?? L.value?.web?.max_parallel_sessions)),
                 1
                 /* TEXT */
               )
@@ -5616,13 +5653,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               )
             ])
           ])
-        ], 8, Fs)) : e.createCommentVNode("v-if", !0),
-        z.value === "connect" ? (e.openBlock(), e.createElementBlock("section", Rs, [
-          e.createElementVNode("div", Us, [
+        ], 8, Hs)) : e.createCommentVNode("v-if", !0),
+        z.value === "connect" ? (e.openBlock(), e.createElementBlock("section", Js, [
+          e.createElementVNode("div", qs, [
             e.createElementVNode("div", null, [
               e.createElementVNode(
                 "span",
-                zs,
+                Ys,
                 e.toDisplayString(t.$t("连接状态")),
                 1
                 /* TEXT */
@@ -5637,7 +5674,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               ),
               e.createElementVNode(
                 "p",
-                Ks,
+                Zs,
                 e.toDisplayString(t.$t("未来会支持更多平台")),
                 1
                 /* TEXT */
@@ -5645,13 +5682,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             ]),
             e.createElementVNode(
               "span",
-              js,
-              e.toDisplayString(xo.value) + " / " + e.toDisplayString(e.unref(b).length) + " " + e.toDisplayString(t.$t("已配置")),
+              Xs,
+              e.toDisplayString(la.value) + " / " + e.toDisplayString(e.unref(b).length) + " " + e.toDisplayString(t.$t("已配置")),
               1
               /* TEXT */
             )
           ]),
-          al.value ? (e.openBlock(), e.createElementBlock("div", Gs, [
+          il.value ? (e.openBlock(), e.createElementBlock("div", Qs, [
             n[92] || (n[92] = e.createElementVNode(
               "i",
               { class: "ri-loader-4-line spin" },
@@ -5664,19 +5701,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               1
               /* TEXT */
             )
-          ])) : (e.openBlock(), e.createElementBlock("div", Hs, [
+          ])) : (e.openBlock(), e.createElementBlock("div", xs, [
             (e.openBlock(!0), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(Ct.value, (l) => (e.openBlock(), e.createElementBlock("article", {
+              e.renderList(Tt.value, (l) => (e.openBlock(), e.createElementBlock("article", {
                 key: l.id,
                 class: "platform-card"
               }, [
-                e.createElementVNode("div", Js, [
+                e.createElementVNode("div", ec, [
                   e.createElementVNode(
                     "span",
-                    qs,
-                    e.toDisplayString(Aa(l.id)),
+                    tc,
+                    e.toDisplayString(Ia(l.id)),
                     1
                     /* TEXT */
                   ),
@@ -5718,12 +5755,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "dd",
                       null,
-                      e.toDisplayString(Da(l.mode)),
+                      e.toDisplayString(Pa(l.mode)),
                       1
                       /* TEXT */
                     )
                   ]),
-                  l.mode === "api" ? (e.openBlock(), e.createElementBlock("div", Ys, [
+                  l.mode === "api" ? (e.openBlock(), e.createElementBlock("div", lc, [
                     e.createElementVNode(
                       "dt",
                       null,
@@ -5738,7 +5775,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       1
                       /* TEXT */
                     )
-                  ])) : (e.openBlock(), e.createElementBlock("div", Zs, [
+                  ])) : (e.openBlock(), e.createElementBlock("div", nc, [
                     e.createElementVNode(
                       "dt",
                       null,
@@ -5749,13 +5786,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "dd",
                       null,
-                      e.toDisplayString(_a(l.webLogin)),
+                      e.toDisplayString(Ta(l.webLogin)),
                       1
                       /* TEXT */
                     )
                   ]))
                 ]),
-                l.mode === "api" && l.missingSecrets.length ? (e.openBlock(), e.createElementBlock("p", Xs, [
+                l.mode === "api" && l.missingSecrets.length ? (e.openBlock(), e.createElementBlock("p", oc, [
                   n[93] || (n[93] = e.createElementVNode(
                     "i",
                     { class: "ri-key-2-line" },
@@ -5768,7 +5805,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     1
                     /* TEXT */
                   )
-                ])) : l.error ? (e.openBlock(), e.createElementBlock("p", Qs, [
+                ])) : l.error ? (e.openBlock(), e.createElementBlock("p", ac, [
                   n[94] || (n[94] = e.createElementVNode(
                     "i",
                     { class: "ri-error-warning-line" },
@@ -5777,12 +5814,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     /* CACHED */
                   )),
                   e.createTextVNode(
-                    e.toDisplayString(l.error),
+                    e.toDisplayString(W(l.error)),
                     1
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
-                l.capabilities.length ? (e.openBlock(), e.createElementBlock("div", xs, [
+                l.capabilities.length ? (e.openBlock(), e.createElementBlock("div", rc, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -5798,18 +5835,18 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   )),
                   l.capabilities.length > 5 ? (e.openBlock(), e.createElementBlock(
                     "span",
-                    ec,
+                    ic,
                     "+" + e.toDisplayString(l.capabilities.length - 5),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ])) : e.createCommentVNode("v-if", !0),
-                e.createElementVNode("div", tc, [
+                e.createElementVNode("div", sc, [
                   l.mode === "api" ? (e.openBlock(), e.createElementBlock("button", {
                     key: 0,
                     class: "mini-button primary",
-                    disabled: !!K[l.id],
-                    onClick: (r) => Cl(l.id)
+                    disabled: !!j[l.id],
+                    onClick: (r) => Tl(l.id)
                   }, [
                     n[95] || (n[95] = e.createElementVNode(
                       "i",
@@ -5823,16 +5860,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       1
                       /* TEXT */
                     )
-                  ], 8, lc)) : e.createCommentVNode("v-if", !0),
+                  ], 8, cc)) : e.createCommentVNode("v-if", !0),
                   e.createElementVNode("button", {
                     class: "mini-button",
-                    disabled: !!K[l.id] || l.mode === "api" && l.missingSecrets.length > 0,
-                    onClick: (r) => ha(l)
+                    disabled: !!j[l.id] || l.mode === "api" && l.missingSecrets.length > 0,
+                    onClick: (r) => Sa(l)
                   }, [
                     e.createElementVNode(
                       "i",
                       {
-                        class: e.normalizeClass(K[l.id] === "verify" ? "ri-loader-4-line spin" : "ri-radar-line")
+                        class: e.normalizeClass(j[l.id] === "verify" ? "ri-loader-4-line spin" : "ri-radar-line")
                       },
                       null,
                       2
@@ -5843,17 +5880,17 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       1
                       /* TEXT */
                     )
-                  ], 8, nc),
+                  ], 8, dc),
                   l.mode === "web" ? (e.openBlock(), e.createElementBlock("button", {
                     key: 1,
                     class: "mini-button",
-                    disabled: !!K[l.id] || !_e.value || !$t.value,
-                    onClick: (r) => ka(l)
+                    disabled: !!j[l.id] || !_e.value || !Ct.value,
+                    onClick: (r) => wa(l)
                   }, [
                     e.createElementVNode(
                       "i",
                       {
-                        class: e.normalizeClass(K[l.id] === "start" ? "ri-loader-4-line spin" : "ri-window-line")
+                        class: e.normalizeClass(j[l.id] === "start" ? "ri-loader-4-line spin" : "ri-window-line")
                       },
                       null,
                       2
@@ -5864,7 +5901,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       1
                       /* TEXT */
                     )
-                  ], 8, oc)) : e.createCommentVNode("v-if", !0)
+                  ], 8, uc)) : e.createCommentVNode("v-if", !0)
                 ]),
                 ve[l.id] ? (e.openBlock(), e.createElementBlock(
                   "p",
@@ -5883,7 +5920,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* CLASS */
                     ),
                     e.createTextVNode(
-                      " " + e.toDisplayString(Un(ve[l.id])),
+                      " " + e.toDisplayString(zn(ve[l.id])),
                       1
                       /* TEXT */
                     )
@@ -5891,34 +5928,34 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   2
                   /* CLASS */
                 )) : e.createCommentVNode("v-if", !0),
-                P[l.id] ? (e.openBlock(), e.createElementBlock("div", ac, [
+                P[l.id] ? (e.openBlock(), e.createElementBlock("div", mc, [
                   e.createElementVNode("div", null, [
                     e.createElementVNode(
                       "strong",
                       null,
-                      e.toDisplayString(t.$t("Web 会话")) + " · " + e.toDisplayString(P[l.id]?.state || t.$t("未知")),
+                      e.toDisplayString(t.$t("Web 会话")) + " · " + e.toDisplayString(La(P[l.id]?.state)),
                       1
                       /* TEXT */
                     ),
                     e.createElementVNode(
                       "span",
                       null,
-                      e.toDisplayString(P[l.id]?.humanHint || P[l.id]?.human_hint || P[l.id]?.detail || P[l.id]?.errorMessage || P[l.id]?.error_message || t.$t("请以已打开浏览器中的真实页面为准。")),
+                      e.toDisplayString(e.unref(st.humanizeErrorMessage)(P[l.id]?.humanHint || P[l.id]?.human_hint || P[l.id]?.detail || P[l.id]?.errorMessage || P[l.id]?.error_message, t.$t("请以已打开浏览器中的真实页面为准。"))),
                       1
                       /* TEXT */
                     )
                   ]),
-                  e.createElementVNode("div", rc, [
+                  e.createElementVNode("div", pc, [
                     e.createElementVNode("button", {
                       class: "mini-button",
-                      disabled: !!K[l.id] || zn(P[l.id]),
-                      onClick: (r) => ba(l.id)
-                    }, e.toDisplayString(t.$t("探测一次")), 9, ic),
+                      disabled: !!j[l.id] || Kn(P[l.id]),
+                      onClick: (r) => _a(l.id)
+                    }, e.toDisplayString(t.$t("探测一次")), 9, vc),
                     e.createElementVNode("button", {
                       class: "mini-button warn",
-                      disabled: !!K[l.id] || zn(P[l.id]),
-                      onClick: (r) => Ea(l.id)
-                    }, e.toDisplayString(t.$t("取消")), 9, sc)
+                      disabled: !!j[l.id] || Kn(P[l.id]),
+                      onClick: (r) => Da(l.id)
+                    }, e.toDisplayString(t.$t("取消")), 9, gc)
                   ])
                 ])) : e.createCommentVNode("v-if", !0)
               ]))),
@@ -5926,7 +5963,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               /* KEYED_FRAGMENT */
             ))
           ])),
-          ut.value ? (e.openBlock(), e.createElementBlock("p", cc, [
+          pt.value ? (e.openBlock(), e.createElementBlock("p", fc, [
             n[96] || (n[96] = e.createElementVNode(
               "i",
               { class: "ri-error-warning-line" },
@@ -5935,18 +5972,18 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(ut.value),
+              e.toDisplayString(pt.value),
               1
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0)
         ])) : e.createCommentVNode("v-if", !0),
-        z.value === "insights" ? (e.openBlock(), e.createElementBlock("section", dc, [
-          e.createElementVNode("div", uc, [
+        z.value === "insights" ? (e.openBlock(), e.createElementBlock("section", yc, [
+          e.createElementVNode("div", hc, [
             e.createElementVNode("div", null, [
               e.createElementVNode(
                 "span",
-                mc,
+                kc,
                 e.toDisplayString(t.$t("只读分析")),
                 1
                 /* TEXT */
@@ -5961,14 +5998,14 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             ]),
             e.createElementVNode(
               "span",
-              pc,
+              bc,
               e.toDisplayString(t.$t("findings 由确定性规则计算")),
               1
               /* TEXT */
             )
           ]),
-          e.createElementVNode("div", vc, [
-            e.createElementVNode("label", gc, [
+          e.createElementVNode("div", Ec, [
+            e.createElementVNode("label", Nc, [
               e.createElementVNode(
                 "span",
                 null,
@@ -5989,7 +6026,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 [e.vModelText, h.since]
               ])
             ]),
-            e.createElementVNode("label", fc, [
+            e.createElementVNode("label", Vc, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6010,7 +6047,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 [e.vModelText, h.until]
               ])
             ]),
-            e.createElementVNode("label", yc, [
+            e.createElementVNode("label", Sc, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6030,7 +6067,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.renderList(e.unref(b), (l) => (e.openBlock(), e.createElementBlock("option", {
                       key: l.id,
                       value: l.id
-                    }, e.toDisplayString(t.$t(l.label)), 9, hc))),
+                    }, e.toDisplayString(t.$t(l.label)), 9, wc))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -6041,7 +6078,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 [e.vModelSelect, h.insightsPlatform]
               ])
             ]),
-            e.createElementVNode("label", kc, [
+            e.createElementVNode("label", _c, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6077,7 +6114,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               ])
             ])
           ]),
-          e.createElementVNode("div", bc, [
+          e.createElementVNode("div", Dc, [
             e.createElementVNode(
               "span",
               null,
@@ -6095,7 +6132,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   "onUpdate:modelValue": n[29] || (n[29] = (r) => h.platforms = r),
                   type: "checkbox",
                   value: l.id
-                }, null, 8, Ec), [
+                }, null, 8, Ac), [
                   [e.vModelCheckbox, h.platforms]
                 ]),
                 e.createTextVNode(
@@ -6127,16 +6164,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               )
             ])
           ]),
-          e.createElementVNode("div", Nc, [
+          e.createElementVNode("div", $c, [
             e.createElementVNode("button", {
               class: "button ghost",
-              disabled: Wt.value || !Zt.value,
-              onClick: Na
+              disabled: Rt.value || !Qt.value,
+              onClick: Aa
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(Wt.value ? "ri-loader-4-line spin" : "ri-line-chart-line")
+                  class: e.normalizeClass(Rt.value ? "ri-loader-4-line spin" : "ri-line-chart-line")
                 },
                 null,
                 2
@@ -6147,16 +6184,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 1
                 /* TEXT */
               )
-            ], 8, Vc),
+            ], 8, Bc),
             e.createElementVNode("button", {
               class: "button primary",
-              disabled: Ft.value || !Zt.value || !h.platforms.length,
-              onClick: Va
+              disabled: Ut.value || !Qt.value || !h.platforms.length,
+              onClick: $a
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(Ft.value ? "ri-loader-4-line spin" : "ri-file-chart-line")
+                  class: e.normalizeClass(Ut.value ? "ri-loader-4-line spin" : "ri-file-chart-line")
                 },
                 null,
                 2
@@ -6167,10 +6204,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 1
                 /* TEXT */
               )
-            ], 8, Sc)
+            ], 8, Cc)
           ]),
-          e.createElementVNode("div", wc, [
-            e.createElementVNode("div", _c, [
+          e.createElementVNode("div", Tc, [
+            e.createElementVNode("div", Lc, [
               e.createElementVNode(
                 "strong",
                 null,
@@ -6186,21 +6223,21 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* TEXT */
               )
             ]),
-            Mn.value ? (e.openBlock(), e.createBlock(e.unref(Pa), {
+            On.value ? (e.openBlock(), e.createBlock(e.unref(Ua), {
               key: 0,
               class: "ads-chart",
-              option: Mn.value,
+              option: On.value,
               autoresize: ""
             }, null, 8, ["option"])) : (e.openBlock(), e.createElementBlock(
               "p",
-              Dc,
+              Pc,
               e.toDisplayString(t.$t("暂无可绘制的每日指标，请先读取平台数据；区间汇总不会转换为日趋势。")),
               1
               /* TEXT */
             ))
           ]),
-          fe.value ? (e.openBlock(), e.createElementBlock("div", Ac, [
-            e.createElementVNode("div", $c, [
+          fe.value ? (e.openBlock(), e.createElementBlock("div", Ic, [
+            e.createElementVNode("div", Mc, [
               e.createElementVNode(
                 "strong",
                 null,
@@ -6211,9 +6248,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "span",
                 {
-                  class: e.normalizeClass(Sa(fe.value))
+                  class: e.normalizeClass(Ba(fe.value))
                 },
-                e.toDisplayString(wa(fe.value)),
+                e.toDisplayString(Ca(fe.value)),
                 3
                 /* TEXT, CLASS */
               )
@@ -6221,17 +6258,17 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             e.createElementVNode(
               "pre",
               null,
-              e.toDisplayString(Jn(fe.value)),
+              e.toDisplayString(qn(fe.value)),
               1
               /* TEXT */
             )
           ])) : e.createCommentVNode("v-if", !0),
-          ye.value ? (e.openBlock(), e.createElementBlock("div", Cc, [
-            e.createElementVNode("div", Bc, [
+          ye.value ? (e.openBlock(), e.createElementBlock("div", Oc, [
+            e.createElementVNode("div", Fc, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(pa.value, (l) => (e.openBlock(), e.createElementBlock("article", {
+                e.renderList(ka.value, (l) => (e.openBlock(), e.createElementBlock("article", {
                   key: l.key
                 }, [
                   e.createElementVNode(
@@ -6253,8 +6290,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* KEYED_FRAGMENT */
               ))
             ]),
-            e.createElementVNode("div", Tc, [
-              e.createElementVNode("div", Lc, [
+            e.createElementVNode("div", Wc, [
+              e.createElementVNode("div", Rc, [
                 e.createElementVNode(
                   "strong",
                   null,
@@ -6265,17 +6302,17 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               ]),
               e.createElementVNode(
                 "p",
-                Pc,
+                Uc,
                 e.toDisplayString(t.$t("每日复盘明细待确认：现有报告仅返回平台区间汇总，暂不绘制趋势。")),
                 1
                 /* TEXT */
               )
             ]),
-            Bn.value.length ? (e.openBlock(), e.createElementBlock("div", Ic, [
+            Tn.value.length ? (e.openBlock(), e.createElementBlock("div", zc, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(Bn.value, (l) => (e.openBlock(), e.createElementBlock("article", {
+                e.renderList(Tn.value, (l) => (e.openBlock(), e.createElementBlock("article", {
                   key: String(l.platform)
                 }, [
                   e.createElementVNode(
@@ -6288,21 +6325,21 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(t.$t("花费")) + " " + e.toDisplayString(Lt(l.spend)),
+                    e.toDisplayString(t.$t("花费")) + " " + e.toDisplayString(It(l.spend)),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(t.$t("点击")) + " " + e.toDisplayString(Lt(l.clicks)),
+                    e.toDisplayString(t.$t("点击")) + " " + e.toDisplayString(It(l.clicks)),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "span",
                     null,
-                    e.toDisplayString(t.$t("转化")) + " " + e.toDisplayString(Lt(l.conversions)),
+                    e.toDisplayString(t.$t("转化")) + " " + e.toDisplayString(It(l.conversions)),
                     1
                     /* TEXT */
                   ),
@@ -6318,7 +6355,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0),
-            Tn.value.length ? (e.openBlock(), e.createElementBlock("div", Mc, [
+            Ln.value.length ? (e.openBlock(), e.createElementBlock("div", Kc, [
               e.createElementVNode(
                 "h3",
                 null,
@@ -6329,7 +6366,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(Tn.value, (l, r) => (e.openBlock(), e.createElementBlock("article", {
+                e.renderList(Ln.value, (l, r) => (e.openBlock(), e.createElementBlock("article", {
                   key: `${l.code || "finding"}-${r}`
                 }, [
                   e.createElementVNode(
@@ -6358,7 +6395,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     ),
                     l.suggestion ? (e.openBlock(), e.createElementBlock(
                       "small",
-                      Oc,
+                      jc,
                       e.toDisplayString(l.suggestion),
                       1
                       /* TEXT */
@@ -6369,7 +6406,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* KEYED_FRAGMENT */
               ))
             ])) : e.createCommentVNode("v-if", !0),
-            Ln.value ? (e.openBlock(), e.createElementBlock("p", Wc, [
+            Pn.value ? (e.openBlock(), e.createElementBlock("p", Gc, [
               n[98] || (n[98] = e.createElementVNode(
                 "i",
                 { class: "ri-sticky-note-line" },
@@ -6378,13 +6415,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* CACHED */
               )),
               e.createTextVNode(
-                e.toDisplayString(Ln.value),
+                e.toDisplayString(Pn.value),
                 1
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", Fc, [
-              e.createElementVNode("div", Rc, [
+            e.createElementVNode("div", Hc, [
+              e.createElementVNode("div", Jc, [
                 e.createElementVNode(
                   "strong",
                   null,
@@ -6396,19 +6433,19 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "pre",
                 null,
-                e.toDisplayString(Jn(ye.value)),
+                e.toDisplayString(qn(ye.value)),
                 1
                 /* TEXT */
               )
             ])
           ])) : e.createCommentVNode("v-if", !0)
         ])) : e.createCommentVNode("v-if", !0),
-        z.value === "audit" ? (e.openBlock(), e.createElementBlock("section", Uc, [
-          e.createElementVNode("div", zc, [
+        z.value === "audit" ? (e.openBlock(), e.createElementBlock("section", qc, [
+          e.createElementVNode("div", Yc, [
             e.createElementVNode("div", null, [
               e.createElementVNode(
                 "span",
-                Kc,
+                Zc,
                 e.toDisplayString(t.$t("可追溯性")),
                 1
                 /* TEXT */
@@ -6423,13 +6460,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             ]),
             e.createElementVNode("button", {
               class: "button ghost compact",
-              disabled: Je.value,
-              onClick: el
+              disabled: qe.value,
+              onClick: ll
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(Je.value ? "ri-loader-4-line spin" : "ri-refresh-line")
+                  class: e.normalizeClass(qe.value ? "ri-loader-4-line spin" : "ri-refresh-line")
                 },
                 null,
                 2
@@ -6440,10 +6477,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 1
                 /* TEXT */
               )
-            ], 8, jc)
+            ], 8, Xc)
           ]),
-          e.createElementVNode("div", Gc, [
-            e.createElementVNode("label", Hc, [
+          e.createElementVNode("div", Qc, [
+            e.createElementVNode("label", xc, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6454,12 +6491,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.withDirectives(e.createElementVNode(
                 "select",
                 {
-                  "onUpdate:modelValue": n[31] || (n[31] = (l) => qe.platform = l)
+                  "onUpdate:modelValue": n[31] || (n[31] = (l) => Ye.platform = l)
                 },
                 [
                   e.createElementVNode(
                     "option",
-                    Jc,
+                    ed,
                     e.toDisplayString(t.$t("全部平台")),
                     1
                     /* TEXT */
@@ -6470,7 +6507,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.renderList(e.unref(b), (l) => (e.openBlock(), e.createElementBlock("option", {
                       key: l.id,
                       value: l.id
-                    }, e.toDisplayString(t.$t(l.label)), 9, qc))),
+                    }, e.toDisplayString(t.$t(l.label)), 9, td))),
                     128
                     /* KEYED_FRAGMENT */
                   ))
@@ -6478,10 +6515,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 512
                 /* NEED_PATCH */
               ), [
-                [e.vModelSelect, qe.platform]
+                [e.vModelSelect, Ye.platform]
               ])
             ]),
-            e.createElementVNode("label", Yc, [
+            e.createElementVNode("label", ld, [
               e.createElementVNode(
                 "span",
                 null,
@@ -6490,12 +6527,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 /* TEXT */
               ),
               e.withDirectives(e.createElementVNode("input", {
-                "onUpdate:modelValue": n[32] || (n[32] = (l) => qe.tenantId = l),
+                "onUpdate:modelValue": n[32] || (n[32] = (l) => Ye.tenantId = l),
                 placeholder: t.$t("可选")
-              }, null, 8, Zc), [
+              }, null, 8, nd), [
                 [
                   e.vModelText,
-                  qe.tenantId,
+                  Ye.tenantId,
                   void 0,
                   { trim: !0 }
                 ]
@@ -6503,11 +6540,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             ]),
             e.createElementVNode("button", {
               class: "button ghost compact",
-              disabled: Je.value,
-              onClick: el
-            }, e.toDisplayString(t.$t("应用筛选")), 9, Xc)
+              disabled: qe.value,
+              onClick: ll
+            }, e.toDisplayString(t.$t("应用筛选")), 9, od)
           ]),
-          Je.value ? (e.openBlock(), e.createElementBlock("div", Qc, [
+          qe.value ? (e.openBlock(), e.createElementBlock("div", ad, [
             n[99] || (n[99] = e.createElementVNode(
               "i",
               { class: "ri-loader-4-line spin" },
@@ -6520,7 +6557,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               1
               /* TEXT */
             )
-          ])) : Rt.value ? (e.openBlock(), e.createElementBlock("p", xc, [
+          ])) : zt.value ? (e.openBlock(), e.createElementBlock("p", rd, [
             n[100] || (n[100] = e.createElementVNode(
               "i",
               { class: "ri-error-warning-line" },
@@ -6529,12 +6566,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(Rt.value),
+              e.toDisplayString(zt.value),
               1
               /* TEXT */
             )
-          ])) : he.value.length ? (e.openBlock(), e.createElementBlock("div", td, [
-            e.createElementVNode("table", ld, [
+          ])) : he.value.length ? (e.openBlock(), e.createElementBlock("div", sd, [
+            e.createElementVNode("table", cd, [
               e.createElementVNode("thead", null, [
                 e.createElementVNode("tr", null, [
                   e.createElementVNode(
@@ -6585,13 +6622,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(mo.value, (l, r) => (e.openBlock(), e.createElementBlock("tr", {
-                    key: `${l.ts || l.iso || r}-${(Z.value - 1) * rt + r}`
+                  e.renderList(po.value, (l, r) => (e.openBlock(), e.createElementBlock("tr", {
+                    key: `${l.ts || l.iso || r}-${(Z.value - 1) * it + r}`
                   }, [
                     e.createElementVNode(
                       "td",
                       null,
-                      e.toDisplayString($a(l)),
+                      e.toDisplayString(Ma(l)),
                       1
                       /* TEXT */
                     ),
@@ -6646,7 +6683,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode(
                       "td",
                       null,
-                      e.toDisplayString((l.budgetUsd ?? l.budget_usd) == null ? "—" : `${Lt(l.budgetUsd ?? l.budget_usd)} USD`),
+                      e.toDisplayString((l.budgetUsd ?? l.budget_usd) == null ? "—" : `${It(l.budgetUsd ?? l.budget_usd)} USD`),
                       1
                       /* TEXT */
                     )
@@ -6663,7 +6700,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(t.$t("共 {p0} 条", { p0: he.value.length })) + " · " + e.toDisplayString(vo.value) + "–" + e.toDisplayString(go.value) + " · " + e.toDisplayString(t.$t("每页 10 条")),
+                e.toDisplayString(t.$t("共 {p0} 条", { p0: he.value.length })) + " · " + e.toDisplayString(go.value) + "–" + e.toDisplayString(fo.value) + " · " + e.toDisplayString(t.$t("每页 10 条")),
                 1
                 /* TEXT */
               ),
@@ -6671,7 +6708,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("button", {
                   type: "button",
                   disabled: Z.value === 1,
-                  onClick: n[33] || (n[33] = (l) => Ll(Z.value - 1))
+                  onClick: n[33] || (n[33] = (l) => Il(Z.value - 1))
                 }, [
                   n[101] || (n[101] = e.createElementVNode(
                     "i",
@@ -6685,24 +6722,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     1
                     /* TEXT */
                   )
-                ], 8, od),
+                ], 8, ud),
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(po.value, (l) => (e.openBlock(), e.createElementBlock("button", {
+                  e.renderList(vo.value, (l) => (e.openBlock(), e.createElementBlock("button", {
                     key: l,
                     type: "button",
                     class: e.normalizeClass({ active: Z.value === l }),
                     "aria-current": Z.value === l ? "page" : void 0,
-                    onClick: (r) => Ll(l)
-                  }, e.toDisplayString(l), 11, ad))),
+                    onClick: (r) => Il(l)
+                  }, e.toDisplayString(l), 11, md))),
                   128
                   /* KEYED_FRAGMENT */
                 )),
                 e.createElementVNode("button", {
                   type: "button",
-                  disabled: Z.value === il.value,
-                  onClick: n[34] || (n[34] = (l) => Ll(Z.value + 1))
+                  disabled: Z.value === cl.value,
+                  onClick: n[34] || (n[34] = (l) => Il(Z.value + 1))
                 }, [
                   e.createTextVNode(
                     e.toDisplayString(t.$t("下一页")),
@@ -6716,24 +6753,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     -1
                     /* CACHED */
                   ))
-                ], 8, rd)
+                ], 8, pd)
               ])
-            ], 8, nd)
+            ], 8, dd)
           ])) : (e.openBlock(), e.createElementBlock(
             "div",
-            ed,
+            id,
             e.toDisplayString(t.$t("当前筛选下没有审计记录。")),
             1
             /* TEXT */
           ))
         ])) : e.createCommentVNode("v-if", !0),
         e.createCommentVNode(" ══ 定时自动化 Tab ══ "),
-        z.value === "automation" ? (e.openBlock(), e.createElementBlock("section", id, [
-          e.createElementVNode("div", sd, [
+        z.value === "automation" ? (e.openBlock(), e.createElementBlock("section", vd, [
+          e.createElementVNode("div", gd, [
             e.createElementVNode("div", null, [
               e.createElementVNode(
                 "span",
-                cd,
+                fd,
                 e.toDisplayString(t.$t("Scheduling")),
                 1
                 /* TEXT */
@@ -6748,13 +6785,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
             ]),
             e.createElementVNode("button", {
               class: "button primary compact",
-              disabled: Dt.value,
-              onClick: Zo
+              disabled: $t.value,
+              onClick: xo
             }, [
               e.createElementVNode(
                 "i",
                 {
-                  class: e.normalizeClass(Dt.value ? "ri-loader-4-line spin" : "ri-save-3-line")
+                  class: e.normalizeClass($t.value ? "ri-loader-4-line spin" : "ri-save-3-line")
                 },
                 null,
                 2
@@ -6765,30 +6802,30 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 1
                 /* TEXT */
               )
-            ], 8, dd)
+            ], 8, yd)
           ]),
           e.createElementVNode(
             "p",
-            ud,
+            hd,
             e.toDisplayString(t.$t("把复盘、巡检等环节写成真实定时任务（保存后在 左侧菜单 → 定时任务 也可统一管理），让投放链路按节奏自动运转；预算变更始终保留人工确认。")),
             1
             /* TEXT */
           ),
-          e.createElementVNode("div", md, [
+          e.createElementVNode("div", kd, [
             (e.openBlock(), e.createElementBlock(
               e.Fragment,
               null,
-              e.renderList(Yt, (l) => e.createElementVNode("article", {
+              e.renderList(Xt, (l) => e.createElementVNode("article", {
                 key: l.key,
                 class: "cron-item"
               }, [
-                e.createElementVNode("label", pd, [
+                e.createElementVNode("label", bd, [
                   e.withDirectives(e.createElementVNode("input", {
-                    "onUpdate:modelValue": (r) => _t[l.key] = r,
+                    "onUpdate:modelValue": (r) => At[l.key] = r,
                     type: "checkbox",
-                    disabled: l.key === "video" && !Fe.value.trim()
-                  }, null, 8, vd), [
-                    [e.vModelCheckbox, _t[l.key]]
+                    disabled: l.key === "video" && !We.value.trim()
+                  }, null, 8, Ed), [
+                    [e.vModelCheckbox, At[l.key]]
                   ]),
                   e.createElementVNode("span", null, [
                     e.createElementVNode(
@@ -6808,7 +6845,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   ])
                 ]),
                 e.createCommentVNode(" 人话排期：频率 + 时间/星期/间隔 下拉；底层自动生成 cron，不让用户写表达式 "),
-                e.createElementVNode("div", gd, [
+                e.createElementVNode("div", Nd, [
                   e.createElementVNode("label", null, [
                     e.createElementVNode(
                       "span",
@@ -6818,34 +6855,34 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* TEXT */
                     ),
                     e.withDirectives(e.createElementVNode("select", {
-                      "onUpdate:modelValue": (r) => F[l.key].freq = r
+                      "onUpdate:modelValue": (r) => R[l.key].freq = r
                     }, [
                       e.createElementVNode(
                         "option",
-                        yd,
+                        Sd,
                         e.toDisplayString(t.$t("每天")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "option",
-                        hd,
+                        wd,
                         e.toDisplayString(t.$t("每周")),
                         1
                         /* TEXT */
                       ),
                       e.createElementVNode(
                         "option",
-                        kd,
+                        _d,
                         e.toDisplayString(t.$t("每隔几小时")),
                         1
                         /* TEXT */
                       )
-                    ], 8, fd), [
-                      [e.vModelSelect, F[l.key].freq]
+                    ], 8, Vd), [
+                      [e.vModelSelect, R[l.key].freq]
                     ])
                   ]),
-                  F[l.key].freq === "weekly" ? (e.openBlock(), e.createElementBlock("label", bd, [
+                  R[l.key].freq === "weekly" ? (e.openBlock(), e.createElementBlock("label", Dd, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -6854,28 +6891,28 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* TEXT */
                     ),
                     e.withDirectives(e.createElementVNode("select", {
-                      "onUpdate:modelValue": (r) => F[l.key].weekday = r
+                      "onUpdate:modelValue": (r) => R[l.key].weekday = r
                     }, [
                       (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(Ho, (r) => e.createElementVNode("option", {
+                        e.renderList(Yo, (r) => e.createElementVNode("option", {
                           key: r.value,
                           value: r.value
-                        }, e.toDisplayString(t.$t(r.label)), 9, Nd)),
+                        }, e.toDisplayString(t.$t(r.label)), 9, $d)),
                         64
                         /* STABLE_FRAGMENT */
                       ))
-                    ], 8, Ed), [
+                    ], 8, Ad), [
                       [
                         e.vModelSelect,
-                        F[l.key].weekday,
+                        R[l.key].weekday,
                         void 0,
                         { number: !0 }
                       ]
                     ])
                   ])) : e.createCommentVNode("v-if", !0),
-                  F[l.key].freq === "hours" ? (e.openBlock(), e.createElementBlock("label", Vd, [
+                  R[l.key].freq === "hours" ? (e.openBlock(), e.createElementBlock("label", Bd, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -6884,28 +6921,28 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* TEXT */
                     ),
                     e.withDirectives(e.createElementVNode("select", {
-                      "onUpdate:modelValue": (r) => F[l.key].everyHours = r
+                      "onUpdate:modelValue": (r) => R[l.key].everyHours = r
                     }, [
                       (e.openBlock(), e.createElementBlock(
                         e.Fragment,
                         null,
-                        e.renderList(Go, (r) => e.createElementVNode("option", {
+                        e.renderList(qo, (r) => e.createElementVNode("option", {
                           key: r,
                           value: r
-                        }, e.toDisplayString(t.$t("{p0} 小时", { p0: r })), 9, wd)),
+                        }, e.toDisplayString(t.$t("{p0} 小时", { p0: r })), 9, Td)),
                         64
                         /* STABLE_FRAGMENT */
                       ))
-                    ], 8, Sd), [
+                    ], 8, Cd), [
                       [
                         e.vModelSelect,
-                        F[l.key].everyHours,
+                        R[l.key].everyHours,
                         void 0,
                         { number: !0 }
                       ]
                     ])
                   ])) : e.createCommentVNode("v-if", !0),
-                  F[l.key].freq !== "hours" ? (e.openBlock(), e.createElementBlock("label", _d, [
+                  R[l.key].freq !== "hours" ? (e.openBlock(), e.createElementBlock("label", Ld, [
                     e.createElementVNode(
                       "span",
                       null,
@@ -6913,24 +6950,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       1
                       /* TEXT */
                     ),
-                    e.createElementVNode("span", Dd, [
+                    e.createElementVNode("span", Pd, [
                       e.withDirectives(e.createElementVNode("select", {
-                        "onUpdate:modelValue": (r) => F[l.key].hour = r
+                        "onUpdate:modelValue": (r) => R[l.key].hour = r
                       }, [
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(e.unref(Ko), (r) => (e.openBlock(), e.createElementBlock("option", {
+                          e.renderList(e.unref(Ho), (r) => (e.openBlock(), e.createElementBlock("option", {
                             key: r,
                             value: r
-                          }, e.toDisplayString(kn(r)), 9, $d))),
+                          }, e.toDisplayString(bn(r)), 9, Md))),
                           128
                           /* KEYED_FRAGMENT */
                         ))
-                      ], 8, Ad), [
+                      ], 8, Id), [
                         [
                           e.vModelSelect,
-                          F[l.key].hour,
+                          R[l.key].hour,
                           void 0,
                           { number: !0 }
                         ]
@@ -6943,22 +6980,22 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         /* CACHED */
                       )),
                       e.withDirectives(e.createElementVNode("select", {
-                        "onUpdate:modelValue": (r) => F[l.key].minute = r
+                        "onUpdate:modelValue": (r) => R[l.key].minute = r
                       }, [
                         (e.openBlock(), e.createElementBlock(
                           e.Fragment,
                           null,
-                          e.renderList(jo, (r) => e.createElementVNode("option", {
+                          e.renderList(Jo, (r) => e.createElementVNode("option", {
                             key: r,
                             value: r
-                          }, e.toDisplayString(kn(r)), 9, Bd)),
+                          }, e.toDisplayString(bn(r)), 9, Fd)),
                           64
                           /* STABLE_FRAGMENT */
                         ))
-                      ], 8, Cd), [
+                      ], 8, Od), [
                         [
                           e.vModelSelect,
-                          F[l.key].minute,
+                          R[l.key].minute,
                           void 0,
                           { number: !0 }
                         ]
@@ -6967,13 +7004,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   ])) : e.createCommentVNode("v-if", !0),
                   e.createElementVNode(
                     "small",
-                    Td,
-                    e.toDisplayString(qo(hn(F[l.key]))),
+                    Wd,
+                    e.toDisplayString(Xo(kn(R[l.key]))),
                     1
                     /* TEXT */
                   )
                 ]),
-                l.key === "video" ? (e.openBlock(), e.createElementBlock("div", Ld, [
+                l.key === "video" ? (e.openBlock(), e.createElementBlock("div", Rd, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -6981,22 +7018,22 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     1
                     /* TEXT */
                   ),
-                  e.createElementVNode("div", Pd, [
+                  e.createElementVNode("div", Ud, [
                     e.withDirectives(e.createElementVNode("input", {
-                      "onUpdate:modelValue": n[35] || (n[35] = (r) => Fe.value = r),
+                      "onUpdate:modelValue": n[35] || (n[35] = (r) => We.value = r),
                       type: "text",
                       placeholder: t.$t("包含图片 / 视频素材的本地文件夹绝对路径")
-                    }, null, 8, Id), [
+                    }, null, 8, zd), [
                       [
                         e.vModelText,
-                        Fe.value,
+                        We.value,
                         void 0,
                         { trim: !0 }
                       ]
                     ]),
                     e.createElementVNode("button", {
                       type: "button",
-                      onClick: zo
+                      onClick: Go
                     }, [...n[104] || (n[104] = [
                       e.createElementVNode(
                         "i",
@@ -7013,7 +7050,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               /* STABLE_FRAGMENT */
             ))
           ]),
-          At.value ? (e.openBlock(), e.createElementBlock("p", Md, [
+          Bt.value ? (e.openBlock(), e.createElementBlock("p", Kd, [
             n[105] || (n[105] = e.createElementVNode(
               "i",
               { class: "ri-checkbox-circle-line" },
@@ -7022,7 +7059,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               /* CACHED */
             )),
             e.createTextVNode(
-              e.toDisplayString(At.value),
+              e.toDisplayString(Bt.value),
               1
               /* TEXT */
             )
@@ -7030,11 +7067,11 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
         ])) : e.createCommentVNode("v-if", !0),
         e.createCommentVNode(" ══ 弹出层：媒体模型配置（视频 / TTS），不跳转设置页 ══ "),
         (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          jt.value ? (e.openBlock(), e.createElementBlock("div", {
+          Ht.value ? (e.openBlock(), e.createElementBlock("div", {
             key: 0,
             role: "dialog",
             class: "credential-backdrop",
-            onClick: e.withModifiers(yl, ["self"])
+            onClick: e.withModifiers(kl, ["self"])
           }, [
             e.createElementVNode("section", {
               class: "credential-dialog",
@@ -7046,7 +7083,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("div", null, [
                   e.createElementVNode(
                     "span",
-                    Wd,
+                    Gd,
                     e.toDisplayString(re.value === "video" ? t.$t("Video Engine") : t.$t("Voice Engine")),
                     1
                     /* TEXT */
@@ -7069,7 +7106,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("button", {
                   type: "button",
                   "aria-label": t.$t("关闭"),
-                  onClick: yl
+                  onClick: kl
                 }, [...n[106] || (n[106] = [
                   e.createElementVNode(
                     "i",
@@ -7078,15 +7115,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     -1
                     /* CACHED */
                   )
-                ])], 8, Fd)
+                ])], 8, Hd)
               ]),
               e.createElementVNode(
                 "form",
                 {
-                  onSubmit: e.withModifiers(Do, ["prevent"])
+                  onSubmit: e.withModifiers(Bo, ["prevent"])
                 },
                 [
-                  e.createElementVNode("div", Rd, [
+                  e.createElementVNode("div", Jd, [
                     e.createElementVNode("label", null, [
                       e.createElementVNode(
                         "span",
@@ -7104,10 +7141,10 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           (e.openBlock(!0), e.createElementBlock(
                             e.Fragment,
                             null,
-                            e.renderList(xl.value, (l) => (e.openBlock(), e.createElementBlock("option", {
+                            e.renderList(en.value, (l) => (e.openBlock(), e.createElementBlock("option", {
                               key: l.id,
                               value: l.id
-                            }, e.toDisplayString(l.label) + e.toDisplayString(l.configured ? ` · ${t.$t("已接入")}` : ""), 9, Ud))),
+                            }, e.toDisplayString(l.label) + e.toDisplayString(l.configured ? ` · ${t.$t("已接入")}` : ""), 9, qd))),
                             128
                             /* KEYED_FRAGMENT */
                           ))
@@ -7121,7 +7158,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(gl.value, (l) => (e.openBlock(), e.createElementBlock("label", {
+                      e.renderList(yl.value, (l) => (e.openBlock(), e.createElementBlock("label", {
                         key: l.env
                       }, [
                         e.createElementVNode("span", null, [
@@ -7132,13 +7169,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           ),
                           l.required ? (e.openBlock(), e.createElementBlock(
                             "em",
-                            zd,
+                            Yd,
                             e.toDisplayString(t.$t("必填")),
                             1
                             /* TEXT */
                           )) : l.set ? (e.openBlock(), e.createElementBlock(
                             "small",
-                            Kd,
+                            Zd,
                             e.toDisplayString(t.$t("已保存，留空即不覆盖")),
                             1
                             /* TEXT */
@@ -7160,7 +7197,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
                           )) : (e.openBlock(), e.createElementBlock(
                             "small",
-                            jd,
+                            Xd,
                             e.toDisplayString(t.$t("可选")),
                             1
                             /* TEXT */
@@ -7177,7 +7214,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               type: l.secret && !Oe[l.env] ? "password" : "text",
                               placeholder: l.set ? l.masked || "••••••" : l.placeholder || "",
                               autocomplete: "off"
-                            }, null, 8, Gd), [
+                            }, null, 8, Qd), [
                               [
                                 e.vModelDynamic,
                                 Me[l.env],
@@ -7200,7 +7237,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 2
                                 /* CLASS */
                               )
-                            ], 8, Hd)) : e.createCommentVNode("v-if", !0)
+                            ], 8, xd)) : e.createCommentVNode("v-if", !0)
                           ],
                           2
                           /* CLASS */
@@ -7224,16 +7261,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           /* TEXT */
                         )
                       ]),
-                      e.createElementVNode("div", Jd, [
+                      e.createElementVNode("div", eu, [
                         e.withDirectives(e.createElementVNode("input", {
-                          "onUpdate:modelValue": n[37] || (n[37] = (l) => bt.value = l),
+                          "onUpdate:modelValue": n[37] || (n[37] = (l) => Nt.value = l),
                           type: "text",
-                          placeholder: _o.value,
+                          placeholder: $o.value,
                           autocomplete: "off"
-                        }, null, 8, qd), [
+                        }, null, 8, tu), [
                           [
                             e.vModelText,
-                            bt.value,
+                            Nt.value,
                             void 0,
                             { trim: !0 }
                           ]
@@ -7241,7 +7278,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       ])
                     ])
                   ]),
-                  Qe.value ? (e.openBlock(), e.createElementBlock("p", Yd, [
+                  xe.value ? (e.openBlock(), e.createElementBlock("p", lu, [
                     n[107] || (n[107] = e.createElementVNode(
                       "i",
                       { class: "ri-error-warning-line" },
@@ -7250,7 +7287,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(Qe.value),
+                      e.toDisplayString(xe.value),
                       1
                       /* TEXT */
                     )
@@ -7259,44 +7296,44 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     e.createElementVNode("button", {
                       class: "button ghost",
                       type: "button",
-                      disabled: We.value,
-                      onClick: yl
-                    }, e.toDisplayString(t.$t("取消")), 9, Zd),
+                      disabled: Fe.value,
+                      onClick: kl
+                    }, e.toDisplayString(t.$t("取消")), 9, nu),
                     e.createElementVNode("button", {
                       class: "button primary",
                       type: "submit",
-                      disabled: We.value
+                      disabled: Fe.value
                     }, [
                       e.createElementVNode(
                         "i",
                         {
-                          class: e.normalizeClass(We.value ? "ri-loader-4-line spin" : "ri-save-3-line")
+                          class: e.normalizeClass(Fe.value ? "ri-loader-4-line spin" : "ri-save-3-line")
                         },
                         null,
                         2
                         /* CLASS */
                       ),
                       e.createTextVNode(
-                        " " + e.toDisplayString(We.value ? t.$t("正在保存…") : t.$t("保存并设为默认")),
+                        " " + e.toDisplayString(Fe.value ? t.$t("正在保存…") : t.$t("保存并设为默认")),
                         1
                         /* TEXT */
                       )
-                    ], 8, Xd)
+                    ], 8, ou)
                   ])
                 ],
                 32
                 /* NEED_HYDRATION */
               )
-            ], 8, Od)
+            ], 8, jd)
           ])) : e.createCommentVNode("v-if", !0)
         ])),
         e.createCommentVNode(" ══ 弹出层：生成广告视频提示词（只服务动态视频生成）══ "),
         (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          tt.value ? (e.openBlock(), e.createElementBlock("div", {
+          lt.value ? (e.openBlock(), e.createElementBlock("div", {
             key: 0,
             role: "dialog",
             class: "credential-backdrop",
-            onClick: n[42] || (n[42] = e.withModifiers((l) => tt.value = !1, ["self"]))
+            onClick: n[42] || (n[42] = e.withModifiers((l) => lt.value = !1, ["self"]))
           }, [
             e.createElementVNode("section", {
               class: "credential-dialog",
@@ -7308,7 +7345,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("div", null, [
                   e.createElementVNode(
                     "span",
-                    xd,
+                    ru,
                     e.toDisplayString(t.$t("Ad Prompt")),
                     1
                     /* TEXT */
@@ -7331,7 +7368,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("button", {
                   type: "button",
                   "aria-label": t.$t("关闭"),
-                  onClick: n[38] || (n[38] = (l) => tt.value = !1)
+                  onClick: n[38] || (n[38] = (l) => lt.value = !1)
                 }, [...n[108] || (n[108] = [
                   e.createElementVNode(
                     "i",
@@ -7340,15 +7377,15 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     -1
                     /* CACHED */
                   )
-                ])], 8, eu)
+                ])], 8, iu)
               ]),
               e.createElementVNode(
                 "form",
                 {
-                  onSubmit: e.withModifiers(Bo, ["prevent"])
+                  onSubmit: e.withModifiers(Po, ["prevent"])
                 },
                 [
-                  e.createElementVNode("div", tu, [
+                  e.createElementVNode("div", su, [
                     e.createElementVNode("label", null, [
                       e.createElementVNode("span", null, [
                         e.createTextVNode(
@@ -7364,22 +7401,22 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           /* TEXT */
                         )
                       ]),
-                      e.createElementVNode("div", lu, [
+                      e.createElementVNode("div", cu, [
                         e.withDirectives(e.createElementVNode("input", {
-                          "onUpdate:modelValue": n[39] || (n[39] = (l) => G.value = l),
+                          "onUpdate:modelValue": n[39] || (n[39] = (l) => K.value = l),
                           type: "text",
                           placeholder: t.$t("包含图片 / 视频素材的本地文件夹绝对路径")
-                        }, null, 8, nu), [
+                        }, null, 8, du), [
                           [
                             e.vModelText,
-                            G.value,
+                            K.value,
                             void 0,
                             { trim: !0 }
                           ]
                         ]),
                         e.createElementVNode("button", {
                           type: "button",
-                          onClick: dn
+                          onClick: un
                         }, [...n[109] || (n[109] = [
                           e.createElementVNode(
                             "i",
@@ -7391,7 +7428,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         ])])
                       ])
                     ]),
-                    e.createElementVNode("label", ou, [
+                    e.createElementVNode("label", uu, [
                       e.createElementVNode(
                         "span",
                         null,
@@ -7418,12 +7455,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       ])
                     ])
                   ]),
-                  e.createElementVNode("div", au, [
+                  e.createElementVNode("div", mu, [
                     e.createElementVNode("button", {
                       class: "button ghost",
                       type: "button",
-                      disabled: se.value || !G.value,
-                      onClick: Co
+                      disabled: se.value || !K.value,
+                      onClick: Lo
                     }, [
                       e.createElementVNode(
                         "i",
@@ -7439,16 +7476,16 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         1
                         /* TEXT */
                       )
-                    ], 8, ru),
+                    ], 8, pu),
                     Ve.value ? (e.openBlock(), e.createElementBlock(
                       "small",
-                      iu,
+                      vu,
                       e.toDisplayString(Ve.value),
                       1
                       /* TEXT */
                     )) : e.createCommentVNode("v-if", !0)
                   ]),
-                  I.value.length ? (e.openBlock(), e.createElementBlock("ol", su, [
+                  I.value.length ? (e.openBlock(), e.createElementBlock("ol", gu, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
@@ -7470,7 +7507,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           }, [
                             e.createElementVNode(
                               "option",
-                              du,
+                              yu,
                               e.toDisplayString(t.$t("不用参考图（纯文生视频）")),
                               1
                               /* TEXT */
@@ -7478,14 +7515,14 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                             (e.openBlock(!0), e.createElementBlock(
                               e.Fragment,
                               null,
-                              e.renderList(ln.value, (i) => (e.openBlock(), e.createElementBlock("option", {
+                              e.renderList(nn.value, (i) => (e.openBlock(), e.createElementBlock("option", {
                                 key: i,
                                 value: i
-                              }, e.toDisplayString(t.$t("首帧：{p0}", { p0: i.split(/[\\/]/).pop() })), 9, uu))),
+                              }, e.toDisplayString(t.$t("首帧：{p0}", { p0: i.split(/[\\/]/).pop() })), 9, hu))),
                               128
                               /* KEYED_FRAGMENT */
                             ))
-                          ], 8, cu), [
+                          ], 8, fu), [
                             [e.vModelSelect, l.referenceImage]
                           ]),
                           e.createElementVNode("em", null, [
@@ -7494,7 +7531,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               type: "number",
                               min: "2",
                               max: "10"
-                            }, null, 8, mu), [
+                            }, null, 8, ku), [
                               [
                                 e.vModelText,
                                 l.duration,
@@ -7520,7 +7557,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.withDirectives(e.createElementVNode("textarea", {
                             "onUpdate:modelValue": (i) => l.prompt = i,
                             rows: "2"
-                          }, null, 8, pu), [
+                          }, null, 8, bu), [
                             [
                               e.vModelText,
                               l.prompt,
@@ -7540,7 +7577,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           e.withDirectives(e.createElementVNode("input", {
                             "onUpdate:modelValue": (i) => l.caption = i,
                             type: "text"
-                          }, null, 8, vu), [
+                          }, null, 8, Eu), [
                             [
                               e.vModelText,
                               l.caption,
@@ -7553,7 +7590,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       128
                       /* KEYED_FRAGMENT */
                     ))
-                  ])) : (e.openBlock(), e.createElementBlock("p", gu, [
+                  ])) : (e.openBlock(), e.createElementBlock("p", Nu, [
                     n[110] || (n[110] = e.createElementVNode(
                       "i",
                       { class: "ri-information-line" },
@@ -7567,7 +7604,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* TEXT */
                     )
                   ])),
-                  pl.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", fu, [
+                  gl.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Vu, [
                     n[111] || (n[111] = e.createElementVNode(
                       "i",
                       { class: "ri-error-warning-line" },
@@ -7587,7 +7624,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       {
                         class: "button ghost",
                         type: "button",
-                        onClick: n[41] || (n[41] = (l) => tt.value = !1)
+                        onClick: n[41] || (n[41] = (l) => lt.value = !1)
                       },
                       e.toDisplayString(t.$t("取消")),
                       1
@@ -7610,22 +7647,22 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         1
                         /* TEXT */
                       )
-                    ], 8, yu)
+                    ], 8, Su)
                   ])
                 ],
                 32
                 /* NEED_HYDRATION */
               )
-            ], 8, Qd)
+            ], 8, au)
           ])) : e.createCommentVNode("v-if", !0)
         ])),
         e.createCommentVNode(" ══ 弹出层：历史成片预览 ══ "),
         (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          Gt.value ? (e.openBlock(), e.createElementBlock("div", {
+          Jt.value ? (e.openBlock(), e.createElementBlock("div", {
             key: 0,
             role: "dialog",
             class: "credential-backdrop",
-            onClick: n[45] || (n[45] = e.withModifiers((l) => Gt.value = !1, ["self"]))
+            onClick: n[45] || (n[45] = e.withModifiers((l) => Jt.value = !1, ["self"]))
           }, [
             e.createElementVNode("section", {
               class: "credential-dialog video-preview-dialog",
@@ -7637,7 +7674,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("div", null, [
                   e.createElementVNode(
                     "span",
-                    ku,
+                    _u,
                     e.toDisplayString(t.$t("Preview")),
                     1
                     /* TEXT */
@@ -7651,8 +7688,8 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   ),
                   e.createElementVNode(
                     "p",
-                    bu,
-                    e.toDisplayString(kl.value),
+                    Du,
+                    e.toDisplayString(El.value),
                     1
                     /* TEXT */
                   )
@@ -7660,7 +7697,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("button", {
                   type: "button",
                   "aria-label": t.$t("关闭"),
-                  onClick: n[43] || (n[43] = (l) => Gt.value = !1)
+                  onClick: n[43] || (n[43] = (l) => Jt.value = !1)
                 }, [...n[113] || (n[113] = [
                   e.createElementVNode(
                     "i",
@@ -7669,40 +7706,40 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     -1
                     /* CACHED */
                   )
-                ])], 8, Eu)
+                ])], 8, Au)
               ]),
-              e.createElementVNode("div", Nu, [
-                hl.value ? (e.openBlock(), e.createElementBlock("i", Vu)) : Nt.value ? (e.openBlock(), e.createElementBlock(
+              e.createElementVNode("div", $u, [
+                bl.value ? (e.openBlock(), e.createElementBlock("i", Bu)) : St.value ? (e.openBlock(), e.createElementBlock(
                   e.Fragment,
                   { key: 1 },
                   [
                     e.createCommentVNode(" @error：协议 404 / 解码失败时清 src 亮出失败态，不让用户对着黑屏（与确认卡预览同规则） "),
                     e.createElementVNode("video", {
-                      src: Nt.value,
+                      src: St.value,
                       controls: "",
                       autoplay: "",
-                      onError: n[44] || (n[44] = (l) => Nt.value = "")
-                    }, null, 40, Su)
+                      onError: n[44] || (n[44] = (l) => St.value = "")
+                    }, null, 40, Cu)
                   ],
                   2112
                   /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
                 )) : (e.openBlock(), e.createElementBlock(
                   "p",
-                  wu,
+                  Tu,
                   e.toDisplayString(t.$t("无法读取成片")),
                   1
                   /* TEXT */
                 ))
               ])
-            ], 8, hu)
+            ], 8, wu)
           ])) : e.createCommentVNode("v-if", !0)
         ])),
         (e.openBlock(), e.createBlock(e.Teleport, { to: "body" }, [
-          pt.value ? (e.openBlock(), e.createElementBlock("div", {
+          gt.value ? (e.openBlock(), e.createElementBlock("div", {
             key: 0,
             role: "dialog",
             class: "credential-backdrop",
-            onClick: e.withModifiers(Bl, ["self"])
+            onClick: e.withModifiers(Ll, ["self"])
           }, [
             e.createElementVNode("section", {
               class: "credential-dialog",
@@ -7714,7 +7751,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("div", null, [
                   e.createElementVNode(
                     "span",
-                    Du,
+                    Pu,
                     e.toDisplayString(t.$t("API Connection")),
                     1
                     /* TEXT */
@@ -7722,7 +7759,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   e.createElementVNode(
                     "h2",
                     null,
-                    e.toDisplayString(Qo.value) + " · " + e.toDisplayString(t.$t("API 凭据配置")),
+                    e.toDisplayString(ta.value) + " · " + e.toDisplayString(t.$t("API 凭据配置")),
                     1
                     /* TEXT */
                   ),
@@ -7737,7 +7774,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                 e.createElementVNode("button", {
                   type: "button",
                   "aria-label": t.$t("关闭"),
-                  onClick: Bl
+                  onClick: Ll
                 }, [...n[114] || (n[114] = [
                   e.createElementVNode(
                     "i",
@@ -7746,9 +7783,9 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                     -1
                     /* CACHED */
                   )
-                ])], 8, Au)
+                ])], 8, Iu)
               ]),
-              Ge.value === "instagram" ? (e.openBlock(), e.createElementBlock("p", $u, [
+              He.value === "instagram" ? (e.openBlock(), e.createElementBlock("p", Mu, [
                 n[115] || (n[115] = e.createElementVNode(
                   "i",
                   { class: "ri-information-line" },
@@ -7761,7 +7798,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                   1
                   /* TEXT */
                 )
-              ])) : Ge.value === "youtube" ? (e.openBlock(), e.createElementBlock("p", Cu, [
+              ])) : He.value === "youtube" ? (e.openBlock(), e.createElementBlock("p", Ou, [
                 n[116] || (n[116] = e.createElementVNode(
                   "i",
                   { class: "ri-information-line" },
@@ -7778,14 +7815,14 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
               e.createElementVNode(
                 "form",
                 {
-                  onSubmit: e.withModifiers(fa, ["prevent"])
+                  onSubmit: e.withModifiers(Na, ["prevent"])
                 },
                 [
-                  e.createElementVNode("div", Bu, [
+                  e.createElementVNode("div", Fu, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(bn.value, (l) => (e.openBlock(), e.createElementBlock("label", {
+                      e.renderList(En.value, (l) => (e.openBlock(), e.createElementBlock("label", {
                         key: l.key
                       }, [
                         e.createElementVNode("span", null, [
@@ -7796,13 +7833,13 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                           ),
                           l.required ? (e.openBlock(), e.createElementBlock(
                             "em",
-                            Tu,
+                            Wu,
                             e.toDisplayString(t.$t("必填")),
                             1
                             /* TEXT */
                           )) : (e.openBlock(), e.createElementBlock(
                             "small",
-                            Lu,
+                            Ru,
                             e.toDisplayString(t.$t("可选")),
                             1
                             /* TEXT */
@@ -7819,7 +7856,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                               type: l.secret && !Ae[l.key] ? "password" : "text",
                               placeholder: l.placeholder,
                               autocomplete: "off"
-                            }, null, 8, Pu), [
+                            }, null, 8, Uu), [
                               [
                                 e.vModelDynamic,
                                 ge[l.key],
@@ -7842,14 +7879,14 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                                 2
                                 /* CLASS */
                               )
-                            ], 8, Iu)) : e.createCommentVNode("v-if", !0)
+                            ], 8, zu)) : e.createCommentVNode("v-if", !0)
                           ],
                           2
                           /* CLASS */
                         ),
                         l.hint ? (e.openBlock(), e.createElementBlock(
                           "small",
-                          Mu,
+                          Ku,
                           e.toDisplayString(t.$t(l.hint)),
                           1
                           /* TEXT */
@@ -7859,7 +7896,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* KEYED_FRAGMENT */
                     ))
                   ]),
-                  He.value ? (e.openBlock(), e.createElementBlock("p", Ou, [
+                  Je.value ? (e.openBlock(), e.createElementBlock("p", ju, [
                     n[117] || (n[117] = e.createElementVNode(
                       "i",
                       { class: "ri-error-warning-line" },
@@ -7868,7 +7905,7 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       /* CACHED */
                     )),
                     e.createTextVNode(
-                      e.toDisplayString(He.value),
+                      e.toDisplayString(Je.value),
                       1
                       /* TEXT */
                     )
@@ -7878,12 +7915,12 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                       class: "button ghost",
                       type: "button",
                       disabled: $e.value,
-                      onClick: Bl
-                    }, e.toDisplayString(t.$t("取消")), 9, Wu),
+                      onClick: Ll
+                    }, e.toDisplayString(t.$t("取消")), 9, Gu),
                     e.createElementVNode("button", {
                       class: "button primary",
                       type: "submit",
-                      disabled: $e.value || !En.value
+                      disabled: $e.value || !Nn.value
                     }, [
                       e.createElementVNode(
                         "i",
@@ -7899,24 +7936,24 @@ const Fa = ["dir"], Ra = { class: "hero" }, Ua = { class: "hero-copy" }, za = { 
                         1
                         /* TEXT */
                       )
-                    ], 8, Fu)
+                    ], 8, Hu)
                   ])
                 ],
                 32
                 /* NEED_HYDRATION */
               )
-            ], 8, _u)
+            ], 8, Lu)
           ])) : e.createCommentVNode("v-if", !0)
         ]))
-      ], 8, Fa);
+      ], 8, Ha);
     };
   }
-}), Uu = (O, je) => {
+}), qu = (O, Ge) => {
   const H = O.__vccOpts || O;
-  for (const [b, g] of je)
+  for (const [b, g] of Ge)
     H[b] = g;
   return H;
-}, zu = /* @__PURE__ */ Uu(Ru, [["__scopeId", "data-v-17db9abd"]]);
+}, Yu = /* @__PURE__ */ qu(Ju, [["__scopeId", "data-v-37b2c1ed"]]);
 export {
-  zu as default
+  Yu as default
 };
