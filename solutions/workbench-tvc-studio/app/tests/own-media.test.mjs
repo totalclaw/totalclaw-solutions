@@ -96,6 +96,41 @@ test('网关：并发满（429）和真人人脸被拒换成用户看得懂的�
   await assert.rejects(broke.arkVideoCreate({prompt:'x',ratio:'16:9',duration:5}),/密钥无效|欠费/)
 })
 
+test('网关：内容审核拦下时不当报错，只提示哪里含敏感内容，上游原文一律不外传',async t=>{
+  const out=await tempDir(t,'own-gw-')
+  const gw=(body,status=400)=>createMediaGateway({ark:()=>({apiKey:'k'}),outDir:out,fetch:async()=>json(body,status)})
+  const blocked=(text)=>e=>e.status===400&&e.code==='CONTENT_BLOCKED'&&e.message===text
+  await assert.rejects(gw({error:{code:'InputTextSensitiveContentDetected',message:'The request failed because the input text may contain sensitive information. Request id: 0217'}}).arkImage({prompt:'x'}),blocked('提示词含有敏感词，请修改后再生成。'))
+  await assert.rejects(gw({error:{code:'InputImageSensitiveContentDetected',message:'The request failed because the input image may contain sensitive information.'}}).arkImage({prompt:'x',images:[png]}),blocked('参考图含有敏感内容，请换一张图再生成。'))
+  await assert.rejects(gw({error:{code:'OutputImageSensitiveContentDetected',message:'The generated image may contain sensitive information.'}}).arkImage({prompt:'x'}),blocked('生成的内容含有敏感信息，请修改提示词后再生成。'))
+  // 200 但单张结果里带审核错误
+  await assert.rejects(gw({data:[{error:{code:'OutputImageSensitiveContentDetected',message:'sensitive'}}]},200).arkImage({prompt:'x'}),blocked('生成的内容含有敏感信息，请修改提示词后再生成。'))
+  // 国际版同样只提示
+  const bp=createMediaGateway({ark:()=>({apiKey:'k',platform:'byteplus'}),outDir:out,fetch:async()=>json({error:{code:'InputTextSensitiveContentDetected',message:'sensitive'}},400)})
+  await assert.rejects(bp.arkImage({prompt:'x'}),blocked('提示词含有敏感词，请修改后再生成。'))
+  // 视频建任务、视频任务失败也一样
+  await assert.rejects(gw({error:{code:'InputTextSensitiveContentDetected',message:'sensitive'}}).arkVideoCreate({prompt:'x',ratio:'16:9',duration:5}),blocked('提示词含有敏感词，请修改后再生成。'))
+  const st=await gw({status:'failed',error:{code:'OutputVideoSensitiveContentDetected',message:'The generated video may contain sensitive information.'}},200).arkVideoStatus({remoteTaskId:'cgt-1'})
+  assert.deepEqual(st,{status:'failed',reason:'生成的内容含有敏感信息，请修改提示词后再生成。',code:'CONTENT_BLOCKED'})
+  // 不是审核的 400 仍原样说明
+  await assert.rejects(gw({error:{code:'InvalidParameter',message:'size is invalid'}}).arkImage({prompt:'x'}),/返回错误（400）：size is invalid/)
+})
+test('网关：fal / 自定义服务被内容审核拦下，同样只提示、带 CONTENT_BLOCKED',async()=>{
+  const g=createMediaGateway({readState:()=>[{kind:'image',activeProvider:'fal',providers:[{id:'fal',configured:true}]}],
+    runFal:async()=>{throw Object.assign(new Error('fal HTTP 422: content_policy_violation: prompt flagged'),{status:502})}})
+  await assert.rejects(g.generate({kind:'image',prompt:'x'}),e=>e.code==='CONTENT_BLOCKED'&&e.status===400&&e.message==='提示词含有敏感词，请修改后再生成。')
+  const plain=createMediaGateway({readState:()=>[],runFal:async()=>{throw Object.assign(new Error('fal HTTP 500: boom'),{status:502})}})
+  await assert.rejects(plain.generate({kind:'image',prompt:'x'}),e=>!e.code&&/boom/.test(e.message))
+})
+test('页面：审核拦截写成提示（hint）不写成报错（error），网关提示原样保留，LibTV 原文换成提示',async()=>{
+  const {blockedHint,setFailure}=await import('../public/content-blocked.mjs')
+  assert.deepEqual(setFailure({},'提示词含有敏感词，请修改后再生成。','CONTENT_BLOCKED'),{hint:'提示词含有敏感词，请修改后再生成。',error:''})
+  assert.deepEqual(setFailure({},'size is invalid'),{hint:'',error:'size is invalid'})
+  assert.equal(blockedHint('','生成的内容含有敏感信息，请修改提示词后再生成。'),'生成的内容含有敏感信息，请修改提示词后再生成。')
+  assert.equal(blockedHint('','提示词或参考图含有敏感内容，请修改后再生成。'),'提示词或参考图含有敏感内容，请修改后再生成。')
+  assert.equal(blockedHint('','The request failed because the input text may contain sensitive information. Request id: 1'),'提示词含有敏感词，请修改后再生成。')
+  assert.equal(blockedHint('','LibTV 任务失败：内容违规'),'提示词或参考图含有敏感内容，请修改后再生成。')
+})
 test('网关：查 Seedance 状态，成功后马上下载到本机，再查不再下载',async t=>{
   const out=await tempDir(t,'own-gw-')
   let state='running',downloads=0
@@ -114,7 +149,7 @@ test('网关：查 Seedance 状态，成功后马上下载到本机，再查不�
   state='failed'
   const bad=await g.arkVideoStatus({remoteTaskId:'t2'})
   assert.equal(bad.status,'failed')
-  assert.match(bad.reason,/不合规/)
+  assert.match(bad.reason,/含有敏感/);assert.equal(bad.code,'CONTENT_BLOCKED')
   await assert.rejects(g.arkVideoStatus({remoteTaskId:'../x'}),/编号无效/)
 })
 

@@ -21,6 +21,7 @@ import {COVER_SOURCE,coverCached,coverFromFile,coverFromFrame,coverReset,paintCo
 import {MODEL_SETUP_MESSAGE} from './model-setup.mjs'
 import {mediaEtaText,mediaPace} from './eta-learning.mjs'
 import {clockText} from './progress-eta.mjs'
+import {blockedHint,setFailure} from './content-blocked.mjs'
 import {pickState,restoreState,workKey,withProject} from './work-state.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -49,7 +50,7 @@ async function api(path,body){
   const r=await fetch(path,{method:'POST',cache:'no-store',headers:studioHeaders({'Content-Type':'application/json'}),body:JSON.stringify(body||{})})
   let data=null
   try{data=await r.json()}catch{}
-  if(!r.ok)throw new Error(data?.error||t('本机服务没有完成操作（{0}）。',r.status))
+  if(!r.ok)throw Object.assign(new Error(data?.error||t('本机服务没有完成操作（{0}）。',r.status)),{status:r.status,...(data?.code?{code:data.code}:{})})
   return data
 }
 
@@ -527,7 +528,7 @@ export function createToolPages(o){
     const why=libtv?(usable?'':t('LibTV 这里只接了图片和视频。配音、配乐请到「模型配置」选「自有模型」配置。'))
       :!gn.checked?t('正在读取模型配置…'):!gn.host?t('只有在企业助手里打开时才能用自有模型生成。'):!gn.kinds?t('当前版本读不到模型配置。'):!usable?(st?.note||t('还没有配置可用的模型。')):''
     const lt=gn.lt
-    const ltState=libtv&&lt?(lt.status==='failed'?`<p class="error">${e(lt.reason||t('LibTV 生成失败。'))}</p>`:lt.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(lt.reason||t('暂时查不到结果。'))}${lt.projectUrl?` <a href="${e(lt.projectUrl)}" target="_blank" rel="noreferrer">${t('打开 LibTV 画布')}</a>`:''}</p>`:lt.status==='done'?'':`<p class="busy"><i class="dot-loader"></i>${t(gn.kind==='video'?'正在 LibTV 上生成视频，通常几分钟，可以先去做别的…':'正在 LibTV 上生成，通常 1–3 分钟…')}</p>`):''
+    const ltState=libtv&&lt?(lt.status==='failed'?(blockedHint(lt.code,lt.reason)?`<p class="tp-warn">${icon('info',14)} ${e(statusText(blockedHint(lt.code,lt.reason)))}</p>`:`<p class="error">${e(lt.reason||t('LibTV 生成失败。'))}</p>`):lt.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(lt.reason||t('暂时查不到结果。'))}${lt.projectUrl?` <a href="${e(lt.projectUrl)}" target="_blank" rel="noreferrer">${t('打开 LibTV 画布')}</a>`:''}</p>`:lt.status==='done'?'':`<p class="busy"><i class="dot-loader"></i>${t(gn.kind==='video'?'正在 LibTV 上生成视频，通常几分钟，可以先去做别的…':'正在 LibTV 上生成，通常 1–3 分钟…')}</p>`):''
     const r=gn.result
     // 结果标题写服务的名字（「火山引擎 TTS」），不写内部代号（volcengine）；模型名不同于服务代号时附在后面
     const made=st?.active?.label?st.active.label+(r?.model&&r.model!==st.active.id&&r.model!==st.active.label?' · '+r.model:''):(r?.model||'')
@@ -537,11 +538,12 @@ export function createToolPages(o){
         ${r.items.map(it=>`<video class="tp-out" controls playsinline preload="metadata" data-gen-video="${e(it.id)}" data-cover="${e(it.id)}"></video><p>${icon('check',14)} ${t('视频已存进素材库：{0}',e(it.name))}</p>`).join('')}
         ${r.items.length?`<div class="tp-actions"><button type="button" class="soft" data-tp="toBatch">${icon('film',14)} ${t('去剪辑')}</button>${r.draft&&!gn.fin?.job?`<button type="button" class="primary" data-tp="genFinal">${icon('spark',14)} ${t(gn.fin?.confirm?'确认用 LibTV 额度生成正片':'满意，生成正片（1080P）')}</button>`:''}</div>
           ${r.draft&&gn.fin?.confirm&&!gn.fin.job?`<p class="tp-warn">${icon('info',14)} ${t('会按这条样片的原参数在 LibTV 上生成 1080P 正片，立即扣除额度。样片 7 天内有效。')}</p>`:''}
-          ${gn.fin?.job?(gn.fin.job.status==='failed'?`<p class="error">${e(gn.fin.job.reason||t('正片生成失败。'))}</p>`:gn.fin.job.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(gn.fin.job.reason||t('暂时查不到正片结果。'))}</p>`:gn.fin.item?`<p>${icon('check',14)} ${t('正片已存进素材库：{0}',e(gn.fin.item.name))}</p>`:`<p class="busy"><i class="dot-loader"></i>${t('正在 LibTV 上生成正片，可能需要几分钟…')}</p>`):''}`:''}
+          ${gn.fin?.job?(gn.fin.job.status==='failed'?(blockedHint(gn.fin.job.code,gn.fin.job.reason)?`<p class="tp-warn">${icon('info',14)} ${e(statusText(blockedHint(gn.fin.job.code,gn.fin.job.reason)))}</p>`:`<p class="error">${e(gn.fin.job.reason||t('正片生成失败。'))}</p>`):gn.fin.job.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(gn.fin.job.reason||t('暂时查不到正片结果。'))}</p>`:gn.fin.item?`<p>${icon('check',14)} ${t('正片已存进素材库：{0}',e(gn.fin.item.name))}</p>`:`<p class="busy"><i class="dot-loader"></i>${t('正在 LibTV 上生成正片，可能需要几分钟…')}</p>`):''}`:''}
         ${!r.images.length&&!r.audio&&!r.items.length&&r.urls.length?r.urls.map(u=>`<p><a href="${e(u)}" target="_blank" rel="noreferrer">${e(u)}</a></p>`).join(''):''}${savedLine()}</div>`:''
     gen.innerHTML=o.header('start')+`<main class="tp-main">${head(def.title,libtv?'用你的 LibTV 个人账号生成（图片 Seedream、视频 MAGI-2），消耗 LibTV 额度。':'用「模型配置」里配置的自有模型生成，费用按对应服务计费。')}
       ${ltState}
       ${gn.error?`<p class="error">${e(statusText(gn.error))}</p>`:''}
+      ${gn.hint?`<p class="tp-warn">${icon('info',14)} ${e(statusText(gn.hint))}</p>`:''}
       <div class="tp-body two"><section class="tp-center">${out||`<div class="tp-stage"><div class="tp-empty">${icon(def.icon,30)}<p>${t('生成结果会显示在这里')}</p></div></div>`}</section>
         <aside class="tp-props"><div class="tp-kinds">${Object.entries(GEN_KINDS).map(([k,d])=>`<button type="button" class="choice ${k===gn.kind?'selected':''}" data-tp="kind" data-value="${k}" ${gn.busy?'disabled':''}><b>${t(d.title)}</b></button>`).join('')}</div>
           <div class="field"><label for="gnPrompt">${t(def.text?'要朗读的文字':'提示词')}</label><textarea class="textarea" id="gnPrompt" rows="6" maxlength="5000" placeholder="${t(def.hint)}" ${gn.busy||gn.polishing?'disabled':''}>${e(gn.prompt)}</textarea>
@@ -571,21 +573,21 @@ export function createToolPages(o){
     const def=GEN_KINDS[gn.kind]
     if(viaLibtv()){
       if(!LT_KINDS.includes(gn.kind))return
-      if(!gn.confirm){gn.confirm=true;gn.error='';renderGen();return}
-      gn.confirm=false;gn.busy=true;gn.startedAt=Date.now();gn.error='';gn.result=null;gn.lt=null;gn.saved=0;gn.savedError='';renderGen()
+      if(!gn.confirm){gn.confirm=true;gn.error=gn.hint='';renderGen();return}
+      gn.confirm=false;gn.busy=true;gn.startedAt=Date.now();gn.error=gn.hint='';gn.result=null;gn.lt=null;gn.saved=0;gn.savedError='';renderGen()
       try{
         gn.fin=null
         gn.lt=await accountRequest('libtvFreeRun',{confirmed:true,kind:gn.kind,prompt:gn.prompt.trim(),ratio:gn.ratio,...(gn.kind==='video'?{duration:Number(gn.duration),...(gn.tier==='draft'?{tier:'draft'}:{})}:{}),title:def.title},{requestId:crypto.randomUUID()})
         gn.lt.kind=gn.kind;pollGen()
-      }catch(err){gn.error=err.message;gn.busy=false}
+      }catch(err){setFailure(gn,err.message,err.code);gn.busy=false}
       renderGen();return
     }
-    gn.busy=true;gn.startedAt=Date.now();gn.error='';gn.result=null;gn.saved=0;gn.savedError='';renderGen()
+    gn.busy=true;gn.startedAt=Date.now();gn.error=gn.hint='';gn.result=null;gn.saved=0;gn.savedError='';renderGen()
     try{
       gn.result=await api('/api/media-generate',{kind:gn.kind,...(def.text?{text:gn.prompt}:{prompt:gn.prompt}),...(def.ratio?{ratio:gn.ratio}:{}),...(def.duration?{duration:Number(gn.duration)}:{})})
       if(gn.result.items.length)await loadLib()
       void keepWorks(ownWorks(gn.result))
-    }catch(err){gn.error=err.message}
+    }catch(err){setFailure(gn,err.message,err.code)}
     gn.busy=false;renderGen()
   }
 
@@ -796,7 +798,7 @@ export function createToolPages(o){
     const op=ltOp(x),srcs=lt.sources||[],j=lt.job
     const what=op==='image'?t('画面'):op==='final'?t('样片视频'):t('视频')
     const state=j?(j.status==='done'?(lt.result?'':`<p class="busy"><i class="dot-loader"></i>${t('已完成，正在取回结果…')}</p>`)
-      :j.status==='failed'?`<p class="error">${e(j.reason||t('LibTV 生成失败。'))}</p>`
+      :j.status==='failed'?(blockedHint(j.code,j.reason)?`<p class="tp-warn">${icon('info',14)} ${e(statusText(blockedHint(j.code,j.reason)))}</p>`:`<p class="error">${e(j.reason||t('LibTV 生成失败。'))}</p>`)
       :j.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(j.reason||t('暂时查不到结果。'))}</p>`
       :`<p class="busy"><i class="dot-loader"></i>${t(op==='image'?'正在 LibTV 上生成，通常 1–3 分钟…':'正在 LibTV 上处理视频，可能需要几分钟，可以先去做别的…')}</p>`):''
     const result=lt.result?(lt.result.kind==='image'?`<div class="sk-lt-result"><img src="${lt.result.url}" alt=""><a class="soft btn" href="${lt.result.url}" download="${e(lt.result.name)}.png">${icon('save',14)} ${t('保存图片')}</a></div>`
@@ -1399,7 +1401,7 @@ export function createToolPages(o){
     if(id==='slice'){void show('slice');return}
     if(id==='slides'){void show('slides');return}
     if(id==='key'||id==='reframe'||id==='enhance'||id==='voice'||id==='color'||id==='tighten'||id==='platform'||id==='review'){tl.tool=id;tl.made='';tl.madeList=[];tl.review=null;tl.error='';void show('tool');return}
-    if(id.startsWith('gen:')){gn.kind=id.slice(4);gn.result=null;gn.error='';gn.duration=GEN_KINDS[gn.kind].duration?.[0]||5;void show('gen')}
+    if(id.startsWith('gen:')){gn.kind=id.slice(4);gn.result=null;gn.error=gn.hint='';gn.duration=GEN_KINDS[gn.kind].duration?.[0]||5;void show('gen')}
   }
 
   for(const page of [start,slice,tool,slides,skillsPage,gen,models]){
@@ -1515,12 +1517,12 @@ export function createToolPages(o){
           const p=gen.querySelector('#gnPrompt');if(p)gn.prompt=p.value.slice(0,5000)
           if(!gn.prompt.trim()){gn.error=t('请先写提示词。');renderGen();return}
           const def=GEN_KINDS[gn.kind]
-          gn.polishing=true;gn.error='';gn.polishNote='';renderGen()
+          gn.polishing=true;gn.error=gn.hint='';gn.polishNote='';renderGen()
           try{
             const r=await brandApi('polish',{text:gn.prompt,kind:def.text?'speech':gn.kind,ratio:def.ratio?gn.ratio:'',duration:Number(gn.duration)||5})
             gn.prevPrompt=gn.prompt;gn.prompt=r.prompt
             gn.polishNote=(r.usedBrand?t('已带上「{0}」的品牌资料。',r.brandName):'')+(r.notes||'')
-          }catch(err){gn.error=err.message}
+          }catch(err){setFailure(gn,err.message,err.code)}
           gn.polishing=false;renderGen();return
         }
         if(act==='gset'){const p=gen.querySelector('#gnPrompt');if(p)gn.prompt=p.value;gn[el.dataset.key]=el.dataset.key==='duration'?Number(val):val;renderGen();return}

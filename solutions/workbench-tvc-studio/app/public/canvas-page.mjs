@@ -3,6 +3,7 @@
 // 生成走「模型配置」里选的通道：自有模型（/api/media-generate），或 LibTV（图片 / 视频，用个人账号额度）；
 // 画布跟着项目走：从技能进来先建项目，项目的画布存在项目文件夹里的「画布.json」；默认项目用工作目录「画布/canvas.json」。撤销 / 重做只记节点和连线，不记视图。
 import {t,statusText} from './locale.mjs'
+import {setFailure} from './content-blocked.mjs'
 import {icon} from './icons.mjs'
 import {keyLabel} from './shortcut-label.mjs'
 import {studioHeaders,accountRequest,imageData} from './jimeng-account.mjs'
@@ -247,7 +248,7 @@ async function api(path,body,signal){
   const r=await fetch(path,{method:'POST',cache:'no-store',headers:studioHeaders({'Content-Type':'application/json'}),body:JSON.stringify(body||{}),signal})
   let data=null
   try{data=await r.json()}catch{}
-  if(!r.ok)throw new Error(data?.error||t('本机服务没有完成操作（{0}）。',r.status))
+  if(!r.ok)throw Object.assign(new Error(data?.error||t('本机服务没有完成操作（{0}）。',r.status)),{status:r.status,...(data?.code?{code:data.code}:{})})
   return data
 }
 const readAsDataUrl=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(file)})
@@ -528,7 +529,7 @@ export function createCanvasPage(o){
     if(libtvMode())return runLibtv(node,prompt)
     const kind=node.type==='audio'?node.audioKind:TYPES[node.type].kind,type=node.type
     const ctrl=new AbortController();stoppers.set(id,ctrl)
-    running.add(id);runStart.set(id,Date.now());node.status='running';node.error='';render()
+    running.add(id);runStart.set(id,Date.now());node.status='running';node.error=node.hint='';render()
     try{
       const refUrls=await Promise.all(refs.map(shrinkRef))
       const frames=type==='video'?videoFrames(images.map((x,i)=>({id:x.id,ref:refUrls[i]})),modeOf(node)).body:null
@@ -540,26 +541,26 @@ export function createCanvasPage(o){
       if(type==='image'){if(!r.images?.length)throw new Error(t('服务没有返回图片。'));res={src:r.images[0],url:r.urls?.[0]||''}}
       else if(type==='video'){if(!r.items?.length)throw new Error(t('服务没有返回视频。'));res={lib:r.items[0].id}}
       else{if(!r.audio)throw new Error(t('服务没有返回音频。'));res={src:'data:'+r.audio.mimeType+';base64,'+r.audio.base64}}
-      finishRun(id,cur=>{pushResult(cur,{...res,model:r.model||''});cur.status='done';cur.error=''})
-    }catch(err){if(!ctrl.signal.aborted)finishRun(id,cur=>{cur.status='';cur.error=err.message})}
+      finishRun(id,cur=>{pushResult(cur,{...res,model:r.model||''});cur.status='done';cur.error=cur.hint=''})
+    }catch(err){if(!ctrl.signal.aborted)finishRun(id,cur=>{cur.status='';setFailure(cur,err.message,err.code)})}
     finally{stoppers.delete(id)}
   }
   // ── LibTV：提交即扣额度。requestId 先存进节点再提交，同一个 requestId 服务端不会跑第二次；刷新后只查状态 ──
   async function runLibtv(node,prompt){
     const id=node.id,kind=node.type
     // 每次提交都要先在节点上确认（每次都扣额度）；确认只对这个节点的这一次有效
-    if(libtvAgreed!==id){confirming.add(id);node.error='';render();return}
+    if(libtvAgreed!==id){confirming.add(id);node.error=node.hint='';render();return}
     libtvAgreed='';confirming.delete(id)
     const task={id:crypto.randomUUID(),kind,at:Date.now()}
-    node.libtv=task;node.status='running';node.error='';running.add(id);runStart.set(id,task.at)
+    node.libtv=task;node.status='running';node.error=node.hint='';running.add(id);runStart.set(id,task.at)
     save();flushSave();render()
     try{
       const r=await accountRequest('libtvFreeRun',{confirmed:true,kind,prompt,ratio:RATIOS.includes(node.ratio)?node.ratio:'16:9',
         ...(kind==='video'?{duration:[5,10].includes(Number(node.duration))?Number(node.duration):5}:{}),title:node.title||''},{requestId:task.id})
-      if(r.status==='failed'){finishRun(id,cur=>{delete cur.libtv;cur.status='';cur.error=r.reason||t('LibTV 没有生成成功。')});return}
+      if(r.status==='failed'){finishRun(id,cur=>{delete cur.libtv;cur.status='';setFailure(cur,r.reason||t('LibTV 没有生成成功。'),r.code)});return}
     }catch(err){
       // 连不上本机服务时任务可能已经建好：保留编号，之后可以「查询 LibTV 结果」；服务端明确拒绝的就没有扣额度
-      finishRun(id,cur=>{if(!err.connection)delete cur.libtv;cur.status='';cur.error=err.message})
+      finishRun(id,cur=>{if(!err.connection)delete cur.libtv;cur.status='';setFailure(cur,err.message,err.code)})
       return
     }
     running.delete(id)
@@ -570,7 +571,7 @@ export function createCanvasPage(o){
     const start=find(id)
     if(running.has(id)||!start?.libtv?.id)return
     const task=start.libtv
-    running.add(id);if(!runStart.has(id))runStart.set(id,task.at||Date.now());start.status='running';start.error='';render()
+    running.add(id);if(!runStart.has(id))runStart.set(id,task.at||Date.now());start.status='running';start.error=start.hint='';render()
     let wait=1500,fails=0
     try{
       for(;;){
@@ -596,13 +597,13 @@ export function createCanvasPage(o){
           if(!f.ok)throw new Error(d?.error||t('视频导入素材库失败。'))
           res={src:'',url:'',lib:d.item.id}
         }
-        if(!finishRun(id,cur=>{pushResult(cur,{...res,model:'LibTV'});delete cur.libtv;cur.status='done';cur.error=''}))
+        if(!finishRun(id,cur=>{pushResult(cur,{...res,model:'LibTV'});delete cur.libtv;cur.status='done';cur.error=cur.hint=''}))
           {note=t('LibTV 已生成完成，但对应的节点已不在画布上。');paintNote()}
         return
       }
     }catch(err){
       if(err.gone){finishRun(id,()=>{});note=t('LibTV 已生成完成，但对应的节点已不在画布上；可以到 LibTV 的「AI 生成」画布查看。');paintNote();return}
-      finishRun(id,cur=>{if(err.drop)delete cur.libtv;cur.status='';cur.error=err.message})
+      finishRun(id,cur=>{if(err.drop)delete cur.libtv;cur.status='';setFailure(cur,err.message,err.code)})
     }
   }
   async function videoUrl(id){
@@ -768,7 +769,7 @@ export function createCanvasPage(o){
     const refNote=lib&&upstream(n).some(x=>x.type==='image')?`<p class="cv-tip">${icon('info',12)}${t('LibTV 路线不使用参考图，连进来的图片会被忽略。')}</p>`:''
     if(lib&&confirming.has(n.id)&&!busy)return refNote+`<div class="cv-confirm"><p>${n.type==='video'?t('将用你的 LibTV 账号额度生成一条 {0} 秒视频，提交后立即扣除。',Number(n.duration)===10?10:5):t('将用你的 LibTV 账号额度生成一张图片，提交后立即扣除。')}</p>
       <div><button type="button" class="soft" data-cv="libtvCancel" data-id="${n.id}">${t('取消')}</button><button type="button" class="primary" data-cv="libtvGo" data-id="${n.id}">${t('确认用 LibTV 额度生成')}</button></div></div>`
-    const info=n.error?`<span class="cv-err" title="${e(statusText(n.error))}">${e(statusText(n.error))}</span>`:n.model?`<span class="tiny">${e(n.model)}</span>`:lib?`<span class="tiny">LibTV</span>`:'<span></span>'
+    const info=n.error?`<span class="cv-err" title="${e(statusText(n.error))}">${e(statusText(n.error))}</span>`:n.hint?`<span class="cv-hint" title="${e(statusText(n.hint))}">${icon('info',13)}${e(statusText(n.hint))}</span>`:n.model?`<span class="tiny">${e(n.model)}</span>`:lib?`<span class="tiny">LibTV</span>`:'<span></span>'
     const label=busy?'<i class="dot-loader"></i> '+t(n.libtv?'LibTV 生成中':'生成中')+' <span class="mono" data-cv-eta="'+e(n.id)+'" aria-hidden="true">'+e(etaText(n))+'</span>'
       :n.libtv?.id?icon('reload',13)+' '+t('查询 LibTV 结果')
       :icon('spark',13)+' '+t(n.src||n.lib?'重新生成':'生成')
@@ -912,7 +913,7 @@ export function createCanvasPage(o){
     if(act==='frameMode'&&node){node.frameMode=val==='refs'?'refs':'frames';save();render();return}
     if(act==='swapRefs'&&node){const ids=frameItems(node).map(x=>x.id);node.order=[...ids.slice(1),ids[0]];save();render();return}
     if(act==='audioKind'&&node){node.audioKind=val;save();render();return}
-    if(act==='pickHist'&&node){const h=node.history?.[Number(val)];if(h){Object.assign(node,{src:h.src||'',url:h.url||'',lib:h.lib||'',model:h.model||''});node.error='';save();render()}return}
+    if(act==='pickHist'&&node){const h=node.history?.[Number(val)];if(h){Object.assign(node,{src:h.src||'',url:h.url||'',lib:h.lib||'',model:h.model||''});node.error=node.hint='';save();render()}return}
     if(act==='grab'&&node){void grabFrame(node,el.dataset.at||'current');return}
     if(act==='continue'&&node){void continueShot(node);return}
     if(act==='stop'){stopRun(id);return}

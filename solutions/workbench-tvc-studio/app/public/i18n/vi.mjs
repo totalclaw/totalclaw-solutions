@@ -2321,4 +2321,9 @@ export default {
 "密钥已填写": "Đã điền khóa",
 "可选的服务": "Dịch vụ có thể chọn",
 "已就绪": "Sẵn sàng",
+"提示词含有敏感词，请修改后再生成。": "Câu lệnh có từ nhạy cảm. Vui lòng sửa rồi tạo lại.",
+"参考图含有敏感内容，请换一张图再生成。": "Ảnh tham chiếu có nội dung nhạy cảm. Vui lòng đổi ảnh khác rồi tạo lại.",
+"生成的内容含有敏感信息，请修改提示词后再生成。": "Nội dung tạo ra có thông tin nhạy cảm. Vui lòng sửa câu lệnh rồi tạo lại.",
+"提示词或参考图含有敏感内容，请修改后再生成。": "Câu lệnh hoặc ảnh tham chiếu có nội dung nhạy cảm. Vui lòng sửa rồi tạo lại.",
+"文案或描述含有敏感词，请修改后再生成。": "Lời thoại hoặc mô tả có từ nhạy cảm. Vui lòng sửa rồi tạo lại.",
 }

@@ -2314,4 +2314,9 @@ export default {
 "密钥已填写": "Kunci telah diisi",
 "可选的服务": "Perkhidmatan tersedia",
 "已就绪": "Sedia",
+"提示词含有敏感词，请修改后再生成。": "Gesaan mengandungi perkataan sensitif. Sila ubah dan jana semula.",
+"参考图含有敏感内容，请换一张图再生成。": "Imej rujukan mengandungi kandungan sensitif. Sila guna imej lain dan jana semula.",
+"生成的内容含有敏感信息，请修改提示词后再生成。": "Kandungan yang dijana mengandungi maklumat sensitif. Sila ubah gesaan dan jana semula.",
+"提示词或参考图含有敏感内容，请修改后再生成。": "Gesaan atau imej rujukan mengandungi kandungan sensitif. Sila ubah dan jana semula.",
+"文案或描述含有敏感词，请修改后再生成。": "Skrip atau penerangan mengandungi perkataan sensitif. Sila ubah dan jana semula.",
 }

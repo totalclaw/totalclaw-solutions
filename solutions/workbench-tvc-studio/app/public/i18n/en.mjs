@@ -1631,4 +1631,9 @@ export default {
 "创意描述已更新。": "Creative brief updated.",
 "先写几句创意描述，或上传参考图并识别后再润色。": "Write a few lines of the brief, or upload and recognize reference images, before polishing.",
 "请描述你的创意。上传的图都是参考图，可写「图1参考建筑外观，图2参考室内布局」；写好后可点「AI 润色」结合参考图把创意写得更具体。": "Describe your idea. Every uploaded image is a reference, e.g. “Image 1 for the building exterior, Image 2 for the interior layout”. Then click “AI polish” to make the brief more specific using the references.",
+"提示词含有敏感词，请修改后再生成。": "The prompt contains sensitive words. Please revise it and generate again.",
+"参考图含有敏感内容，请换一张图再生成。": "The reference image contains sensitive content. Please use a different image and generate again.",
+"生成的内容含有敏感信息，请修改提示词后再生成。": "The generated content contains sensitive material. Please revise the prompt and generate again.",
+"提示词或参考图含有敏感内容，请修改后再生成。": "The prompt or reference image contains sensitive content. Please revise and generate again.",
+"文案或描述含有敏感词，请修改后再生成。": "The script or description contains sensitive words. Please revise it and generate again.",
 }

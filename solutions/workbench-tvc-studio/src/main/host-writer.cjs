@@ -395,10 +395,10 @@ function createHostWriter(o) {
       const status = Number(err && err.status) || statusOf(err);
       if (res.headersSent) {
         log.warn('媒体生成失败', { error: String(err && err.message || err).slice(0, 300) });
-        return res.end(JSON.stringify({ error: { message: String(err && err.message || '调用失败').slice(0, 500), status: status >= 400 && status < 600 ? status : 502 } }));
+        return res.end(JSON.stringify({ error: { message: String(err && err.message || '调用失败').slice(0, 500), status: status >= 400 && status < 600 ? status : 502, ...(err && err.code === 'CONTENT_BLOCKED' ? { code: err.code } : {}) } }));
       }
       log.warn(path === '/asr' ? '语音转写失败' : path === '/settings' ? '系统模型设置失败' : path === '/media/embed' ? '在线向量失败' : '媒体生成失败', { error: String(err && err.message || err).slice(0, 300) });
-      send(res, status >= 400 && status < 600 ? status : 502, { error: { message: String(err && err.message || '调用失败').slice(0, 500) } });
+      send(res, status >= 400 && status < 600 ? status : 502, { error: { message: String(err && err.message || '调用失败').slice(0, 500), ...(err && err.code === 'CONTENT_BLOCKED' ? { code: err.code } : {}) } });
     }
   }
 

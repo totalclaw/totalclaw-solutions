@@ -90,9 +90,25 @@ const PLATFORMS = {
 };
 /** 这份密钥属于哪个平台（index.cjs 的 ark() 标了 platform；旧版不标 = 国内火山方舟） */
 const platformOf = (c) => PLATFORMS[c && c.platform === 'byteplus' ? 'byteplus' : 'volcengine'];
+/**
+ * 内容审核拦截（方舟 / BytePlus 的 *SensitiveContentDetected 一类错误码，或上游说明里带 sensitive / 敏感 / 违规）：
+ * 不当报错，只提示用户哪里含敏感内容、怎么改；上游原文（英文、Request id）一律不外传。不是审核拦截返回空串。
+ */
+const BLOCKED = /Sensitive|敏感|违规|审核不通过|未通过审核|content.?polic|policy.?violation|moderation|nsfw|risk.?control/i;
+function moderationMessage(code, msg) {
+  const s = `${code || ''} ${msg || ''}`;
+  if (!BLOCKED.test(s)) return '';
+  if (/InputImage|input image|reference image|参考图/i.test(s)) return '参考图含有敏感内容，请换一张图再生成。';
+  if (/Output|generated|生成结果/i.test(s)) return '生成的内容含有敏感信息，请修改提示词后再生成。';
+  if (/InputText|input text|prompt|提示词/i.test(s)) return '提示词含有敏感词，请修改后再生成。';
+  return '提示词或参考图含有敏感内容，请修改后再生成。';
+}
+const blockedError = (message) => Object.assign(fail(message, 400), { code: 'CONTENT_BLOCKED' });
 function arkError(status, text, what = '', P = PLATFORMS.volcengine) {
-  let msg = '';
-  try { const j = JSON.parse(text); msg = (j.error && (j.error.message || j.error.code)) || j.message || ''; } catch { msg = String(text || '').slice(0, 200); }
+  let msg = '', code = '';
+  try { const j = JSON.parse(text); msg = (j.error && (j.error.message || j.error.code)) || j.message || ''; code = (j.error && j.error.code) || j.code || ''; } catch { msg = String(text || '').slice(0, 200); }
+  const blocked = status >= 400 && status < 500 && moderationMessage(code, msg);
+  if (blocked) return blockedError(blocked);
   if (modelNotActivated(status, text)) return fail(`你的${P.name}账号还没有开通${what || '这个模型'}。${P.openHint}`, 400);
   if (modelMissing(status, text)) return fail(`${P.name}找不到${what || '这个模型'}：型号可能写错了，或当前地域没有这个模型。请到「模型配置」核对型号。`, 400);
   if (status === 401 || status === 403) return fail(`${P.name}密钥无效或没有开通这个模型，请到「模型配置」核对。` + (msg ? `（${msg}）` : ''), 400);
@@ -165,7 +181,14 @@ function createMediaGateway(o) {
    * @param {{kind:'image'|'video'|'music'|'tts', prompt?:string, text?:string, ratio?:string, duration?:number, imageUrl?:string, endImageUrl?:string, refImageUrls?:string[], voice?:string}} req
    * @returns {Promise<{files:string[], urls:string[], model:string, audioBase64?:string, mimeType?:string}>}
    */
+  /** 所有通道（自有模型、fal、自定义服务）被内容审核拦下时都只回提示，不回上游原文 */
   async function generate(req, signal) {
+    try { return await generateRaw(req, signal); } catch (err) {
+      const blocked = err && err.code !== 'CONTENT_BLOCKED' && !(err.status >= 500 && /^当前 qiye-app/.test(err.message || '')) && moderationMessage(err.code, err.message);
+      throw blocked ? blockedError(blocked) : err;
+    }
+  }
+  async function generateRaw(req, signal) {
     const def = KINDS[req && req.kind];
     if (!def) throw Object.assign(new Error('未知的生成类型'), { status: 400 });
     if (req.kind === 'tts') {
@@ -238,7 +261,11 @@ function createMediaGateway(o) {
     let json = {};
     try { json = JSON.parse(text); } catch { throw fail(`${P.name}返回的不是有效的 JSON。`); }
     const item = (Array.isArray(json.data) ? json.data : []).find((x) => x && (x.b64_json || x.url));
-    if (!item) throw fail('图片生成失败：' + String((json.error && json.error.message) || (json.data && json.data[0] && json.data[0].error && json.data[0].error.message) || '没有返回图片').slice(0, 240));
+    if (!item) {
+      const er = json.error || (json.data && json.data[0] && json.data[0].error) || {};
+      const blocked = moderationMessage(er.code, er.message);
+      throw blocked ? blockedError(blocked) : fail('图片生成失败：' + String(er.message || '没有返回图片').slice(0, 240));
+    }
     let data;
     if (item.b64_json) data = Buffer.from(item.b64_json, 'base64');
     else {
@@ -288,7 +315,11 @@ function createMediaGateway(o) {
       const st = String(j.status || '').toLowerCase();
       last = st || last;
       if (VIDEO_DONE.has(st)) { url = String((j.content && j.content.video_url) || j.video_url || j.url || ''); if (!url) throw fail('Seedance 任务已完成，但没有返回视频地址。'); break; }
-      if (VIDEO_FAILED.has(st)) throw fail('Seedance 生成失败：' + String((j.error && j.error.message) || j.status_msg || j.message || st).slice(0, 300));
+      if (VIDEO_FAILED.has(st)) {
+        const why = String((j.error && j.error.message) || j.status_msg || j.message || st);
+        const blocked = moderationMessage(j.error && j.error.code, why);
+        throw blocked ? blockedError(blocked) : fail('Seedance 生成失败：' + why.slice(0, 300));
+      }
       await sleep(o.pollMs || 5000);
     }
     if (!url) throw fail(`Seedance 等待超时（最后状态：${last || '未知'}）`, 504);
@@ -450,7 +481,8 @@ function createMediaGateway(o) {
     const st = String(j.status || '').toLowerCase();
     if (VIDEO_FAILED.has(st)) {
       const why = String((j.error && (j.error.message || j.error.code)) || j.status_msg || j.message || st);
-      return { status: 'failed', reason: seedanceReason(why, st) };
+      const blocked = moderationMessage(j.error && j.error.code, why);
+      return { status: 'failed', reason: blocked || seedanceReason(why, st), ...(blocked ? { code: 'CONTENT_BLOCKED' } : {}) };
     }
     if (!VIDEO_DONE.has(st)) return { status: 'running', state: st || 'queued' };
     const url = String((j.content && j.content.video_url) || j.video_url || '');
@@ -531,7 +563,8 @@ function seedAudioError(status, text, P = PLATFORMS.volcengine) {
   let msg = '', code = '';
   try { const j = JSON.parse(text); msg = (j.error && j.error.message) || j.message || ''; code = (j.error && j.error.code) || ''; } catch { msg = String(text || '').slice(0, 200); }
   if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail(`${P.name}配音配乐请求已到并发上限，稍后自动重试。`, 429);
-  if (/Sensitive|审核|risk|违规|policy/i.test(`${code} ${msg}`)) return fail('Seed Audio 判定文案或描述不合规，没有生成。请调整后重试。', 400);
+  const blocked = moderationMessage(code, msg);
+  if (blocked) return blockedError(blocked.replace('提示词', '文案或描述'));
   return arkError(status, text, '配音配乐模型（Seed Audio 1.5）', P);
 }
 /**
@@ -548,7 +581,8 @@ const REAL_FACE = /face|人脸|真人|portrait|real.?person|PrivacyInformation/i
 function seedanceReason(message, code = '') {
   const s = `${code} ${message}`;
   if (REAL_FACE.test(s)) return 'Seedance 判定参考图里有真人人脸，没有生成（不扣费）。' + ((/content\[(\d+)\]/.exec(s) || [])[1] ? `（第 ${Number(/content\[(\d+)\]/.exec(s)[1])} 张参考图）` : '');
-  if (/Sensitive|审核|risk|违规|policy/i.test(s)) return 'Seedance 判定提示词或参考图不合规，没有生成。请调整这一镜的描述或参考图后重试。';
+  const blocked = moderationMessage(code, message);
+  if (blocked) return blocked;
   return 'Seedance 生成失败：' + String(message || code).slice(0, 300);
 }
 function seedanceError(status, text, P = PLATFORMS.volcengine) {
@@ -561,8 +595,8 @@ function seedanceError(status, text, P = PLATFORMS.volcengine) {
     const n = Number((/content\[(\d+)\]/.exec(msg) || [])[1]) || 0;
     return Object.assign(fail(seedanceReason(msg, code), 400), { code: 'REAL_FACE', ...(n ? { image: n } : {}) });
   }
-  if (status === 400 && /Sensitive|审核/i.test(`${code} ${msg}`)) return fail(seedanceReason(msg, code), 400);
+  if (status === 400 && moderationMessage(code, msg)) return blockedError(moderationMessage(code, msg));
   return arkError(status, text, '视频生成模型（Seedance）', P);
 }
 
-module.exports = { createMediaGateway, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec, seedanceImages, ttsFailureMessage, PLATFORMS };
+module.exports = { createMediaGateway, moderationMessage, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec, seedanceImages, ttsFailureMessage, PLATFORMS };

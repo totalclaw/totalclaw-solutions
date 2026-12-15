@@ -1585,4 +1585,9 @@ export default {
 "请选择模型，或填写自定义模型名称。": "Bir model seçin veya özel bir model adı girin.",
 "已配置：{0}，留空就沿用": "Yapılandırıldı: {0}. Korumak için boş bırakın",
 "已配置，留空就沿用已保存的 Key": "Yapılandırıldı. Kayıtlı anahtarı korumak için boş bırakın",
+"提示词含有敏感词，请修改后再生成。": "İstem hassas kelimeler içeriyor. Lütfen düzenleyip yeniden oluşturun.",
+"参考图含有敏感内容，请换一张图再生成。": "Referans görsel hassas içerik barındırıyor. Lütfen başka bir görselle yeniden oluşturun.",
+"生成的内容含有敏感信息，请修改提示词后再生成。": "Oluşturulan içerik hassas bilgi barındırıyor. Lütfen istemi düzenleyip yeniden oluşturun.",
+"提示词或参考图含有敏感内容，请修改后再生成。": "İstem veya referans görsel hassas içerik barındırıyor. Lütfen düzenleyip yeniden oluşturun.",
+"文案或描述含有敏感词，请修改后再生成。": "Metin veya açıklama hassas kelimeler içeriyor. Lütfen düzenleyip yeniden oluşturun.",
 }

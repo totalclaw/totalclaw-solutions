@@ -58,3 +58,8 @@
 .cv-node>*{min-width:0}
 .cv-run{flex-wrap:wrap}
 .cv-run .primary{margin-left:auto;max-width:100%;white-space:normal;text-align:center;line-height:1.35}
+/* 报错是要用户照着改的话（如内容审核拦截），最多显示 4 行，不再两行就截断；全文仍在悬停提示里 */
+.cv-run .cv-err{-webkit-line-clamp:4;line-height:1.45}
+/* 内容审核拦下：是提示不是报错，用提醒色、不用红色 */
+.cv-run .cv-hint{flex:1;min-width:0;display:flex;align-items:flex-start;gap:5px;color:#e8c77a;font-size:11.5px;line-height:1.45}
+.cv-run .cv-hint svg{flex:none;margin-top:2px}

@@ -330,7 +330,8 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
           const data=await r.json().catch(()=>null)
           // 转发口先发 200 再生成（视频要几分钟），失败写在响应体的 error 里
           const late=r.ok&&data?.error?{message:data.error.message,status:Number(data.error.status)||502}:null
-          if(!r.ok||late||!data)throw Object.assign(new Error(late?.message||data?.error?.message||data?.error||'生成失败，请稍后重试。'),{status:(late?late.status:r.status)>=400&&(late?late.status:r.status)<500?(late?late.status:r.status):502})
+          if(!r.ok||late||!data)throw Object.assign(new Error(late?.message||data?.error?.message||data?.error||'生成失败，请稍后重试。'),{status:(late?late.status:r.status)>=400&&(late?late.status:r.status)<500?(late?late.status:r.status):502,
+            ...(data?.error?.code==='CONTENT_BLOCKED'?{code:'CONTENT_BLOCKED'}:{})})
           const out={model:data.model||'',urls:data.urls||[],items:[],images:[],audio:data.audioBase64?{base64:data.audioBase64,mimeType:data.mimeType||'audio/mpeg'}:null}
           for(const f of data.files||[]){
             try{
@@ -342,7 +343,8 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
           res.end(JSON.stringify(out))
         }catch(e){
           if(ctrl.signal.aborted)return
-          res.statusCode=e.status||502;res.end(JSON.stringify({error:e.status?e.message:'无法联系 qiye-app 的生成服务。'}))
+          // 内容审核拦下：带 code，页面当提示显示，不当报错
+          res.statusCode=e.status||502;res.end(JSON.stringify({error:e.status?e.message:'无法联系 qiye-app 的生成服务。',...(e.code==='CONTENT_BLOCKED'?{code:e.code}:{})}))
         }
         return
       }

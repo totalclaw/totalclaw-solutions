@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.14",
+      "version": "1.5.15",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 308,
-      "size": 6074019,
-      "treeDigest": "c6d45515c1a676a21dd087b65b94e85ad070153669abc4db6ca91dcc6c13273c",
+      "fileCount": 309,
+      "size": 6084361,
+      "treeDigest": "2bfb7cb92d068c9911a06775e14bdc55373352a5bb98aeaff11b5d54d62de8d3",
       "largeAssets": [],
-      "changelog": "每个功能都落在项目里，能从「我的项目」找回来接着做：\n\n- 「开始创作」里点任何一个功能（画布、营销成片、AI 切片、视频剪辑、图文成片、智能裁剪 / 画质增强 / 调色等加工工具、AI 视频生成、图片设计、AI 配音、AI 配乐，以及「AI 文字成片」）都先弹「新建项目」，项目名默认是功能名；同一功能做过的项目列在下面，点一下接着做。以前每次进来都是新的，做过的找不回来。\n- 这次的内容存进项目：营销成片的文案、素材、选项和已出的成片，视频剪辑的时间线和版本，AI 切片挑出的片段，加工工具选的素材、参数和结果，图文成片的图片和音乐，AI 生成的提示词和结果。打字、拖滑块这类改动停手 0.4 秒后自动保存。\n- 导出的成片写进「项目文件夹 / 成片 /」（营销成片、视频剪辑、AI 切片），AI 生成的作品存进项目自己的文件夹，不再都放进工作目录「分剪导出」和「默认项目」。重新打开项目后，已导出的成片从项目文件夹读回来预览、去剪辑。\n- 「我的项目」卡片写明是哪个功能建的，主按钮是「继续营销成片」「继续视频剪辑」这样，点开回到那个功能页、原来的内容；最近项目点开也一样。以前建的项目照旧：没有功能标记的按 AI 文字成片打开，画布项目打开画布。",
+      "changelog": "- 生成被内容审核拦下（火山方舟 / BytePlus 自有模型、fal 或自定义服务、LibTV）时不再当报错：画布节点和「AI 图片 / 视频生成」页用提醒色直接提示「提示词含有敏感词，请修改后再生成。」（参考图、生成结果被拦各有对应说法），不再显示「火山方舟返回错误（400）」和上游的英文原文、Request id。分镜生成被拦时失败原因也换成同样的提示。\n- 画布节点里的报错最多显示 4 行，不再两行就截断；全文仍在鼠标悬停提示里。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {
