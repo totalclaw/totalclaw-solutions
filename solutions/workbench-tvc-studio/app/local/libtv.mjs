@@ -4,8 +4,8 @@ import {creativeRoles,legacyVideoRole,premiumImageDirection,storyboardFrameDirec
 import {highEndCategory} from '../public/creative-category.mjs'
 import {magiVideoPrompt,referenceTokenFix,videoBindingVersion} from '../public/video-prompts.mjs'
 import {execFile,spawn} from 'node:child_process'
-import {createHash,randomUUID} from 'node:crypto'
-import {mkdir,readFile,readdir,rename,stat,writeFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {mkdir, readFile, readdir, stat, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {referenceFile,tempArea,inspectMedia} from '../companion/generation.mjs'
 import {mixedVideoRequest,generationApi,generationProgress,serverLibtvSite,insufficientCredits,createRejected} from './magi-video.mjs'
@@ -15,6 +15,7 @@ import {sceneAtmosphere} from '../services/scene-atmosphere.mjs'
 import {isSceneSheetPrompt,scenePlateRule,sceneEnvironmentText} from '../public/scene-contents.mjs'
 import {narrationAudioPrompt,narrationPromptLimit,narrationStyleIssue,repeatedNarrationSentence,voiceSampleLimit} from '../public/narration-delivery.mjs'
 import {voiceAnchor} from '../public/soundtrack.mjs'
+import {writeFileAtomic} from './atomic-file.mjs'
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status})
 const hash=v=>createHash('sha256').update(v).digest('hex')
@@ -194,8 +195,7 @@ async function load(path){
   try{return JSON.parse(await readFile(path,'utf8'))}catch(err){if(err.code==='ENOENT')return null;throw err}
 }
 async function store(path,data){
-  const tmp=path+'.'+randomUUID()
-  await writeFile(tmp,JSON.stringify(data),{mode:0o600,flag:'wx'});await rename(tmp,path)
+  await writeFileAtomic(path,JSON.stringify(data),{mode:0o600,flag:'wx'})
 }
 function projectUuid(reply){
   return [reply?.uuid,reply?.projectUuid,reply?.projectMeta?.uuid,reply?.project?.uuid,reply].find(validBoard)

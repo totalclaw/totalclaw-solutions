@@ -3,10 +3,11 @@
 // 默认位置：<work>/项目/<项目名>-<编号前 8 位>；默认项目是 <work>/默认项目（works.mjs 的作品库）。
 // 位置登记在 <work>/personal-studio/project-folders.json：第一次写文件时定下文件夹名，之后项目改名也不换文件夹。
 import {createWriteStream} from 'node:fs'
-import {cp, mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises'
+import {cp, mkdir, readFile, readdir, rm, stat, writeFile} from 'node:fs/promises'
 import {basename, dirname, isAbsolute, join, relative, resolve} from 'node:path'
 import {pipeline} from 'node:stream/promises'
 import {spawn} from 'node:child_process'
+import {replaceFile, writeFileAtomic} from './atomic-file.mjs'
 
 export const DEFAULT_ID = 'default'
 const SEG = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,119}$/
@@ -52,7 +53,7 @@ async function isEmptyDir(p) { try { return (await readdir(p)).filter(n => n !==
 export async function moveDir(src, dst) {
   await mkdir(dirname(dst), {recursive: true})
   if (await isDir(dst)) await rm(dst, {recursive: true, force: true}) // 调用方已确认是空文件夹
-  try { await rename(src, dst); return } catch (e) { if (e?.code !== 'EXDEV') throw e }
+  try { await replaceFile(src, dst); return } catch (e) { if (e?.code !== 'EXDEV') throw e }
   const tmp = dst + '.tvc-moving'
   await rm(tmp, {recursive: true, force: true})
   try {
@@ -61,7 +62,7 @@ export async function moveDir(src, dst) {
     await rm(tmp, {recursive: true, force: true}).catch(() => {})
     throw Object.assign(new Error(`复制文件失败（${e?.code || e?.message || e}），原来的文件没有动。`), {status: 500})
   }
-  await rename(tmp, dst)
+  await replaceFile(tmp, dst)
   await rm(src, {recursive: true, force: true}).catch(() => {})
 }
 
@@ -79,8 +80,7 @@ export function projectFolders(o) {
   }
   async function save() {
     await mkdir(dirname(regFile), {recursive: true})
-    await writeFile(regFile + '.part', JSON.stringify(reg, null, 1))
-    await rename(regFile + '.part', regFile)
+    await writeFileAtomic(regFile, JSON.stringify(reg, null, 1))
   }
   const checkId = id => { if (id !== DEFAULT_ID && !ID.test(String(id || ''))) throw Object.assign(new Error('项目编号无效。'), {status: 400}) }
   const defaultPath = (id, name) => id === DEFAULT_ID ? join(o.work, '默认项目') : join(o.work, '项目', `${safeName(name, '未命名创意')}-${String(id).slice(0, 8)}`)
@@ -115,7 +115,7 @@ export function projectFolders(o) {
     const part = `${target}.${process.pid}.${Date.now()}.part`
     try {
       await pipeline(req, createWriteStream(part))
-      await rename(part, target)
+      await replaceFile(part, target)
     } catch (e) { await rm(part, {force: true}).catch(() => {}); throw e }
     return {path: target}
   }

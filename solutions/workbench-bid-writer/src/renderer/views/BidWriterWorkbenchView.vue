@@ -180,6 +180,10 @@
               <strong v-else>{{ $t('检索到 {n} 条公告', { n: searchHits.length }) }}</strong>
               <span class="bw-hitbox__stat ok">{{ $t('还没截止 {n}', { n: hitCounts.open }) }}</span>
               <span class="bw-hitbox__stat">{{ $t('截止待确认 {n}', { n: hitCounts.unknown }) }}</span>
+              <!-- 已截止 / 结果公告也列出数目：三项加起来等于上面的总数；勾着「只看还能投的」时注明没显示，免得和下面分页的「共 n 条」对不上 -->
+              <span v-if="hitCounts.done" class="bw-hitbox__stat" :title="onlyOpenHits ? $t('取消勾选「只看还能投的」可以看到这些') : undefined">
+                {{ onlyOpenHits ? $t('已截止 / 结果公告 {n}（未显示）', { n: hitCounts.done }) : $t('已截止 / 结果公告 {n}', { n: hitCounts.done }) }}
+              </span>
               <span v-if="searchVia === 'browser'" class="bw-hitbox__stat" :title="$t('这次是用内置浏览器搜的（AI 工具箱的搜索服务没启动），结果可能少一些。')">
                 <i class="ri-global-line"></i>{{ $t('内置浏览器检索') }}
               </span>
@@ -239,7 +243,7 @@
               >{{ n }}</button>
             </template>
             <button type="button" class="bw-pager__btn" :disabled="hitPage >= hitPages - 1" :aria-label="$t('下一页')" @click="hitPage += 1"><i class="ri-arrow-right-s-line"></i></button>
-            <span class="bw-pager__info">{{ $t('第 {a}–{b} 条，共 {n} 条', { a: hitPage * HIT_PAGE_SIZE + 1, b: Math.min((hitPage + 1) * HIT_PAGE_SIZE, visibleHits.length), n: visibleHits.length }) }}</span>
+            <span class="bw-pager__info">{{ $t(visibleHits.length < hitList.length ? '第 {a}–{b} 条，共 {n} 条还能投的' : '第 {a}–{b} 条，共 {n} 条', { a: hitPage * HIT_PAGE_SIZE + 1, b: Math.min((hitPage + 1) * HIT_PAGE_SIZE, visibleHits.length), n: visibleHits.length }) }}</span>
           </nav>
         </div>
         <p v-else-if="searchNote && !searching" class="bw-note warn"><i class="ri-alert-line"></i>{{ searchNote }}</p>
@@ -1238,6 +1242,7 @@ watch(hitPages, (n) => { if (hitPage.value > n - 1) hitPage.value = n - 1; });
 const hitCounts = computed(() => ({
   open: hitList.value.filter((h) => h.status === 'open').length,
   unknown: hitList.value.filter((h) => !h.status || h.status === 'unknown').length,
+  done: hitList.value.filter((h) => h.status === 'closed' || h.status === 'result').length,
 }));
 /** 选过公告（抓过 / 上传过 / 手工粘贴）才显示正文、要点、逐条要求 */
 const showNoticeBody = computed(() => {

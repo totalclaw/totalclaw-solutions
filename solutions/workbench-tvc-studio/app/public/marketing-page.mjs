@@ -278,7 +278,11 @@ export function createMarketingPage(o){
               const dur=blob?await audioSeconds(blob):0
               if(dur>0){narration=blob;secs=sentenceSeconds(sentences,dur)}
               else r.note=t('配音读不出来，这条只有字幕。')
-            }catch(err){const why=String(err?.message||'');r.note=/[\u4e00-\u9fff]/.test(why)?t('配音没有成功（{0}），这条只有字幕。',why):t('配音服务没有返回声音，这条只有字幕。可以在「模型配置 → 自有模型 → 音频」检查配音模型。')}
+            }catch(err){
+              // 原因照实写出来（以前英文原因一律换成笼统的一句，看不出是哪家服务、为什么失败）
+              const why=String(err?.message||'').replace(/\s+/g,' ').trim().slice(0,200)
+              r.note=why?t('配音没有成功（{0}），这条只有字幕。',why):t('配音服务没有返回声音，这条只有字幕。可以在「模型配置 → 自有模型 → 语音合成」检查配音服务。')
+            }
           }else if(st.voice)r.note=t('没有可用的配音模型，这条只有字幕，没有配音。')
           if(!secs)secs=sentences.map(estimateSeconds)
           secs[secs.length-1]=Math.round((secs[secs.length-1]+TAIL)*100)/100

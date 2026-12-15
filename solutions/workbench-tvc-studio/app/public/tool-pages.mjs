@@ -835,7 +835,6 @@ export function createToolPages(o){
     try{
       const [media,main,shared,state]=await Promise.all([settings('mediaGet'),settings('mainGet').catch(()=>null),settings('mediaShared').catch(()=>null),api('/api/media-models').catch(()=>null)])
       md.ark=state?.ark||null
-      md.hostRegion=media?.region==='intl'?'intl':'cn'
       md.shared=shared?.envs||{}
       md.kinds=(media?.kinds||[]).filter(k=>OWN_KINDS.includes(k.kind)).sort((x,y)=>OWN_KINDS.indexOf(x.kind)-OWN_KINDS.indexOf(y.kind))
       md.active=main?.active?.provider?main.active:null
@@ -849,27 +848,15 @@ export function createToolPages(o){
   // 和系统主模型同一家的服务（如主模型用豆包 → 豆包 Seedream / Seedance 的火山方舟密钥）可以直接用主模型的密钥
   const sharedFrom=f=>f.secret&&!f.set?md.shared[f.env]||'':''
   const coverable=p=>{const req=p.keys.filter(f=>f.required!==false&&f.secret);return req.length>0&&req.every(f=>f.set||sharedFrom(f))&&req.some(f=>sharedFrom(f))}
-  // 音乐这类服务分地区（宿主给每家标了 region）：「中国 / 中国之外」只列这一地区的服务。
-  // 地区默认：选过就记住；没选过看当前默认服务在哪个地区；再看哪个地区已经有配好的服务（只有一个地区有时选它——
-  // 例如已配火山方舟 Key，豆包 Seed Audio 现成可用，就默认「中国」，不因为这台电脑时区设在海外就跳到「中国之外」）；
-  // 都没有才跟这台机器的网络区域（宿主 mediaGet 回的 region）
-  const MD_REGION_KEY='tvc-studio.media-region'
+  // 服务分地区（宿主给每家标了 region：cn = 中国大陆，intl = 海外，不标 = 两边都能用）。
+  // 地区跟着界面语言走：中文界面列国内的服务（火山方舟、通义、可灵…），其它语言列海外的（BytePlus、OpenAI、ElevenLabs…），
+  // 不另设「地区」开关。已经配好的、正设为默认的照常列出，换了界面语言也不会看不到自己在用的服务。
+  const uiRegion=()=>/^zh/i.test(currentLanguage()||'')?'cn':'intl'
   const regional=k=>!!k?.providers.some(p=>p.region)
-  const mdRegion=k=>{
-    try{const v=JSON.parse(localStorage.getItem(MD_REGION_KEY)||'{}')[k.kind];if(v==='cn'||v==='intl')return v}catch{/* 读不到就用默认 */}
-    const active=k.providers.find(p=>p.id===k.activeProvider)?.region
-    if(active)return active
-    const ready=[...new Set(k.providers.filter(p=>p.configured&&p.region).map(p=>p.region))]
-    if(ready.length===1)return ready[0]
-    return md.hostRegion||'cn'
-  }
-  const inRegion=k=>regional(k)?k.providers.filter(p=>!p.region||p.region===mdRegion(k)):k.providers
-  /** 切地区：记住选择；当前选的服务不在新地区时，改选新地区的默认服务，没有就选推荐的那家 */
-  function setRegion(k,region){
-    const prev=mdProvider(k)?.id
-    try{const all=JSON.parse(localStorage.getItem(MD_REGION_KEY)||'{}');all[k.kind]=region;localStorage.setItem(MD_REGION_KEY,JSON.stringify(all))}catch{/* 只影响记住选择 */}
-    const list=inRegion(k)
-    if(!list.some(p=>p.id===prev))md.provider[k.kind]=(list.find(p=>p.id===k.activeProvider)||list.find(p=>p.featured)||list[0])?.id||''
+  const inRegion=k=>{
+    if(!regional(k))return k.providers
+    const r=uiRegion()
+    return k.providers.filter(p=>!p.region||p.region===r||p.id===k.activeProvider||(p.configured&&p.keys.some(f=>f.secret&&f.set)))
   }
   const mdProvider=k=>{const list=inRegion(k);return list.find(p=>p.id===(md.provider[k.kind]||k.activeProvider))||list.find(p=>p.configured)||list.find(p=>p.featured&&coverable(p))||list.find(coverable)||(regional(k)&&list.find(p=>p.featured))||list[0]||null}
   /** 这家服务要什么密钥：Seed Audio 用的是已配置的火山方舟 Key，说清楚不用另申请 */
@@ -887,12 +874,10 @@ export function createToolPages(o){
     const opts=[...pv.models,...(cur&&!pv.models.some(m=>m.id===cur)?[{id:cur,label:cur}]:[])]
     return `<label>${t('模型')}<select class="input" id="mdModel"><option value="" ${cur?'':'selected'}>${e(t('默认（{0}）',def&&!/[（(]/.test(def.label)?def.label:pv.defaultModel||t('用默认')))}</option>${opts.map(m=>`<option value="${e(m.id)}" ${m.id===cur?'selected':''}>${e(m.label+(m.note?' · '+m.note:''))}</option>`).join('')}</select></label>`
   }
-  /** 地区切换 + 这一地区有哪些服务、各自适合做什么（用户不用先知道有哪些模型） */
+  /** 这一地区（跟界面语言）有哪些服务、各自适合做什么（用户不用先知道有哪些模型） */
   function regionBlock(k){
-    const r=mdRegion(k)
-    const btn=(v,l)=>`<button type="button" class="choice ${r===v?'selected':''}" data-tp="mdRegion" data-value="${v}" aria-pressed="${r===v}"><b>${t(l)}</b></button>`
     const list=inRegion(k).map(p=>`<li><b>${e(p.label)}</b>${p.featured?` <span class="pill green">${t('推荐')}</span>`:''}${p.configured?` <span class="pill">${t('已就绪')}</span>`:''}${p.bestFor?`<span class="tiny"> — ${e(p.bestFor)}</span>`:''}</li>`).join('')
-    return `<div class="tp-md-region"><div class="fieldhead"><span>${t('地区')}</span></div><div class="tp-choices" role="group">${btn('cn','中国')}${btn('intl','中国之外')}</div>
+    return `<div class="tp-md-region"><p class="tiny">${t(uiRegion()==='cn'?'按界面语言列出中国大陆能用的服务；切换成其它语言会列海外服务（如火山方舟国际版 BytePlus）。':'按界面语言列出海外能用的服务（如火山方舟国际版 BytePlus）；切换成中文会列中国大陆的服务。')}</p>
       <p class="tiny">${t('可选的服务')}</p><ul class="tp-md-list">${list}</ul></div>`
   }
   /** 还没设默认、但能用主模型密钥配好的类型 → 用哪个服务 */
@@ -1370,7 +1355,6 @@ export function createToolPages(o){
         if(act==='dsOpen'){md.ds.open=true;md.ds.error='';md.editMain=false;md.mainNote='';renderModels();models.querySelector('#dsKey')?.focus();return}
         if(act==='dsClose'){md.ds.open=false;md.ds.error='';renderModels();return}
         if(act==='dsSave'){await saveDeepseek();return}
-        if(act==='mdRegion'){const k=mdKind();if(k&&(val==='cn'||val==='intl')){setRegion(k,val);md.note='';md.error='';md.confirm=null;renderModels()}return}
         if(act==='saveMedia'){await saveMedia();return}
         if(act==='syncMain'){await syncMain();return}
         if(act==='saveMain'){await saveMain();return}

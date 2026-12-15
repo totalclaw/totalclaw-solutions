@@ -14,7 +14,8 @@ import {Readable} from 'node:stream'
 import {splitSegments, parseScenes, parseSilences} from '../public/segments.mjs'
 import {beatDurations, beatGrid} from './beats.mjs'
 import {cropXExpr, normalizeTrack} from '../public/face-track.mjs'
-import {frameScore, pickCover, writeFrame, imageType, encodeImage, embedCover} from './video-cover.mjs'
+import {frameScore, pickCover, writeFrame, imageType, encodeImage, embedCover, mediaToolBroken, mediaToolError} from './video-cover.mjs'
+import {replaceFile, writeFileAtomic} from './atomic-file.mjs'
 
 const MAX_IMPORT = 4 * 1024 ** 3
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i
@@ -33,7 +34,7 @@ async function readJson(req) {
 function exec(cmd, args, {timeout = 600000, signal} = {}) {
   return new Promise((resolve, reject) => {
     let child
-    try { child = spawn(cmd, args, {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']}) } catch (e) { reject(e); return }
+    try { child = spawn(cmd, args, {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']}) } catch (e) { reject(mediaToolBroken({error: e}) ? mediaToolError() : e); return }
     const out = [], err = []
     let errSize = 0
     child.stdout.on('data', c => out.push(c))
@@ -41,11 +42,12 @@ function exec(cmd, args, {timeout = 600000, signal} = {}) {
     const timer = setTimeout(() => child.kill('SIGKILL'), timeout)
     const abort = () => child.kill('SIGKILL')
     signal?.addEventListener('abort', abort, {once: true})
-    child.on('error', e => { clearTimeout(timer); reject(e) })
+    child.on('error', e => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(mediaToolBroken({error: e}) ? mediaToolError() : e) })
     child.on('close', code => {
       clearTimeout(timer); signal?.removeEventListener('abort', abort)
       const stderr = Buffer.concat(err).toString('utf8')
       if (signal?.aborted) return reject(fail('已取消', 499))
+      if (code !== 0 && mediaToolBroken({code, stderr})) return reject(mediaToolError())
       resolve({code, stdout: Buffer.concat(out), stderr})
     })
   })
@@ -307,11 +309,16 @@ export function mediaLibrary(o) {
   // 封面信息单独存在 cover.json（分析、加工任务会拿着旧的 item 反复保存，不能让它们把封面改回去）
   async function save(item) {
     const {coverAt, coverSource, coverV, ...rest} = item
-    const tmp = metaFile(item.id) + '.part'
-    await writeFile(tmp, JSON.stringify(rest))
-    await rename(tmp, metaFile(item.id))
+    await writeFileAtomic(metaFile(item.id), JSON.stringify(rest))
   }
   const sourceOf = item => join(dir(item.id), 'source' + item.ext)
+  // ffmpeg / ffprobe 真能跑起来才算有（以前只看配没配路径，找不到文件也报 true）；能用就记住，不能用 30 秒后再试
+  let toolsCheck = null
+  function toolsReady() {
+    if (toolsCheck && (toolsCheck.ok || Date.now() - toolsCheck.at < 30000)) return toolsCheck.ok
+    return Promise.all([ffmpeg, ffprobe].map(c => exec(c, ['-version'], {timeout: 15000}).then(r => r.code === 0, () => false)))
+      .then(r => (toolsCheck = {ok: r.every(Boolean), at: Date.now()}).ok)
+  }
 
   // ── 封面（首屏图）：素材目录里的 cover.jpg + cover.json {at, source:'auto'|'frame'|'upload', v}。
   //    auto 按内容挑帧（video-cover.mjs，避开淡入白场 / 黑场 / 纯色）；frame 用户指定的时间点；upload 用户上传的图片（重新编码成 JPEG）
@@ -321,8 +328,7 @@ export function mediaLibrary(o) {
     try { const c = JSON.parse(await readFile(coverJson(id), 'utf8')); return c && c.v ? c : null } catch { return null }
   }
   async function writeCover(id, c) {
-    await writeFile(coverJson(id) + '.part', JSON.stringify(c))
-    await rename(coverJson(id) + '.part', coverJson(id))
+    await writeFileAtomic(coverJson(id), JSON.stringify(c))
     return c
   }
   // 同一素材的封面操作排队（后台自动封面不会盖掉用户刚选的）
@@ -433,7 +439,7 @@ export function mediaLibrary(o) {
     let size = 0
     try {
       await pipeline(req, async function* (src) { for await (const c of src) { size += c.length; if (size > MAX_IMPORT) throw fail('单个素材不能超过 4 GB。', 413); yield c } }, createWriteStream(temp))
-      await rename(temp, target)
+      await replaceFile(temp, target)
       const info = await probe(target)
       const item = {id, name, ext, size, ...info, addedAt: Date.now(), analysis: {state: 'idle'}}
       await save(item)
@@ -592,7 +598,7 @@ export function mediaLibrary(o) {
       const r = await exec(ffmpeg, args, {timeout: 900000})
       if (r.code !== 0) { await rm(temp, {force: true}); failed.push({name, error: '导出失败'}); log('切片导出失败', {name, error: r.stderr.slice(-300)}); continue }
       if (coverJpg && body.coverEmbed !== false) await embedCover(ffmpeg, temp, coverJpg, {log})
-      await rename(temp, join(target, name))
+      await replaceFile(temp, join(target, name))
       done.push(name)
     }
     return {folder, done, failed}
@@ -668,7 +674,7 @@ export function mediaLibrary(o) {
       const r = await exec(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', temp], {timeout: 60000})
       const v = r.code === 0 ? JSON.parse(r.stdout.toString('utf8') || '{}').streams?.[0] : null
       if (!(v?.width > 0 && v?.height > 0)) throw fail('抠像蒙版不是有效的视频，请重新抠像。')
-      await rename(temp, target)
+      await replaceFile(temp, target)
     } catch (e) { await rm(temp, {force: true}); throw e }
     for (const n of await readdir(dir(item.id))) {
       const m = matteName.exec(n)
@@ -740,7 +746,7 @@ export function mediaLibrary(o) {
     const id = createHash('sha256').update(text).digest('hex').slice(0, 16)
     const name = basename(String(url.searchParams.get('name') || 'LUT')).replace(/\.cube$/i, '').replace(/[\u0000-\u001f]/g, '').slice(0, 60) || 'LUT'
     await mkdir(lutDir(), {recursive: true})
-    await writeFile(lutPath(id) + '.part', text); await rename(lutPath(id) + '.part', lutPath(id))
+    await writeFileAtomic(lutPath(id), text)
     await writeFile(join(lutDir(), id + '.json'), JSON.stringify({id, name, size: lut.size, addedAt: Date.now()}))
     return {lut: {id, name, size: lut.size}}
   }
@@ -857,7 +863,7 @@ export function mediaLibrary(o) {
         const r = await exec(ffmpeg, args, {timeout: 3600000, signal: ctrl.signal})
         if (r.code !== 0) throw new Error(r.stderr.slice(-300))
         const final = join(dir(id), 'source' + ext)
-        await rename(temp, final)
+        await replaceFile(temp, final)
         const info = await probe(final)
         Object.assign(next, info, {size: (await stat(final)).size, job: {state: 'done'}})
         await save(next)
@@ -930,7 +936,7 @@ export function mediaLibrary(o) {
     const target = join(slideDir(job), String(n).padStart(2, '0') + ext)
     let size = 0
     await pipeline(req, async function* (src) { for await (const c of src) { size += c.length; if (size > 30 * 1024 ** 2) throw fail('单张图片不能超过 30 MB。', 413); yield c } }, createWriteStream(target + '.part'))
-    await rename(target + '.part', target)
+    await replaceFile(target + '.part', target)
     json(res, {ok: true})
   }
   /** @returns {{inputs:string[], complex:string, seconds:number}} 供单测检查 */
@@ -971,7 +977,7 @@ export function mediaLibrary(o) {
     const target = join(slideDir(job), 'music' + ext)
     let size = 0
     await pipeline(req, async function* (src) { for await (const c of src) { size += c.length; if (size > 60 * 1024 ** 2) throw fail('音乐文件不能超过 60 MB。', 413); yield c } }, createWriteStream(target + '.part'))
-    await rename(target + '.part', target)
+    await replaceFile(target + '.part', target)
     json(res, {ok: true})
   }
   async function slideshow(body) {
@@ -1008,7 +1014,7 @@ export function mediaLibrary(o) {
       try {
         const r = await exec(ffmpeg, ['-hide_banner', '-nostdin', '-y', ...g.inputs, '-filter_complex', g.complex, '-map', '[v]', ...(g.audio ? ['-map', '[a]'] : []), '-r', '30', ...await outArgs(g.audio), '-f', 'mp4', temp], {timeout: 1800000, signal: ctrl.signal})
         if (r.code !== 0) throw new Error(r.stderr.slice(-300))
-        await rename(temp, join(dir(id), 'source.mp4'))
+        await replaceFile(temp, join(dir(id), 'source.mp4'))
         Object.assign(next, await probe(join(dir(id), 'source.mp4')), {size: (await stat(join(dir(id), 'source.mp4'))).size, job: {state: 'done'}})
         await save(next)
         queueCover(next)
@@ -1016,7 +1022,7 @@ export function mediaLibrary(o) {
         await rm(temp, {force: true})
         if (ctrl.signal.aborted) { await rm(dir(id), {recursive: true, force: true}); return }
         log('图文成片失败', {error: String(e.message || e).slice(-300)})
-        next.job = {state: 'failed', error: '合成失败，请换几张图片再试。'}
+        next.job = {state: 'failed', error: e.code === 'MEDIA_TOOL_BROKEN' ? e.message : '合成失败，请换几张图片再试。'}
         await save(next).catch(() => {})
       } finally { jobs.delete(id); await rm(slideDir(job), {recursive: true, force: true}).catch(() => {}) }
     })()
@@ -1048,7 +1054,7 @@ export function mediaLibrary(o) {
         return await pipeline(createReadStream(file), res)
       }
       const body = await readJson(req)
-      if (path === 'list') return json(res, {items: await list(), ffmpeg: !!ffmpeg, asr: !!o.asr})
+      if (path === 'list') return json(res, {items: await list(), ffmpeg: await toolsReady(), asr: !!o.asr})
       if (path === 'status') {
         const item = await load(body.id)
         return json(res, {item, ...(body.thumbs && item.analysis?.state === 'done' ? {thumbs: await thumbs(item)} : {})})

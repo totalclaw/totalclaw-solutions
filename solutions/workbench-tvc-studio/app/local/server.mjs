@@ -1,6 +1,6 @@
 import http from 'node:http'
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto'
-import {mkdir, open, readdir, readFile, rename, rm, writeFile} from 'node:fs/promises'
+import {mkdir, open, readdir, readFile, rm, writeFile} from 'node:fs/promises'
 import {MAX_SKILL_BYTES, parseSkill, scanSkill} from './skill-scan.mjs'
 import {toFcpxml} from './fcpxml.mjs'
 import {createWriteStream} from 'node:fs'
@@ -22,6 +22,7 @@ import {storyboardJobs} from './storyboard-jobs.mjs'
 import {mediaLibrary,hostAsr} from './media-lib.mjs'
 import {handleAi} from './ai-edit.mjs'
 import {projectFolders,handleProjectFolders,DEFAULT_ID} from './project-folders.mjs'
+import {replaceFile, writeFileAtomic} from './atomic-file.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const project=dirname(here)
@@ -103,7 +104,7 @@ async function saveCutFile(req,res,url){
   let size=0
   try{
     await pipeline(req,async function*(source){for await(const chunk of source){size+=chunk.length;if(size>MAX_CUT_FILE)throw Object.assign(new Error('too large'),{status:413});yield chunk}},createWriteStream(temp))
-    await rename(temp,target)
+    await replaceFile(temp,target)
   }catch(error){
     await rm(temp,{force:true})
     if(error.status===413)return errorResponse(res,413,'单条成片超过 2 GB。')
@@ -120,11 +121,11 @@ async function writeCutProject(req,res){
   if(!folder||!/\.mp4$/i.test(file))return errorResponse(res,400,'文件名无效。')
   const video=join(cutRoot,folder,file)
   let info
-  try{info=await library.probe(video)}catch{return errorResponse(res,404,'找不到这条成片，请先导出。')}
+  try{info=await library.probe(video)}catch(error){return error?.code==='MEDIA_TOOL_BROKEN'?errorResponse(res,503,error.message):errorResponse(res,404,'找不到这条成片，请先导出。')}
   const cuts=(Array.isArray(body.cuts)?body.cuts:[]).slice(0,500).map(c=>({seconds:Number(c?.seconds)||0,name:String(c?.name||'').slice(0,60)}))
   const xml=toFcpxml({name:file.replace(/\.mp4$/i,''),file:video,width:info.width,height:info.height,seconds:info.seconds,hasAudio:info.hasAudio,cuts})
   const target=video.replace(/\.mp4$/i,'.fcpxml')
-  await writeFile(target+'.part',xml);await rename(target+'.part',target)
+  await writeFileAtomic(target,xml)
   res.setHeader('Content-Type','application/json')
   res.end(JSON.stringify({saved:true,file:basename(target)}))
 }
@@ -264,8 +265,7 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
         try{canvas=JSON.parse(Buffer.concat(chunks).toString('utf8')).canvas}catch{}
         if(!canvas||!Array.isArray(canvas.nodes)||!Array.isArray(canvas.edges)){res.statusCode=400;res.end(JSON.stringify({error:'画布数据无效。'}));return}
         await mkdir(join(work,'画布'),{recursive:true})
-        await writeFile(file+'.part',JSON.stringify(canvas))
-        await rename(file+'.part',file)
+        await writeFileAtomic(file,JSON.stringify(canvas))
         res.end(JSON.stringify({saved:true}));return
       }
       if(url.pathname==='/api/host-settings'){

@@ -4,6 +4,7 @@
 // 画布存成工作目录「画布/canvas.json」。撤销 / 重做只记节点和连线，不记视图。
 import {t,statusText} from './locale.mjs'
 import {icon} from './icons.mjs'
+import {keyLabel} from './shortcut-label.mjs'
 import {studioHeaders,accountRequest,imageData} from './jimeng-account.mjs'
 import {ALL_SKILLS} from './skills.mjs'
 import {paintCovers} from './media-cover.mjs'
@@ -445,7 +446,7 @@ export function createCanvasPage(o){
         <form class="cv-ask ${empty?'center':''}" data-cv-form>${skillChip()}<input id="cvAsk" class="input" maxlength="2000" placeholder="${e(skill?t('用「{0}」做点什么，例如：一支 15 秒的咖啡广告',t(skill.name)):t('写下想做的画面，例如：雨夜霓虹街头的电影感短片'))}" autocomplete="off"><button type="submit" class="cv-send" aria-label="${t('发送')}">${icon('right',16)}</button></form>
         ${menuHtml()}
         ${skill&&panel==='skillMenu'?`<div class="cv-skillmenu"><p>${e(t(skill.desc))}</p><button type="button" class="soft" data-cv="skillBrief">${icon('text',13)} ${t('改为写进创作工作台的创意描述')}</button></div>`:''}
-        <div class="cv-zoom"><button type="button" data-cv="undo" title="${t('撤销')} (⌘Z)" aria-label="${t('撤销')}">${icon('undo',15)}</button><button type="button" data-cv="redo" title="${t('重做')} (⇧⌘Z)" aria-label="${t('重做')}">${icon('redo',15)}</button><i class="cv-sep"></i><button type="button" data-cv="zoom" data-value="-1" aria-label="${t('缩小')}">−</button><b>100%</b><button type="button" data-cv="zoom" data-value="1" aria-label="${t('放大')}">+</button><button type="button" data-cv="fit">${t('适应')}</button><button type="button" data-cv="arrange" title="${t('按连线自左向右排列节点')}">${t('整理')}</button></div>
+        <div class="cv-zoom"><button type="button" data-cv="undo" title="${t('撤销')} (${keyLabel('⌘Z')})" aria-label="${t('撤销')}">${icon('undo',15)}</button><button type="button" data-cv="redo" title="${t('重做')} (${keyLabel('⇧⌘Z')})" aria-label="${t('重做')}">${icon('redo',15)}</button><i class="cv-sep"></i><button type="button" data-cv="zoom" data-value="-1" aria-label="${t('缩小')}">−</button><b>100%</b><button type="button" data-cv="zoom" data-value="1" aria-label="${t('放大')}">+</button><button type="button" data-cv="fit">${t('适应')}</button><button type="button" data-cv="arrange" title="${t('按连线自左向右排列节点')}">${t('整理')}</button></div>
         <p class="cv-note" role="status" ${note?'':'hidden'}>${e(note)}</p>
         <input type="file" class="cv-files" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/*" hidden>
       </div></div>`

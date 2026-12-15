@@ -6,8 +6,9 @@
 //   query        {vector, model, ids?, topK?}      → {results:[{id, name, n, start, end, text, score, thumb}], searched, missing}
 //   embed-online {texts?, images?, shots?:[{id,n}], model?, probe?} → {model, dim, vectors}
 //     在线向量：转给 qiye-app 主进程 /media/embed（火山方舟多模态向量，密钥只在主进程里）
-import {mkdir, readFile, rename, writeFile} from 'node:fs/promises'
+import {mkdir, readFile} from 'node:fs/promises'
 import {join} from 'node:path'
+import {writeFileAtomic} from './atomic-file.mjs'
 
 const MAX_BODY = 24 * 1024 * 1024
 const MAX_DIM = 4096
@@ -150,8 +151,7 @@ export function createEmbedIndex({root, library, hostWriter = '', token = proces
     const data = {model: String(model).slice(0, 120), dim, sig: sigOf(item), at: Date.now(), entries: [...entries.values()].sort((a, b) => a.n - b.n || (a.t ?? 0) - (b.t ?? 0))}
     const target = file(item.id, model)
     await mkdir(join(root, item.id), {recursive: true})
-    await writeFile(target + '.part', JSON.stringify(data))
-    await rename(target + '.part', target)
+    await writeFileAtomic(target, JSON.stringify(data))
     return {count: data.entries.length}
   }
 

@@ -1,12 +1,12 @@
 {
   "id": "workbench-bid-writer",
-  "version": "2.0.9",
-  "treeDigest": "eb3f94b58faf7fb28be8f8117d4a1546239a192dbf344e46ad8f69dddaddcf66",
+  "version": "2.0.10",
+  "treeDigest": "a2413e0853fc5d9d098f0158826761f4e5ede73c50f63bbdc584adf10a4cd252",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 6781,
-      "sha256": "8c943b47acbac543d0ce68cd928d16a1a918ff2742c503e1c0c275d79aced37c"
+      "size": 7236,
+      "sha256": "29547a73447517ba2ac3b4fbeb01bffab0a92cd058190614a168e26cd5e2420b"
     },
     {
       "path": "README.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 213187,
-      "sha256": "b51401ed6f03c5c7a8ecedb472abd9f6eef121667f4cbcc59a21e4ba0a54d487"
+      "size": 214099,
+      "sha256": "11c17bfd3fd771f7e0d58cc7f1a7b5aa6d1c62c942a3e49483590f8937094a82"
     },
     {
       "path": "dist/style.css",
@@ -35,23 +35,23 @@
     },
     {
       "path": "i18n/ar.json",
-      "size": 7732,
-      "sha256": "af76261ead5c867ffe0c453b0b1044fd8432903ef83c47e00a83b1f4560a2673"
+      "size": 8154,
+      "sha256": "a9271c14ee071b7a85c6114e65ad46d8d88deab27746ae27f264e5d86022664a"
     },
     {
       "path": "i18n/en.json",
-      "size": 6021,
-      "sha256": "1155e3b9c0b51c0b301359f6c3be7d90d37b2aa01524ce52054162d5f1c30f64"
+      "size": 6344,
+      "sha256": "6de9b4da341bc667516eb3a419715856da89f3700fc27729524fa81f2b314dde"
     },
     {
       "path": "i18n/ms.json",
-      "size": 6166,
-      "sha256": "6a725c66c60bae2537c2f2039e5046548275ae1dacc85f0fdefe340817a54bb3"
+      "size": 6550,
+      "sha256": "511a371a52ffdce383cbce099c37516a8615ac11ff66e4d04dd6caaf9289ec5c"
     },
     {
       "path": "i18n/vi.json",
-      "size": 6813,
-      "sha256": "b032a5f5fa72639d209b32d2461df8caa7e86f0c2aaf0557627065fe86051b5f"
+      "size": 7229,
+      "sha256": "f7c9c2aae0427f42df3ae2dbdb5ebc278344f7ae75a3b4363f0c9d8260ffe878"
     },
     {
       "path": "migrations/README.md",
@@ -60,11 +60,22 @@
     },
     {
       "path": "solution.json",
-      "size": 3129,
-      "sha256": "ecf414e468557647f19c47b420d62f5c8e5efc04ed82822fc74a2ea5d48183aa"
+      "size": 3130,
+      "sha256": "8fd8ebdf612cb155fd67ba31c06e230ef7f91f9fd0e286a4cbf51923afbc8541"
     }
   ],
   "versions": [
+    {
+      "version": "2.0.10",
+      "ref": "workbench-bid-writer@2.0.10",
+      "treeDigest": "a2413e0853fc5d9d098f0158826761f4e5ede73c50f63bbdc584adf10a4cd252",
+      "filesRef": "index/workbench-bid-writer/2.0.10.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.11",
+      "hostApi": 2,
+      "publishedAt": "2026-12-15"
+    },
     {
       "version": "2.0.9",
       "ref": "workbench-bid-writer@2.0.9",

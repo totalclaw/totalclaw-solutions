@@ -8,11 +8,12 @@
 //   file/<id>/<name>         把已安装的模型文件交给页面（页面带鉴权头 POST 取回，再交给 onnxruntime）
 import {createHash} from 'node:crypto'
 import {createReadStream, createWriteStream} from 'node:fs'
-import {mkdir, readFile, rename, rm, stat, writeFile} from 'node:fs/promises'
+import {mkdir, readFile, rm, stat, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import {MODEL_CATALOG, ORT_RUNTIME} from './model-catalog.mjs'
+import {replaceFile, writeFileAtomic} from './atomic-file.mjs'
 
 const fail = (message, status = 400) => Object.assign(new Error(message), {status})
 const MODES = ['auto', 'local', 'online']
@@ -106,7 +107,7 @@ export function modelStore(o) {
         }, createWriteStream(temp))
         if (got !== f.size) throw fail('文件没有下载完整', 502)
         if (hash.digest('hex') !== f.sha256) throw fail('文件校验没有通过（sha256 不一致）', 502)
-        await rename(temp, target)
+        await replaceFile(temp, target)
         return
       } catch (e) {
         await rm(temp, {force: true})
@@ -203,8 +204,7 @@ export function modelStore(o) {
     const next = normalizePrefs({...cur, ...body, searchOnline: {...cur.searchOnline, ...(body?.searchOnline || {})}})
     if (body?.searchOnline?.model && !next.searchOnline.model) throw fail('在线模型名称只能用字母、数字和 . _ : / -，最多 80 个字符。')
     await mkdir(root, {recursive: true})
-    await writeFile(prefsFile() + '.part', JSON.stringify(next))
-    await rename(prefsFile() + '.part', prefsFile())
+    await writeFileAtomic(prefsFile(), JSON.stringify(next))
     return next
   }
 

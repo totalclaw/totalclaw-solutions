@@ -924,6 +924,30 @@ test('媒体模型网关：只外传 id / 名称 / 是否已配置；默认是�
   await assert.rejects(g.generate({ kind: 'image', prompt: ' ' }), /提示词/);
 });
 
+test('媒体模型网关：默认是宿主直连的服务（如豆包 Seed Audio、MiniMax H3）并填了 Key 就算能用；配音按设置里的默认服务（preferDefault）', async () => {
+  const { createMediaGateway } = req('./media-gateway.cjs');
+  const ttsCalls = [];
+  const g = createMediaGateway({
+    readState: () => [
+      { kind: 'music', activeProvider: 'seed-audio', providers: [{ id: 'seed-audio', label: '豆包 Seed Audio 1.5', configured: true }, { id: 'fal', label: 'fal.ai', configured: false }] },
+      { kind: 'video', activeProvider: 'minimax-h3', providers: [{ id: 'minimax-h3', label: '海螺 MiniMax H3', configured: true }] },
+      { kind: 'tts', activeProvider: 'volcengine', providers: [{ id: 'volcengine', label: '火山引擎 TTS', configured: true }] },
+    ],
+    readyDirect: (kind) => ({ music: 'seed-audio', video: 'minimax-h3' })[kind] || null,
+    runFal: async () => ({ files: ['/tmp/m.mp3'], urls: [], model: 'doubao-seed-audio' }),
+    tts: async (r) => { ttsCalls.push(r); return { ok: true, provider: 'volcengine', audioBase64: 'AAAA', mimeType: 'audio/mpeg' }; },
+  });
+  const by = Object.fromEntries(g.state().map((k) => [k.kind, k]));
+  assert.equal(by.music.usable, true);
+  assert.equal(by.music.note, '', '能直接用就不提示「将使用 fal」');
+  assert.equal(by.video.usable, true);
+  await g.generate({ kind: 'tts', text: '你好' });
+  assert.equal(ttsCalls[0].preferDefault, true);
+  // 旧宿主（没有 readyDirect）：照旧说明改走 fal / 不能用
+  const old = createMediaGateway({ readState: () => [{ kind: 'music', activeProvider: 'seed-audio', providers: [{ id: 'seed-audio', label: '豆包 Seed Audio 1.5', configured: true }] }], runFal: async () => ({}) });
+  assert.equal(old.state().find((k) => k.kind === 'music').usable, false);
+});
+
 test('AI 批量分剪组合：开场轮换、卖点打乱、时长贴近目标、两两不同、可复现', async () => {
   const { assembleVariants } = await import(join(DIR, 'app/local/ai-edit.mjs'));
   const index = new Map(Array.from({ length: 20 }, (_, i) => [`M1#${i + 1}`, { seconds: 3 }]));

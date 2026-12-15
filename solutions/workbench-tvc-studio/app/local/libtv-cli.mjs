@@ -2,10 +2,11 @@
 // 不依赖 PowerShell / curl / unzip：版本号取官方 activity 接口，按平台下载官方 zip，用 zlib 解出 libtv 可执行文件。
 // 见 resources/skills/libtv-cli/scripts/install.md。
 import {existsSync} from 'node:fs'
-import {chmod,mkdir,rename,rm,writeFile} from 'node:fs/promises'
+import {chmod, mkdir, rm, writeFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import * as zlib from 'node:zlib'
+import {replaceFile} from './atomic-file.mjs'
 
 const VERSION_URL='https://api2.liblib.art/api/www/landing-activities/getById?id=240'
 const ZIP_BASE='https://liblibai-web-static.liblib.cloud/cli'
@@ -83,7 +84,7 @@ export function libtvCli({work,preferred=process.env.FRAME_LIBTV_CLI||'',install
     try{
       await writeFile(tmp,bin,{mode:0o755})
       await chmod(tmp,0o755)
-      await rename(tmp,target)
+      await replaceFile(tmp,target)
     }catch(err){
       await rm(tmp,{force:true}).catch(()=>{})
       throw fail(err.code==='EBUSY'||err.code==='EPERM'?'LibTV CLI 正在被占用，没能装好，请关掉正在用它的窗口后重试。':'LibTV CLI 没能写入 '+installDir+'，请检查目录权限。')

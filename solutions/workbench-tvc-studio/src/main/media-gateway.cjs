@@ -37,15 +37,34 @@ const modelNotOpen = (status, text) => modelNotActivated(status, text) || modelM
 // 没开通的图片模型依次换下一个版本（404 不出图、不计费）；用户在模型配置里指定了型号就只用那个
 const SEEDREAM_FALLBACKS = [SEEDREAM_MODEL, 'doubao-seedream-5-0-260128', 'doubao-seedream-4-5-251128', 'doubao-seedream-4-0-250828'];
 const ARK_OPEN_HINT = '请到火山方舟控制台 → 开通管理（console.volcengine.com/ark → 开通管理）开通后再点「重绘」；开通不收费，按生成用量计费。';
-function arkError(status, text, what = '') {
+// 火山方舟国际版 BytePlus ModelArk（海外账号）：接口与国内方舟同一套，根地址、Key、型号名不同
+// （docs.byteplus.com：Seedance 2.0 = dreamina-seedance-2-0-*，Seedream = dola-seedream-*，多模态向量 = skylark-embedding-vision-*，2026-12-14 查）。
+// Seed Audio 1.5 在 BytePlus 上也有，但型号 ID 没核实到：不猜，要用户在设置里填（BYTEPLUS_AUDIO_MODEL）。
+const BYTEPLUS_BASE = 'https://ark.ap-southeast.bytepluses.com/api/v3';
+const PLATFORMS = {
+  volcengine: {
+    id: 'volcengine', name: '火山方舟', base: ARK_BASE, seedream: SEEDREAM_FALLBACKS, seedance: SEEDANCE_MODEL, audio: SEED_AUDIO_MODEL, embed: EMBED_MODEL,
+    openHint: ARK_OPEN_HINT, billing: '火山引擎控制台', imageIds: ['seedream'], videoIds: ['seedance'],
+  },
+  byteplus: {
+    id: 'byteplus', name: 'BytePlus（火山方舟国际版）', base: BYTEPLUS_BASE,
+    seedream: ['dola-seedream-5-5-261028', 'dola-seedream-5-0-pro-260628', 'dola-seedream-5-0-flash-260915'],
+    seedance: 'dreamina-seedance-2-0-fast-260128', audio: '', embed: 'skylark-embedding-vision-251215',
+    openHint: '请到 BytePlus ModelArk 控制台 → 开通管理（ai.byteplus.com/ark → Activation management）开通后再点「重绘」；开通不收费，按生成用量计费。',
+    billing: 'BytePlus 控制台', imageIds: ['byteplus-seedream'], videoIds: ['byteplus-seedance'],
+  },
+};
+/** 这份密钥属于哪个平台（index.cjs 的 ark() 标了 platform；旧版不标 = 国内火山方舟） */
+const platformOf = (c) => PLATFORMS[c && c.platform === 'byteplus' ? 'byteplus' : 'volcengine'];
+function arkError(status, text, what = '', P = PLATFORMS.volcengine) {
   let msg = '';
   try { const j = JSON.parse(text); msg = (j.error && (j.error.message || j.error.code)) || j.message || ''; } catch { msg = String(text || '').slice(0, 200); }
-  if (modelNotActivated(status, text)) return fail(`你的火山方舟账号还没有开通${what || '这个模型'}。${ARK_OPEN_HINT}`, 400);
-  if (modelMissing(status, text)) return fail(`火山方舟找不到${what || '这个模型'}：型号可能写错了，或当前地域没有这个模型。请到「模型配置」核对型号。`, 400);
-  if (status === 401 || status === 403) return fail('火山方舟密钥无效或没有开通这个模型，请到「模型配置」核对。' + (msg ? `（${msg}）` : ''), 400);
-  if (status === 402 || /insufficient|余额|balance|overdue|arrear|欠费/i.test(msg)) return fail('火山方舟账户余额不足或已欠费，请到火山引擎控制台充值后重试。', 402);
-  if (status === 429) return fail('火山方舟请求太频繁或额度用完，请稍后重试。', 429);
-  return fail(`火山方舟返回错误（${status}）${msg ? '：' + String(msg).slice(0, 240) : ''}`, status >= 400 && status < 500 ? 400 : 502);
+  if (modelNotActivated(status, text)) return fail(`你的${P.name}账号还没有开通${what || '这个模型'}。${P.openHint}`, 400);
+  if (modelMissing(status, text)) return fail(`${P.name}找不到${what || '这个模型'}：型号可能写错了，或当前地域没有这个模型。请到「模型配置」核对型号。`, 400);
+  if (status === 401 || status === 403) return fail(`${P.name}密钥无效或没有开通这个模型，请到「模型配置」核对。` + (msg ? `（${msg}）` : ''), 400);
+  if (status === 402 || /insufficient|余额|balance|overdue|arrear|欠费/i.test(msg)) return fail(`${P.name}账户余额不足或已欠费，请到${P.billing}充值后重试。`, 402);
+  if (status === 429) return fail(`${P.name}请求太频繁或额度用完，请稍后重试。`, 429);
+  return fail(`${P.name}返回错误（${status}）${msg ? '：' + String(msg).slice(0, 240) : ''}`, status >= 400 && status < 500 ? 400 : 502);
 }
 const sniffExt = (b) => (b[0] === 0x89 && b[1] === 0x50 ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.slice(8, 12).toString() === 'WEBP' ? 'webp' : 'png');
 
@@ -57,7 +76,7 @@ const KINDS = {
 };
 
 /**
- * @param {{readState?:()=>any[], runFal?:Function, tts?:Function, log?:{warn:Function},
+ * @param {{readState?:()=>any[], runFal?:Function, tts?:Function, log?:{warn:Function}, readyDirect?:(kind:string)=>string|null,
  *   ark?:()=>({apiKey:string, baseUrl?:string, imageModel?:string, videoModel?:string}|null), outDir?:string,
  *   fetch?:Function, sleep?:(ms:number)=>Promise<void>, pollMs?:number, maxWaitMs?:number}} o
  */
@@ -68,7 +87,16 @@ function createMediaGateway(o) {
   let openSeedream = '';   // 这个账号已开通、上次出图成功的 Seedream 版本
   const arkCfg = () => { try { const c = o.ark && o.ark(); return c && String(c.apiKey || '').trim() ? c : null; } catch { return null; } };
   /** 默认服务是方案能直连的火山方舟（Seedream 出图 / Seedance 视频）并且有密钥 */
-  const direct = (kind, activeId) => (o.outDir && ((kind === 'image' && activeId === 'seedream') || (kind === 'video' && activeId === 'seedance')) && arkCfg() ? activeId : '');
+  const direct = (kind, activeId) => {
+    const c = o.outDir && arkCfg();
+    if (!c) return '';
+    const P = platformOf(c);
+    if (kind === 'image' && P.imageIds.includes(activeId)) return 'seedream';
+    if (kind === 'video' && P.videoIds.includes(activeId)) return 'seedance';
+    return '';
+  };
+
+  const readyDirectOf = (kind) => { try { return (o.readyDirect && o.readyDirect(kind)) || null; } catch { return null; } };
 
   function state() {
     let raw = [];
@@ -86,6 +114,8 @@ function createMediaGateway(o) {
       if (kind === 'tts') { usable = true; note = active?.configured ? '' : '没有配置配音服务时，会用本机语音兜底。'; }
       else if (direct(kind, active?.id)) usable = true;
       else if (active?.custom && active.configured) usable = !!o.runFal;
+      // 宿主直连的服务（Seedream / OpenAI 出图、MiniMax H3 / MAGI-2 视频、豆包 Seed Audio 等配乐）设成默认并填了 Key：宿主按它生成
+      else if (o.runFal && active && readyDirectOf(kind) === active.id) usable = true;
       else if (falReady && o.runFal) { usable = true; if (active && active.id !== 'fal') note = `默认的「${active.label}」暂不支持在这里直接调用，将使用已配置的 fal.ai。`; }
       else note = active ? `默认的「${active.label}」暂不支持在这里直接调用。可在「模型配置」里改用 fal.ai 或自定义服务，或改用 LibTV。` : '还没有配置，请到「模型配置」里选「自有模型」配置。';
       return {
@@ -108,7 +138,8 @@ function createMediaGateway(o) {
       if (!o.tts) throw Object.assign(new Error('当前 qiye-app 版本不支持配音'), { status: 501 });
       const text = String(req.text || '').slice(0, 5000);
       if (!text.trim()) throw Object.assign(new Error('缺少配音文字'), { status: 400 });
-      const r = await o.tts({ text, lang: 'zh', ...(req.voice ? { falVoice: req.voice } : {}), timeoutMs: 120000, solutionId: 'workbench-tvc-studio', signal });
+      // preferDefault：按「模型配置 → 语音合成」选的默认服务（火山 / ElevenLabs…）来，不先试 fal（旧宿主忽略这个字段）
+      const r = await o.tts({ text, lang: 'zh', ...(req.voice ? { falVoice: req.voice } : {}), timeoutMs: 120000, solutionId: 'workbench-tvc-studio', preferDefault: true, signal });
       if (!r || !r.ok || !r.audioBase64) throw Object.assign(new Error((r && r.error) || '配音失败'), { status: 502 });
       return { files: [], urls: [], model: String(r.provider || ''), audioBase64: r.audioBase64, mimeType: r.mimeType || 'audio/mpeg' };
     }
@@ -148,30 +179,31 @@ function createMediaGateway(o) {
   /** 豆包 Seedream：POST {base}/images/generations（同步；断开也计费，所以不自动重发） */
   async function seedream(req, prompt, signal) {
     const c = arkCfg();
-    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/images\/generations$/, '');
+    const P = platformOf(c);
+    const base = String(c.baseUrl || P.base).replace(/\/+$/, '').replace(/\/images\/generations$/, '');
     const chosen = String(c.imageModel || '').trim();
     const refs = (Array.isArray(req.refImageUrls) ? req.refImageUrls : []).filter((x) => typeof x === 'string' && /^(https:\/\/|data:image\/)/i.test(x)).slice(0, 10);
     const body = { prompt: prompt.slice(0, 4000), response_format: 'b64_json', watermark: false, ...(SEEDREAM_SIZE[req.ratio] ? { size: SEEDREAM_SIZE[req.ratio] } : {}), ...(refs.length ? { image: refs.length === 1 ? refs[0] : refs } : {}) };
     // 没指定型号：先用上次这个账号能用的版本，再按 SEEDREAM_FALLBACKS 依次换（账号没开通默认版本、或刚开通还没生效时都会 404；404 不出图不计费）
-    const candidates = chosen ? [chosen] : [...new Set([openSeedream, ...SEEDREAM_FALLBACKS].filter(Boolean))];
+    const candidates = chosen ? [chosen] : [...new Set([P.seedream.includes(openSeedream) ? openSeedream : '', ...P.seedream].filter(Boolean))];
     let r, text = '', model = candidates[0];
     for (const m of candidates) {
       model = m;
       r = await http(`${base}/images/generations`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, model: m }), signal });
       text = await r.text();
       if (r.ok || !modelNotOpen(r.status, text)) break;
-      if (o.log && o.log.warn) o.log.warn('火山方舟账号未开通这个图片模型，换下一个版本', { model: m });
+      if (o.log && o.log.warn) o.log.warn(`${P.name}账号未开通这个图片模型，换下一个版本`, { model: m });
     }
-    if (!r.ok) throw arkError(r.status, text, chosen ? `模型配置里指定的图片模型（${chosen}）` : '任何一个版本的图片生成模型（Seedream 5.5 / 5.0 / 4.5 / 4.0）');
+    if (!r.ok) throw arkError(r.status, text, chosen ? `模型配置里指定的图片模型（${chosen}）` : `任何一个版本的图片生成模型（${P.seedream.join(' / ')}）`, P);
     if (!chosen) openSeedream = model;
     let json = {};
-    try { json = JSON.parse(text); } catch { throw fail('火山方舟返回的不是有效的 JSON。'); }
+    try { json = JSON.parse(text); } catch { throw fail(`${P.name}返回的不是有效的 JSON。`); }
     const item = (Array.isArray(json.data) ? json.data : []).find((x) => x && (x.b64_json || x.url));
     if (!item) throw fail('图片生成失败：' + String((json.error && json.error.message) || (json.data && json.data[0] && json.data[0].error && json.data[0].error.message) || '没有返回图片').slice(0, 240));
     let data;
     if (item.b64_json) data = Buffer.from(item.b64_json, 'base64');
     else {
-      if (!/^https:\/\//i.test(item.url)) throw fail('火山方舟返回的图片地址不安全，已拒绝下载。');
+      if (!/^https:\/\//i.test(item.url)) throw fail(`${P.name}返回的图片地址不安全，已拒绝下载。`);
       const d = await http(item.url, { signal });
       if (!d.ok) throw fail(`图片下载失败（${d.status}）`);
       data = Buffer.from(await d.arrayBuffer());
@@ -186,20 +218,20 @@ function createMediaGateway(o) {
   /** 豆包 Seedance：POST {base}/contents/generations/tasks → 轮询 GET …/tasks/{id} → 下载 content.video_url */
   async function seedance(req, prompt, signal) {
     const c = arkCfg();
-    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '');
-    const model = String(c.videoModel || '').trim() || SEEDANCE_MODEL;
+    const base = String(c.baseUrl || platformOf(c).base).replace(/\/+$/, '');
+    const model = String(c.videoModel || '').trim() || platformOf(c).seedance;
     const headers = { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' };
     const content = [{ type: 'text', text: prompt.slice(0, 1500) }];
     if (typeof req.imageUrl === 'string' && /^(https:\/\/|data:image\/)/i.test(req.imageUrl)) content.push({ type: 'image_url', image_url: { url: req.imageUrl }, role: 'first_frame' });
     // fast 档服务端只收 720p；其它先要 1080p，不支持再退 720p（与宿主一致）
-    const tiers = /fast/i.test(model) ? ['720p'] : ['1080p', '720p'];
+    const tiers = seedanceSpec(model).tiers;
     let id = '';
     for (const [i, resolution] of tiers.entries()) {
       const r = await http(`${base}/contents/generations/tasks`, { method: 'POST', headers, body: JSON.stringify({ model, content, duration: Number(req.duration) || 5, ratio: req.ratio || 'adaptive', resolution, watermark: false }), signal });
       const text = await r.text();
       if (r.ok) { try { const j = JSON.parse(text); id = String(j.id || j.task_id || j.taskId || ''); } catch { /* 下面报错 */ } if (!id) throw fail('Seedance 没有返回任务编号。'); break; }
       if (r.status === 400 && i < tiers.length - 1 && /resolution|分辨率|1080/i.test(text)) continue;
-      throw arkError(r.status, text);
+      throw arkError(r.status, text, '', platformOf(c));
     }
     const deadline = Date.now() + (o.maxWaitMs || 15 * 60_000);
     let url = '', last = '';
@@ -207,7 +239,7 @@ function createMediaGateway(o) {
       if (signal && signal.aborted) throw fail('已取消', 499);
       const r = await http(`${base}/contents/generations/tasks/${encodeURIComponent(id)}`, { headers, signal });
       const text = await r.text();
-      if (!r.ok) throw arkError(r.status, text);
+      if (!r.ok) throw arkError(r.status, text, '', platformOf(c));
       let j = {};
       try { j = JSON.parse(text); } catch { /* 当作还在跑 */ }
       const st = String(j.status || '').toLowerCase();
@@ -234,10 +266,13 @@ function createMediaGateway(o) {
    */
   async function embed(req, signal) {
     const c = arkCfg();
-    const model = String((req && req.model) || '').trim().slice(0, 120) || EMBED_MODEL;
+    const P = platformOf(c);
+    // 页面默认发国内方舟的型号；密钥是另一个平台的就换成那边对应的默认型号（用户自己填的其它型号照用）
+    let model = String((req && req.model) || '').trim().slice(0, 120) || P.embed;
+    if (Object.values(PLATFORMS).some((x) => x.embed === model)) model = P.embed;
     if (req && req.probe) return c ? { ready: true, model } : { ready: false, model, message: '还没有火山方舟密钥：请到「模型配置 → 特殊模型 → 中文图文向量 → 在线配置」填写。' };
     if (!c) throw fail('还没有火山方舟密钥：请到「模型配置 → 特殊模型 → 中文图文向量 → 在线配置」填写。', 400);
-    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|embeddings)\/[\w/]*$/, '');
+    const base = String(c.baseUrl || platformOf(c).base).replace(/\/+$/, '').replace(/\/(images|embeddings)\/[\w/]*$/, '');
     const inputs = [
       ...(Array.isArray(req.texts) ? req.texts : []).map((t) => String(t || '').slice(0, 2000)).filter(Boolean).map((text) => ({ type: 'text', text })),
       ...(Array.isArray(req.images) ? req.images : []).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/)/i.test(u)).map((url) => ({ type: 'image_url', image_url: { url } })),
@@ -247,13 +282,13 @@ function createMediaGateway(o) {
     const one = async (item) => {
       const r = await http(`${base}/embeddings/multimodal`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input: [item], encoding_format: 'float' }), signal });
       const text = await r.text();
-      if (!r.ok) throw arkError(r.status, text);
+      if (!r.ok) throw arkError(r.status, text, '', platformOf(c));
       let j = {};
-      try { j = JSON.parse(text); } catch { throw fail('火山方舟返回的不是有效的 JSON。'); }
+      try { j = JSON.parse(text); } catch { throw fail(`${platformOf(c).name}返回的不是有效的 JSON。`); }
       // 文档里 data 写作列表，示例返回的是单个对象：两种都认
       const d = Array.isArray(j.data) ? j.data[0] : j.data;
       const v = d && d.embedding;
-      if (!Array.isArray(v) || !v.length || !v.every(Number.isFinite)) throw fail('火山方舟没有返回向量。');
+      if (!Array.isArray(v) || !v.length || !v.every(Number.isFinite)) throw fail(`${platformOf(c).name}没有返回向量。`);
       return v;
     };
     const vectors = new Array(inputs.length);
@@ -268,13 +303,14 @@ function createMediaGateway(o) {
   /** 主流程能不能用自有模型、用哪两个模型（给本机服务做校验和页面说明；不含密钥） */
   function arkInfo() {
     const c = arkCfg();
-    const videoModel = String((c && c.videoModel) || '').trim() || SEEDANCE_MODEL;
+    const P = platformOf(c);
+    const videoModel = String((c && c.videoModel) || '').trim() || P.seedance;
     const spec = seedanceSpec(videoModel);
     return {
       ready: !!(c && o.outDir),
-      imageModel: String((c && c.imageModel) || '').trim() || SEEDREAM_MODEL,
+      imageModel: String((c && c.imageModel) || '').trim() || P.seedream[0], platform: P.id, platformName: P.name,
       videoModel, resolution: spec.tiers[0], maxVideoRefs: spec.maxRefs, maxImageRefs: 10, minDuration: 4, maxDuration: 15,
-      audioModel: String((c && c.audioModel) || '').trim() || SEED_AUDIO_MODEL, maxAudioSeconds: 360,
+      audioModel: String((c && c.audioModel) || '').trim() || P.audio, maxAudioSeconds: 360,
     };
   }
   const notReady = () => fail(ARK_NOT_READY, 403);
@@ -327,7 +363,7 @@ function createMediaGateway(o) {
     const duration = Number(req.duration);
     if (!Number.isInteger(duration) || duration < info.minDuration || duration > info.maxDuration) throw fail(`自有视频模型每镜 ${info.minDuration}–${info.maxDuration} 秒，本镜 ${req.duration} 秒。超过 15 秒请在分镜里把这一镜拆成两镜。`, 400);
     const images = checkImages(req.images || [], info.maxVideoRefs, `视频模型（${info.videoModel}）每镜`);
-    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|contents)\/[\w/]*$/, '');
+    const base = String(c.baseUrl || platformOf(c).base).replace(/\/+$/, '').replace(/\/(images|contents)\/[\w/]*$/, '');
     const model = info.videoModel;
     // 首帧 / 尾帧 / 参考图三种模式互斥：主流程只用参考图模式
     const content = [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url', image_url: { url }, role: 'reference_image' }))];
@@ -338,11 +374,11 @@ function createMediaGateway(o) {
       if (r.ok) {
         let id = '';
         try { const j = JSON.parse(text); id = String(j.id || j.task_id || j.taskId || ''); } catch { /* 下面报错 */ }
-        if (!REMOTE_ID.test(id)) throw fail('Seedance 没有返回任务编号，请到火山方舟控制台核对是否已建任务。', 502);
+        if (!REMOTE_ID.test(id)) throw fail(`Seedance 没有返回任务编号，请到${platformOf(c).name}控制台核对是否已建任务。`, 502);
         return { remoteTaskId: id, model, resolution };
       }
       if (r.status === 400 && i < tiers.length - 1 && /resolution|分辨率|1080/i.test(text)) continue;
-      throw seedanceError(r.status, text);
+      throw seedanceError(r.status, text, platformOf(c));
     }
     throw fail('Seedance 没有接受任何分辨率。', 502);
   }
@@ -361,11 +397,11 @@ function createMediaGateway(o) {
     if (!REMOTE_ID.test(id)) throw fail('视频任务编号无效。', 400);
     const file = join(o.outDir, `seedance-${id.replace(/[^\w-]/g, '').slice(0, 64)}.mp4`);
     try { if (statSync(file).size > 0) return { status: 'done', file }; } catch { /* 还没下载 */ }
-    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|contents)\/[\w/]*$/, '');
+    const base = String(c.baseUrl || platformOf(c).base).replace(/\/+$/, '').replace(/\/(images|contents)\/[\w/]*$/, '');
     const r = await http(`${base}/contents/generations/tasks/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${c.apiKey}` }, signal });
     const text = await r.text();
-    if (r.status === 404) return { status: 'failed', reason: '火山方舟找不到这条视频任务（可能已过期），请重新生成这一镜。' };
-    if (!r.ok) throw arkError(r.status, text);
+    if (r.status === 404) return { status: 'failed', reason: `${platformOf(c).name}找不到这条视频任务（可能已过期），请重新生成这一镜。` };
+    if (!r.ok) throw arkError(r.status, text, '', platformOf(c));
     let j = {};
     try { j = JSON.parse(text); } catch { return { status: 'running', state: 'unknown' }; }
     const st = String(j.status || '').toLowerCase();
@@ -413,17 +449,19 @@ function createMediaGateway(o) {
     }
     const loudness = Math.max(-50, Math.min(100, Math.round(Number(req.loudness ?? 30)) || 0));
     const model = arkInfo().audioModel;
-    const base = String(c.baseUrl || ARK_BASE).replace(/\/+$/, '').replace(/\/(images|contents|embeddings)\/[\w/]*$/, '');
+    // BytePlus 上 Seed Audio 的型号 ID 没核实到，不猜：没填就说清楚去哪填
+    if (!model) throw fail(`${platformOf(c).name}的配音配乐模型（Seed Audio）还没有设置型号：在 ModelArk 控制台「开通管理」开通 Seed Audio 后，把型号 ID 写进环境变量 BYTEPLUS_AUDIO_MODEL；或者这一步改用 LibTV。`, 400);
+    const base = String(c.baseUrl || platformOf(c).base).replace(/\/+$/, '').replace(/\/(images|contents|embeddings)\/[\w/]*$/, '');
     const body = {
       model, output_format: 'wav', watermark: false, audio_config: { sample_rate: 44100, loudness_rate: loudness },
       content: [{ type: 'text', text: prompt }, ...refs.map((url) => ({ type: 'audio_url', audio_url: { url }, role: 'reference_audio' }))],
     };
     const r = await http(`${base}/contents/generations`, { method: 'POST', headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
     const text = await r.text();
-    if (!r.ok) throw seedAudioError(r.status, text);
+    if (!r.ok) throw seedAudioError(r.status, text, platformOf(c));
     let j = {};
-    try { j = JSON.parse(text); } catch { throw fail('火山方舟返回的不是有效的 JSON。'); }
-    if (j.error && (j.error.code || j.error.message)) throw seedAudioError(400, text);
+    try { j = JSON.parse(text); } catch { throw fail(`${platformOf(c).name}返回的不是有效的 JSON。`); }
+    if (j.error && (j.error.code || j.error.message)) throw seedAudioError(400, text, platformOf(c));
     const url = String((j.content && Array.isArray(j.content.audios) && j.content.audios[0] && j.content.audios[0].url) || '');
     if (!/^https:\/\//i.test(url)) throw fail('Seed Audio 没有返回可下载的音频地址。');
     sweep();
@@ -445,12 +483,12 @@ const ARK_NOT_READY = '请先在「模型配置」里给图片、视频配置自
 const VIDEO_RATIOS = new Set(['16:9', '4:3', '1:1', '3:4', '9:16', '21:9']);
 const REMOTE_ID = /^[\w.-]{1,128}$/;
 /** Seed Audio 报错：并发（每账号 5 路、每分钟 120 次）满了单独说明，调用方稍后自动重试 */
-function seedAudioError(status, text) {
+function seedAudioError(status, text, P = PLATFORMS.volcengine) {
   let msg = '', code = '';
   try { const j = JSON.parse(text); msg = (j.error && j.error.message) || j.message || ''; code = (j.error && j.error.code) || ''; } catch { msg = String(text || '').slice(0, 200); }
-  if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail('火山方舟配音配乐请求已到并发上限，稍后自动重试。', 429);
+  if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail(`${P.name}配音配乐请求已到并发上限，稍后自动重试。`, 429);
   if (/Sensitive|审核|risk|违规|policy/i.test(`${code} ${msg}`)) return fail('Seed Audio 判定文案或描述不合规，没有生成。请调整后重试。', 400);
-  return arkError(status, text, '配音配乐模型（豆包 Seed Audio 1.5）');
+  return arkError(status, text, '配音配乐模型（Seed Audio 1.5）', P);
 }
 /**
  * Seedance 各型号的参考图上限和分辨率（官方文档 2026-12）：2.0 / 2.0 fast / 2.0 mini 最多 9 张，2.5 最多 30 张，2.5 flash 最多 10 张；
@@ -469,18 +507,18 @@ function seedanceReason(message, code = '') {
   if (/Sensitive|审核|risk|违规|policy/i.test(s)) return 'Seedance 判定提示词或参考图不合规，没有生成。请调整这一镜的描述或参考图后重试。';
   return 'Seedance 生成失败：' + String(message || code).slice(0, 300);
 }
-function seedanceError(status, text) {
+function seedanceError(status, text, P = PLATFORMS.volcengine) {
   let msg = '', code = '';
   try { const j = JSON.parse(text); msg = (j.error && j.error.message) || j.message || ''; code = (j.error && j.error.code) || ''; } catch { msg = String(text || '').slice(0, 200); }
   // 个人账号同时最多 3 个视频任务：并发满了不算失败，调用方排队等前面的完成再提交
-  if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail('火山方舟视频任务已到并发上限（个人账号同时最多 3 个），等前面的镜头生成完再提交。', 429);
+  if (status === 429 || /concurren|并发|RateLimit|QuotaExceeded/i.test(`${code} ${msg}`)) return fail(`${P.name}视频任务已到并发上限（个人账号同时最多 3 个），等前面的镜头生成完再提交。`, 429);
   // 「可能含真人」：带上结构化的 code 和被拒的是第几张参考图（content[0] 是文字，content[N] 就是第 N 张图），调用方据此决定去掉哪张重提
   if (status === 400 && REAL_FACE.test(`${code} ${msg}`)) {
     const n = Number((/content\[(\d+)\]/.exec(msg) || [])[1]) || 0;
     return Object.assign(fail(seedanceReason(msg, code), 400), { code: 'REAL_FACE', ...(n ? { image: n } : {}) });
   }
   if (status === 400 && /Sensitive|审核/i.test(`${code} ${msg}`)) return fail(seedanceReason(msg, code), 400);
-  return arkError(status, text, '视频生成模型（Seedance）');
+  return arkError(status, text, '视频生成模型（Seedance）', P);
 }
 
-module.exports = { createMediaGateway, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec };
+module.exports = { createMediaGateway, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec, PLATFORMS };

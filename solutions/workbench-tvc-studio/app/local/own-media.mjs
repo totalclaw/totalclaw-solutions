@@ -16,12 +16,13 @@
 //     个人账号同时最多 3 条视频任务：本服务自己最多同时跑 3 条，多出来的（或被火山方舟回 429 的）排队（waiting），查状态时再提交。
 // 视频参考图顺序（提示词里的 图1、图2… 与此一致）：本镜资产图（按复核顺序）→ 商品标识细节图 → 分镜构图图。
 //   超过模型上限时先从后往前去掉标识细节图，再去掉分镜构图图；只剩资产图仍超限就报错，请用户拆分镜头。
-import {createHash,randomUUID} from 'node:crypto'
-import {copyFile,mkdir,readFile,readdir,rename,rm,stat,writeFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {copyFile, mkdir, readFile, readdir, rm, stat} from 'node:fs/promises'
 import {extname,join} from 'node:path'
 import {audioRequest,detailBinding,imageArgs,imageRequest,publicImageError} from './libtv.mjs'
 import {magiVideoPrompt,videoBindingVersion} from '../public/video-prompts.mjs'
 import {stripVideoDirection} from '../public/creative-direction.mjs'
+import {writeFileAtomic} from './atomic-file.mjs'
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status})
 const hash=v=>createHash('sha256').update(v).digest('hex')
@@ -48,8 +49,7 @@ async function load(path){
   try{return JSON.parse(await readFile(path,'utf8'))}catch(err){if(err.code==='ENOENT')return null;throw err}
 }
 async function store(path,data){
-  const tmp=path+'.'+randomUUID()
-  await writeFile(tmp,JSON.stringify(data),{mode:0o600,flag:'wx'});await rename(tmp,path)
+  await writeFileAtomic(path,JSON.stringify(data),{mode:0o600,flag:'wx'})
 }
 
 /** 资产图 / 分镜图的提示词：沿用 LibTV 的整理规则（imageArgs），画布槽位 {{Image n}} 换成 图n（与参考图数组顺序一致） */

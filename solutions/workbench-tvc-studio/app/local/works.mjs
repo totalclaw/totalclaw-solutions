@@ -12,11 +12,12 @@
 import {execFile, spawn} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
 import {createReadStream} from 'node:fs'
-import {mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises'
+import {mkdir, readFile, readdir, rm, stat, writeFile} from 'node:fs/promises'
 import {extname, join} from 'node:path'
 import {pipeline} from 'node:stream/promises'
 import {downloadNode} from './libtv.mjs'
 import {pickCover} from './video-cover.mjs'
+import {replaceFile, writeFileAtomic} from './atomic-file.mjs'
 
 export const WORKS_DIR = '默认项目'
 export const WORKS_COVER = '/media/proj-4.webp'
@@ -72,9 +73,7 @@ export function worksStore(o) {
   }
   async function write(works) {
     await mkdir(root, {recursive: true})
-    const tmp = listFile + '.' + randomBytes(4).toString('hex')
-    await writeFile(tmp, JSON.stringify({version: 1, works}, null, 1))
-    await rename(tmp, listFile)
+    await writeFileAtomic(listFile, JSON.stringify({version: 1, works}, null, 1))
   }
   const newId = () => randomBytes(6).toString('hex')
   const fileName = (w, ext) => {
@@ -374,7 +373,7 @@ export function worksStore(o) {
       if (!got) throw fail('LibTV 没有返回可用的文件。', 502)
       await mkdir(filesDir, {recursive: true})
       w.file = fileName(w, extname(got.name).toLowerCase())
-      await rename(join(tmp, got.name), join(filesDir, w.file))
+      await replaceFile(join(tmp, got.name), join(filesDir, w.file))
     } finally { await rm(tmp, {recursive: true, force: true}) }
     await queue(async () => { const works = await read(); works.push(w); await write(works) })
     await makeThumb(w).catch(() => false)

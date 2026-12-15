@@ -1,23 +1,42 @@
 // 视频封面（首屏图）：按画面内容挑一帧，避开空白、纯色、全黑全白的画面（淡入的第一帧常常是一片白）。
 // 素材库自动封面、AI 切片候选帧、默认项目作品缩略图、导出时嵌封面共用。
 import {spawn} from 'node:child_process'
-import {rename, rm, stat} from 'node:fs/promises'
+import {rm, stat} from 'node:fs/promises'
+import {replaceFile} from './atomic-file.mjs'
 
-/** 跑一个命令，收集 stdout（Buffer）和 stderr 末尾 */
+/**
+ * 本机 ffmpeg / ffprobe 根本用不了（不是素材的问题）：找不到文件、没有执行权限、被杀毒软件隔离，
+ * 或程序还没开始就被系统加载器掐掉（Windows 缺 DLL：0xC0000135 / 0xC0000139 / 0xC000007B；
+ * mac 缺动态库：dyld「Library not loaded」；Linux：error while loading shared libraries）。
+ * 这时任何素材都会失败，报「读不出视频信息 / 合成失败，换几张图片」会让用户白白换素材重试。
+ */
+export const MEDIA_TOOL_BROKEN = '本机的视频处理组件（ffmpeg / ffprobe）找不到或运行不起来，这不是素材的问题，重试也不会好。请重启软件；还不行就重新安装或升级到最新版。'
+const SPAWN_BROKEN = new Set(['ENOENT', 'EACCES', 'EPERM', 'UNKNOWN', 'EFTYPE'])
+const LOADER_EXIT = new Set([0xC0000135, 0xC0000139, 0xC000007B].flatMap(c => [c, c - 0x100000000]))
+export function mediaToolBroken({error, code, stderr} = {}) {
+  if (error) return SPAWN_BROKEN.has(error.code)
+  if (LOADER_EXIT.has(code)) return true
+  return /Library not loaded|dyld\[\d+\]|error while loading shared libraries/.test(String(stderr || '').slice(0, 4000))
+}
+export const mediaToolError = () => Object.assign(new Error(MEDIA_TOOL_BROKEN), {status: 503, code: 'MEDIA_TOOL_BROKEN'})
+
+/** 跑一个命令，收集 stdout（Buffer）和 stderr 末尾；命令本身跑不起来时抛 mediaToolError */
 export function run(cmd, args, {timeout = 60000, signal} = {}) {
   return new Promise((resolve, reject) => {
     let child
-    try { child = spawn(cmd, args, {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']}) } catch (e) { reject(e); return }
+    try { child = spawn(cmd, args, {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']}) } catch (e) { reject(mediaToolBroken({error: e}) ? mediaToolError() : e); return }
     const out = [], err = []
     child.stdout.on('data', c => out.push(c))
     child.stderr.on('data', c => { if (err.length < 64) err.push(c) })
     const timer = setTimeout(() => child.kill('SIGKILL'), timeout)
     const abort = () => child.kill('SIGKILL')
     signal?.addEventListener('abort', abort, {once: true})
-    child.on('error', e => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(e) })
+    child.on('error', e => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(mediaToolBroken({error: e}) ? mediaToolError() : e) })
     child.on('close', code => {
       clearTimeout(timer); signal?.removeEventListener('abort', abort)
-      resolve({code, stdout: Buffer.concat(out), stderr: Buffer.concat(err).toString('utf8')})
+      const stderr = Buffer.concat(err).toString('utf8')
+      if (code !== 0 && mediaToolBroken({code, stderr})) return reject(mediaToolError())
+      resolve({code, stdout: Buffer.concat(out), stderr})
     })
   })
 }
@@ -106,7 +125,7 @@ export async function writeFrame(ffmpeg, src, t, out, {signal} = {}) {
   const r = await run(ffmpeg, ['-v', 'error', '-ss', String(Math.max(0, t)), '-i', src, '-frames:v', '1', '-vf', "scale='if(gte(iw,ih),min(1280,iw),-2)':'if(gte(iw,ih),-2,min(1280,ih))'", '-q:v', '3', '-y', temp], {signal})
   const ok = r.code === 0 && await stat(temp).then(s => s.size > 0, () => false)
   if (!ok) { await rm(temp, {force: true}); return false }
-  await rename(temp, out)
+  await replaceFile(temp, out)
   return true
 }
 
@@ -126,7 +145,7 @@ export async function encodeImage(ffmpeg, input, out) {
   const r = await run(ffmpeg, ['-v', 'error', '-i', input, '-frames:v', '1', '-vf', vf, '-q:v', '3', '-y', temp], {timeout: 60000})
   const ok = r.code === 0 && await stat(temp).then(s => s.size > 0, () => false)
   if (!ok) { await rm(temp, {force: true}); return false }
-  await rename(temp, out)
+  await replaceFile(temp, out)
   return true
 }
 
@@ -134,7 +153,7 @@ export async function encodeImage(ffmpeg, input, out) {
 export async function embedCover(ffmpeg, mp4, jpg, {log} = {}) {
   const temp = mp4 + '.cover.mp4'
   const r = await run(ffmpeg, ['-v', 'error', '-y', '-i', mp4, '-i', jpg, '-map', '0:V:0', '-map', '0:a?', '-map', '1', '-c', 'copy', '-disposition:v:0', 'default', '-disposition:v:1', 'attached_pic', '-movflags', '+faststart', temp], {timeout: 180000})
-  if (r.code === 0) { await rename(temp, mp4); return true }
+  if (r.code === 0) { await replaceFile(temp, mp4); return true }
   await rm(temp, {force: true})
   log?.('封面嵌入失败（成片照常导出）', {error: r.stderr.slice(-200)})
   return false

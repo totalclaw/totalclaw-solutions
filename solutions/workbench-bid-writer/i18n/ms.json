@@ -63,5 +63,9 @@
   "停止检索": "Henti carian",
   "检索过程": "Log carian",
   "已停止检索，下面是停止前找到的结果。": "Carian dihentikan; ini hasil yang dijumpai sebelum berhenti.",
-  "已停止检索": "Carian dihentikan"
+  "已停止检索": "Carian dihentikan",
+  "已截止 / 结果公告 {n}": "Ditutup / notis keputusan {n}",
+  "已截止 / 结果公告 {n}（未显示）": "Ditutup / notis keputusan {n} (disembunyikan)",
+  "取消勾选「只看还能投的」可以看到这些": "Nyahtanda “Hanya yang masih boleh dibida” untuk melihatnya",
+  "第 {a}–{b} 条，共 {n} 条还能投的": "{a}–{b} daripada {n} yang masih dibuka"
 }

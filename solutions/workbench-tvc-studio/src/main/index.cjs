@@ -142,7 +142,7 @@ function hostTools(ctx) {
     out.asr = (wav) => asrMod.transcribeWavLocal(wav.toString('base64'), { model: 'small', timeoutMs: 120000 });
   }
   const deps = ctx.host && ctx.host.deps;
-  let readState = null, runFal = null, tts = null, ark = null;
+  let readState = null, runFal = null, tts = null, ark = null, readyDirect = null;
   try {
     const fal = require('host:apps/desktop-shell/src/main/ipc/mediaFal.ipc.ts');
     const cfg = require('host:apps/desktop-shell/src/main/services/mediaModelConfig.ts');
@@ -150,21 +150,45 @@ function hostTools(ctx) {
       readState = () => { const home = fal.falAgentHome(deps); return home ? cfg.readMediaModelState(home) : []; };
     }
     if (deps && typeof fal.runFalJob === 'function') runFal = (req, opts) => fal.runFalJob(deps, req, opts);
-    // 火山方舟（豆包 Seedream / Seedance）：密钥、地址、模型都取宿主设置里的（明文只在主进程里用）
+    // 新宿主的 runFalJob 按设置里的默认服务走（自定义 → 桌面端直连 → fal）：据此判断默认服务在这里能不能直接用
+    if (fal.RUN_FAL_FOLLOWS_DEFAULTS && typeof cfg.readyDirectMediaDefault === 'function') readyDirect = (kind) => cfg.readyDirectMediaDefault(kind);
+    // 火山方舟（豆包 Seedream / Seedance）或它的国际版 BytePlus ModelArk：密钥、地址、模型都取宿主设置里的（明文只在主进程里用）。
+    // 用哪个平台：图片 / 视频的默认服务是 BytePlus 的那两条 → BytePlus；是国内 Seedream / Seedance → 火山方舟；
+    // 都不是时看哪边有 Key（两边都有用国内的，和以前一样）
     if (deps && typeof cfg.directProviderConfig === 'function') {
       ark = () => {
         const home = fal.falAgentHome(deps);
         if (!home) return null;
-        const img = cfg.directProviderConfig('image', 'seedream', home) || {};
         const env = typeof cfg.readAgentEnv === 'function' ? cfg.readAgentEnv(home) : {};
-        const video = (cfg.readMediaModelState(home) || []).find((k) => k.kind === 'video');
+        const kinds = cfg.readMediaModelState(home) || [];
+        const kindOf = (kind) => kinds.find((k) => k.kind === kind) || {};
+        const image = kindOf('image'), video = kindOf('video');
+        const dp = (kind, id) => { try { return cfg.directProviderConfig(kind, id, home) || {}; } catch { return {}; } };
+        const cnImg = dp('image', 'seedream'), bpImg = dp('image', 'byteplus-seedream'), bpVideo = dp('video', 'byteplus-seedance');
+        const cnKey = String(cnImg.apiKey || env.ARK_API_KEY || '').trim();
+        const bpKey = String(bpImg.apiKey || bpVideo.apiKey || env.BYTEPLUS_API_KEY || '').trim();
+        const bpDefault = image.activeProvider === 'byteplus-seedream' || video.activeProvider === 'byteplus-seedance';
+        const cnDefault = image.activeProvider === 'seedream' || video.activeProvider === 'seedance';
+        if (bpKey && (bpDefault || (!cnDefault && !cnKey))) {
+          return {
+            platform: 'byteplus',
+            apiKey: bpKey,
+            baseUrl: String(bpImg.baseUrl || bpVideo.baseUrl || env.BYTEPLUS_BASE_URL || '').trim(),
+            imageModel: bpImg.model || '',
+            videoModel: video.activeProvider === 'byteplus-seedance' ? String(video.activeModel || '') : '',
+            // Seed Audio 在 BytePlus 上的型号 ID 没核实到：只用设置里填的
+            audioModel: String(env.BYTEPLUS_AUDIO_MODEL || '').trim(),
+          };
+        }
         return {
-          apiKey: String(img.apiKey || env.ARK_API_KEY || '').trim(),
-          baseUrl: String(img.baseUrl || env.ARK_BASE_URL || '').trim(),
-          imageModel: img.model || '',
-          videoModel: video && video.activeProvider === 'seedance' ? String(video.activeModel || '') : '',
-          // 配音配乐（Seed Audio）：可用环境变量 ARK_AUDIO_MODEL 指定型号，不填用 media-gateway.cjs 的默认
-          audioModel: String(env.ARK_AUDIO_MODEL || '').trim(),
+          platform: 'volcengine',
+          apiKey: cnKey,
+          baseUrl: String(cnImg.baseUrl || env.ARK_BASE_URL || '').trim(),
+          imageModel: cnImg.model || '',
+          videoModel: video.activeProvider === 'seedance' ? String(video.activeModel || '') : '',
+          // 配音配乐（Seed Audio）：「模型配置 → 音乐生成」里给豆包 Seed Audio 选的型号优先（以前只看环境变量，界面上选了读不到）；
+          // 再看环境变量 ARK_AUDIO_MODEL，都没有用 media-gateway.cjs 的默认
+          audioModel: String((dp('music', 'seed-audio').model) || env.ARK_AUDIO_MODEL || '').trim(),
         };
       };
     }
@@ -173,7 +197,7 @@ function hostTools(ctx) {
     const { getTtsRouter } = require('host:apps/desktop-shell/src/main/services/media/ttsRouter.ts');
     if (typeof getTtsRouter === 'function') tts = (req) => getTtsRouter().synthesize(req);
   } catch { /* 旧宿主 */ }
-  if (readState || runFal || tts) out.media = createMediaGateway({ readState, runFal, tts, ark, outDir: ctx.dataPath(`${D}/_generated`), log: ctx.log });
+  if (readState || runFal || tts) out.media = createMediaGateway({ readState, runFal, tts, ark, readyDirect, outDir: ctx.dataPath(`${D}/_generated`), log: ctx.log });
   return out;
 }
 

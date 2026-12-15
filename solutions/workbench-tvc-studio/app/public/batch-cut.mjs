@@ -16,6 +16,7 @@ import {clipAudioMix,filmSoundtrack} from './soundtrack.mjs'
 import {studioHeaders} from './jimeng-account.mjs'
 import {COVER_SOURCE,coverCached,coverFromFile,coverReset,coverUrl} from './media-cover.mjs'
 import {toSrt} from './subtitles.mjs'
+import {keyLabel} from './shortcut-label.mjs'
 import {applyOps,describeOp} from './edit-ops.mjs'
 import {planVariants,rerollVariant,retime,sameCut,variantsCsv,variantFileName,MAX_VARIANTS,DEFAULT_VARIANTS} from './batch-cuts.mjs'
 // 导出的成片、字幕、剪辑工程和清单按界面语言命名（中文仍是「分剪-01.mp4」）；工作目录「分剪导出」本身不改
@@ -813,14 +814,14 @@ export function createBatchPage(o){
     const empty=!v?.segments.length?`<div class="bc-lane-hint">${t('把左侧素材（或展开后的片段）拖到这里，或点素材上的「加入」；也可以在右侧让 AI 一次排出多条。')}</div>`:''
     const dis=state.running?'disabled':''
     const can=v&&!state.running
-    const tool=(act,ic,label,on=true,key='')=>`<button type="button" class="iconbtn bc-tool" data-bc="${act}" title="${e(t(label)+(key?' ('+key+')':''))}" aria-label="${e(t(label))}" ${on?'':'disabled'}>${icon(ic,16)}</button>`
+    const tool=(act,ic,label,on=true,key='')=>`<button type="button" class="iconbtn bc-tool" data-bc="${act}" title="${e(t(label)+(key?' ('+keyLabel(key)+')':''))}" aria-label="${e(t(label))}" ${on?'':'disabled'}>${icon(ic,16)}</button>`
     // 主要剪辑动作带文字，一眼看得懂
-    const ltool=(act,ic,label,on=true,key='')=>`<button type="button" class="bc-tool bc-ltool" data-bc="${act}" title="${e(t(label)+(key?' ('+key+')':''))}" ${on?'':'disabled'}>${icon(ic,15)}<span>${t(label)}</span>${key?`<kbd>${key}</kbd>`:''}</button>`
+    const ltool=(act,ic,label,on=true,key='')=>`<button type="button" class="bc-tool bc-ltool" data-bc="${act}" title="${e(t(label)+(key?' ('+keyLabel(key)+')':''))}" ${on?'':'disabled'}>${icon(ic,15)}<span>${t(label)}</span>${key?`<kbd>${e(keyLabel(key))}</kbd>`:''}</button>`
     const has=can&&v.segments.length
     // 工具栏后面的「小手 + 问号」：点一下弹出手动剪辑说明
     const guide=`<div class="bc-helpwrap"><button type="button" class="bc-handhelp ${state.help?'on':''}" data-bc="help" title="${t('怎么手动剪')}" aria-label="${t('怎么手动剪')}" aria-expanded="${state.help}">${icon('hand',17)}<i>?</i></button>${state.help?`<div class="bc-guide" role="dialog" aria-label="${t('怎么手动剪')}"><b>${t('怎么手动剪')}</b>
         <ol><li>${t('拖红色播放头（或点刻度尺、点片段）到要剪的位置，← → 键可逐帧微调，↑ ↓ 跳到上一个 / 下一个剪切点')}</li>
-        <li>${t('点「分割」(⌘B) 把片段一刀切开，再点选不要的那段，按「删除」(Delete)')}</li>
+        <li>${keyLabel(t('点「分割」(⌘B) 把片段一刀切开，再点选不要的那段，按「删除」(Delete)'))}</li>
         <li>${t('只想去掉开头或结尾：播放头停在那里，点「删左」(Q) 或「删右」(W)')}</li>
         <li>${t('拖片段左右两边的白条可以细调入点出点；按住片段拖动可以换顺序；左侧素材拖进来可以插入')}</li></ol>
         <button type="button" class="iconbtn" data-bc="help" aria-label="${t('关闭')}">${icon('close',13)}</button></div>`:''}</div>`

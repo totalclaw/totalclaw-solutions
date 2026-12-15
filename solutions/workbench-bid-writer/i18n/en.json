@@ -63,5 +63,9 @@
   "停止检索": "Stop search",
   "检索过程": "Search log",
   "已停止检索，下面是停止前找到的结果。": "Search stopped; these are the results found so far.",
-  "已停止检索": "Search stopped"
+  "已停止检索": "Search stopped",
+  "已截止 / 结果公告 {n}": "Closed / results {n}",
+  "已截止 / 结果公告 {n}（未显示）": "Closed / results {n} (hidden)",
+  "取消勾选「只看还能投的」可以看到这些": "Untick “Only biddable” to see these",
+  "第 {a}–{b} 条，共 {n} 条还能投的": "{a}–{b} of {n} still open"
 }
