@@ -155,12 +155,13 @@ export function stepPace(storage,{prefix='frame-studio-step-seconds:',now=()=>Da
 // 开始时间直接用任务自带的 storyboardRun.startedAt / sample.submittedAt（存在项目里，刷新页面不丢），不另记本机键。
 // 只学在本页看着干净跑完的一段：中途失败、重试过、换了新回执、页面休眠过（两次 tick 间隔过长），
 // 或打开页面时这一段就已经超出预计一倍（多半是关着工作台时跑完的），都不学。
-export const mediaEtaRanges={prepare:[15,900],video:[30,3600]}
+// image：资产图、图片设计这类单张出图（Seedream 几十秒，LibTV 画布 1–3 分钟）
+export const mediaEtaRanges={prepare:[15,900],video:[30,3600],image:[10,900]}
 const referenceClip=5
 const clipSeconds=seconds=>Number.isFinite(seconds)&&seconds>0?seconds:referenceClip
-export const defaultMediaEta=(phase,seconds)=>phase==='prepare'?120:120+20*clipSeconds(seconds)
+export const defaultMediaEta=(phase,seconds)=>phase==='prepare'?120:phase==='image'?60:120+20*clipSeconds(seconds)
 const videoScale=seconds=>defaultMediaEta('video',seconds)/defaultMediaEta('video',referenceClip)
-const nextPhase={prepare:'video',video:'done'}
+const nextPhase={prepare:'video',video:'done',image:'done'}
 
 /**
  * 视频卡计时。tick(items) 每秒调一次，items 是打开着的项目里每个镜头的状态：
@@ -195,7 +196,7 @@ export function mediaPace(storage,{prefix='frame-studio-media-seconds:',now=()=>
         }
         tracked.delete(item.id)
       }
-      const busy=item.phase==='prepare'||item.phase==='video'
+      const busy=item.phase==='prepare'||item.phase==='video'||item.phase==='image'
       if(!busy||!Number.isFinite(item.start)||item.start<=0){tracked.delete(item.id);continue}
       let entry=tracked.get(item.id)
       const total=estimate(item.phase,item.seconds)
@@ -219,5 +220,5 @@ export function mediaPace(storage,{prefix='frame-studio-media-seconds:',now=()=>
 /** 视频卡上的倒计时文案（未翻译的中文键和参数）：超出预计就只说还在准备/生成 */
 export function mediaEtaText({phase,used,left,overdue},clock){
   if(!overdue)return ['已用 {0} · 预计还需约 {1}',clock(used),clock(left)]
-  return [phase==='video'?'已用 {0} · 比预计慢，仍在生成':'已用 {0} · 比预计慢，仍在处理',clock(used)]
+  return [phase==='video'||phase==='image'?'已用 {0} · 比预计慢，仍在生成':'已用 {0} · 比预计慢，仍在处理',clock(used)]
 }

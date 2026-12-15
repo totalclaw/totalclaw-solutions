@@ -42,6 +42,7 @@ const paths={
   hd:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6.5 9v6M6.5 12h4M10.5 9v6M14 9v6h1.5a3 3 0 0 0 0-6z"/>',
   gap:'<rect x="2" y="7" width="5" height="10" rx="1"/><rect x="17" y="7" width="5" height="10" rx="1"/><path d="M9 12h6M11 9.5 9 12l2 2.5M13 9.5l2 2.5-2 2.5"/>',
   cutout:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="9.5" r="3"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/>',
+  bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
   megaphone:'<path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5.5a9 9 0 0 1 0 13"/>'
 }
 export function icon(name,size=18){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>'}

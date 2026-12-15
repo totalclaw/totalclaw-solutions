@@ -12,6 +12,8 @@ import {filmSoundtrack,fitMusic} from './soundtrack.mjs'
 import {toSrt} from './subtitles.mjs'
 import {loadBrand,openBrandPanel} from './brand.mjs'
 import {estimateSeconds,scriptSeconds,sentenceSeconds,shotCues,splitSentences} from './marketing-script.mjs'
+import {etaText,fractionEta} from './progress-eta.mjs'
+import {PUBLISH_BITRATE} from './film-quality.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pad=n=>String(n).padStart(2,'0')
@@ -82,7 +84,7 @@ export function createMarketingPage(o){
     voice:true,tts:null,music:'none',localMusic:null,captionStyle:'clean',keepAudio:false,
     running:false,stop:false,results:[],folder:'',
   }
-  let seq=0,pollTimer=0
+  let seq=0,pollTimer=0,etaTimer=0
   const music=()=>{try{return filmSoundtrack(o.project(),o.media())}catch{return {musicReady:false}}}
   const videoSeconds=()=>st.mats.filter(m=>m.kind==='video'&&m.state==='ready').reduce((a,m)=>a+(m.seconds||0),0)
   const imageCount=()=>st.mats.filter(m=>m.kind==='image').length
@@ -255,6 +257,8 @@ export function createMarketingPage(o){
     for(const r of st.results)if(r.url)URL.revokeObjectURL(r.url)
     st.results=list.map((s,i)=>({id:s.id,index:i+1,title:s.title,state:'waiting',msg:'',note:'',file:''}))
     render()
+    // 每秒刷新「已用 / 预计还需」，等配音、等配画面这些没有进度的步骤也能看到时间在走
+    clearInterval(etaTimer);etaTimer=setInterval(()=>{if(st.results.some(x=>x.state==='working'))paintResults()},1000)
     try{
       await loadBlobs()
       const materials=planMaterials()
@@ -264,7 +268,7 @@ export function createMarketingPage(o){
       for(const [k,s] of list.entries()){
         const r=st.results[k]
         if(st.stop){r.state='stopped';continue}
-        r.state='working';paintResults()
+        r.state='working';r.started=Date.now();r.frac=null;paintResults()
         try{
           const sentences=splitSentences(s.text)
           if(!sentences.length)throw new Error(t('这条文案是空的。'))
@@ -304,7 +308,8 @@ export function createMarketingPage(o){
           const film=files.reduce((sum,f)=>sum+f.seconds,0)
           let bed=null
           if(bgm){try{bed=await fitMusic(bgm,film)}catch{r.note=(r.note?r.note+' ':'')+t('背景音乐读不出来，这条没有加音乐。')}}
-          const blob=await assembleFilm(files,st.ratio,bed,msg=>{r.msg=msg.replace('镜头','画面');paintResults()},narration,film,{captionStyle:st.captionStyle})
+          r.composeAt=Date.now()
+          const blob=await assembleFilm(files,st.ratio,bed,(msg,frac)=>{r.msg=msg.replace('镜头','画面');r.frac=frac??null;paintResults()},narration,film,{captionStyle:st.captionStyle,bitrate:PUBLISH_BITRATE})
           if(!blob)throw new Error(t('当前环境没有可用的视频编码器，无法合成。'))
           r.file=pad(k+1)+'-'+(safe(s.title)||t('营销成片'))+'.mp4'
           r.msg=t('正在保存…');paintResults()
@@ -323,7 +328,7 @@ export function createMarketingPage(o){
         paintResults()
       }
     }catch(err){st.error=err.message}
-    finally{st.running=false;st.busy='';render()}
+    finally{clearInterval(etaTimer);st.running=false;st.busy='';render()}
   }
   /** 去剪辑：把这条成片放进素材库，再打开批量分剪 */
   async function toEdit(id){
@@ -408,13 +413,19 @@ export function createMarketingPage(o){
       <label class="mk-opt">${t('字幕')}<select id="mkCaption" ${dis}>${CAPTION_STYLES.map(c=>`<option value="${c.id}" ${st.captionStyle===c.id?'selected':''}>${t(c.label)}</option>`).join('')}</select></label>
       </div>${ttsNote}`
   }
+  // 合成阶段有真实进度：按完成比例估「预计还需」；之前的配音、配画面只报这一条已用的时间
+  function workingEta(r){
+    const now=Date.now()
+    if(r.composeAt&&r.frac!=null){const c=fractionEta(r.composeAt,r.frac,now);return etaText(t,{used:(now-r.started)/1000,left:c.left})}
+    return etaText(t,{used:(now-(r.started||now))/1000,left:null})
+  }
   function results(){
     if(!st.results.length)return '<div class="mk-results"></div>'
     const done=st.results.filter(r=>r.state==='done').length
     const row=r=>{
       const status=r.state==='done'?`<span class="mk-ok">${icon('check',14)} ${t('已完成')} · ${clock(r.seconds)} · ${(r.size/1048576).toFixed(1)} MB${r.voiced?' · '+t('含配音'):''}</span>`
         :r.state==='failed'?`<span class="mk-bad">${e(statusText(r.error))}</span>`
-        :r.state==='working'?`<span class="busy-inline"><i class="dot-loader"></i> ${e(r.msg||t('正在合成…'))}</span>`
+        :r.state==='working'?`<span class="busy-inline"><i class="dot-loader"></i> ${e(r.msg||t('正在合成…'))} · ${e(workingEta(r))}</span>`
         :r.state==='stopped'?`<span class="tiny">${t('已停止')}</span>`:`<span class="tiny">${t('排队中')}</span>`
       return `<div class="mk-result"><div class="mk-result-main"><b>${pad(r.index)} · ${e(r.title)}</b>${status}${r.note?`<small class="mk-note">${icon('info',12)} ${e(r.note)}</small>`:''}</div>
         ${r.state==='done'?`<div class="mk-result-act"><button type="button" class="soft" data-mk="preview" data-value="${r.id}">${icon(r.preview?'close':'play',14)} ${t(r.preview?'收起':'预览')}</button><button type="button" class="soft" data-mk="toEdit" data-value="${r.id}">${icon('film',14)} ${t('去剪辑')}</button></div>`:''}

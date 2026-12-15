@@ -19,6 +19,8 @@ import {toSrt} from './subtitles.mjs'
 import {keyLabel} from './shortcut-label.mjs'
 import {applyOps,describeOp} from './edit-ops.mjs'
 import {planVariants,rerollVariant,retime,sameCut,variantsCsv,variantFileName,MAX_VARIANTS,DEFAULT_VARIANTS} from './batch-cuts.mjs'
+import {etaText,fractionEta} from './progress-eta.mjs'
+import {PUBLISH_BITRATE} from './film-quality.mjs'
 // 导出的成片、字幕、剪辑工程和清单按界面语言命名（中文仍是「分剪-01.mp4」）；工作目录「分剪导出」本身不改
 const cutFile=index=>variantFileName(index,fileLabel('分剪'))
 
@@ -601,7 +603,9 @@ export function createBatchPage(o){
             if(!mute&&src.shot){try{mute=clipAudioMix(project(),src.shot).muteOriginal}catch{/* 人声设置变更过：照原片声音 */}}
             return {blob:src.blob,seconds:seg.seconds,trimStart:start,muteOriginal:mute,useShotNarration:false,caption:state.burn?resolve(seg).text||'':''}
           })
-          const blob=await assembleFilm(files,state.ratio,musicBlob,msg=>{state.busy=cutFile(v.index)+' · '+msg;paintBusy()},null,v.seconds,state.burn?{captionStyle:state.burnStyle}:{})
+          // 每条显示已用时间和按合成进度估的「预计还需」，不只转圈
+          const startedAt=Date.now()
+          const blob=await assembleFilm(files,state.ratio,musicBlob,(msg,frac)=>{state.busy=cutFile(v.index)+' · '+msg+' · '+etaText(t,fractionEta(startedAt,frac));paintBusy()},null,v.seconds,{...(state.burn?{captionStyle:state.burnStyle}:{}),bitrate:PUBLISH_BITRATE})
           if(!blob)throw new Error(t('当前环境没有可用的视频编码器，无法批量合成。'))
           await post('/api/batch-cut/save?folder='+encodeURIComponent(state.folder)+'&file='+encodeURIComponent(cutFile(v.index)),blob,{'Content-Type':'video/mp4'})
           // 封面：用到的素材里有自选封面的，按片段顺序取第一个嵌进成片（另存同名 JPG）；失败不影响成片

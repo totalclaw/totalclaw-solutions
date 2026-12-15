@@ -655,7 +655,7 @@
       "icon": "icon-solutions",
       "order": 100,
       "description": "先选目标投标网站（全国 / 各省官方招标与采购网站可下拉选）找到招标公告，自动拆成逐条要求并带出项目名称；模板可上传也可从知识库找；公司资料取自知识库，逐章成文后自检废标风险，导出 Word / PDF。",
-      "version": "2.0.10",
+      "version": "2.0.11",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -700,10 +700,10 @@
       "capabilities": [],
       "path": "solutions/workbench-bid-writer",
       "fileCount": 12,
-      "size": 386850,
-      "treeDigest": "a2413e0853fc5d9d098f0158826761f4e5ede73c50f63bbdc584adf10a4cd252",
+      "size": 387489,
+      "treeDigest": "fbd0e105d2d8647a4b5858c02f310cab2d58c3587f8911be34075f927dceb064",
       "largeAssets": [],
-      "changelog": "- 公告列表的数目对得上了：列表头写「检索到 60 条公告」，下面分页却是「共 35 条」，是因为默认勾着「只看还能投的」，已截止和结果公告没显示，但哪里都没说。现在列表头多一项「已截止 / 结果公告 n（未显示）」，三项加起来就是总数；分页写「共 n 条还能投的」。取消勾选后显示全部，分页照旧写「共 n 条」。",
+      "changelog": "- 第一步点「检索公告」不再报「找不到这个标书项目，可能已被删除」：首次打开自动建的「未命名投标项目」以前只在页面里、没存盘，刚改过的内容也要等 600 毫秒才保存，而主进程按磁盘上的项目找。现在默认项目一建就保存；凡是带项目的调用（检索、抽取、成文等），发出前先把没落盘的改动存下去。",
       "filesRef": "index/workbench-bid-writer.json"
     },
     {
@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.12",
+      "version": "1.5.13",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 303,
-      "size": 5951198,
-      "treeDigest": "9487a0e39b8cca1cf93985869779a8de9cbfaae4f8d441ead04721a9f687272f",
+      "fileCount": 307,
+      "size": 6044680,
+      "treeDigest": "c0b3ebdbfc1b736c439fe848598b48c6efa0e4054827fd102a8c3770047bb6c1",
       "largeAssets": [],
-      "changelog": "在 Windows 版 qiye-app 上逐项实测（素材导入、分析、各工具加工、图文成片、批量分剪导出、项目文件夹跨盘搬移）后修的兼容问题：\n\n- 素材分析在 Windows 上会失败（「EPERM: operation not permitted, rename …meta.json」）：Windows 上文件正被读（状态轮询、杀毒软件、索引）时不能改名覆盖。所有「先写临时文件再换上」的地方（素材信息、封面、作品清单、画布、项目文件夹登记、导出文件等）改成统一的写法：临时文件名每次唯一，被占用时稍等重试。\n- 本机视频组件（ffmpeg / ffprobe）找不到或运行不起来时（没装、被杀毒软件隔离、缺 DLL / 动态库），导入素材、加工、图文成片、导出剪辑工程都明确说是「本机视频处理组件用不了，不是素材的问题」，不再报「素材库操作失败」「合成失败，请换几张图片」「找不到这条成片」；素材库状态里的 ffmpeg 标记按真能运行来报（以前配了路径就算有）。\n- 快捷键提示按系统显示：Windows / Linux 上写 Ctrl+B、Ctrl+Shift+Z，不再显示 Windows 键盘上没有的 ⌘ ⇧。\n\n模型地区跟界面语言走，海外可用火山方舟国际版（BytePlus）：\n\n- 「模型配置 → 自有模型」去掉单独的「地区：中国 / 中国之外」按钮。图片、视频、音乐、配音的服务都按界面语言列：中文界面列中国大陆能用的（火山方舟、通义、可灵…），其它语言列海外的（BytePlus、OpenAI、ElevenLabs…）；两边都能用的（fal、本机等）一直列着。已经配好或正设为默认的服务照常列出，换了界面语言也看得到。\n- 国内火山方舟的 Seedance / Seedream 海外账号用不了（国内方舟的 Key 在国际版无效，型号名也不同），要用火山方舟国际版 BytePlus ModelArk。需要配合新版 qiye-app：设置里多了「Seedream（BytePlus 国际版）」「Seedance（BytePlus 国际版）」两条，填 BytePlus 的 Key 即可。\n- 自有模型主流程（资产图、分镜图、镜头视频、在线图文向量）自动按默认服务选平台：默认是 BytePlus 的那两条就走 BytePlus（国际版地址，型号 dola-seedream-* / dreamina-seedance-2-0-* / skylark-embedding-vision-*），否则照旧走国内火山方舟；报错里说的是实际在用的平台。BytePlus 上 Seed Audio 的型号 ID 没核实到，配音配乐这一步不猜型号，没设置时直接说明怎么设或改用 LibTV。",
+      "changelog": "画布跟着项目走，能力参考短剧工具补齐：\n\n- 从「技能广场」点「使用」先弹「新建项目」，画布存进这个项目的文件夹（画布.json），不同项目、不同测试不再叠在同一张画布上。「我的项目」里画布项目可「打开画布」或「在创作工作台打开」。\n- 视频节点接了图片时可选「首尾帧」或「参考图」：首尾帧按连线顺序当首帧 / 尾帧（可「调换顺序」），参考图最多 4 张；缩略图下标出各自角色。本机自有模型（Seedream）出的图也能当首帧（以前只认网址，图被丢掉）。接了画面的视频要求画面是单张首帧，不再出一张十二宫格分镜。\n- 视频节点可「截首帧 / 当前帧 / 尾帧」生成图片节点，「尾帧续拍」一步接出下一段视频；截帧先等画面解码好，不再截出黑帧。\n- 资产：图片可「存为资产」，侧栏「资产」列出项目资产和画布资产；提示词里输入 @ 选资产，提到的资产自动当参考图。\n- 生成中可「停止生成」（自有模型同时取消服务端任务）。框选多个节点出现工具栏：整理所选、打组、按连线顺序批量生成、删除；分组可整体拖动、解组。\n- 连线或删线后节点里的首尾帧标注立刻更新。\n- 营销成片、批量分剪、出图、生成工具和画布节点都有「预计还需」倒计时，用时会学习；逐帧合成让出主线程，慢电脑上页面不卡死。营销成片 / 批量分剪用发平台的码率（1080p 12 Mbps），文件小一半。\n- 生成工具的视频就地可播、可放大并「下载视频」；结果标题写服务名。\n- 按钮禁用时鼠标不再一直转圈（以前看着像卡死）；画布视频节点不再撑出边框。\n- 自有模型没配好时，资产标「待生成」并在顶部给「去模型配置」，不再标成「生成失败，请重绘」。\n- 配音失败说清楚原因和怎么办：旧版企业助手没按「语音合成」里设的默认服务、改走 fal 失败时，提示升级企业助手；fal 账号被锁或密钥失效时，提示到「语音合成」换一个配好的服务设为默认。「模型配置」读到的服务清单不分国内 / 海外（旧版企业助手）时，顶部提示升级。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

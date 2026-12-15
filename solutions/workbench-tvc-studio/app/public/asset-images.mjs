@@ -12,6 +12,7 @@ import {environmentScene,projectCharacterNames,projectPropNames,propTerms,sceneE
 import {changesClothing,imageChanged,lookImageInput,lookSignature,lookStatus,namedWearables,waitingSource} from './character-looks.mjs'
 import {wardrobeDetails,wardrobeInput} from './wardrobe.mjs'
 import {pollDelay,verificationDue as imageVerificationDue} from './generation-poll.mjs'
+import {isModelSetupError} from './model-setup.mjs'
 
 // 回执式图片任务：channel 'libtv'（LibTV 画布）或 'own'（自有模型 Seedream，见 app/local/own-media.mjs）
 export const imageReceipt=job=>job?.channel==='libtv'||job?.channel==='own'
@@ -133,6 +134,8 @@ export function assetImageStatus(asset,active){
     const labels={submitting:'正在提交图片',submitted:'正在生成图片',unknown:'等待图片结果',done:'已出图，正在取回原图'}
     return labels[asset.job.status]||'已提交生成'
   }
+  // 没配置模型不算生成失败：重绘也没用，卡片上的说明带「去模型配置」
+  if(isModelSetupError(asset.error))return '待生成'
   return asset.error?'生成失败，请点击「重绘」':asset.custom?'自定义上传':asset.url?'已生成':'待生成'
 }
 

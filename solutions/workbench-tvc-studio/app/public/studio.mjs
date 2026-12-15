@@ -53,6 +53,7 @@ import {awaitingSound,soundCheckDelay,readSoundResult} from './sound-results.mjs
 import {isVoiceTake,voiceTakeSpec,voiceTakeStyles,voiceTakes} from './voice-takes.mjs'
 import {brandFacts,brandInsertText,brandNow,initBrand,onBrand,openBrandPanel,textMentionsBrand} from './brand.mjs'
 import {initPolish} from './polish-module.mjs'
+import {isModelSetupError} from './model-setup.mjs'
 import {setSubtitleOption} from './film-subtitles.mjs'
 import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs'
 
@@ -70,7 +71,8 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
   // 独立页面（我的项目、批量分剪…）：和 Studio 主区域同级，同一时间只显示一个；离开页面回到 Studio 用 pages.show('studio')
   const pages=createPages(root)
   pages.painter('studio',()=>render())
-  const projectsPage=createProjectsPage({pages,header:()=>header(keys.writer||hasFilmKey(),'projects'),openBatch:opts=>{void flushDraft().then(()=>batchPage.show(opts))}})
+  const projectsPage=createProjectsPage({pages,header:()=>header(keys.writer||hasFilmKey(),'projects'),openBatch:opts=>{void flushDraft().then(()=>batchPage.show(opts))},
+    openCanvas:project=>{void flushDraft().then(()=>canvasPage.show(null,{project}))}})
   const batchPage=createBatchPage({pages,header:()=>header(keys.writer||hasFilmKey(),'batch'),project:()=>p,media:()=>media,apiKey:()=>keys.hostWriter?'':keys.writer})
   // 技能写进创意描述：回到创作工作台第一步
   const useSkillInBrief=skill=>{if(!pages.show('studio'))return;close();p.brief=applySkillToBrief(p.brief,skill);if(p.stage!==0)setStage(0);render();void persist();toast(t('已把「{0}」写进创意描述，可以再修改。',t(skill.name)));byId('brief')?.focus()}
@@ -83,13 +85,15 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     openBatch:opts=>{void flushDraft().then(()=>batchPage.show(opts))},
     openMarketing:()=>{void flushDraft().then(()=>marketingPage.show())},
     projects:async()=>({current:p.id,list:(await listProjects()).map(x=>({id:x.id,updated:x.updated,cover:projectCover(x),name:projectName(x,t('未命名创意')),meta:new Date(x.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}))}),openStudio:()=>{pages.show('studio');setStage(0)},
-    // 技能广场「使用」：回到创作工作台第一步，把技能要求写进创意描述
-    useSkill:skill=>{void canvasPage.show(skill)},
+    // 技能广场「使用」：先新建一个项目，再打开这个项目自己的画布（画布跟着项目走，不同创作不会堆在同一张画布上）
+    useSkill:skill=>canvasProjectDialog(skill),
     // 技能广场里 LibTV 官方快捷的可选来源：当前项目里已在 LibTV 生成完的资产画面和样片视频
     libtvSources:()=>({projectId:p?.id||'',items:p?[
       ...(p.assets||[]).filter(a=>a.job?.channel==='libtv'&&a.job.status==='done'&&a.job.id).map(a=>({id:a.job.id,name:a.name||t('资产画面'),type:'image'})),
       ...(p.shots||[]).map((shot,i)=>shot.sample?.provider==='libtv'&&shot.sample.state==='done'?{id:shot.sample.id,name:t('镜头 {0}',i+1)+(shot.title?' · '+shot.title:''),type:'video'}:null).filter(Boolean)]:[]}),
     openCanvas:()=>{void canvasPage.show()},
+    // 画布 @ 引用：这个项目在创作工作台里已出图的资产（正在编辑的项目用内存里最新的）
+    projectAssets:async id=>{const pr=p?.id===id?p:await getProject(id);return (pr?.assets||[]).filter(a=>a.url&&a.name).map(a=>({id:a.id,name:String(a.name).replace(/[\s@]+/g,'').slice(0,20),url:a.url}))},
     onModels:()=>{if(keys.hostWriter)void refreshHostModel();void updateAccount('libtvAuth')}})
   const showProjects=async(message='')=>projectsPage.show(await listProjects(),p.id,message)
   let imageRun=null
@@ -718,9 +722,20 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     if(generating&&awaitingVideoResult(shot))return {id:shot.id,phase:'video',start:sample.submittedAt,seconds}
     return {id:shot.id,phase:sample?.state==='done'?'done':'failed'}
   }
+  // 第 03 步资产出图的倒计时：从提交图片任务算起，按以往出图的实际用时估（eta-learning.mjs 的 image 段）
+  function assetMediaItem(asset){
+    if(awaitingImage(asset)&&asset.job.submittedAt>0)return {id:'asset:'+asset.id,phase:'image',start:asset.job.submittedAt}
+    return {id:'asset:'+asset.id,phase:asset.url&&!asset.error?'done':'failed'}
+  }
   function tickVideos(){
     // 每秒都要走（学习用时），只在第 05 步算；卡片上的文字和进度条按 data-eta-shot 原地更新，不整页重绘
-    const times=mediaTimes.tick(p?.stage===4&&p.shots?p.shots.map(mediaItem):[])
+    const items=[...(p?.stage===4&&p.shots?p.shots.map(mediaItem):[]),...(p?.stage===2&&p.assets?p.assets.map(assetMediaItem):[])]
+    const times=mediaTimes.tick(items)
+    for(const eta of document.querySelectorAll('[data-eta-asset]')){
+      const c=times.get('asset:'+eta.dataset.etaAsset)
+      eta.hidden=!c
+      if(c)eta.textContent=t(...mediaEtaText(c,clock))
+    }
     for(const eta of document.querySelectorAll('[data-eta-shot]')){
       const c=times.get(eta.dataset.etaShot),bar=eta.nextElementSibling?.classList.contains('video-eta-bar')?eta.nextElementSibling:null
       eta.hidden=!c
@@ -1044,7 +1059,8 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     if(!retry){
       editor.editedFields=new Set()
       editor.features=assetFeatureField(p,file?null:editor.a)
-      for(const [id,key] of Object.entries(photoFields))byId(id).value=file?'':key==='details'?editor.features.details:editor.a?.[key]||''
+      // 换了新图：等识别结果填写；替换已有资产时名称不清空（还是同一项资产）
+      for(const [id,key] of Object.entries(photoFields))byId(id).value=file&&!(key==='name'&&editor.a)?'':key==='details'?editor.features.details:editor.a?.[key]||''
     }
     panel.hidden=!file
     again.hidden=true
@@ -1082,6 +1098,11 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       if(!current())return
       message.textContent=statusText(serviceMessage(err.message))
       again.hidden=false
+      // 识别失败：替换已有资产时把原来的资料填回空着的栏（用户已改过的不动），可以直接改几个字保存，不用从头填
+      if(editor.a)for(const [id,key] of Object.entries(photoFields)){
+        const box=byId(id)
+        if(box&&!box.value.trim()&&!editor.editedFields.has(id))box.value=key==='details'?assetFeatureField(p,editor.a).details:editor.a[key]||''
+      }
     }finally{
       if(current()){delete editor.photoController;save.disabled=false}
     }
@@ -1660,6 +1681,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
     imageRun={states:new Map()}
     const save=async()=>{await persist();if(storageError)throw new Error(storageError)}
     await task('正在提交图片…',async()=>{
+      let setupError=null
       try{
         for(const asset of items){
           if(waitingSource(asset,p.assets)){
@@ -1677,6 +1699,8 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
               call:(action,input,id,options)=>accountRequest(action,input,{...options,requestId:id})
             })
           }catch(err){
+            // 还没配置模型：资产保持「待生成」（重绘也没用），页面顶部提示并给「去模型配置」
+            if(isModelSetupError(err.message)){setupError=err;p.queuedLookImages=[];break}
             asset.error=err.message
             if(err.status===401)keys.account={state:'signedOut'}
             if(err.connection||[401,402,403,429].includes(err.status)){p.queuedLookImages=[];break}
@@ -1684,6 +1708,7 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
           await save()
         }
       }finally{imageRun=null}
+      if(setupError)throw setupError
     })
   }
   async function saveSamples(){await persist();if(storageError)throw new Error(storageError)}
@@ -2288,6 +2313,18 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
   }
   /** 新建 / 重命名项目的起名框：必填，最多 40 字；回车等于点确定 */
   let renameTarget=null   // 「我的项目」卡片上改名的项目（不是当前项目时）
+  let canvasSkill=null
+  /** 从技能开始一次新创作：弹出「新建项目」，项目名默认是技能名；建好后打开这个项目的画布 */
+  function canvasProjectDialog(skill){
+    canvasSkill=skill
+    dialog('新建项目',
+      `<p class="muted-text">${e(t('从技能开始一次新的创作：先建一个项目，这次的画布和生成的作品都归到这个项目里，不会和别的创作混在一起。'))}</p>`+
+      `<label class="field project-name-field"><span>${e(t('项目名称'))}</span><input class="input" id="canvasProjectName" maxlength="40" value="${e(t(skill?.name||'画布创作'))}" autocomplete="off"></label>`,
+      button('close','取消')+button('createCanvasProject','创建并打开画布','check','primary'))
+    const input=byId('canvasProjectName')
+    input?.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();modal.querySelector('[data-action="createCanvasProject"]')?.click()}})
+    input?.focus();input?.select()
+  }
   function projectNameDialog(creating,target=null){
     renameTarget=target&&target.id!==p.id?target:null
     const who=renameTarget||p
@@ -2421,6 +2458,15 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       const target=id&&id!==p.id?await getProject(id):null
       if(id&&id!==p.id&&!target){await showProjects();return}
       projectNameDialog(false,target);return
+    }
+    if(action==='createCanvasProject'){
+      const name=String(byId('canvasProjectName')?.value||'').replace(/\s+/g,' ').trim()
+      if(!name){modalError('请填写项目名称。');byId('canvasProjectName')?.focus();return}
+      const project=fresh();project.name=name;project.canvas=true
+      try{await saveProject(project)}catch(err){modalError(err.message||'没能创建项目。');return}
+      const skill=canvasSkill;canvasSkill=null;close()
+      await canvasPage.show(skill,{project:{id:project.id,name}})
+      return
     }
     if(action==='createNamedProject'||action==='saveProjectName'){
       const name=String(byId('projectNameInput')?.value||'').replace(/\s+/g,' ').trim()

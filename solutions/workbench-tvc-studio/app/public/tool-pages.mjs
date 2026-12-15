@@ -18,6 +18,9 @@ import {featureMode,featureWhy,modelsState,needModel,setModelsOpener} from './or
 import {localFaceTrack,onlineSubjectTrack} from './face-follow.mjs'
 import {localMatte,uploadMatte} from './matting.mjs'
 import {COVER_SOURCE,coverCached,coverFromFile,coverFromFrame,coverReset,paintCovers} from './media-cover.mjs'
+import {MODEL_SETUP_MESSAGE} from './model-setup.mjs'
+import {mediaEtaText,mediaPace} from './eta-learning.mjs'
+import {clockText} from './progress-eta.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pad=n=>String(n).padStart(2,'0')
@@ -498,6 +501,22 @@ export function createToolPages(o){
     if(textMentionsBrand(text))return brandFacts()?t('润色会带上「{0}」的品牌资料',e(name))+' · '+edit:t('提到了「{0}」，但还没有品牌介绍',e(name))+' · '+edit
     return t('品牌：{0}',e(name))+' · '+edit
   }
+  // 生成倒计时：图片、视频按本机以往的实际用时估「预计还需」（eta-learning.mjs 的 image / video 段，按视频时长缩放）；
+  // 配音、配乐很快，只报已用时间。每秒原地更新按钮里的 data-gen-eta，不整页重绘
+  const genTimes=mediaPace(localStorage,{prefix:'frame-studio-gen-seconds:'})
+  const genPhase=()=>gn.kind==='video'?'video':gn.kind==='image'?'image':''
+  function genEtaText(){
+    if(!gn.busy||!gn.startedAt)return ''
+    const phase=genPhase()
+    const c=phase&&genTimes.tick([{id:'gen',phase,start:gn.startedAt,seconds:Number(gn.duration)||undefined}]).get('gen')
+    return c?t(...mediaEtaText(c,clockText)):t('已用 {0}',clockText((Date.now()-gn.startedAt)/1000))
+  }
+  setInterval(()=>{
+    const el=document.querySelector('[data-gen-eta]')
+    if(gn.busy){if(el)el.textContent=genEtaText();return}
+    // 结束了：成功就让计时器学这次的用时（失败不学）
+    if(gn.startedAt){genTimes.tick([{id:'gen',phase:gn.error?'failed':'done'}]);gn.startedAt=0}
+  },1000)
   function renderGen(){
     const def=GEN_KINDS[gn.kind],st=kindState(gn.kind)
     const libtv=viaLibtv()
@@ -507,10 +526,12 @@ export function createToolPages(o){
     const lt=gn.lt
     const ltState=libtv&&lt?(lt.status==='failed'?`<p class="error">${e(lt.reason||t('LibTV 生成失败。'))}</p>`:lt.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(lt.reason||t('暂时查不到结果。'))}${lt.projectUrl?` <a href="${e(lt.projectUrl)}" target="_blank" rel="noreferrer">${t('打开 LibTV 画布')}</a>`:''}</p>`:lt.status==='done'?'':`<p class="busy"><i class="dot-loader"></i>${t(gn.kind==='video'?'正在 LibTV 上生成视频，通常几分钟，可以先去做别的…':'正在 LibTV 上生成，通常 1–3 分钟…')}</p>`):''
     const r=gn.result
-    const out=r?`<div class="tp-results"><div class="tp-head"><b>${t('生成结果')}</b><span class="tiny">${e(r.model||'')}</span></div>
+    // 结果标题写服务的名字（「火山引擎 TTS」），不写内部代号（volcengine）；模型名不同于服务代号时附在后面
+    const made=st?.active?.label?st.active.label+(r?.model&&r.model!==st.active.id&&r.model!==st.active.label?' · '+r.model:''):(r?.model||'')
+    const out=r?`<div class="tp-results"><div class="tp-head"><b>${t('生成结果')}</b><span class="tiny">${e(made)}</span></div>
         ${r.images.map(u=>`<img class="tp-out" src="${u}" alt="">`).join('')}${r.urls.filter(u=>/\.(png|jpe?g|webp)(\?|$)/i.test(u)&&!r.images.length).map(u=>`<img class="tp-out" src="${e(u)}" alt="">`).join('')}
         ${r.audio?`<audio controls src="data:${e(r.audio.mimeType)};base64,${r.audio.base64}"></audio>`:''}
-        ${r.items.map(it=>`<p>${icon('check',14)} ${t('视频已存进素材库：{0}',e(it.name))}</p>`).join('')}
+        ${r.items.map(it=>`<video class="tp-out" controls playsinline preload="metadata" data-gen-video="${e(it.id)}" data-cover="${e(it.id)}"></video><p>${icon('check',14)} ${t('视频已存进素材库：{0}',e(it.name))}</p>`).join('')}
         ${r.items.length?`<div class="tp-actions"><button type="button" class="soft" data-tp="toBatch">${icon('film',14)} ${t('去剪辑')}</button>${r.draft&&!gn.fin?.job?`<button type="button" class="primary" data-tp="genFinal">${icon('spark',14)} ${t(gn.fin?.confirm?'确认用 LibTV 额度生成正片':'满意，生成正片（1080P）')}</button>`:''}</div>
           ${r.draft&&gn.fin?.confirm&&!gn.fin.job?`<p class="tp-warn">${icon('info',14)} ${t('会按这条样片的原参数在 LibTV 上生成 1080P 正片，立即扣除额度。样片 7 天内有效。')}</p>`:''}
           ${gn.fin?.job?(gn.fin.job.status==='failed'?`<p class="error">${e(gn.fin.job.reason||t('正片生成失败。'))}</p>`:gn.fin.job.status==='unknown'?`<p class="tp-warn">${icon('info',14)} ${e(gn.fin.job.reason||t('暂时查不到正片结果。'))}</p>`:gn.fin.item?`<p>${icon('check',14)} ${t('正片已存进素材库：{0}',e(gn.fin.item.name))}</p>`:`<p class="busy"><i class="dot-loader"></i>${t('正在 LibTV 上生成正片，可能需要几分钟…')}</p>`):''}`:''}
@@ -530,8 +551,14 @@ export function createToolPages(o){
           <p class="tiny">${libtv?(usable?t('当前通道：LibTV · {0}',gn.kind==='video'?(gn.tier==='draft'?t('Seedance 2.5 样片 480P'):'MAGI-2 1080p'):'Seedream 5.5 · 2K'):''):st?.active?t('当前默认：{0}',e(st.active.label+(st.active.model?' · '+st.active.model:''))):''}${!libtv&&usable&&st?.note?' '+e(st.note):''}</p>
           ${libtv&&usable&&gn.confirm?`<p class="tp-warn">${icon('info',14)} ${t('会立即在你的 LibTV 个人账号上生成并扣除额度，生成开始后不能撤回。')}</p>`:''}
           ${why?`<p class="tp-warn">${icon('info',14)} ${e(why)}</p><button type="button" class="soft tp-wide" data-tp="models">${icon('settings',15)} ${t('查看模型配置')}</button>`:''}
-          <button type="button" class="primary tp-wide" data-tp="generate" ${!usable||gn.busy?'disabled':''}>${gn.busy?'<i class="dot-loader"></i> '+t('正在生成，可能需要几分钟…'):icon('wand',15)+' '+t(libtv&&gn.confirm?'确认用 LibTV 额度生成':'生成')}</button>
+          <button type="button" class="primary tp-wide" data-tp="generate" ${!usable||gn.busy?'disabled':''}>${gn.busy?'<i class="dot-loader"></i> '+t('正在生成')+' <span class="mono" data-gen-eta aria-hidden="true">'+e(genEtaText())+'</span>':icon('wand',15)+' '+t(libtv&&gn.confirm?'确认用 LibTV 额度生成':'生成')}</button>
           ${libtv&&gn.confirm&&!gn.busy?`<button type="button" class="soft tp-wide" data-tp="genCancel">${t('取消')}</button>`:''}</aside></div></main>`
+    // 生成的视频就地可看（和图片、音频一样），不只说一句「已存进素材库」
+    for(const v of gen.querySelectorAll('video[data-gen-video]')){
+      const id=v.dataset.genVideo
+      void mediaUrl(id).then(u=>{if(v.isConnected&&v.getAttribute('src')!==u)v.src=u}).catch(()=>{})
+    }
+    paintCovers(gen,id=>lib.items?.find(it=>it.id===id))
   }
   async function runGen(){
     const p=gen.querySelector('#gnPrompt')
@@ -541,7 +568,7 @@ export function createToolPages(o){
     if(viaLibtv()){
       if(!LT_KINDS.includes(gn.kind))return
       if(!gn.confirm){gn.confirm=true;gn.error='';renderGen();return}
-      gn.confirm=false;gn.busy=true;gn.error='';gn.result=null;gn.lt=null;gn.saved=0;gn.savedError='';renderGen()
+      gn.confirm=false;gn.busy=true;gn.startedAt=Date.now();gn.error='';gn.result=null;gn.lt=null;gn.saved=0;gn.savedError='';renderGen()
       try{
         gn.fin=null
         gn.lt=await accountRequest('libtvFreeRun',{confirmed:true,kind:gn.kind,prompt:gn.prompt.trim(),ratio:gn.ratio,...(gn.kind==='video'?{duration:Number(gn.duration),...(gn.tier==='draft'?{tier:'draft'}:{})}:{}),title:def.title},{requestId:crypto.randomUUID()})
@@ -549,7 +576,7 @@ export function createToolPages(o){
       }catch(err){gn.error=err.message;gn.busy=false}
       renderGen();return
     }
-    gn.busy=true;gn.error='';gn.result=null;gn.saved=0;gn.savedError='';renderGen()
+    gn.busy=true;gn.startedAt=Date.now();gn.error='';gn.result=null;gn.saved=0;gn.savedError='';renderGen()
     try{
       gn.result=await api('/api/media-generate',{kind:gn.kind,...(def.text?{text:gn.prompt}:{prompt:gn.prompt}),...(def.ratio?{ratio:gn.ratio}:{}),...(def.duration?{duration:Number(gn.duration)}:{})})
       if(gn.result.items.length)await loadLib()
@@ -1143,7 +1170,9 @@ export function createToolPages(o){
       const fields=pv?pv.keys.map(f=>`<label>${e(f.label)}${f.required?' *':''}${sharedFrom(f)?` <span class="pill green tp-shared">${icon('check',12)} ${t('已同步系统主模型')}</span>`:''}<input class="input" data-md-env="${e(f.env)}" type="${f.secret?'password':'text'}" autocomplete="off" placeholder="${e(f.set?(f.masked||t('已填写，留空则不改')):sharedFrom(f)?t('留空：使用系统主模型「{0}」的密钥',sharedFrom(f)):(f.placeholder||''))}"></label>`).join(''):''
       const sync=syncable()
       const syncBar=sync.length?`<div class="tp-sync">${icon('key',15)}<span>${t('系统主模型的密钥也能用于：{0}',sync.map(x=>e(x.k.label.replace(/（.*）/,''))+'（'+e(x.p.label)+'）').join('、'))}</span><button type="button" class="primary" data-tp="syncMain" ${md.syncing||md.saving?'disabled':''}>${md.syncing?'<i class="dot-loader"></i> '+t('正在同步…'):t('一键同步并设为默认')}</button></div>`:''
-      body=`${syncBar}${md.syncNote?`<p class="tiny">${e(md.syncNote)}</p>`:''}<div class="bc-tabs tp-tabs" role="tablist">${tabs}</div>
+      // 旧版企业助手给的服务清单不分国内 / 海外，也没有豆包 Seed Audio 等新服务（配音还不认「设置里的默认服务」）：提示升级
+      const oldHost=md.kinds.length&&!md.kinds.some(regional)?`<p class="tp-warn">${icon('info',14)} ${t('当前企业助手版本较旧：这里的服务清单不分国内 / 海外，也没有豆包 Seed Audio 等新服务，配音也可能不按「语音合成」的默认服务走。请把企业助手升级到最新版。')}</p>`:''
+      body=`${oldHost}${syncBar}${md.syncNote?`<p class="tiny">${e(md.syncNote)}</p>`:''}<div class="bc-tabs tp-tabs" role="tablist">${tabs}</div>
         <p class="tp-line"><span class="pill ${cur?'green':''}">${cur?icon('check',14)+' '+t('当前默认'):t('还没有设置默认')}</span>${cur?`<b>${e(cur.label)}${k.activeModel?' · '+e(k.activeModel):''}</b>`:''}</p>
         ${pv?`${regional(k)?regionBlock(k):''}<div class="tp-form"><div class="tp-row2"><label>${t('服务')}<select class="input" id="mdProvider">${inRegion(k).map(p=>`<option value="${e(p.id)}" ${p.id===pv.id?'selected':''}>${e(p.label)}${p.configured?' ✓':coverable(p)?' · '+t('可用主模型密钥'):''}</option>`).join('')}</select></label>
             ${pv.hasModel?modelField(k,pv):'<span></span>'}</div>
@@ -1169,9 +1198,11 @@ export function createToolPages(o){
   /** 自有模型时「AI 文字成片」各步用什么：资产图 / 分镜图走 Seedream，镜头视频走 Seedance（型号、分辨率取宿主实际配置），配音配乐走 Seed Audio 1.5 */
   function ownNote(){
     const a=md.ark
-    const flow=a?t('说明：「AI 文字成片」的资产图、分镜图用豆包 Seedream（{0}），镜头视频用豆包 Seedance（{1}，{2}，每镜 4–{3} 秒，更长的镜头需拆成两镜），配音、配乐用豆包 Seed Audio 1.5（{4}）。',a.imageModel,a.videoModel,a.resolution,a.maxDuration||15,a.audioModel||'Seed Audio 1.5')
-      :t('说明：「AI 文字成片」的资产图、分镜图用豆包 Seedream，镜头视频用豆包 Seedance（每镜 4–15 秒），配音、配乐用豆包 Seed Audio 1.5。')
-    const warn=a&&!a.ready?`<p class="tp-warn">${icon('info',14)} ${t('请先在「模型配置」里给图片、视频配置自有模型（豆包 Seedream / Seedance）')}</p>`:''
+    // 平台名、型号都取宿主实际配置（火山方舟或国际版 BytePlus），不写死某一家
+    const flow=a?t('说明：「AI 文字成片」的资产图、分镜图用{0}的图片模型（{1}），镜头视频用视频模型（{2}，{3}，每镜 4–{4} 秒，更长的镜头需拆成两镜）。',t(a.platformName||'火山方舟'),a.imageModel,a.videoModel,a.resolution,a.maxDuration||15)
+        +(a.audioModel?t('配音、配乐用音频模型（{0}）。',a.audioModel):t('这个平台还没有设置配音、配乐模型，配音、配乐请改用 LibTV。'))
+      :t('说明：「AI 文字成片」的资产图、分镜图用自有图片模型，镜头视频用自有视频模型（每镜 4–15 秒），配音、配乐用自有音频模型。')
+    const warn=a&&!a.ready?`<p class="tp-warn">${icon('info',14)} ${t(MODEL_SETUP_MESSAGE)}</p>`:''
     return `${warn}<p class="tiny tp-note">${e(flow)} ${t('「开始创作」里的 AI 视频生成、图片设计、AI 配音、AI 配乐也用这里配置的自有模型。')}</p>`
   }
   function readMedia(){

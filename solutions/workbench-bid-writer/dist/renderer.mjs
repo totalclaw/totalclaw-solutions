@@ -1,27 +1,27 @@
 const e = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue"];
 if (!e) throw new Error("宿主模块未就绪：npm:vue");
 e.default;
-const Xe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
-if (!Xe) throw new Error("宿主模块未就绪：npm:vue-router");
-Xe.default;
-const zt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
-if (!zt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
-const Tn = zt.default;
-let Et = 0;
+const Ye = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["npm:vue-router"];
+if (!Ye) throw new Error("宿主模块未就绪：npm:vue-router");
+Ye.default;
+const xt = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/components/PageBackButton.vue"];
+if (!xt) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/components/PageBackButton.vue");
+const jn = xt.default;
+let St = 0;
 const Be = e.reactive({});
 function An(i) {
-  Et += 1;
-  const l = `stg${Et}`;
+  St += 1;
+  const l = `stg${St}`;
   return Be[l] = { active: i }, l;
 }
-function jn(i) {
+function Ln(i) {
   delete Be[i];
 }
-function St(i, l) {
+function _t(i, l) {
   const c = Be[i];
   c && l && (c.active = l);
 }
-function Ln(i) {
+function zn(i) {
   for (let l = i?.parentElement ?? null; l; l = l.parentElement) {
     const c = l.querySelector(":scope [data-step-tabs]");
     if (c && !i.contains(c)) return c.getAttribute("data-step-tabs") || "";
@@ -34,19 +34,19 @@ _e.default;
 const s = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/i18n.ts"];
 if (!s) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/i18n.ts");
 s.default;
-const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }, In = {
+const xn = ["aria-label", "data-step-tabs"], In = { class: "bw-progress__meta" }, Un = {
   key: 1,
   class: "bw-progress__live ok"
-}, Un = {
+}, Mn = {
   key: 2,
   class: "bw-progress__live bad"
-}, Mn = {
+}, Kn = {
   class: "bw-tabs",
   role: "tablist"
-}, Kn = ["aria-selected", "onClick"], Rn = { class: "n" }, On = {
+}, Rn = ["aria-selected", "onClick"], On = { class: "n" }, Fn = {
   key: 0,
   class: "ri-check-line"
-}, Fn = { class: "tx" }, Pn = { key: 0 }, qn = 240, Wn = /* @__PURE__ */ e.defineComponent({
+}, Pn = { class: "tx" }, qn = { key: 0 }, Wn = 240, Gn = /* @__PURE__ */ e.defineComponent({
   __name: "BwProgress",
   props: {
     metas: {},
@@ -56,13 +56,13 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
   },
   emits: ["jump"],
   setup(i, { emit: l }) {
-    const c = i, d = l, a = e.computed(() => Math.max(0, c.metas.findIndex((m) => m.key === c.currentKey))), g = e.computed(() => c.metas.filter((m) => c.runtime[m.key]?.state === "done").length), L = e.computed(() => {
+    const c = i, d = l, a = e.computed(() => Math.max(0, c.metas.findIndex((m) => m.key === c.currentKey))), g = e.computed(() => c.metas.filter((m) => c.runtime[m.key]?.state === "done").length), T = e.computed(() => {
       const m = c.metas.find((N) => c.runtime[N.key]?.state === "running");
       return m ? c.runtime[m.key] : null;
-    }), h = e.computed(() => !!L.value), k = e.computed(() => c.metas.findIndex((m) => c.runtime[m.key]?.state === "failed")), V = _e.useStepWatchdog({
+    }), h = e.computed(() => !!T.value), k = e.computed(() => c.metas.findIndex((m) => c.runtime[m.key]?.state === "failed")), V = _e.useStepWatchdog({
       running: () => h.value,
-      startedAt: () => L.value?.startedAt,
-      estimateMs: () => qn * 1e3,
+      startedAt: () => T.value?.startedAt,
+      estimateMs: () => Wn * 1e3,
       kind: "llm"
     });
     e.watch(() => c.live, (m) => {
@@ -79,11 +79,11 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
         sub: y === "running" ? V.suspect.value ? s.t("可能已超时") : s.t("进行中") : y === "failed" ? s.t("失败") : void 0
       };
     })), f = e.ref(a.value + 1), b = An(c.metas[a.value]?.key || "");
-    e.onBeforeUnmount(() => jn(b)), e.watch(a, (m) => {
-      f.value = m + 1, St(b, c.metas[m]?.key || "");
+    e.onBeforeUnmount(() => Ln(b)), e.watch(a, (m) => {
+      f.value = m + 1, _t(b, c.metas[m]?.key || "");
     });
     function w(m) {
-      f.value = m, St(b, c.metas[m - 1]?.key || "");
+      f.value = m, _t(b, c.metas[m - 1]?.key || "");
       const N = c.metas[m - 1]?.key;
       N && d("jump", N);
     }
@@ -96,7 +96,7 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
       "aria-label": m.$t("流程进度"),
       "data-step-tabs": e.unref(b)
     }, [
-      e.createElementVNode("div", xn, [
+      e.createElementVNode("div", In, [
         e.createElementVNode(
           "strong",
           null,
@@ -128,7 +128,7 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
           ],
           2
           /* CLASS */
-        )) : g.value === i.metas.length ? (e.openBlock(), e.createElementBlock("em", In, [
+        )) : g.value === i.metas.length ? (e.openBlock(), e.createElementBlock("em", Un, [
           N[0] || (N[0] = e.createElementVNode(
             "i",
             { class: "ri-check-double-line" },
@@ -141,7 +141,7 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
             1
             /* TEXT */
           )
-        ])) : k.value >= 0 ? (e.openBlock(), e.createElementBlock("em", Un, [
+        ])) : k.value >= 0 ? (e.openBlock(), e.createElementBlock("em", Mn, [
           N[1] || (N[1] = e.createElementVNode(
             "i",
             { class: "ri-error-warning-line" },
@@ -158,7 +158,7 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
       ]),
       e.createCommentVNode(` 步骤页签（2026-12-14 用户要求）：选中那一页左、右、顶三边高亮，不要底部下划线；
          原来共享步骤条下面那行「进度条 · 第 n/6 步 · 上一步 / 下一步」去掉 —— 点页签就能切，那行是重复的 `),
-      e.createElementVNode("div", Mn, [
+      e.createElementVNode("div", Kn, [
         (e.openBlock(!0), e.createElementBlock(
           e.Fragment,
           null,
@@ -168,10 +168,10 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
             role: "tab",
             class: e.normalizeClass(["bw-tab", { on: f.value === y.id, done: y.done, running: y.running, failed: y.failed }]),
             "aria-selected": f.value === y.id,
-            onClick: (T) => w(y.id)
+            onClick: (j) => w(y.id)
           }, [
-            e.createElementVNode("span", Rn, [
-              y.done ? (e.openBlock(), e.createElementBlock("i", On)) : (e.openBlock(), e.createElementBlock(
+            e.createElementVNode("span", On, [
+              y.done ? (e.openBlock(), e.createElementBlock("i", Fn)) : (e.openBlock(), e.createElementBlock(
                 e.Fragment,
                 { key: 1 },
                 [
@@ -185,7 +185,7 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
                 /* STABLE_FRAGMENT */
               ))
             ]),
-            e.createElementVNode("span", Fn, [
+            e.createElementVNode("span", Pn, [
               e.createTextVNode(
                 e.toDisplayString(y.label),
                 1
@@ -193,32 +193,32 @@ const zn = ["aria-label", "data-step-tabs"], xn = { class: "bw-progress__meta" }
               ),
               y.sub ? (e.openBlock(), e.createElementBlock(
                 "small",
-                Pn,
+                qn,
                 e.toDisplayString(y.sub),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ])
-          ], 10, Kn))),
+          ], 10, Rn))),
           128
           /* KEYED_FRAGMENT */
         ))
       ])
-    ], 10, zn));
+    ], 10, xn));
   }
 }), Ce = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/stores/notification.ts"];
 if (!Ce) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/stores/notification.ts");
 Ce.default;
-const Ye = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/ipcPlain.ts"];
-if (!Ye) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/ipcPlain.ts");
-Ye.default;
-const Qe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
-if (!Qe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
+const Qe = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/ipcPlain.ts"];
+if (!Qe) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/ipcPlain.ts");
 Qe.default;
+const et = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/utils/humanize.ts"];
+if (!et) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/utils/humanize.ts");
+et.default;
 const ve = globalThis.__TOTALCLAW_SDK__ && globalThis.__TOTALCLAW_SDK__.modules && globalThis.__TOTALCLAW_SDK__.modules["apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts"];
 if (!ve) throw new Error("宿主模块未就绪：apps/desktop-shell/src/renderer/workbenches/service-settlement/shared.ts");
 ve.default;
-function _t() {
+function $t() {
   return s.t("未命名投标项目");
 }
 function He(i) {
@@ -227,7 +227,7 @@ function He(i) {
   let c = l.replace(/[（(]\s*(第[一二三四五六七八九十\d]+次|二次|重新招标|重招|更正|变更)\s*[)）]\s*$/u, "").replace(/(的)?(公开招标|邀请招标|竞争性磋商|竞争性谈判|单一来源(采购)?|询价|比选|竞价|招标|采购|磋商|谈判)?(资格预审)?(公告|公示|文件)\s*$/u, "").replace(/[（(]\s*(第[一二三四五六七八九十\d]+次|二次|重新招标|重招)\s*[)）]\s*$/u, "").replace(/[-—_·:：\s]+$/u, "").trim();
   return c.length < 4 && (c = l), c.slice(0, 80);
 }
-function Gn() {
+function Hn() {
   return [
     // 2026-12-14 先找公告再建项目：项目名称、采购人、截止时间都在公告里，先有公告才知道这一标叫什么、
     // 值不值得投；投标目标也要对着公告里的评分办法写。所以第 1 步找公告，第 2 步才定项目与目标。
@@ -239,11 +239,11 @@ function Gn() {
     { key: "review", title: s.t("自检与导出"), hint: s.t("废标风险自检；通过后导出 Word / PDF 正式件"), icon: "ri-shield-check-line" }
   ];
 }
-let Je = null, $t = null;
+let Je = null, Xe = null, Bt = null;
 function B() {
   const i = window.electronAPI?.workbenches?.bidWriter;
   if (!i) return i;
-  if (Je && $t === i) return Je;
+  if (Je && Bt === i) return Je;
   const l = {};
   for (const c of Object.keys(i)) {
     const d = i[c];
@@ -251,14 +251,17 @@ function B() {
       l[c] = d;
       continue;
     }
-    l[c] = (...a) => d(...a.map((g) => Ye.toPlain(g)));
+    l[c] = (...a) => {
+      const g = a.map((h) => Qe.toPlain(h)), T = g[0];
+      return Xe && T && typeof T == "object" && T.projectId && !T.cancel ? Xe().then(() => d(...g)) : d(...g);
+    };
   }
-  return Je = l, $t = i, l;
+  return Je = l, Bt = i, l;
 }
 function _(i, l) {
-  return i ? Qe.humanizeErrorMessage(i, l || s.t("操作失败，请稍后重试")) : l || s.t("未知错误");
+  return i ? et.humanizeErrorMessage(i, l || s.t("操作失败，请稍后重试")) : l || s.t("未知错误");
 }
-function Bt(i, l) {
+function Ct(i, l) {
   const c = Date.now();
   return {
     id: `bid_${c.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -280,18 +283,18 @@ function Bt(i, l) {
     stepState: {}
   };
 }
-const z = Gn(), W = e.reactive(
+const z = Hn(), G = e.reactive(
   Object.fromEntries(z.map((i) => [i.key, { state: "todo" }]))
-), ue = e.ref("notice"), S = e.ref({ version: 1, projects: [], currentId: "" }), Ct = e.ref(!1), O = e.ref(""), Q = e.ref(""), me = e.ref(""), Ee = e.ref(
+), ue = e.ref("notice"), S = e.ref({ version: 1, projects: [], currentId: "" }), Dt = e.ref(!1), O = e.ref(""), Q = e.ref(""), me = e.ref(""), Ee = e.ref(
   { docCount: 0, builtCount: 0, factCount: 0 }
-), Dt = e.ref(!1), Hn = e.ref(null);
-let G = null;
-function Jn() {
+), Tt = e.ref(!1), Jn = e.ref(null);
+let F = null;
+function Zn() {
   const i = e.computed(
     () => S.value.projects.find((p) => p.id === S.value.currentId) || null
   );
   function l(p, v) {
-    Object.assign(W[p], v);
+    Object.assign(G[p], v);
   }
   function c(p) {
     l(p, { state: "running", error: void 0, startedAt: Date.now() }), ue.value = p, ne(p);
@@ -307,39 +310,39 @@ function Jn() {
   function g(p) {
     l(p, { state: "todo", error: void 0, summary: void 0 });
   }
-  function L(p) {
+  function T(p) {
     const v = z.findIndex((C) => C.key === p);
     z.slice(v + 1).forEach((C) => {
-      W[C.key].state !== "todo" && g(C.key);
+      G[C.key].state !== "todo" && g(C.key);
     });
   }
   function h() {
-    return z.some((p) => W[p.key].state === "running");
+    return z.some((p) => G[p.key].state === "running");
   }
   function k() {
     const p = i.value;
-    p && (p.stepState = Object.fromEntries(z.map((v) => [v.key, { ...W[v.key] }])), E());
+    p && (p.stepState = Object.fromEntries(z.map((v) => [v.key, { ...G[v.key] }])), E());
   }
   function V() {
     const p = i.value;
     for (const v of z) {
       const C = p?.stepState?.[v.key];
-      Object.assign(W[v.key], C ? { state: C.state === "running" ? "todo" : C.state, summary: C.summary, error: C.error, startedAt: void 0 } : { state: "todo", summary: void 0, error: void 0, startedAt: void 0 });
+      Object.assign(G[v.key], C ? { state: C.state === "running" ? "todo" : C.state, summary: C.summary, error: C.error, startedAt: void 0 } : { state: "todo", summary: void 0, error: void 0, startedAt: void 0 });
     }
-    ue.value = z.find((v) => W[v.key].state !== "done")?.key || "review";
+    ue.value = z.find((v) => G[v.key].state !== "done")?.key || "review";
   }
   async function $() {
     const p = B();
     if (!p?.stateGet) throw new Error(s.t("当前环境不支持标书工作台"));
     const v = await p.stateGet();
-    if (S.value = v?.state?.projects ? v.state : { version: 1, projects: [], currentId: "" }, Ct.value = !!v?.llmReady, O.value = String(v?.defaultBidder || ""), Q.value = String(v?.docRoot || ""), me.value = String(v?.defaultDocRoot || ""), Ee.value = v?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 }, S.value.projects.length)
+    if (S.value = v?.state?.projects ? v.state : { version: 1, projects: [], currentId: "" }, Dt.value = !!v?.llmReady, O.value = String(v?.defaultBidder || ""), Q.value = String(v?.docRoot || ""), me.value = String(v?.defaultDocRoot || ""), Ee.value = v?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 }, S.value.projects.length)
       S.value.projects.some((x) => x.id === S.value.currentId) || (S.value.currentId = S.value.projects[0].id);
     else {
-      const x = Bt(s.t("未命名投标项目"), O.value);
-      S.value.projects.push(x), S.value.currentId = x.id;
+      const x = Ct(s.t("未命名投标项目"), O.value);
+      S.value.projects.push(x), S.value.currentId = x.id, E();
     }
     const C = S.value.projects.find((x) => x.id === S.value.currentId);
-    C && !String(C.bidder || "").trim() && O.value && (C.bidder = O.value, E()), Dt.value = !0, V();
+    C && !String(C.bidder || "").trim() && O.value && (C.bidder = O.value, E()), Tt.value = !0, V();
   }
   async function f() {
     const v = await B().stateGet();
@@ -355,37 +358,38 @@ function Jn() {
   }
   function E() {
     const p = i.value;
-    p && (p.updatedAt = Date.now()), G && window.clearTimeout(G), G = window.setTimeout(() => {
-      G = null, m().catch((v) => Ce.useNotificationStore().error(_(v)));
+    p && (p.updatedAt = Date.now()), F && window.clearTimeout(F), F = window.setTimeout(() => {
+      F = null, m().catch((v) => Ce.useNotificationStore().error(_(v)));
     }, 600);
   }
+  Xe = () => F ? m() : Promise.resolve();
   async function m() {
-    G && (window.clearTimeout(G), G = null);
+    F && (window.clearTimeout(F), F = null);
     const p = B();
     if (!p?.stateSave) throw new Error(s.t("标书保存接口不可用"));
     const v = await p.stateSave({ state: S.value });
     if (!v?.ok) throw new Error(v?.error || s.t("标书保存失败"));
   }
   function N(p) {
-    const v = Bt(p, O.value);
+    const v = Ct(p, O.value);
     S.value.projects.unshift(v), S.value.currentId = v.id, V(), E();
   }
   function y(p) {
     S.value.currentId = p, V(), E();
   }
-  function T(p) {
+  function j(p) {
     S.value.projects = S.value.projects.filter((v) => v.id !== p), S.value.projects.length ? S.value.currentId === p && y(S.value.projects[0].id) : N(s.t("未命名投标项目")), E();
   }
   return {
     metas: z,
-    runtime: W,
+    runtime: G,
     currentKey: ue,
     state: S,
     project: i,
-    llmReady: Ct,
+    llmReady: Dt,
     defaultBidder: O,
-    loaded: Dt,
-    live: Hn,
+    loaded: Tt,
+    live: Jn,
     docRoot: Q,
     defaultDocRoot: me,
     knowledge: Ee,
@@ -393,7 +397,7 @@ function Jn() {
     done: d,
     fail: a,
     reset: g,
-    resetAfter: L,
+    resetAfter: T,
     isRunning: h,
     persistStepState: k,
     restoreStepState: V,
@@ -402,7 +406,7 @@ function Jn() {
     saveNow: m,
     createProject: N,
     switchProject: y,
-    removeProject: T,
+    removeProject: j,
     refreshKnowledge: f,
     pickDocRoot: b,
     resetDocRoot: w
@@ -418,13 +422,13 @@ async function ne(i) {
       l.scrollIntoView();
     }
 }
-function Zn(i) {
+function Xn(i) {
   const l = B();
   return l?.onEvent ? l.onEvent(i) || (() => {
   }) : () => {
   };
 }
-function Tt(i) {
+function jt(i) {
   switch (i) {
     case "qualification":
       return s.t("资格要求");
@@ -442,7 +446,7 @@ function Tt(i) {
       return i;
   }
 }
-function Xn(i) {
+function Yn(i) {
   switch (i) {
     case "blocker":
       return s.t("阻断");
@@ -452,7 +456,7 @@ function Xn(i) {
       return s.t("通过");
   }
 }
-function Yn(i) {
+function Qn(i) {
   switch (i) {
     case "running":
       return s.t("生成中");
@@ -469,7 +473,7 @@ function At(i) {
   const l = new Date(i), c = (d) => String(d).padStart(2, "0");
   return `${l.getFullYear()}-${c(l.getMonth() + 1)}-${c(l.getDate())} ${c(l.getHours())}:${c(l.getMinutes())}`;
 }
-function Qn() {
+function eo() {
   return [
     { key: "price", label: s.t("价格有竞争力") },
     { key: "tech", label: s.t("技术方案领先") },
@@ -497,22 +501,22 @@ async function Ze(i, l) {
   }
   return !0;
 }
-const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-step__no" }, oo = {
+const to = ["data-bw-step"], no = { class: "bw-step__head" }, oo = { class: "bw-step__no" }, lo = {
   key: 0,
   class: "ri-check-line"
-}, lo = {
+}, ao = {
   key: 1,
   class: "ri-loader-4-line bw-spin"
-}, ao = {
+}, so = {
   key: 2,
   class: "ri-close-line"
-}, so = { class: "bw-step__title" }, ro = { class: "bw-step__tools" }, io = {
+}, ro = { class: "bw-step__title" }, io = { class: "bw-step__tools" }, co = {
   key: 0,
   class: "bw-step__msg bad"
-}, co = {
+}, uo = {
   key: 1,
   class: "bw-step__msg ok"
-}, uo = {
+}, mo = {
   key: 2,
   class: "bw-step__body"
 }, ee = /* @__PURE__ */ e.defineComponent({
@@ -529,24 +533,24 @@ const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-
   setup(i) {
     const l = i, c = e.ref(null), d = e.ref(""), a = e.ref(!1);
     e.onMounted(() => {
-      d.value = Ln(c.value), a.value = !0;
+      d.value = zn(c.value), a.value = !0;
     });
     const g = e.computed(() => {
       if (!a.value) return !1;
       const h = d.value ? Be[d.value] : null;
       return !h || !h.active || h.active === l.stepKey;
-    }), L = e.ref(!1);
+    }), T = e.ref(!1);
     return e.watch(g, (h) => {
-      h && (L.value = !0);
+      h && (T.value = !0);
     }), (h, k) => e.withDirectives((e.openBlock(), e.createElementBlock("article", {
       ref_key: "root",
       ref: c,
       class: e.normalizeClass(["bw-step", [`is-${i.runtime.state}`, { current: i.isCurrent }]]),
       "data-bw-step": i.stepKey
     }, [
-      e.createElementVNode("header", to, [
-        e.createElementVNode("span", no, [
-          i.runtime.state === "done" ? (e.openBlock(), e.createElementBlock("i", oo)) : i.runtime.state === "running" ? (e.openBlock(), e.createElementBlock("i", lo)) : i.runtime.state === "failed" ? (e.openBlock(), e.createElementBlock("i", ao)) : (e.openBlock(), e.createElementBlock(
+      e.createElementVNode("header", no, [
+        e.createElementVNode("span", oo, [
+          i.runtime.state === "done" ? (e.openBlock(), e.createElementBlock("i", lo)) : i.runtime.state === "running" ? (e.openBlock(), e.createElementBlock("i", ao)) : i.runtime.state === "failed" ? (e.openBlock(), e.createElementBlock("i", so)) : (e.openBlock(), e.createElementBlock(
             e.Fragment,
             { key: 3 },
             [
@@ -560,7 +564,7 @@ const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-
             /* STABLE_FRAGMENT */
           ))
         ]),
-        e.createElementVNode("div", so, [
+        e.createElementVNode("div", ro, [
           e.createElementVNode("strong", null, [
             e.createElementVNode(
               "i",
@@ -585,7 +589,7 @@ const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-
             /* TEXT */
           )
         ]),
-        e.createElementVNode("div", ro, [
+        e.createElementVNode("div", io, [
           e.renderSlot(h.$slots, "tools")
         ]),
         e.createElementVNode(
@@ -648,7 +652,7 @@ const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-
           /* CLASS */
         )
       ]),
-      i.runtime.state === "failed" && i.runtime.error ? (e.openBlock(), e.createElementBlock("p", io, [
+      i.runtime.state === "failed" && i.runtime.error ? (e.openBlock(), e.createElementBlock("p", co, [
         k[0] || (k[0] = e.createElementVNode(
           "i",
           { class: "ri-error-warning-line" },
@@ -661,7 +665,7 @@ const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-
           1
           /* TEXT */
         )
-      ])) : i.runtime.state === "done" && i.runtime.summary ? (e.openBlock(), e.createElementBlock("p", co, [
+      ])) : i.runtime.state === "done" && i.runtime.summary ? (e.openBlock(), e.createElementBlock("p", uo, [
         k[1] || (k[1] = e.createElementVNode(
           "i",
           { class: "ri-checkbox-circle-line" },
@@ -675,27 +679,27 @@ const eo = ["data-bw-step"], to = { class: "bw-step__head" }, no = { class: "bw-
           /* TEXT */
         )
       ])) : e.createCommentVNode("v-if", !0),
-      L.value ? (e.openBlock(), e.createElementBlock("div", uo, [
+      T.value ? (e.openBlock(), e.createElementBlock("div", mo, [
         e.renderSlot(h.$slots, "default")
       ])) : e.createCommentVNode("v-if", !0)
-    ], 10, eo)), [
+    ], 10, to)), [
       [e.vShow, g.value]
     ]);
   }
-}), xt = /【待补充[:：]/, mo = /【/;
-function po() {
-  return new RegExp(`${xt.source}([^】]{1,60})】`, "g");
+}), It = /【待补充[:：]/, po = /【/;
+function vo() {
+  return new RegExp(`${It.source}([^】]{1,60})】`, "g");
 }
-function It(i) {
+function Ut(i) {
   const l = i.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:${xt.source}|${mo.source})${l}】`, "g");
+  return new RegExp(`(?:${It.source}|${po.source})${l}】`, "g");
 }
-function jt(i) {
+function Lt(i) {
   const l = [];
-  for (const c of String(i || "").matchAll(po())) l.push(c[1].trim());
+  for (const c of String(i || "").matchAll(vo())) l.push(c[1].trim());
   return [...new Set(l)];
 }
-const vo = [
+const go = [
   [/^(投标)?(总)?报价(总额)?(（小写）|小写)?$|^报价金额$/, () => s.t("投标总报价")],
   [/大写/, () => s.t("投标总报价（大写）")],
   [/^(总)?工期(日历天|天数)?$|^工期或服务期$|^服务期(限)?$/, () => s.t("工期")],
@@ -709,23 +713,23 @@ const vo = [
   [/体系认证|ISO|CMMI/i, () => s.t("体系认证（含证书号）")],
   [/行业资质|资质及等级|资质等级/, () => s.t("行业资质及等级")]
 ];
-function go(i) {
+function fo(i) {
   const l = String(i || "").trim();
-  return vo.find(([c]) => c.test(l))?.[1]() || l;
+  return go.find(([c]) => c.test(l))?.[1]() || l;
 }
-const fo = {
+const bo = {
   key: 0,
   class: "bw-panel bw-gaps"
-}, bo = { class: "bw-panel__head" }, wo = { class: "bw-muted" }, yo = ["title"], ko = ["disabled"], ho = { class: "bw-panel__body" }, No = { class: "bw-table" }, Vo = {
+}, wo = { class: "bw-panel__head" }, yo = { class: "bw-muted" }, ko = ["title"], ho = ["disabled"], No = { class: "bw-panel__body" }, Vo = { class: "bw-table" }, Eo = {
   key: 0,
   class: "bw-muted"
-}, Eo = {
+}, So = {
   key: 1,
   class: "bw-gap__ctx"
-}, So = ["onUpdate:modelValue", "placeholder"], _o = {
+}, _o = ["onUpdate:modelValue", "placeholder"], $o = {
   key: 0,
   class: "bw-muted bw-gap__eg"
-}, $o = { class: "bw-muted" }, Bo = /* @__PURE__ */ e.defineComponent({
+}, Bo = { class: "bw-muted" }, Co = /* @__PURE__ */ e.defineComponent({
   __name: "BwGapForm",
   props: {
     sections: {},
@@ -737,7 +741,7 @@ const fo = {
     const c = i, d = l, a = e.reactive({}), g = e.computed({
       get: () => c.remember !== !1,
       set: (f) => d("update:remember", f)
-    }), L = [
+    }), T = [
       [/总报价|投标报价|报价总|合同金额/, () => s.t("286.50 万元")],
       [/大写/, () => s.t("贰佰捌拾陆万伍仟元整")],
       [/单价/, () => s.t("12,800 元")],
@@ -759,7 +763,7 @@ const fo = {
       [/条款号|章节/, () => s.t("第三章 3.2 条")]
     ];
     function h(f) {
-      return L.find(([b]) => b.test(f))?.[1]();
+      return T.find(([b]) => b.test(f))?.[1]();
     }
     const k = e.computed(() => {
       const f = /* @__PURE__ */ new Map();
@@ -768,14 +772,14 @@ const fo = {
         for (const E of b.placeholders || []) {
           const m = String(E || "").trim();
           if (!m) continue;
-          const N = go(m), y = f.get(N) || { label: N, raw: [], count: 0, sections: [], example: h(N) };
+          const N = fo(m), y = f.get(N) || { label: N, raw: [], count: 0, sections: [], example: h(N) };
           if (y.count += 1, y.raw.includes(m) || y.raw.push(m), y.sections.includes(b.title) || y.sections.push(b.title), !y.context && w) {
-            const T = It(m).exec(w);
-            if (T) {
-              const p = T.index;
+            const j = Ut(m).exec(w);
+            if (j) {
+              const p = j.index;
               y.context = {
                 before: w.slice(Math.max(0, p - 34), p).replace(/\s+/g, " "),
-                after: w.slice(p + T[0].length, p + T[0].length + 34).replace(/\s+/g, " ")
+                after: w.slice(p + j[0].length, p + j[0].length + 34).replace(/\s+/g, " ")
               };
             }
           }
@@ -797,8 +801,8 @@ const fo = {
       }
       Object.keys(f).length && d("apply", f, g.value);
     }
-    return (f, b) => k.value.length ? (e.openBlock(), e.createElementBlock("section", fo, [
-      e.createElementVNode("header", bo, [
+    return (f, b) => k.value.length ? (e.openBlock(), e.createElementBlock("section", bo, [
+      e.createElementVNode("header", wo, [
         e.createElementVNode("strong", null, [
           b[1] || (b[1] = e.createElementVNode(
             "i",
@@ -815,7 +819,7 @@ const fo = {
         ]),
         e.createElementVNode(
           "span",
-          wo,
+          yo,
           e.toDisplayString(f.$t("正文里这些地方 AI 没有依据，不能编 —— 填完点「回填到正文」，占位会被替换掉。")),
           1
           /* TEXT */
@@ -847,7 +851,7 @@ const fo = {
             1
             /* TEXT */
           )
-        ], 10, yo),
+        ], 10, ko),
         e.createElementVNode("button", {
           type: "button",
           class: "bw-btn sm primary",
@@ -868,10 +872,10 @@ const fo = {
             1
             /* TEXT */
           )
-        ], 8, ko)
+        ], 8, ho)
       ]),
-      e.createElementVNode("div", ho, [
-        e.createElementVNode("table", No, [
+      e.createElementVNode("div", No, [
+        e.createElementVNode("table", Vo, [
           e.createElementVNode("thead", null, [
             e.createElementVNode("tr", null, [
               e.createElementVNode(
@@ -914,13 +918,13 @@ const fo = {
                   ),
                   w.count > 1 ? (e.openBlock(), e.createElementBlock(
                     "span",
-                    Vo,
+                    Eo,
                     e.toDisplayString(f.$t("（{n} 处）", { n: w.count })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0),
                   e.createCommentVNode(" 只给一个字段名（「单价」「比例」「体系认证」）用户不知道填什么，把正文原句摆出来 "),
-                  w.context ? (e.openBlock(), e.createElementBlock("div", Eo, [
+                  w.context ? (e.openBlock(), e.createElementBlock("div", So, [
                     e.createTextVNode(
                       " …" + e.toDisplayString(w.context.before),
                       1
@@ -946,18 +950,18 @@ const fo = {
                     type: "text",
                     placeholder: w.example || f.$t("按招标文件或公司实际情况填写"),
                     onKeyup: e.withKeys($, ["enter"])
-                  }, null, 40, So), [
+                  }, null, 40, _o), [
                     [e.vModelText, a[w.label]]
                   ]),
                   w.example ? (e.openBlock(), e.createElementBlock(
                     "div",
-                    _o,
+                    $o,
                     e.toDisplayString(f.$t("例：{e}", { e: w.example })),
                     1
                     /* TEXT */
                   )) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("td", $o, [
+                e.createElementVNode("td", Bo, [
                   e.createTextVNode(
                     e.toDisplayString(w.sections.slice(0, 2).join(f.$t("、"))),
                     1
@@ -982,16 +986,16 @@ const fo = {
       ])
     ])) : e.createCommentVNode("v-if", !0);
   }
-}), Co = (i, l) => {
+}), Do = (i, l) => {
   const c = i.__vccOpts || i;
   for (const [d, a] of l)
     c[d] = a;
   return c;
-}, Lt = /* @__PURE__ */ Co(Bo, [["__scopeId", "data-v-205a9d12"]]), pe = "__custom__", Do = [
+}, zt = /* @__PURE__ */ Do(Co, [["__scopeId", "data-v-205a9d12"]]), pe = "__custom__", To = [
   ["中国政府采购网", "http://www.ccgp.gov.cn/"],
   ["全国公共资源交易平台", "http://www.ggzy.gov.cn/"],
   ["中国招标投标公共服务平台", "https://www.cebpubservice.com/"]
-], To = [
+], jo = [
   ["中央国家机关政府采购中心", "https://www.zycg.gov.cn/"],
   ["中直机关采购中心", "https://www.zzcg.gov.cn/"],
   ["国家税务总局集中采购中心", "https://swcg.chinatax.gov.cn/"],
@@ -1030,18 +1034,18 @@ const fo = {
   ["宁夏", "http://www.ccgp-ningxia.gov.cn/", "https://ggzyjy.fzggw.nx.gov.cn/"],
   ["新疆", "http://www.ccgp-xinjiang.gov.cn/", "https://ggzy.xinjiang.gov.cn/"],
   ["新疆生产建设兵团", "http://ccgp-bingtuan.gov.cn/", "http://ggzy.xjbt.gov.cn/"]
-], jo = [
+], Lo = [
   ["深圳", "http://ccgp-shenzhen.gov.cn/"],
   ["大连", "http://www.ccgp-dalian.gov.cn/"],
   ["青岛", "http://www.ccgp-qingdao.gov.cn/qdsite/"],
   ["宁波", "https://www.ccgp-ningbo.gov.cn/"],
   ["厦门", "http://ccgp-xiamen.gov.cn/"]
 ];
-function Ut() {
+function Mt() {
   const i = (c) => s.t("{region}政府采购网", { region: c }), l = (c) => s.t("{region}公共资源交易平台", { region: c });
   return [
-    { id: "national", label: s.t("全国平台"), sites: Do.map(([c, d]) => ({ group: "national", name: c, url: d })) },
-    { id: "central", label: s.t("中央单位采购"), sites: To.map(([c, d]) => ({ group: "central", name: c, url: d })) },
+    { id: "national", label: s.t("全国平台"), sites: To.map(([c, d]) => ({ group: "national", name: c, url: d })) },
+    { id: "central", label: s.t("中央单位采购"), sites: jo.map(([c, d]) => ({ group: "central", name: c, url: d })) },
     ...Ao.map(([c, d, a]) => ({
       id: c,
       label: c,
@@ -1053,12 +1057,12 @@ function Ut() {
     {
       id: "cities",
       label: s.t("计划单列市"),
-      sites: jo.map(([c, d]) => ({ group: "cities", name: i(c), url: d }))
+      sites: Lo.map(([c, d]) => ({ group: "cities", name: i(c), url: d }))
     }
   ];
 }
-function Lo() {
-  return Ut().flatMap((i) => i.sites);
+function zo() {
+  return Mt().flatMap((i) => i.sites);
 }
 function $e(i) {
   const l = String(i || "").trim();
@@ -1071,9 +1075,9 @@ function $e(i) {
 }
 function Se(i) {
   const l = $e(i);
-  return l && Lo().find((c) => $e(c.url) === l) || null;
+  return l && zo().find((c) => $e(c.url) === l) || null;
 }
-function zo(i) {
+function xo(i) {
   const l = String(i || "").trim();
   if (!l) return "";
   const c = /^https?:\/\//i.test(l) ? l : `https://${l}`;
@@ -1084,161 +1088,161 @@ function zo(i) {
     return "";
   }
 }
-const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "bw-hero__copy" }, Mo = { class: "bw-hero__eyebrow" }, Ko = { class: "bw-hero__sub" }, Ro = ["aria-label"], Oo = { class: "bw-setup__row" }, Fo = { class: "bw-setup__label" }, Po = { class: "bw-setup__ctrl" }, qo = ["value", "disabled"], Wo = ["value"], Go = ["disabled"], Ho = ["disabled"], Jo = ["aria-expanded"], Zo = ["aria-label"], Xo = { class: "bw-setup__row" }, Yo = { class: "bw-setup__label" }, Qo = { class: "bw-setup__ctrl" }, el = ["title"], tl = { class: "bw-path__text" }, nl = ["disabled"], ol = ["disabled"], ll = ["disabled"], al = { class: "bw-setup__hint" }, sl = { class: "bw-setup__row" }, rl = { class: "bw-setup__label" }, il = { class: "bw-setup__ctrl" }, cl = ["aria-checked", "title"], dl = { class: "bw-setup__hint" }, ul = {
+const Io = { class: "bw-workbench" }, Uo = { class: "bw-hero" }, Mo = { class: "bw-hero__copy" }, Ko = { class: "bw-hero__eyebrow" }, Ro = { class: "bw-hero__sub" }, Oo = ["aria-label"], Fo = { class: "bw-setup__row" }, Po = { class: "bw-setup__label" }, qo = { class: "bw-setup__ctrl" }, Wo = ["value", "disabled"], Go = ["value"], Ho = ["disabled"], Jo = ["disabled"], Zo = ["aria-expanded"], Xo = ["aria-label"], Yo = { class: "bw-setup__row" }, Qo = { class: "bw-setup__label" }, el = { class: "bw-setup__ctrl" }, tl = ["title"], nl = { class: "bw-path__text" }, ol = ["disabled"], ll = ["disabled"], al = ["disabled"], sl = { class: "bw-setup__hint" }, rl = { class: "bw-setup__row" }, il = { class: "bw-setup__label" }, cl = { class: "bw-setup__ctrl" }, dl = ["aria-checked", "title"], ul = { class: "bw-setup__hint" }, ml = {
   key: 0,
   class: "bw-setup__meta"
-}, ml = {
+}, pl = {
   key: 0,
   class: "bw-note warn"
-}, pl = {
+}, vl = {
   key: 1,
   class: "bw-steps"
-}, vl = {
+}, gl = {
   key: 0,
   class: "bw-chip static ok"
-}, gl = { class: "bw-form" }, fl = { class: "bw-field wide" }, bl = { class: "bw-field__head" }, wl = { class: "bw-inline" }, yl = ["value"], kl = { value: "" }, hl = ["label"], Nl = ["value"], Vl = ["label"], El = ["value"], Sl = ["disabled", "title"], _l = {
+}, fl = { class: "bw-form" }, bl = { class: "bw-field wide" }, wl = { class: "bw-field__head" }, yl = { class: "bw-inline" }, kl = ["value"], hl = { value: "" }, Nl = ["label"], Vl = ["value"], El = ["label"], Sl = ["value"], _l = ["disabled", "title"], $l = {
   key: 0,
   class: "bw-field wide"
-}, $l = { class: "bw-field wide" }, Bl = { class: "bw-field__head" }, Cl = {
+}, Bl = { class: "bw-field wide" }, Cl = { class: "bw-field__head" }, Dl = {
   key: 0,
   class: "bw-muted"
-}, Dl = { class: "bw-inline" }, Tl = ["placeholder"], Al = ["disabled"], jl = { class: "bw-alt-entry" }, Ll = { class: "bw-muted" }, zl = ["disabled"], xl = ["disabled"], Il = {
+}, Tl = { class: "bw-inline" }, jl = ["placeholder"], Al = ["disabled"], Ll = { class: "bw-alt-entry" }, zl = { class: "bw-muted" }, xl = ["disabled"], Il = ["disabled"], Ul = {
   key: 0,
   class: "bw-searchlog"
-}, Ul = { class: "bw-searchlog__head" }, Ml = ["disabled"], Kl = ["aria-label"], Rl = {
+}, Ml = { class: "bw-searchlog__head" }, Kl = ["disabled"], Rl = ["aria-label"], Ol = {
   key: 1,
   class: "bw-hitbox"
-}, Ol = { class: "bw-hitbox__head" }, Fl = { class: "bw-hitbox__title" }, Pl = { key: 0 }, ql = { key: 1 }, Wl = { class: "bw-hitbox__stat ok" }, Gl = { class: "bw-hitbox__stat" }, Hl = ["title"], Jl = ["title"], Zl = { class: "bw-hitbox__tools" }, Xl = { class: "bw-check" }, Yl = ["aria-label"], Ql = ["onClick"], ea = ["checked", "aria-label", "onChange"], ta = { class: "bw-hit__main" }, na = { class: "bw-hit__title" }, oa = { class: "bw-hit__no" }, la = { class: "bw-hit__meta" }, aa = { class: "bw-hit__src" }, sa = { key: 0 }, ra = {
+}, Fl = { class: "bw-hitbox__head" }, Pl = { class: "bw-hitbox__title" }, ql = { key: 0 }, Wl = { key: 1 }, Gl = { class: "bw-hitbox__stat ok" }, Hl = { class: "bw-hitbox__stat" }, Jl = ["title"], Zl = ["title"], Xl = { class: "bw-hitbox__tools" }, Yl = { class: "bw-check" }, Ql = ["aria-label"], ea = ["onClick"], ta = ["checked", "aria-label", "onChange"], na = { class: "bw-hit__main" }, oa = { class: "bw-hit__title" }, la = { class: "bw-hit__no" }, aa = { class: "bw-hit__meta" }, sa = { class: "bw-hit__src" }, ra = { key: 0 }, ia = {
   key: 1,
   class: "bw-tag ok"
-}, ia = {
+}, ca = {
   key: 2,
   class: "bw-tag"
-}, ca = {
+}, da = {
   key: 3,
   class: "bw-tag"
-}, da = ["title"], ua = {
+}, ua = ["title"], ma = {
   key: 5,
   class: "bw-tag brand"
-}, ma = {
+}, pa = {
   key: 0,
   class: "bw-hit__snippet"
-}, pa = { class: "bw-hit__actions" }, va = ["title", "onClick"], ga = ["disabled", "title"], fa = ["disabled", "onClick"], ba = {
+}, va = { class: "bw-hit__actions" }, ga = ["title", "onClick"], fa = ["disabled", "title"], ba = ["disabled", "onClick"], wa = {
   key: 0,
   class: "bw-note"
-}, wa = ["aria-label"], ya = ["disabled", "aria-label"], ka = {
+}, ya = ["aria-label"], ka = ["disabled", "aria-label"], ha = {
   key: 0,
   class: "bw-pager__gap"
-}, ha = ["aria-current", "onClick"], Na = ["disabled", "aria-label"], Va = { class: "bw-pager__info" }, Ea = {
+}, Na = ["aria-current", "onClick"], Va = ["disabled", "aria-label"], Ea = { class: "bw-pager__info" }, Sa = {
   key: 2,
   class: "bw-note warn"
-}, Sa = { class: "bw-field wide" }, _a = ["placeholder"], $a = {
+}, _a = { class: "bw-field wide" }, $a = ["placeholder"], Ba = {
   key: 0,
   class: "bw-note warn"
-}, Ba = {
+}, Ca = {
   key: 1,
   class: "bw-note warn"
-}, Ca = ["disabled"], Da = {
+}, Da = ["disabled"], Ta = {
   key: 2,
   class: "bw-panel"
-}, Ta = { class: "bw-panel__head" }, Aa = ["href"], ja = { class: "bw-panel__body" }, La = { class: "bw-form" }, za = { class: "bw-field" }, xa = { class: "bw-field" }, Ia = { class: "bw-field" }, Ua = { class: "bw-field" }, Ma = { class: "bw-field" }, Ka = { class: "bw-field" }, Ra = { class: "bw-field" }, Oa = { class: "bw-field" }, Fa = {
+}, ja = { class: "bw-panel__head" }, Aa = ["href"], La = { class: "bw-panel__body" }, za = { class: "bw-form" }, xa = { class: "bw-field" }, Ia = { class: "bw-field" }, Ua = { class: "bw-field" }, Ma = { class: "bw-field" }, Ka = { class: "bw-field" }, Ra = { class: "bw-field" }, Oa = { class: "bw-field" }, Fa = { class: "bw-field" }, Pa = {
   key: 3,
   class: "bw-panel"
-}, Pa = { class: "bw-panel__head" }, qa = { class: "bw-panel__body" }, Wa = { class: "bw-muted" }, Ga = ["href"], Ha = { class: "bw-note" }, Ja = {
+}, qa = { class: "bw-panel__head" }, Wa = { class: "bw-panel__body" }, Ga = { class: "bw-muted" }, Ha = ["href"], Ja = { class: "bw-note" }, Za = {
   key: 4,
   class: "bw-panel"
-}, Za = { class: "bw-panel__head" }, Xa = { class: "bw-panel__body" }, Ya = { class: "bw-table" }, Qa = { class: "num" }, es = ["onUpdate:modelValue"], ts = ["value"], ns = ["onUpdate:modelValue"], os = { class: "num" }, ls = { class: "num" }, as = ["onClick"], ss = {
+}, Xa = { class: "bw-panel__head" }, Ya = { class: "bw-panel__body" }, Qa = { class: "bw-table" }, es = { class: "num" }, ts = ["onUpdate:modelValue"], ns = ["value"], os = ["onUpdate:modelValue"], ls = { class: "num" }, as = { class: "num" }, ss = ["onClick"], rs = {
   key: 0,
   class: "bw-note info"
-}, rs = {
+}, is = {
   key: 1,
   class: "bw-note warn"
-}, is = { class: "bw-form" }, cs = { class: "bw-field" }, ds = {
+}, cs = { class: "bw-form" }, ds = { class: "bw-field" }, us = {
   key: 0,
   class: "bw-field__tag"
-}, us = ["placeholder"], ms = { class: "bw-field" }, ps = { class: "bw-inline" }, vs = ["placeholder"], gs = ["disabled", "title"], fs = { class: "bw-field" }, bs = { value: "zh-CN" }, ws = { class: "bw-field wide" }, ys = { class: "bw-field__head" }, ks = {
+}, ms = ["placeholder"], ps = { class: "bw-field" }, vs = { class: "bw-inline" }, gs = ["placeholder"], fs = ["disabled", "title"], bs = { class: "bw-field" }, ws = { value: "zh-CN" }, ys = { class: "bw-field wide" }, ks = { class: "bw-field__head" }, hs = {
   key: 0,
   class: "bw-muted"
-}, hs = {
+}, Ns = {
   key: 1,
   class: "bw-muted"
-}, Ns = ["disabled"], Vs = ["placeholder"], Es = {
+}, Vs = ["disabled"], Es = ["placeholder"], Ss = {
   key: 2,
   class: "bw-note warn"
-}, Ss = { class: "bw-chips" }, _s = ["disabled", "onClick"], $s = { class: "bw-note" }, Bs = { class: "bw-hero__actions" }, Cs = ["disabled"], Ds = {
+}, _s = { class: "bw-chips" }, $s = ["disabled", "onClick"], Bs = { class: "bw-note" }, Cs = { class: "bw-hero__actions" }, Ds = ["disabled"], Ts = {
   key: 0,
   class: "bw-chip static ok"
-}, Ts = { class: "bw-hero__actions" }, As = ["disabled"], js = ["disabled"], Ls = ["disabled"], zs = { class: "bw-note" }, xs = {
+}, js = { class: "bw-hero__actions" }, As = ["disabled"], Ls = ["disabled"], zs = ["disabled"], xs = { class: "bw-note" }, Is = {
   key: 0,
   class: "bw-panel"
-}, Is = { class: "bw-panel__head" }, Us = { class: "bw-panel__body" }, Ms = { class: "bw-table" }, Ks = { class: "bw-muted" }, Rs = { class: "num" }, Os = ["disabled", "onClick"], Fs = {
+}, Us = { class: "bw-panel__head" }, Ms = { class: "bw-panel__body" }, Ks = { class: "bw-table" }, Rs = { class: "bw-muted" }, Os = { class: "num" }, Fs = ["disabled", "onClick"], Ps = {
   key: 1,
   class: "bw-note info"
-}, Ps = {
+}, qs = {
   key: 2,
   class: "bw-panel"
-}, qs = { class: "bw-panel__head" }, Ws = ["disabled"], Gs = { class: "bw-panel__body" }, Hs = { class: "bw-sections" }, Js = { class: "bw-section__head" }, Zs = ["onUpdate:modelValue"], Xs = { value: 1 }, Ys = { value: 2 }, Qs = { value: 3 }, er = ["onUpdate:modelValue"], tr = { class: "bw-chip static" }, nr = ["onUpdate:modelValue"], or = ["disabled", "onClick"], lr = ["disabled", "onClick"], ar = ["onClick"], sr = {
+}, Ws = { class: "bw-panel__head" }, Gs = ["disabled"], Hs = { class: "bw-panel__body" }, Js = { class: "bw-sections" }, Zs = { class: "bw-section__head" }, Xs = ["onUpdate:modelValue"], Ys = { value: 1 }, Qs = { value: 2 }, er = { value: 3 }, tr = ["onUpdate:modelValue"], nr = { class: "bw-chip static" }, or = ["onUpdate:modelValue"], lr = ["disabled", "onClick"], ar = ["disabled", "onClick"], sr = ["onClick"], rr = {
   key: 0,
   class: "bw-section__body"
-}, rr = { class: "bw-note" }, ir = { class: "bw-hero__actions" }, cr = ["disabled"], dr = ["disabled", "title"], ur = {
+}, ir = { class: "bw-note" }, cr = { class: "bw-hero__actions" }, dr = ["disabled"], ur = ["disabled", "title"], mr = {
   key: 0,
   class: "bw-panel"
-}, mr = { class: "bw-panel__head" }, pr = { class: "bw-panel__body" }, vr = { class: "bw-table" }, gr = { class: "num" }, fr = ["onUpdate:modelValue", "onChange"], br = { class: "num bw-muted" }, wr = {
+}, pr = { class: "bw-panel__head" }, vr = { class: "bw-panel__body" }, gr = { class: "bw-table" }, fr = { class: "num" }, br = ["onUpdate:modelValue", "onChange"], wr = { class: "num bw-muted" }, yr = {
   key: 1,
   class: "bw-note"
-}, yr = ["disabled"], kr = {
+}, kr = ["disabled"], hr = {
   key: 2,
   class: "bw-panel"
-}, hr = { class: "bw-panel__head" }, Nr = {
+}, Nr = { class: "bw-panel__head" }, Vr = {
   key: 0,
   class: "bw-chip static bad"
-}, Vr = {
+}, Er = {
   key: 1,
   class: "bw-chip static warn"
-}, Er = { class: "bw-panel__body" }, Sr = { class: "bw-table" }, _r = { class: "num" }, $r = ["onUpdate:modelValue"], Br = { value: "met" }, Cr = { value: "unmet" }, Dr = { value: "unknown" }, Tr = { class: "bw-muted" }, Ar = { class: "bw-note" }, jr = {
+}, Sr = { class: "bw-panel__body" }, _r = { class: "bw-table" }, $r = { class: "num" }, Br = ["onUpdate:modelValue"], Cr = { value: "met" }, Dr = { value: "unmet" }, Tr = { value: "unknown" }, jr = { class: "bw-muted" }, Ar = { class: "bw-note" }, Lr = {
   key: 3,
   class: "bw-panel"
-}, Lr = { class: "bw-panel__head" }, zr = { class: "bw-panel__body" }, xr = { class: "bw-muted" }, Ir = { class: "bw-chip static" }, Ur = {
+}, zr = { class: "bw-panel__head" }, xr = { class: "bw-panel__body" }, Ir = { class: "bw-muted" }, Ur = { class: "bw-chip static" }, Mr = {
   key: 0,
   class: "bw-chip static warn"
-}, Mr = { class: "bw-hero__actions" }, Kr = ["disabled"], Rr = ["disabled"], Or = {
+}, Kr = { class: "bw-hero__actions" }, Rr = ["disabled"], Or = ["disabled"], Fr = {
   key: 0,
   class: "bw-muted"
-}, Fr = {
+}, Pr = {
   key: 0,
   class: "bw-note warn"
-}, Pr = { class: "bw-sections" }, qr = { class: "bw-section__head" }, Wr = {
+}, qr = { class: "bw-sections" }, Wr = { class: "bw-section__head" }, Gr = {
   key: 0,
   class: "bw-muted"
-}, Gr = {
+}, Hr = {
   key: 1,
   class: "bw-chip static"
-}, Hr = ["disabled", "onClick"], Jr = ["onClick"], Zr = {
+}, Jr = ["disabled", "onClick"], Zr = ["onClick"], Xr = {
   key: 0,
   class: "bw-note bad",
   style: { padding: "0 10px 8px" }
-}, Xr = {
+}, Yr = {
   key: 1,
   class: "bw-section__body"
-}, Yr = {
+}, Qr = {
   key: 0,
   class: "bw-note"
-}, Qr = { class: "bw-field" }, ei = ["onUpdate:modelValue", "placeholder"], ti = ["onUpdate:modelValue", "placeholder", "onChange"], ni = {
+}, ei = { class: "bw-field" }, ti = ["onUpdate:modelValue", "placeholder"], ni = ["onUpdate:modelValue", "placeholder", "onChange"], oi = {
   key: 1,
   class: "bw-chips"
-}, oi = { class: "bw-hero__actions" }, li = ["disabled"], ai = ["disabled"], si = ["disabled", "title"], ri = {
+}, li = { class: "bw-hero__actions" }, ai = ["disabled"], si = ["disabled"], ri = ["disabled", "title"], ii = {
   key: 0,
   class: "bw-panel"
-}, ii = { class: "bw-panel__head" }, ci = {
+}, ci = { class: "bw-panel__head" }, di = {
   key: 0,
   class: "bw-muted"
-}, di = { class: "bw-panel__body" }, ui = { class: "bw-table" }, mi = { class: "num" }, pi = { class: "bw-muted" }, vi = { class: "num" }, gi = ["onClick"], fi = ["title", "onClick"], bi = ["onClick"], wi = {
+}, ui = { class: "bw-panel__body" }, mi = { class: "bw-table" }, pi = { class: "num" }, vi = { class: "bw-muted" }, gi = { class: "num" }, fi = ["onClick"], bi = ["title", "onClick"], wi = ["onClick"], yi = {
   key: 1,
   class: "bw-panel"
-}, yi = { class: "bw-panel__head" }, ki = { class: "bw-panel__body" }, hi = { class: "bw-table" }, Ni = { class: "bw-mono" }, Vi = { class: "num" }, Ei = { class: "num bw-muted" }, Si = { class: "num" }, _i = ["onClick"], $i = ["onClick"], te = 5, Bi = /* @__PURE__ */ e.defineComponent({
+}, ki = { class: "bw-panel__head" }, hi = { class: "bw-panel__body" }, Ni = { class: "bw-table" }, Vi = { class: "bw-mono" }, Ei = { class: "num" }, Si = { class: "num bw-muted" }, _i = { class: "num" }, $i = ["onClick"], Bi = ["onClick"], te = 5, Ci = /* @__PURE__ */ e.defineComponent({
   __name: "BidWriterWorkbenchView",
   setup(i) {
-    const l = Jn(), c = Xe.useRouter(), d = Ce.useNotificationStore(), a = l.project, g = e.computed(() => l.isRunning()), L = Qn(), h = ["qualification", "scoring", "deliverable", "technical", "commercial", "format"], k = e.ref(""), V = e.ref([]), $ = e.ref(""), f = e.ref(""), b = e.ref([]), w = e.ref(""), E = e.ref(""), m = e.ref(!1), N = Ut(), y = e.ref(!1), T = e.ref(""), p = e.computed(() => {
+    const l = Zn(), c = Ye.useRouter(), d = Ce.useNotificationStore(), a = l.project, g = e.computed(() => l.isRunning()), T = eo(), h = ["qualification", "scoring", "deliverable", "technical", "commercial", "format"], k = e.ref(""), V = e.ref([]), $ = e.ref(""), f = e.ref(""), b = e.ref([]), w = e.ref(""), E = e.ref(""), m = e.ref(!1), N = Mt(), y = e.ref(!1), j = e.ref(""), p = e.computed(() => {
       const n = a.value?.targetSite || "";
       return y.value ? pe : n ? Se(n)?.url || pe : "";
     });
@@ -1247,7 +1251,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
       if (!t) return;
       const o = n.target.value;
       if (o === pe) {
-        y.value = !0, T.value = t.targetSite && !Se(t.targetSite) ? t.targetSite : "";
+        y.value = !0, j.value = t.targetSite && !Se(t.targetSite) ? t.targetSite : "";
         return;
       }
       y.value = !1, t.targetSite = o, l.save();
@@ -1255,39 +1259,39 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
     function C() {
       const n = a.value;
       if (!n) return;
-      const t = T.value.trim();
+      const t = j.value.trim();
       if (!t) {
         n.targetSite = "", l.save();
         return;
       }
-      const o = zo(t);
+      const o = xo(t);
       if (!o) {
         d.error(s.t("这不像一个网址，请填完整，例如 https://zfcg.example.gov.cn"));
         return;
       }
       const r = Se(o);
-      n.targetSite = r ? r.url : o, T.value = r ? "" : o, y.value = !r, l.save();
+      n.targetSite = r ? r.url : o, j.value = r ? "" : o, y.value = !r, l.save();
     }
     function x() {
       const n = a.value?.targetSite;
       n && Ze(n, `bid-writer-${$e(n) || "site"}`);
     }
     function ge() {
-      y.value = !!(a.value?.targetSite && !Se(a.value.targetSite)), T.value = y.value ? String(a.value?.targetSite || "") : "";
+      y.value = !!(a.value?.targetSite && !Se(a.value.targetSite)), j.value = y.value ? String(a.value?.targetSite || "") : "";
     }
-    const oe = e.ref([]), De = e.ref(""), Te = e.ref([]), le = e.reactive(/* @__PURE__ */ new Set()), Ae = e.reactive({}), fe = e.ref(!1), je = e.ref(""), be = e.ref(!1), ae = e.ref(!1), se = e.ref(!1), we = e.ref(!1);
-    let F = null;
-    const P = e.computed(() => a.value?.rememberGaps !== !1);
+    const oe = e.ref([]), De = e.ref(""), Te = e.ref([]), le = e.reactive(/* @__PURE__ */ new Set()), je = e.reactive({}), fe = e.ref(!1), Ae = e.ref(""), be = e.ref(!1), ae = e.ref(!1), se = e.ref(!1), we = e.ref(!1);
+    let P = null;
+    const q = e.computed(() => a.value?.rememberGaps !== !1);
     function Le(n) {
       const t = a.value;
       t && (t.rememberGaps = n, l.save());
     }
     const H = e.ref(!1), J = e.ref(!1), M = e.ref(!1);
     let K = null, ze = !1, xe = null;
-    const Z = e.computed(() => a.value?.notice?.requirements || []), Mt = e.computed(() => {
+    const Z = e.computed(() => a.value?.notice?.requirements || []), Kt = e.computed(() => {
       const n = a.value, t = He(n?.notice?.title);
       return !!(n && t && n.name === t);
-    }), et = e.computed(() => {
+    }), tt = e.computed(() => {
       const n = a.value?.notice;
       return !n || !(n.requirements?.length || n.buyer || n.bidDeadline) ? "" : [
         n.title || "",
@@ -1296,27 +1300,27 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         n.bidDeadline ? s.t("截止 {v}", { v: n.bidDeadline }) : "",
         s.t("{n} 条要求", { n: n.requirements?.length || 0 })
       ].filter(Boolean).join(" · ");
-    }), Kt = e.computed(() => {
+    }), Rt = e.computed(() => {
       const n = a.value?.notice;
       if (!n) return !1;
       const t = /(提供|发送|查询|缴纳|上传|购买|获取|递交|参加)/.test(n.buyer || ""), o = !!n.budget && !/(元|万|亿)/.test(n.budget || ""), r = !!n.bidDeadline && !/\d{4}\s*[年\-/.]|\d{1,2}\s*[:：时]/.test(n.bidDeadline || "");
       return t || o || r;
-    }), Rt = e.computed(() => {
+    }), Ot = e.computed(() => {
       const n = a.value?.notice;
       return !!(n && (n.buyer || n.projectCode || n.budget || n.bidDeadline || n.text));
-    }), Ot = e.computed(() => h.map((n) => ({ key: n, label: Tt(n), count: Z.value.filter((t) => t.kind === n).length })).filter((n) => n.count > 0)), re = e.computed(() => (a.value?.company || []).filter((n) => n.from === "manual" && String(n.value || "").trim()).length), Ie = e.computed(() => (a.value?.company || []).filter((n) => !String(n.value || "").trim()).length), tt = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unmet").length), nt = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unknown").length), Ue = e.computed(() => (a.value?.sections || []).filter((n) => String(n.content || "").trim()).length), ot = e.computed(() => (a.value?.sections || []).reduce((n, t) => n + (t.placeholders?.length || 0), 0)), Me = e.computed(() => !!a.value?.sections.length && l.llmReady.value), lt = e.computed(() => Ue.value > 0), ye = e.computed(() => (a.value?.compliance || []).some((n) => n.level === "blocker"));
-    function Ft(n) {
+    }), Ft = e.computed(() => h.map((n) => ({ key: n, label: jt(n), count: Z.value.filter((t) => t.kind === n).length })).filter((n) => n.count > 0)), re = e.computed(() => (a.value?.company || []).filter((n) => n.from === "manual" && String(n.value || "").trim()).length), Ie = e.computed(() => (a.value?.company || []).filter((n) => !String(n.value || "").trim()).length), nt = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unmet").length), ot = e.computed(() => (a.value?.qualifications || []).filter((n) => n.verdict === "unknown").length), Ue = e.computed(() => (a.value?.sections || []).filter((n) => String(n.content || "").trim()).length), lt = e.computed(() => (a.value?.sections || []).reduce((n, t) => n + (t.placeholders?.length || 0), 0)), Me = e.computed(() => !!a.value?.sections.length && l.llmReady.value), at = e.computed(() => Ue.value > 0), ye = e.computed(() => (a.value?.compliance || []).some((n) => n.level === "blocker"));
+    function Pt(n) {
       return String(n || "").split(/[\\/]/).pop() || n;
     }
     const I = e.ref(!1), Ke = e.ref(null);
-    function at(n) {
+    function st(n) {
       I.value && Ke.value && !Ke.value.contains(n.target) && (I.value = !1);
     }
-    function st(n) {
+    function rt(n) {
       n.key === "Escape" && I.value && (I.value = !1);
     }
-    document.addEventListener("mousedown", at), document.addEventListener("keydown", st);
-    const Pt = e.computed(() => !!(l.docRoot.value && l.defaultDocRoot.value && l.docRoot.value !== l.defaultDocRoot.value)), qt = e.computed(() => {
+    document.addEventListener("mousedown", st), document.addEventListener("keydown", rt);
+    const qt = e.computed(() => !!(l.docRoot.value && l.defaultDocRoot.value && l.docRoot.value !== l.defaultDocRoot.value)), Wt = e.computed(() => {
       const n = a.value?.exports?.[0]?.path;
       return n || "";
     }), Re = e.computed(() => {
@@ -1334,7 +1338,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
       } catch (n) {
         ke || d.error(_(n));
       }
-      ke || (xe = Zn((n) => {
+      ke || (xe = Xn((n) => {
         if (m.value && n.stage === "fetch" && n.projectId === a.value?.id) {
           n.message && (U.value = [...U.value, n.message].slice(-400));
           const t = n.hits;
@@ -1345,14 +1349,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }, 800);
       }));
     }), e.onBeforeUnmount(() => {
-      ke = !0, document.removeEventListener("mousedown", at), document.removeEventListener("keydown", st), K && (window.clearTimeout(K), K = null), F && (window.clearTimeout(F), F = null);
+      ke = !0, document.removeEventListener("mousedown", st), document.removeEventListener("keydown", rt), K && (window.clearTimeout(K), K = null), P && (window.clearTimeout(P), P = null);
       try {
         xe?.(), xe = null;
       } catch {
       }
       l.saveNow().catch((n) => d.error(_(n)));
     });
-    async function Wt() {
+    async function Gt() {
       try {
         const n = await l.pickDocRoot();
         n.error ? d.error(_(n.error, s.t("保存失败"))) : n.ok && d.success(s.t("以后导出的标书会放到：{p}", { p: l.docRoot.value }));
@@ -1360,14 +1364,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         d.error(_(n));
       }
     }
-    async function Gt() {
+    async function Ht() {
       try {
         await l.resetDocRoot(), d.success(s.t("已恢复默认存放位置"));
       } catch (n) {
         d.error(_(n));
       }
     }
-    async function Ht() {
+    async function Jt() {
       const n = a.value;
       if (n) {
         be.value = !0;
@@ -1381,14 +1385,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    function Jt(n) {
+    function Zt(n) {
       l.switchProject(n.target.value), M.value = !!String(a.value?.goal || "").trim(), J.value = !1, k.value = String(a.value?.notice?.text || ""), V.value = a.value?.notice?.warnings || [], oe.value = [], R.value = "", he.value = !1, E.value = "", ge(), Pe();
     }
-    function Zt() {
-      const n = a.value?.targetSite || "";
-      l.createProject(_t()), a.value && n && (a.value.targetSite = n, l.save()), ge(), M.value = !1, J.value = !1, k.value = "", V.value = [], oe.value = [], b.value = [], R.value = "", he.value = !1, $.value = "", E.value = "";
-    }
     function Xt() {
+      const n = a.value?.targetSite || "";
+      l.createProject($t()), a.value && n && (a.value.targetSite = n, l.save()), ge(), M.value = !1, J.value = !1, k.value = "", V.value = [], oe.value = [], b.value = [], R.value = "", he.value = !1, $.value = "", E.value = "";
+    }
+    function Yt() {
       const n = a.value;
       if (n && window.confirm(s.t("删除「{name}」？已导出的文件不会被删除。", { name: n.name }))) {
         l.removeProject(n.id);
@@ -1399,7 +1403,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         k.value = String(a.value?.notice?.text || ""), ge(), Pe();
       }
     }
-    function Yt(n) {
+    function Qt(n) {
       const t = a.value;
       if (t) {
         if (t.strategies = t.strategies.includes(n) ? t.strategies.filter((o) => o !== n) : [...t.strategies, n], l.save(), K && window.clearTimeout(K), !t.strategies.length) {
@@ -1407,20 +1411,20 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           return;
         }
         K = window.setTimeout(() => {
-          K = null, rt(!1);
+          K = null, it(!1);
         }, 800);
       }
     }
-    function Qt() {
+    function en() {
       M.value = !!String(a.value?.goal || "").trim(), J.value = !1, l.save();
     }
-    function en(n, t) {
+    function tn(n, t) {
       const o = n.filter(Boolean);
       if (!o.length) return "";
       const r = o.slice(0, 3).join(s.t("、")), u = o.slice(3), A = u.length ? s.t("，同时确保{rest}。", { rest: u.join(s.t("、")) }) : s.t("。");
       return s.t("本项目以{head}作为主要取胜点参与{name}投标{tail}", { head: r, name: t || s.t("本项目"), tail: A });
     }
-    async function rt(n) {
+    async function it(n) {
       const t = a.value;
       if (!t || H.value) return;
       if (!t.strategies.length) {
@@ -1428,7 +1432,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         return;
       }
       if (!n && M.value) return;
-      const o = en(t.strategies, t.name);
+      const o = tn(t.strategies, t.name);
       if (o && (t.goal = o, J.value = !0, l.save()), !l.llmReady.value) return;
       H.value = !0;
       const r = t.strategies.join("|");
@@ -1445,7 +1449,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         H.value = !1;
       }
     }
-    function tn() {
+    function nn() {
       const n = a.value;
       if (n) {
         if (!n.name.trim()) {
@@ -1459,7 +1463,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         l.done("project", s.t("{name} · 投标人 {bidder}", { name: n.name, bidder: n.bidder || s.t("未填") }));
       }
     }
-    async function nn() {
+    async function on() {
       const n = a.value;
       if (!(!n || m.value)) {
         m.value = !0, E.value = "", U.value = [s.t("开始检索：{k}", { k: $.value.trim() || n.name })], b.value = [], f.value = $.value.trim(), ie.value = !1;
@@ -1481,19 +1485,19 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    const it = e.computed(() => {
+    const ct = e.computed(() => {
       const n = $.value.trim();
       return !n || /\s/.test(n) ? "" : /^https?:\/\//i.test(n) ? n : /^[\w-]+(\.[\w-]+)+\/\S+/.test(n) ? `http://${n}` : "";
     });
-    async function ct() {
-      const n = it.value, t = a.value;
+    async function dt() {
+      const n = ct.value, t = a.value;
       if (!n || !t) {
-        await nn();
+        await on();
         return;
       }
-      t.siteUrl = n, t.notice = { ...t.notice, url: n, title: void 0 }, $.value = "", l.save(), await vt();
+      t.siteUrl = n, t.notice = { ...t.notice, url: n, title: void 0 }, $.value = "", l.save(), await gt();
     }
-    const X = e.ref(!0), R = e.ref(""), he = e.ref(!1), q = e.computed(() => b.value), Y = e.computed(() => X.value ? q.value.filter((n) => n.status !== "closed" && n.status !== "result") : q.value), D = e.ref(0), Ne = e.computed(() => Math.max(1, Math.ceil(Y.value.length / te))), on = e.computed(() => Y.value.slice(D.value * te, (D.value + 1) * te)), Oe = (n) => `bw-last-search:${n}`;
+    const X = e.ref(!0), R = e.ref(""), he = e.ref(!1), W = e.computed(() => b.value), Y = e.computed(() => X.value ? W.value.filter((n) => n.status !== "closed" && n.status !== "result") : W.value), D = e.ref(0), Ne = e.computed(() => Math.max(1, Math.ceil(Y.value.length / te))), ln = e.computed(() => Y.value.slice(D.value * te, (D.value + 1) * te)), Oe = (n) => `bw-last-search:${n}`;
     function Fe() {
       const n = a.value?.id;
       if (n)
@@ -1515,12 +1519,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         try {
           const t = JSON.parse(localStorage.getItem(Oe(n)) || "null");
           if (!t || !Array.isArray(t.hits)) return;
-          b.value = t.hits, $.value = String(t.keywords || ""), f.value = String(t.used || t.keywords || ""), w.value = t.via || "", a.value?.siteUrl && mt(a.value.siteUrl);
+          b.value = t.hits, $.value = String(t.keywords || ""), f.value = String(t.used || t.keywords || ""), w.value = t.via || "", a.value?.siteUrl && pt(a.value.siteUrl);
         } catch {
         }
     }
     const U = e.ref([]), ie = e.ref(!1), ce = e.ref(!1);
-    async function ln() {
+    async function an() {
       const n = a.value;
       if (!(!n || !m.value || ce.value)) {
         ce.value = !0;
@@ -1530,17 +1534,17 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    const dt = e.ref(null);
+    const ut = e.ref(null);
     e.watch(() => U.value.length, () => {
       e.nextTick(() => {
-        const n = dt.value;
+        const n = ut.value;
         n && (n.scrollTop = n.scrollHeight);
       });
     });
-    const an = e.computed(() => {
+    const sn = e.computed(() => {
       const n = Ne.value;
-      if (n <= 7) return Array.from({ length: n }, (A, j) => j + 1);
-      const t = D.value + 1, o = Math.max(2, Math.min(t - 1, n - 4)), r = Math.min(n - 1, Math.max(t + 1, 5)), u = Array.from({ length: r - o + 1 }, (A, j) => o + j);
+      if (n <= 7) return Array.from({ length: n }, (A, L) => L + 1);
+      const t = D.value + 1, o = Math.max(2, Math.min(t - 1, n - 4)), r = Math.min(n - 1, Math.max(t + 1, 5)), u = Array.from({ length: r - o + 1 }, (A, L) => o + L);
       return [1, ...o > 2 ? [0] : [], ...u, ...r < n - 1 ? [0] : [], n];
     });
     e.watch([X, m], () => {
@@ -1549,39 +1553,39 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
       D.value > n - 1 && (D.value = n - 1);
     });
     const de = e.computed(() => ({
-      open: q.value.filter((n) => n.status === "open").length,
-      unknown: q.value.filter((n) => !n.status || n.status === "unknown").length,
-      done: q.value.filter((n) => n.status === "closed" || n.status === "result").length
-    })), ut = e.computed(() => {
+      open: W.value.filter((n) => n.status === "open").length,
+      unknown: W.value.filter((n) => !n.status || n.status === "unknown").length,
+      done: W.value.filter((n) => n.status === "closed" || n.status === "result").length
+    })), mt = e.computed(() => {
       const n = a.value;
       return !!(n && (n.siteUrl.trim() || k.value.trim() || Z.value.length || he.value));
     });
-    function mt(n) {
-      const t = a.value, o = q.value.find((Ge) => Ge.url === n), r = /(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/.exec(String(t?.notice.bidDeadline || ""));
+    function pt(n) {
+      const t = a.value, o = W.value.find((Ge) => Ge.url === n), r = /(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/.exec(String(t?.notice.bidDeadline || ""));
       if (!o || !r) return;
-      const u = `${r[1]}-${r[2].padStart(2, "0")}-${r[3].padStart(2, "0")}`, A = /* @__PURE__ */ new Date(), j = `${A.getFullYear()}-${String(A.getMonth() + 1).padStart(2, "0")}-${String(A.getDate()).padStart(2, "0")}`;
-      o.deadline = u, o.status !== "result" && (o.status = u < j ? "closed" : "open"), b.value = [...b.value], Fe();
+      const u = `${r[1]}-${r[2].padStart(2, "0")}-${r[3].padStart(2, "0")}`, A = /* @__PURE__ */ new Date(), L = `${A.getFullYear()}-${String(A.getMonth() + 1).padStart(2, "0")}-${String(A.getDate()).padStart(2, "0")}`;
+      o.deadline = u, o.status !== "result" && (o.status = u < L ? "closed" : "open"), b.value = [...b.value], Fe();
     }
     const qe = e.ref("");
-    async function sn(n) {
+    async function rn(n) {
       const t = a.value;
       if (t) {
         R.value = n.url, t.siteUrl = n.url, t.notice = { ...t.notice, title: n.title, url: n.url }, l.save(), qe.value = n.url;
         try {
-          await vt(), l.runtime.notice.state !== "failed" && k.value.trim().length >= 100 && await gt(), mt(n.url);
+          await gt(), l.runtime.notice.state !== "failed" && k.value.trim().length >= 100 && await ft(), pt(n.url);
         } finally {
           qe.value = "";
         }
       }
     }
-    function rn(n) {
+    function cn(n) {
       Ze(n, "bid-writer-preview");
     }
-    function cn() {
+    function dn() {
       const n = a.value;
       n && (n.notice.text = k.value, l.save());
     }
-    async function pt() {
+    async function vt() {
       const n = a.value, t = n?.siteUrl?.trim() || n?.targetSite || "";
       if (!t) return;
       const o = (() => {
@@ -1593,7 +1597,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
       })();
       await Ze(t, `bid-writer-${o}`) || d.error(s.t("内置浏览器不可用"));
     }
-    async function vt() {
+    async function gt() {
       const n = a.value;
       if (n) {
         l.start("notice");
@@ -1606,7 +1610,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function dn() {
+    async function un() {
       const n = a.value;
       if (n) {
         l.start("notice");
@@ -1622,7 +1626,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function gt() {
+    async function ft() {
       const n = a.value;
       if (n) {
         l.start("notice");
@@ -1636,7 +1640,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           }), o = He(n.notice?.title);
           n.notice = { ...t, attachments: n.notice.attachments || t.attachments }, V.value = t.warnings || [];
           const r = He(t.title || n.notice.title);
-          r && (!n.name.trim() || n.name === _t() || n.name === o) && (n.name = r), l.resetAfter("notice"), l.done("notice", s.t("{n} 条要求 · 截止 {t}", {
+          r && (!n.name.trim() || n.name === $t() || n.name === o) && (n.name = r), l.resetAfter("notice"), l.done("notice", s.t("{n} 条要求 · 截止 {t}", {
             n: t.requirements.length,
             t: t.bidDeadline || s.t("未抓到")
           })), l.save();
@@ -1645,14 +1649,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    function un() {
+    function mn() {
       const n = a.value;
       n && (n.notice.requirements = [
         ...n.notice.requirements || [],
         { id: `manual_${Date.now().toString(36)}`, kind: "technical", text: "", source: { kind: "manual", label: s.t("手工添加") } }
       ], l.save());
     }
-    function mn(n) {
+    function pn(n) {
       const t = a.value;
       t && (t.notice.requirements = (t.notice.requirements || []).filter((o) => o.id !== n), l.save());
     }
@@ -1664,7 +1668,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
       }
       t.template = n.template, t.sections = n.sections || [], l.resetAfter("template"), l.save(), d.success(n.warnings?.[0] || s.t("大纲已就绪"));
     }
-    async function pn() {
+    async function vn() {
       const n = a.value;
       if (n) {
         l.start("template");
@@ -1680,7 +1684,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function vn() {
+    async function gn() {
       const n = a.value;
       if (n)
         try {
@@ -1690,7 +1694,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           d.error(_(t));
         }
     }
-    async function gn(n) {
+    async function fn(n) {
       const t = a.value;
       if (t) {
         l.start("template");
@@ -1702,7 +1706,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function fn() {
+    async function bn() {
       const n = a.value;
       if (n) {
         l.start("template");
@@ -1714,11 +1718,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    function bn() {
+    function wn() {
       const n = a.value;
       n?.sections.length && (l.done("template", s.t("{n} 章", { n: n.sections.length })), l.save());
     }
-    function wn() {
+    function yn() {
       const n = a.value;
       n && (n.sections.push({
         id: `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
@@ -1727,11 +1731,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         state: "todo"
       }), l.save());
     }
-    function yn(n) {
+    function kn(n) {
       const t = a.value;
       t && (t.sections = t.sections.filter((o) => o.id !== n), l.save());
     }
-    function ft(n, t) {
+    function bt(n, t) {
       const o = a.value;
       if (!o) return;
       const r = n + t;
@@ -1739,13 +1743,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
       const u = [...o.sections];
       [u[n], u[r]] = [u[r], u[n]], o.sections = u, l.save();
     }
-    function kn(n) {
+    function hn(n) {
       n.from = String(n.value || "").trim() ? "manual" : "missing", l.save();
     }
-    function bt() {
+    function wt() {
       c.push("/knowledge");
     }
-    async function wt(n = !1) {
+    async function yt(n = !1) {
       const t = a.value;
       if (t && !(n && !window.confirm(s.t("手填的 {n} 项会被知识库里的值覆盖，确定吗？", { n: re.value })))) {
         l.start("company");
@@ -1763,31 +1767,31 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    function hn(n) {
+    function Nn(n) {
       le.has(n) ? le.delete(n) : le.add(n);
     }
-    function Nn(n) {
-      n.edited = !0, n.state = String(n.content || "").trim() ? "done" : "todo", n.wordCount = yt(String(n.content || "")), n.placeholders = jt(String(n.content || "")), l.save();
+    function Vn(n) {
+      n.edited = !0, n.state = String(n.content || "").trim() ? "done" : "todo", n.wordCount = kt(String(n.content || "")), n.placeholders = Lt(String(n.content || "")), l.save();
     }
-    function yt(n) {
+    function kt(n) {
       const t = n.trim();
       if (!t) return 0;
       const o = (t.match(/[一-龥]/g) || []).length, r = (t.replace(/[一-龥]/g, " ").match(/[A-Za-z0-9][A-Za-z0-9'-]*/g) || []).length;
       return o + r;
     }
-    async function kt(n) {
+    async function ht(n) {
       const t = a.value, o = t?.sections.find((r) => r.id === n);
       if (!t || !o) return !1;
-      o.state = "running", o.error = void 0, je.value = o.title;
+      o.state = "running", o.error = void 0, Ae.value = o.title;
       try {
-        const r = await B().sectionCompose({ projectId: t.id, sectionId: n, instruction: Ae[n] || void 0 });
+        const r = await B().sectionCompose({ projectId: t.id, sectionId: n, instruction: je[n] || void 0 });
         if (!r?.ok) throw new Error(r?.error || s.t("生成失败"));
         return o.content = r.content, o.placeholders = r.placeholders || [], o.wordCount = r.wordCount, o.state = "done", o.edited = !1, o.updatedAt = Date.now(), l.save(), !0;
       } catch (r) {
         return o.state = "failed", o.error = _(r), l.save(), !1;
       }
     }
-    async function Vn() {
+    async function En() {
       const n = a.value;
       if (!n) return;
       ze = !1, fe.value = !0, l.start("compose");
@@ -1796,19 +1800,19 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         for (const u of n.sections) {
           if (ze) break;
           if (u.edited && String(u.content || "").trim() || String(u.content || "").trim() && u.state === "done") continue;
-          await kt(u.id) ? t += 1 : o += 1;
+          await ht(u.id) ? t += 1 : o += 1;
         }
         o ? l.fail("compose", s.t("{ok} 章写好，{failed} 章失败（失败原因写在对应章节上）", { ok: t, failed: o })) : l.done("compose", s.t("{ok} 章写好，共 {total} 章", { ok: Ue.value, total: n.sections.length }));
         const r = new Set(n.sections.flatMap((u) => u.placeholders || [])).size;
         r && (d.warn(s.t("有 {n} 项信息需要你填写（报价、工期、证书编号这类 AI 不能编），已列在「需要你填写的信息」里。", { n: r })), ne("compose"));
       } finally {
-        fe.value = !1, je.value = "", await l.saveNow();
+        fe.value = !1, Ae.value = "", await l.saveNow();
       }
     }
-    function En() {
+    function Sn() {
       ze = !0;
     }
-    async function ht(n, t) {
+    async function Nt(n, t) {
       const o = a.value;
       if (!(!o || ae.value)) {
         ae.value = !0;
@@ -1817,12 +1821,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           for (const u of o.sections) {
             const A = String(u.content || "");
             if (!A) continue;
-            let j = A;
-            for (const [Ge, Dn] of Object.entries(n))
-              j = j.replace(It(Ge), () => (r += 1, Dn));
-            j !== A && (u.content = j, u.placeholders = jt(j), u.wordCount = yt(j), u.edited = !0);
+            let L = A;
+            for (const [Ge, Tn] of Object.entries(n))
+              L = L.replace(Ut(Ge), () => (r += 1, Tn));
+            L !== A && (u.content = L, u.placeholders = Lt(L), u.wordCount = kt(L), u.edited = !0);
           }
-          await l.saveNow(), t && await Nt(n), d.success(s.t("已回填 {n} 处", { n: r })), o.sections.some((u) => (u.placeholders?.length || 0) > 0) && d.warn(s.t("还有占位没填完，导出正式件前需要清空。"));
+          await l.saveNow(), t && await Vt(n), d.success(s.t("已回填 {n} 处", { n: r })), o.sections.some((u) => (u.placeholders?.length || 0) > 0) && d.warn(s.t("还有占位没填完，导出正式件前需要清空。"));
         } catch (r) {
           d.error(_(r));
         } finally {
@@ -1830,7 +1834,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function Sn() {
+    async function _n() {
       const n = a.value;
       if (!(!n || se.value)) {
         se.value = !0;
@@ -1845,7 +1849,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
             d.warn(s.t("没有手填的内容"));
             return;
           }
-          await Nt(t), d.success(s.t("已存入知识图谱 {n} 项", { n: Object.keys(t).length }));
+          await Vt(t), d.success(s.t("已存入知识图谱 {n} 项", { n: Object.keys(t).length }));
         } catch (t) {
           d.error(_(t));
         } finally {
@@ -1853,7 +1857,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function Nt(n) {
+    async function Vt(n) {
       const t = window.electronAPI?.knowledge;
       if (t?.saveFact)
         for (const [o, r] of Object.entries(n))
@@ -1862,10 +1866,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           } catch {
           }
     }
-    function _n(n) {
+    function $n(n) {
       return (a.value?.complianceAcks || []).includes(n);
     }
-    async function $n(n) {
+    async function Bn(n) {
       const t = a.value;
       if (t) {
         t.complianceAcks = [.../* @__PURE__ */ new Set([...t.complianceAcks || [], n])];
@@ -1876,7 +1880,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function Bn(n) {
+    async function Cn(n) {
       const t = a.value;
       if (t) {
         t.complianceAcks = (t.complianceAcks || []).filter((o) => o !== n);
@@ -1887,9 +1891,9 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    function Cn() {
-      a.value?.compliance?.length && (F && window.clearTimeout(F), F = window.setTimeout(() => {
-        F = null, Ve(!0);
+    function Dn() {
+      a.value?.compliance?.length && (P && window.clearTimeout(P), P = window.setTimeout(() => {
+        P = null, Ve(!0);
       }, 900));
     }
     e.watch(
@@ -1903,7 +1907,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           (n.complianceAcks || []).join(",")
         ].join("#") : "";
       },
-      () => Cn()
+      () => Dn()
     );
     async function Ve(n = !1) {
       const t = a.value;
@@ -1921,7 +1925,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    async function Vt(n) {
+    async function Et(n) {
       const t = a.value;
       if (t) {
         l.start("review");
@@ -1936,11 +1940,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         }
       }
     }
-    return (n, t) => (e.openBlock(), e.createElementBlock("div", xo, [
-      e.createElementVNode("header", Io, [
-        e.createVNode(Tn),
-        e.createElementVNode("div", Uo, [
-          e.createElementVNode("p", Mo, [
+    return (n, t) => (e.openBlock(), e.createElementBlock("div", Io, [
+      e.createElementVNode("header", Uo, [
+        e.createVNode(jn),
+        e.createElementVNode("div", Mo, [
+          e.createElementVNode("p", Ko, [
             t[48] || (t[48] = e.createElementVNode(
               "i",
               { class: "ri-draft-line" },
@@ -1963,7 +1967,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           ),
           e.createElementVNode(
             "p",
-            Ko,
+            Ro,
             e.toDisplayString(n.$t("先选目标投标网站找到招标公告，自动拆成逐条要求并带出项目名称，再定投标目标；标书模板可以上传，不上传就从知识库里找；公司资料取自知识库，逐章成文后做废标风险自检，最后导出 Word / PDF 正式件。")),
             1
             /* TEXT */
@@ -1983,8 +1987,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
         class: "bw-setup",
         "aria-label": n.$t("项目设置")
       }, [
-        e.createElementVNode("div", Oo, [
-          e.createElementVNode("span", Fo, [
+        e.createElementVNode("div", Fo, [
+          e.createElementVNode("span", Po, [
             t[50] || (t[50] = e.createElementVNode(
               "i",
               { class: "ri-briefcase-4-line" },
@@ -1998,12 +2002,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
               /* TEXT */
             )
           ]),
-          e.createElementVNode("div", Po, [
+          e.createElementVNode("div", qo, [
             e.createElementVNode("select", {
               class: "bw-select",
               value: e.unref(l).state.value.currentId,
               disabled: g.value,
-              onChange: Jt
+              onChange: Zt
             }, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
@@ -2011,16 +2015,16 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 e.renderList(e.unref(l).state.value.projects, (o) => (e.openBlock(), e.createElementBlock("option", {
                   key: o.id,
                   value: o.id
-                }, e.toDisplayString(o.name) + e.toDisplayString(o.notice?.projectCode ? ` · ${o.notice.projectCode}` : ""), 9, Wo))),
+                }, e.toDisplayString(o.name) + e.toDisplayString(o.notice?.projectCode ? ` · ${o.notice.projectCode}` : ""), 9, Go))),
                 128
                 /* KEYED_FRAGMENT */
               ))
-            ], 40, qo),
+            ], 40, Wo),
             e.createElementVNode("button", {
               type: "button",
               class: "bw-btn sm",
               disabled: g.value,
-              onClick: Zt
+              onClick: Xt
             }, [
               t[51] || (t[51] = e.createElementVNode(
                 "i",
@@ -2034,12 +2038,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 1
                 /* TEXT */
               )
-            ], 8, Go),
+            ], 8, Ho),
             e.createElementVNode("button", {
               type: "button",
               class: "bw-btn sm danger",
               disabled: g.value || e.unref(l).state.value.projects.length <= 1,
-              onClick: Xt
+              onClick: Yt
             }, [
               t[52] || (t[52] = e.createElementVNode(
                 "i",
@@ -2053,7 +2057,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 1
                 /* TEXT */
               )
-            ], 8, Ho),
+            ], 8, Jo),
             e.createElementVNode(
               "div",
               {
@@ -2090,15 +2094,15 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     2
                     /* CLASS */
                   )
-                ], 10, Jo),
+                ], 10, Zo),
                 I.value ? (e.openBlock(), e.createElementBlock("div", {
                   key: 0,
                   class: "bw-settings__pop",
                   role: "dialog",
                   "aria-label": n.$t("设置")
                 }, [
-                  e.createElementVNode("div", Xo, [
-                    e.createElementVNode("span", Yo, [
+                  e.createElementVNode("div", Yo, [
+                    e.createElementVNode("span", Qo, [
                       t[54] || (t[54] = e.createElementVNode(
                         "i",
                         { class: "ri-folder-3-line" },
@@ -2112,7 +2116,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         /* TEXT */
                       )
                     ]),
-                    e.createElementVNode("div", Qo, [
+                    e.createElementVNode("div", el, [
                       e.createElementVNode("span", {
                         class: "bw-path",
                         title: e.unref(l).docRoot.value,
@@ -2127,17 +2131,17 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         )),
                         e.createElementVNode(
                           "span",
-                          tl,
+                          nl,
                           e.toDisplayString(e.unref(l).docRoot.value || n.$t("（读取中）")),
                           1
                           /* TEXT */
                         )
-                      ], 8, el),
+                      ], 8, tl),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "bw-btn sm",
                         disabled: g.value,
-                        onClick: Wt
+                        onClick: Gt
                       }, [
                         t[56] || (t[56] = e.createElementVNode(
                           "i",
@@ -2151,12 +2155,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, nl),
+                      ], 8, ol),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "bw-btn sm",
                         disabled: !e.unref(l).docRoot.value,
-                        onClick: t[1] || (t[1] = (o) => e.unref(ve.openPath)(qt.value || e.unref(l).docRoot.value, !0))
+                        onClick: t[1] || (t[1] = (o) => e.unref(ve.openPath)(Wt.value || e.unref(l).docRoot.value, !0))
                       }, [
                         t[57] || (t[57] = e.createElementVNode(
                           "i",
@@ -2170,13 +2174,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, ol),
-                      Pt.value ? (e.openBlock(), e.createElementBlock("button", {
+                      ], 8, ll),
+                      qt.value ? (e.openBlock(), e.createElementBlock("button", {
                         key: 0,
                         type: "button",
                         class: "bw-btn sm",
                         disabled: g.value,
-                        onClick: Gt
+                        onClick: Ht
                       }, [
                         t[58] || (t[58] = e.createElementVNode(
                           "i",
@@ -2190,19 +2194,19 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, ll)) : e.createCommentVNode("v-if", !0)
+                      ], 8, al)) : e.createCommentVNode("v-if", !0)
                     ]),
                     e.createElementVNode(
                       "p",
-                      al,
+                      sl,
                       e.toDisplayString(n.$t("生成的 Word / PDF / 自检表按项目名建子目录放这里；换位置只影响以后导出的文件。")),
                       1
                       /* TEXT */
                     )
                   ]),
                   e.createCommentVNode(" 手填内容要不要沉淀成知识 —— 页面级开关，公司资料与缺料表都按它走 "),
-                  e.createElementVNode("div", sl, [
-                    e.createElementVNode("span", rl, [
+                  e.createElementVNode("div", rl, [
+                    e.createElementVNode("span", il, [
                       t[59] || (t[59] = e.createElementVNode(
                         "i",
                         { class: "ri-database-2-line" },
@@ -2216,14 +2220,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         /* TEXT */
                       )
                     ]),
-                    e.createElementVNode("div", il, [
+                    e.createElementVNode("div", cl, [
                       e.createElementVNode("button", {
                         type: "button",
                         role: "switch",
-                        class: e.normalizeClass(["bw-switch", { on: P.value }]),
-                        "aria-checked": P.value,
+                        class: e.normalizeClass(["bw-switch", { on: q.value }]),
+                        "aria-checked": q.value,
                         title: n.$t("打开：手填的公司资料与缺料内容写进知识图谱，以后新项目自动带出；关闭：只在本次标书里生效。"),
-                        onClick: t[2] || (t[2] = (o) => Le(!P.value))
+                        onClick: t[2] || (t[2] = (o) => Le(!q.value))
                       }, [
                         t[60] || (t[60] = e.createElementVNode(
                           "span",
@@ -2235,36 +2239,36 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           /* CACHED */
                         )),
                         e.createTextVNode(
-                          " " + e.toDisplayString(P.value ? n.$t("存入知识图谱（以后自动带出）") : n.$t("仅本次有效（不进知识图谱）")),
+                          " " + e.toDisplayString(q.value ? n.$t("存入知识图谱（以后自动带出）") : n.$t("仅本次有效（不进知识图谱）")),
                           1
                           /* TEXT */
                         )
-                      ], 10, cl)
+                      ], 10, dl)
                     ]),
                     e.createElementVNode(
                       "p",
-                      dl,
-                      e.toDisplayString(P.value ? n.$t("报价、工期这类一次性的信息建议关掉，免得污染知识库。") : n.$t("公司名称、资质编号这类下次还要用的，建议打开存下来。")),
+                      ul,
+                      e.toDisplayString(q.value ? n.$t("报价、工期这类一次性的信息建议关掉，免得污染知识库。") : n.$t("公司名称、资质编号这类下次还要用的，建议打开存下来。")),
                       1
                       /* TEXT */
                     )
                   ])
-                ], 8, Zo)) : e.createCommentVNode("v-if", !0)
+                ], 8, Xo)) : e.createCommentVNode("v-if", !0)
               ],
               512
               /* NEED_PATCH */
             ),
             e.unref(a) ? (e.openBlock(), e.createElementBlock(
               "span",
-              ul,
+              ml,
               e.toDisplayString(n.$t("更新于 {t}", { t: e.unref(At)(e.unref(a).updatedAt) })),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
           ])
         ])
-      ], 8, Ro),
-      e.unref(l).llmReady.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", ml, [
+      ], 8, Oo),
+      e.unref(l).llmReady.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", pl, [
         t[61] || (t[61] = e.createElementVNode(
           "i",
           { class: "ri-alert-line" },
@@ -2278,14 +2282,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           /* TEXT */
         )
       ])),
-      e.createVNode(Wn, {
+      e.createVNode(Gn, {
         metas: e.unref(l).metas,
         runtime: e.unref(l).runtime,
         "current-key": e.unref(l).currentKey.value,
         live: e.unref(l).live.value,
         onJump: e.unref(ne)
       }, null, 8, ["metas", "runtime", "current-key", "live", "onJump"]),
-      e.unref(a) ? (e.openBlock(), e.createElementBlock("div", pl, [
+      e.unref(a) ? (e.openBlock(), e.createElementBlock("div", vl, [
         e.createCommentVNode(" ── 第 1 步：找招标公告（先有公告，再建项目） ── "),
         e.createVNode(ee, {
           "step-key": "notice",
@@ -2297,7 +2301,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           "is-current": e.unref(l).currentKey.value === "notice"
         }, {
           tools: e.withCtx(() => [
-            Z.value.length ? (e.openBlock(), e.createElementBlock("span", vl, [
+            Z.value.length ? (e.openBlock(), e.createElementBlock("span", gl, [
               t[62] || (t[62] = e.createElementVNode(
                 "i",
                 { class: "ri-list-check-2" },
@@ -2313,17 +2317,17 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
             ])) : e.createCommentVNode("v-if", !0)
           ]),
           default: e.withCtx(() => [
-            e.createElementVNode("div", gl, [
+            e.createElementVNode("div", fl, [
               e.createCommentVNode(" 目标投标网站：中国官方招标 / 采购网站下拉（全国 + 各省 + 中央单位 + 计划单列市），清单里没有才自定义 "),
-              e.createElementVNode("label", fl, [
+              e.createElementVNode("label", bl, [
                 e.createElementVNode(
                   "span",
-                  bl,
+                  wl,
                   e.toDisplayString(n.$t("目标投标网站")),
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("span", wl, [
+                e.createElementVNode("span", yl, [
                   e.createElementVNode("select", {
                     class: "bw-site-select",
                     value: p.value,
@@ -2331,7 +2335,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   }, [
                     e.createElementVNode(
                       "option",
-                      kl,
+                      hl,
                       e.toDisplayString(n.$t("不限网站（全网检索）")),
                       1
                       /* TEXT */
@@ -2349,20 +2353,20 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           e.renderList(o.sites, (r) => (e.openBlock(), e.createElementBlock("option", {
                             key: r.url,
                             value: r.url
-                          }, e.toDisplayString(r.name), 9, Nl))),
+                          }, e.toDisplayString(r.name), 9, Vl))),
                           128
                           /* KEYED_FRAGMENT */
                         ))
-                      ], 8, hl))),
+                      ], 8, Nl))),
                       128
                       /* KEYED_FRAGMENT */
                     )),
                     e.createElementVNode("optgroup", {
                       label: n.$t("清单里没有")
                     }, [
-                      e.createElementVNode("option", { value: e.unref(pe) }, e.toDisplayString(n.$t("其他网站（自己填网址）…")), 9, El)
-                    ], 8, Vl)
-                  ], 40, yl),
+                      e.createElementVNode("option", { value: e.unref(pe) }, e.toDisplayString(n.$t("其他网站（自己填网址）…")), 9, Sl)
+                    ], 8, El)
+                  ], 40, kl),
                   e.createElementVNode("button", {
                     type: "button",
                     class: "bw-btn sm",
@@ -2382,10 +2386,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       1
                       /* TEXT */
                     )
-                  ], 8, Sl)
+                  ], 8, _l)
                 ])
               ]),
-              p.value === e.unref(pe) ? (e.openBlock(), e.createElementBlock("label", _l, [
+              p.value === e.unref(pe) ? (e.openBlock(), e.createElementBlock("label", $l, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -2396,7 +2400,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 e.withDirectives(e.createElementVNode(
                   "input",
                   {
-                    "onUpdate:modelValue": t[3] || (t[3] = (o) => T.value = o),
+                    "onUpdate:modelValue": t[3] || (t[3] = (o) => j.value = o),
                     type: "url",
                     placeholder: "https://",
                     dir: "ltr",
@@ -2406,17 +2410,17 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   544
                   /* NEED_HYDRATION, NEED_PATCH */
                 ), [
-                  [e.vModelText, T.value]
+                  [e.vModelText, j.value]
                 ])
               ])) : e.createCommentVNode("v-if", !0),
-              e.createElementVNode("label", $l, [
-                e.createElementVNode("span", Bl, [
+              e.createElementVNode("label", Bl, [
+                e.createElementVNode("span", Cl, [
                   e.createTextVNode(
                     e.toDisplayString(n.$t("按关键词检索，或直接粘贴公告网址")) + " ",
                     1
                     /* TEXT */
                   ),
-                  m.value ? (e.openBlock(), e.createElementBlock("em", Cl, [
+                  m.value ? (e.openBlock(), e.createElementBlock("em", Dl, [
                     t[64] || (t[64] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line bw-spin" },
@@ -2431,13 +2435,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     )
                   ])) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("span", Dl, [
+                e.createElementVNode("span", Tl, [
                   e.withDirectives(e.createElementVNode("input", {
                     "onUpdate:modelValue": t[4] || (t[4] = (o) => $.value = o),
                     type: "text",
                     placeholder: n.$t("关键词：项目名、采购人或地区，例如「智慧园区 平台 杭州」；也可以直接粘贴公告详情页网址"),
-                    onKeyup: e.withKeys(ct, ["enter"])
-                  }, null, 40, Tl), [
+                    onKeyup: e.withKeys(dt, ["enter"])
+                  }, null, 40, jl), [
                     [e.vModelText, $.value]
                   ]),
                   e.createCommentVNode(" 输入的是网址就直接抓这条公告，是关键词就检索（原来单独的「招标公告网址」框和这里合并，2026-12-14 用户要求） "),
@@ -2445,9 +2449,9 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     type: "button",
                     class: "bw-btn primary",
                     disabled: m.value || g.value,
-                    onClick: ct
+                    onClick: dt
                   }, [
-                    it.value ? (e.openBlock(), e.createElementBlock(
+                    ct.value ? (e.openBlock(), e.createElementBlock(
                       e.Fragment,
                       { key: 0 },
                       [
@@ -2492,10 +2496,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 ])
               ])
             ]),
-            e.createElementVNode("div", jl, [
+            e.createElementVNode("div", Ll, [
               e.createElementVNode(
                 "span",
-                Ll,
+                zl,
                 e.toDisplayString(n.$t("手上已经有招标文件？")),
                 1
                 /* TEXT */
@@ -2504,7 +2508,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 type: "button",
                 class: "bw-btn sm",
                 disabled: g.value,
-                onClick: dn
+                onClick: un
               }, [
                 t[66] || (t[66] = e.createElementVNode(
                   "i",
@@ -2518,8 +2522,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, zl),
-              ut.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("button", {
+              ], 8, xl),
+              mt.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
                 class: "bw-btn sm",
@@ -2542,7 +2546,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 type: "button",
                 class: "bw-btn sm",
                 disabled: g.value || !e.unref(a).targetSite,
-                onClick: pt
+                onClick: vt
               }, [
                 t[68] || (t[68] = e.createElementVNode(
                   "i",
@@ -2556,10 +2560,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, xl)
+              ], 8, Il)
             ]),
-            U.value.length && (m.value || ie.value) ? (e.openBlock(), e.createElementBlock("div", Il, [
-              e.createElementVNode("div", Ul, [
+            U.value.length && (m.value || ie.value) ? (e.openBlock(), e.createElementBlock("div", Ul, [
+              e.createElementVNode("div", Ml, [
                 e.createElementVNode(
                   "i",
                   {
@@ -2588,7 +2592,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   type: "button",
                   class: "bw-searchlog__btn",
                   disabled: ce.value,
-                  onClick: ln
+                  onClick: an
                 }, [
                   t[69] || (t[69] = e.createElementVNode(
                     "i",
@@ -2602,7 +2606,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     1
                     /* TEXT */
                   )
-                ], 8, Ml)) : (e.openBlock(), e.createElementBlock("button", {
+                ], 8, Kl)) : (e.openBlock(), e.createElementBlock("button", {
                   key: 1,
                   type: "button",
                   class: "bw-searchlog__btn",
@@ -2621,13 +2625,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     1
                     /* TEXT */
                   )
-                ], 8, Kl))
+                ], 8, Rl))
               ]),
               e.createElementVNode(
                 "ol",
                 {
                   ref_key: "searchLogRef",
-                  ref: dt,
+                  ref: ut,
                   class: "bw-searchlog__lines"
                 },
                 [
@@ -2652,10 +2656,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 /* NEED_PATCH */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            b.value.length ? (e.openBlock(), e.createElementBlock("div", Rl, [
-              e.createElementVNode("header", Ol, [
-                e.createElementVNode("div", Fl, [
-                  m.value ? (e.openBlock(), e.createElementBlock("strong", Pl, [
+            b.value.length ? (e.openBlock(), e.createElementBlock("div", Ol, [
+              e.createElementVNode("header", Fl, [
+                e.createElementVNode("div", Pl, [
+                  m.value ? (e.openBlock(), e.createElementBlock("strong", ql, [
                     t[72] || (t[72] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line bw-spin" },
@@ -2670,21 +2674,21 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     )
                   ])) : (e.openBlock(), e.createElementBlock(
                     "strong",
-                    ql,
+                    Wl,
                     e.toDisplayString(n.$t("检索到 {n} 条公告", { n: b.value.length })),
                     1
                     /* TEXT */
                   )),
                   e.createElementVNode(
                     "span",
-                    Wl,
+                    Gl,
                     e.toDisplayString(n.$t("还没截止 {n}", { n: de.value.open })),
                     1
                     /* TEXT */
                   ),
                   e.createElementVNode(
                     "span",
-                    Gl,
+                    Hl,
                     e.toDisplayString(n.$t("截止待确认 {n}", { n: de.value.unknown })),
                     1
                     /* TEXT */
@@ -2694,7 +2698,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     key: 2,
                     class: "bw-hitbox__stat",
                     title: X.value ? n.$t("取消勾选「只看还能投的」可以看到这些") : void 0
-                  }, e.toDisplayString(X.value ? n.$t("已截止 / 结果公告 {n}（未显示）", { n: de.value.done }) : n.$t("已截止 / 结果公告 {n}", { n: de.value.done })), 9, Hl)) : e.createCommentVNode("v-if", !0),
+                  }, e.toDisplayString(X.value ? n.$t("已截止 / 结果公告 {n}（未显示）", { n: de.value.done }) : n.$t("已截止 / 结果公告 {n}", { n: de.value.done })), 9, Jl)) : e.createCommentVNode("v-if", !0),
                   w.value === "browser" ? (e.openBlock(), e.createElementBlock("span", {
                     key: 3,
                     class: "bw-hitbox__stat",
@@ -2712,9 +2716,9 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       1
                       /* TEXT */
                     )
-                  ], 8, Jl)) : e.createCommentVNode("v-if", !0)
+                  ], 8, Zl)) : e.createCommentVNode("v-if", !0)
                 ]),
-                e.createElementVNode("span", Zl, [
+                e.createElementVNode("span", Xl, [
                   !m.value && U.value.length && !ie.value ? (e.openBlock(), e.createElementBlock("button", {
                     key: 0,
                     type: "button",
@@ -2734,7 +2738,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       /* TEXT */
                     )
                   ])) : e.createCommentVNode("v-if", !0),
-                  e.createElementVNode("label", Xl, [
+                  e.createElementVNode("label", Yl, [
                     e.withDirectives(e.createElementVNode(
                       "input",
                       {
@@ -2763,7 +2767,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(on.value, (o, r) => (e.openBlock(), e.createElementBlock("li", {
+                  e.renderList(ln.value, (o, r) => (e.openBlock(), e.createElementBlock("li", {
                     key: o.url,
                     class: e.normalizeClass(["bw-hit", { current: o.url === e.unref(a).siteUrl, picked: o.url === R.value, dim: o.status === "closed" || o.status === "result" }]),
                     onClick: (u) => R.value = o.url
@@ -2775,12 +2779,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       checked: o.url === R.value,
                       "aria-label": o.title,
                       onChange: (u) => R.value = o.url
-                    }, null, 40, ea),
-                    e.createElementVNode("div", ta, [
-                      e.createElementVNode("div", na, [
+                    }, null, 40, ta),
+                    e.createElementVNode("div", na, [
+                      e.createElementVNode("div", oa, [
                         e.createElementVNode(
                           "span",
-                          oa,
+                          la,
                           e.toDisplayString(D.value * te + r + 1),
                           1
                           /* TEXT */
@@ -2791,8 +2795,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           /* TEXT */
                         )
                       ]),
-                      e.createElementVNode("div", la, [
-                        e.createElementVNode("span", aa, [
+                      e.createElementVNode("div", aa, [
+                        e.createElementVNode("span", sa, [
                           t[75] || (t[75] = e.createElementVNode(
                             "i",
                             { class: "ri-government-line" },
@@ -2806,7 +2810,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             /* TEXT */
                           )
                         ]),
-                        o.publishedAt ? (e.openBlock(), e.createElementBlock("span", sa, [
+                        o.publishedAt ? (e.openBlock(), e.createElementBlock("span", ra, [
                           t[76] || (t[76] = e.createElementVNode(
                             "i",
                             { class: "ri-calendar-line" },
@@ -2820,7 +2824,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             /* TEXT */
                           )
                         ])) : e.createCommentVNode("v-if", !0),
-                        o.status === "open" ? (e.openBlock(), e.createElementBlock("span", ra, [
+                        o.status === "open" ? (e.openBlock(), e.createElementBlock("span", ia, [
                           t[77] || (t[77] = e.createElementVNode(
                             "i",
                             { class: "ri-time-line" },
@@ -2833,7 +2837,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             1
                             /* TEXT */
                           )
-                        ])) : o.status === "closed" ? (e.openBlock(), e.createElementBlock("span", ia, [
+                        ])) : o.status === "closed" ? (e.openBlock(), e.createElementBlock("span", ca, [
                           t[78] || (t[78] = e.createElementVNode(
                             "i",
                             { class: "ri-time-line" },
@@ -2848,7 +2852,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           )
                         ])) : o.status === "result" ? (e.openBlock(), e.createElementBlock(
                           "span",
-                          ca,
+                          da,
                           e.toDisplayString(n.$t("结果公告")),
                           1
                           /* TEXT */
@@ -2856,8 +2860,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           key: 4,
                           class: "bw-tag muted",
                           title: n.$t("摘要里没写截止时间，抽取要点后会补上")
-                        }, e.toDisplayString(n.$t("截止待确认")), 9, da)),
-                        o.url === e.unref(a).siteUrl ? (e.openBlock(), e.createElementBlock("span", ua, [
+                        }, e.toDisplayString(n.$t("截止待确认")), 9, ua)),
+                        o.url === e.unref(a).siteUrl ? (e.openBlock(), e.createElementBlock("span", ma, [
                           t[79] || (t[79] = e.createElementVNode(
                             "i",
                             { class: "ri-check-line" },
@@ -2874,18 +2878,18 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       ]),
                       o.snippet ? (e.openBlock(), e.createElementBlock(
                         "p",
-                        ma,
+                        pa,
                         e.toDisplayString(o.snippet),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0)
                     ]),
-                    e.createElementVNode("div", pa, [
+                    e.createElementVNode("div", va, [
                       e.createElementVNode("button", {
                         type: "button",
                         class: "bw-btn sm ghost",
                         title: o.url,
-                        onClick: e.withModifiers((u) => rn(o.url), ["stop"])
+                        onClick: e.withModifiers((u) => cn(o.url), ["stop"])
                       }, [
                         t[80] || (t[80] = e.createElementVNode(
                           "i",
@@ -2899,14 +2903,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, va),
+                      ], 8, ga),
                       o.url === e.unref(a).siteUrl ? (e.openBlock(), e.createElementBlock("button", {
                         key: 0,
                         type: "button",
                         class: "bw-btn sm ghost",
                         disabled: g.value,
                         title: n.$t("要登录才能看的招标平台：先点「先去登录这个网站」，在内置浏览器里登录一次，抓取会复用同一份登录状态。"),
-                        onClick: e.withModifiers(pt, ["stop"])
+                        onClick: e.withModifiers(vt, ["stop"])
                       }, [
                         t[81] || (t[81] = e.createElementVNode(
                           "i",
@@ -2920,12 +2924,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, ga)) : e.createCommentVNode("v-if", !0),
+                      ], 8, fa)) : e.createCommentVNode("v-if", !0),
                       e.createElementVNode("button", {
                         type: "button",
                         class: e.normalizeClass(["bw-btn sm", o.url === R.value || o.url === e.unref(a).siteUrl ? "primary" : "outline"]),
                         disabled: g.value,
-                        onClick: e.withModifiers((u) => sn(o), ["stop"])
+                        onClick: e.withModifiers((u) => rn(o), ["stop"])
                       }, [
                         e.createElementVNode(
                           "i",
@@ -2941,14 +2945,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 10, fa)
+                      ], 10, ba)
                     ])
-                  ], 10, Ql))),
+                  ], 10, ea))),
                   128
                   /* KEYED_FRAGMENT */
                 ))
-              ], 8, Yl),
-              Y.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", ba, [
+              ], 8, Ql),
+              Y.value.length ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", wa, [
                 t[82] || (t[82] = e.createElementVNode(
                   "i",
                   { class: "ri-information-line" },
@@ -2982,21 +2986,21 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     -1
                     /* CACHED */
                   )
-                ])], 8, ya),
+                ])], 8, ka),
                 (e.openBlock(!0), e.createElementBlock(
                   e.Fragment,
                   null,
-                  e.renderList(an.value, (o, r) => (e.openBlock(), e.createElementBlock(
+                  e.renderList(sn.value, (o, r) => (e.openBlock(), e.createElementBlock(
                     e.Fragment,
                     { key: r },
                     [
-                      o === 0 ? (e.openBlock(), e.createElementBlock("span", ka, "…")) : (e.openBlock(), e.createElementBlock("button", {
+                      o === 0 ? (e.openBlock(), e.createElementBlock("span", ha, "…")) : (e.openBlock(), e.createElementBlock("button", {
                         key: 1,
                         type: "button",
                         class: e.normalizeClass(["bw-pager__btn", { on: o - 1 === D.value }]),
                         "aria-current": o - 1 === D.value ? "page" : void 0,
                         onClick: (u) => D.value = o - 1
-                      }, e.toDisplayString(o), 11, ha))
+                      }, e.toDisplayString(o), 11, Na))
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -3018,16 +3022,16 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     -1
                     /* CACHED */
                   )
-                ])], 8, Na),
+                ])], 8, Va),
                 e.createElementVNode(
                   "span",
-                  Va,
-                  e.toDisplayString(n.$t(Y.value.length < q.value.length ? "第 {a}–{b} 条，共 {n} 条还能投的" : "第 {a}–{b} 条，共 {n} 条", { a: D.value * te + 1, b: Math.min((D.value + 1) * te, Y.value.length), n: Y.value.length })),
+                  Ea,
+                  e.toDisplayString(n.$t(Y.value.length < W.value.length ? "第 {a}–{b} 条，共 {n} 条还能投的" : "第 {a}–{b} 条，共 {n} 条", { a: D.value * te + 1, b: Math.min((D.value + 1) * te, Y.value.length), n: Y.value.length })),
                   1
                   /* TEXT */
                 )
-              ], 8, wa)) : e.createCommentVNode("v-if", !0)
-            ])) : E.value && !m.value ? (e.openBlock(), e.createElementBlock("p", Ea, [
+              ], 8, ya)) : e.createCommentVNode("v-if", !0)
+            ])) : E.value && !m.value ? (e.openBlock(), e.createElementBlock("p", Sa, [
               t[85] || (t[85] = e.createElementVNode(
                 "i",
                 { class: "ri-alert-line" },
@@ -3041,11 +3045,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            ut.value ? (e.openBlock(), e.createElementBlock(
+            mt.value ? (e.openBlock(), e.createElementBlock(
               e.Fragment,
               { key: 3 },
               [
-                e.createElementVNode("label", Sa, [
+                e.createElementVNode("label", _a, [
                   e.createElementVNode(
                     "span",
                     null,
@@ -3057,12 +3061,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     "onUpdate:modelValue": t[11] || (t[11] = (o) => k.value = o),
                     rows: "8",
                     placeholder: n.$t("抓取或上传后正文会出现在这里；也可以直接把公告全文粘进来。"),
-                    onChange: cn
-                  }, null, 40, _a), [
+                    onChange: dn
+                  }, null, 40, $a), [
                     [e.vModelText, k.value]
                   ])
                 ]),
-                V.value.length ? (e.openBlock(), e.createElementBlock("div", $a, [
+                V.value.length ? (e.openBlock(), e.createElementBlock("div", Ba, [
                   t[86] || (t[86] = e.createElementVNode(
                     "i",
                     { class: "ri-alert-line" },
@@ -3079,7 +3083,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     /* TEXT */
                   )
                 ])) : e.createCommentVNode("v-if", !0),
-                Kt.value ? (e.openBlock(), e.createElementBlock("p", Ba, [
+                Rt.value ? (e.openBlock(), e.createElementBlock("p", Ca, [
                   t[88] || (t[88] = e.createElementVNode(
                     "i",
                     { class: "ri-alert-line" },
@@ -3096,7 +3100,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     type: "button",
                     class: "bw-btn sm",
                     disabled: g.value || k.value.trim().length < 100,
-                    onClick: gt
+                    onClick: ft
                   }, [
                     t[87] || (t[87] = e.createElementVNode(
                       "i",
@@ -3110,10 +3114,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       1
                       /* TEXT */
                     )
-                  ], 8, Ca)
+                  ], 8, Da)
                 ])) : e.createCommentVNode("v-if", !0),
-                Rt.value ? (e.openBlock(), e.createElementBlock("div", Da, [
-                  e.createElementVNode("header", Ta, [
+                Ot.value ? (e.openBlock(), e.createElementBlock("div", Ta, [
+                  e.createElementVNode("header", ja, [
                     e.createElementVNode("strong", null, [
                       t[89] || (t[89] = e.createElementVNode(
                         "i",
@@ -3143,9 +3147,9 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       rel: "noreferrer"
                     }, e.toDisplayString(e.unref(a).notice.url), 9, Aa)) : e.createCommentVNode("v-if", !0)
                   ]),
-                  e.createElementVNode("div", ja, [
-                    e.createElementVNode("div", La, [
-                      e.createElementVNode("label", za, [
+                  e.createElementVNode("div", La, [
+                    e.createElementVNode("div", za, [
+                      e.createElementVNode("label", xa, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3167,7 +3171,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.buyer]
                         ])
                       ]),
-                      e.createElementVNode("label", xa, [
+                      e.createElementVNode("label", Ia, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3189,7 +3193,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.agency]
                         ])
                       ]),
-                      e.createElementVNode("label", Ia, [
+                      e.createElementVNode("label", Ua, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3211,7 +3215,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.projectCode]
                         ])
                       ]),
-                      e.createElementVNode("label", Ua, [
+                      e.createElementVNode("label", Ma, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3233,7 +3237,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.budget]
                         ])
                       ]),
-                      e.createElementVNode("label", Ma, [
+                      e.createElementVNode("label", Ka, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3255,7 +3259,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.deposit]
                         ])
                       ]),
-                      e.createElementVNode("label", Ka, [
+                      e.createElementVNode("label", Ra, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3277,7 +3281,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.bidDeadline]
                         ])
                       ]),
-                      e.createElementVNode("label", Ra, [
+                      e.createElementVNode("label", Oa, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3299,7 +3303,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           [e.vModelText, e.unref(a).notice.openAt]
                         ])
                       ]),
-                      e.createElementVNode("label", Oa, [
+                      e.createElementVNode("label", Fa, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -3324,8 +3328,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     ])
                   ])
                 ])) : e.createCommentVNode("v-if", !0),
-                e.unref(a).notice.attachments?.length ? (e.openBlock(), e.createElementBlock("div", Fa, [
-                  e.createElementVNode("header", Pa, [
+                e.unref(a).notice.attachments?.length ? (e.openBlock(), e.createElementBlock("div", Pa, [
+                  e.createElementVNode("header", qa, [
                     e.createElementVNode("strong", null, [
                       t[91] || (t[91] = e.createElementVNode(
                         "i",
@@ -3341,8 +3345,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       )
                     ])
                   ]),
-                  e.createElementVNode("div", qa, [
-                    e.createElementVNode("ul", Wa, [
+                  e.createElementVNode("div", Wa, [
+                    e.createElementVNode("ul", Ga, [
                       (e.openBlock(!0), e.createElementBlock(
                         e.Fragment,
                         null,
@@ -3353,13 +3357,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             href: o.url,
                             target: "_blank",
                             rel: "noreferrer"
-                          }, e.toDisplayString(o.name || o.url), 9, Ga)
+                          }, e.toDisplayString(o.name || o.url), 9, Ha)
                         ]))),
                         128
                         /* KEYED_FRAGMENT */
                       ))
                     ]),
-                    e.createElementVNode("p", Ha, [
+                    e.createElementVNode("p", Ja, [
                       t[92] || (t[92] = e.createElementVNode(
                         "i",
                         { class: "ri-information-line" },
@@ -3375,8 +3379,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     ])
                   ])
                 ])) : e.createCommentVNode("v-if", !0),
-                Z.value.length ? (e.openBlock(), e.createElementBlock("div", Ja, [
-                  e.createElementVNode("header", Za, [
+                Z.value.length ? (e.openBlock(), e.createElementBlock("div", Za, [
+                  e.createElementVNode("header", Xa, [
                     e.createElementVNode("strong", null, [
                       t[93] || (t[93] = e.createElementVNode(
                         "i",
@@ -3401,7 +3405,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
                       null,
-                      e.renderList(Ot.value, (o) => (e.openBlock(), e.createElementBlock(
+                      e.renderList(Ft.value, (o) => (e.openBlock(), e.createElementBlock(
                         "span",
                         {
                           key: o.key,
@@ -3417,7 +3421,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     e.createElementVNode("button", {
                       type: "button",
                       class: "bw-btn sm",
-                      onClick: un
+                      onClick: mn
                     }, [
                       t[94] || (t[94] = e.createElementVNode(
                         "i",
@@ -3433,8 +3437,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       )
                     ])
                   ]),
-                  e.createElementVNode("div", Xa, [
-                    e.createElementVNode("table", Ya, [
+                  e.createElementVNode("div", Ya, [
+                    e.createElementVNode("table", Qa, [
                       e.createElementVNode("thead", null, [
                         e.createElementVNode("tr", null, [
                           e.createElementVNode(
@@ -3474,7 +3478,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           e.renderList(Z.value, (o) => (e.openBlock(), e.createElementBlock("tr", {
                             key: o.id
                           }, [
-                            e.createElementVNode("td", Qa, [
+                            e.createElementVNode("td", es, [
                               e.withDirectives(e.createElementVNode("select", {
                                 "onUpdate:modelValue": (r) => o.kind = r,
                                 onChange: t[28] || (t[28] = (r) => e.unref(l).save())
@@ -3485,11 +3489,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                                   e.renderList(h, (r) => e.createElementVNode("option", {
                                     key: r,
                                     value: r
-                                  }, e.toDisplayString(e.unref(Tt)(r)), 9, ts)),
+                                  }, e.toDisplayString(e.unref(jt)(r)), 9, ns)),
                                   64
                                   /* STABLE_FRAGMENT */
                                 ))
-                              ], 40, es), [
+                              ], 40, ts), [
                                 [e.vModelSelect, o.kind]
                               ])
                             ]),
@@ -3498,22 +3502,22 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                                 "onUpdate:modelValue": (r) => o.text = r,
                                 rows: "2",
                                 onChange: t[29] || (t[29] = (r) => e.unref(l).save())
-                              }, null, 40, ns), [
+                              }, null, 40, os), [
                                 [e.vModelText, o.text]
                               ])
                             ]),
                             e.createElementVNode(
                               "td",
-                              os,
+                              ls,
                               e.toDisplayString(o.points ?? "—"),
                               1
                               /* TEXT */
                             ),
-                            e.createElementVNode("td", ls, [
+                            e.createElementVNode("td", as, [
                               e.createElementVNode("button", {
                                 type: "button",
                                 class: "bw-btn sm danger",
-                                onClick: (r) => mn(o.id)
+                                onClick: (r) => pn(o.id)
                               }, [...t[97] || (t[97] = [
                                 e.createElementVNode(
                                   "i",
@@ -3522,7 +3526,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                                   -1
                                   /* CACHED */
                                 )
-                              ])], 8, as)
+                              ])], 8, ss)
                             ])
                           ]))),
                           128
@@ -3551,7 +3555,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           "is-current": e.unref(l).currentKey.value === "project"
         }, {
           default: e.withCtx(() => [
-            et.value ? (e.openBlock(), e.createElementBlock("p", ss, [
+            tt.value ? (e.openBlock(), e.createElementBlock("p", rs, [
               t[98] || (t[98] = e.createElementVNode(
                 "i",
                 { class: "ri-file-list-3-line" },
@@ -3562,11 +3566,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
               e.createElementVNode(
                 "span",
                 null,
-                e.toDisplayString(et.value),
+                e.toDisplayString(tt.value),
                 1
                 /* TEXT */
               )
-            ])) : (e.openBlock(), e.createElementBlock("p", rs, [
+            ])) : (e.openBlock(), e.createElementBlock("p", is, [
               t[100] || (t[100] = e.createElementVNode(
                 "i",
                 { class: "ri-alert-line" },
@@ -3600,17 +3604,17 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 )
               ])
             ])),
-            e.createElementVNode("div", is, [
-              e.createElementVNode("label", cs, [
+            e.createElementVNode("div", cs, [
+              e.createElementVNode("label", ds, [
                 e.createElementVNode("span", null, [
                   e.createTextVNode(
                     e.toDisplayString(n.$t("项目名称")),
                     1
                     /* TEXT */
                   ),
-                  Mt.value ? (e.openBlock(), e.createElementBlock(
+                  Kt.value ? (e.openBlock(), e.createElementBlock(
                     "em",
-                    ds,
+                    us,
                     e.toDisplayString(n.$t("按公告带出")),
                     1
                     /* TEXT */
@@ -3621,11 +3625,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   type: "text",
                   placeholder: n.$t("例：某某局智慧园区平台建设项目"),
                   onChange: t[32] || (t[32] = (o) => e.unref(l).save())
-                }, null, 40, us), [
+                }, null, 40, ms), [
                   [e.vModelText, e.unref(a).name]
                 ])
               ]),
-              e.createElementVNode("label", ms, [
+              e.createElementVNode("label", ps, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -3633,13 +3637,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 ),
-                e.createElementVNode("span", ps, [
+                e.createElementVNode("span", vs, [
                   e.withDirectives(e.createElementVNode("input", {
                     "onUpdate:modelValue": t[33] || (t[33] = (o) => e.unref(a).bidder = o),
                     type: "text",
                     placeholder: e.unref(l).defaultBidder.value || n.$t("填我方公司全称，或从知识库带出"),
                     onChange: t[34] || (t[34] = (o) => e.unref(l).save())
-                  }, null, 40, vs), [
+                  }, null, 40, gs), [
                     [e.vModelText, e.unref(a).bidder]
                   ]),
                   e.createElementVNode("button", {
@@ -3647,7 +3651,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     class: "bw-btn sm",
                     disabled: be.value,
                     title: n.$t("从知识库读取公司名称"),
-                    onClick: Ht
+                    onClick: Jt
                   }, [
                     e.createElementVNode(
                       "i",
@@ -3663,10 +3667,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       1
                       /* TEXT */
                     )
-                  ], 8, gs)
+                  ], 8, fs)
                 ])
               ]),
-              e.createElementVNode("label", fs, [
+              e.createElementVNode("label", bs, [
                 e.createElementVNode(
                   "span",
                   null,
@@ -3683,7 +3687,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   [
                     e.createElementVNode(
                       "option",
-                      bs,
+                      ws,
                       e.toDisplayString(n.$t("简体中文")),
                       1
                       /* TEXT */
@@ -3709,14 +3713,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   [e.vModelSelect, e.unref(a).lang]
                 ])
               ]),
-              e.createElementVNode("label", ws, [
-                e.createElementVNode("span", ys, [
+              e.createElementVNode("label", ys, [
+                e.createElementVNode("span", ks, [
                   e.createTextVNode(
                     e.toDisplayString(n.$t("投标目标（想靠什么赢下这一标，会直接进写作要求）")) + " ",
                     1
                     /* TEXT */
                   ),
-                  H.value ? (e.openBlock(), e.createElementBlock("em", ks, [
+                  H.value ? (e.openBlock(), e.createElementBlock("em", hs, [
                     t[103] || (t[103] = e.createElementVNode(
                       "i",
                       { class: "ri-loader-4-line bw-spin" },
@@ -3731,7 +3735,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     )
                   ])) : J.value ? (e.openBlock(), e.createElementBlock(
                     "em",
-                    hs,
+                    Ns,
                     e.toDisplayString(n.$t("大脑不可用，这句是本地拼的，请自行修改")),
                     1
                     /* TEXT */
@@ -3741,7 +3745,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     type: "button",
                     class: "bw-btn sm",
                     disabled: H.value,
-                    onClick: t[37] || (t[37] = (o) => rt(!0))
+                    onClick: t[37] || (t[37] = (o) => it(!0))
                   }, [
                     t[104] || (t[104] = e.createElementVNode(
                       "i",
@@ -3755,19 +3759,19 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       1
                       /* TEXT */
                     )
-                  ], 8, Ns)) : e.createCommentVNode("v-if", !0)
+                  ], 8, Vs)) : e.createCommentVNode("v-if", !0)
                 ]),
                 e.withDirectives(e.createElementVNode("textarea", {
                   "onUpdate:modelValue": t[38] || (t[38] = (o) => e.unref(a).goal = o),
                   rows: "3",
                   placeholder: n.$t("点下面的侧重标签会自动写一段；也可以直接自己写。"),
-                  onChange: Qt
-                }, null, 40, Vs), [
+                  onChange: en
+                }, null, 40, Es), [
                   [e.vModelText, e.unref(a).goal]
                 ])
               ])
             ]),
-            Re.value ? (e.openBlock(), e.createElementBlock("p", Es, [
+            Re.value ? (e.openBlock(), e.createElementBlock("p", Ss, [
               t[106] || (t[106] = e.createElementVNode(
                 "i",
                 { class: "ri-alert-line" },
@@ -3785,7 +3789,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn sm",
-                onClick: bt
+                onClick: wt
               }, [
                 t[105] || (t[105] = e.createElementVNode(
                   "i",
@@ -3801,22 +3805,22 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 )
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            e.createElementVNode("div", Ss, [
+            e.createElementVNode("div", _s, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
-                e.renderList(e.unref(L), (o) => (e.openBlock(), e.createElementBlock("button", {
+                e.renderList(e.unref(T), (o) => (e.openBlock(), e.createElementBlock("button", {
                   key: o.key,
                   type: "button",
                   class: e.normalizeClass(["bw-chip", { on: e.unref(a).strategies.includes(o.label) }]),
                   disabled: H.value,
-                  onClick: (r) => Yt(o.label)
-                }, e.toDisplayString(o.label), 11, _s))),
+                  onClick: (r) => Qt(o.label)
+                }, e.toDisplayString(o.label), 11, $s))),
                 128
                 /* KEYED_FRAGMENT */
               ))
             ]),
-            e.createElementVNode("p", $s, [
+            e.createElementVNode("p", Bs, [
               t[107] || (t[107] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
@@ -3830,12 +3834,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 /* TEXT */
               )
             ]),
-            e.createElementVNode("div", Bs, [
+            e.createElementVNode("div", Cs, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
                 disabled: g.value,
-                onClick: tn
+                onClick: nn
               }, [
                 t[108] || (t[108] = e.createElementVNode(
                   "i",
@@ -3849,7 +3853,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, Cs)
+              ], 8, Ds)
             ])
           ]),
           _: 1
@@ -3866,7 +3870,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           "is-current": e.unref(l).currentKey.value === "template"
         }, {
           tools: e.withCtx(() => [
-            e.unref(a).template ? (e.openBlock(), e.createElementBlock("span", Ds, [
+            e.unref(a).template ? (e.openBlock(), e.createElementBlock("span", Ts, [
               t[109] || (t[109] = e.createElementVNode(
                 "i",
                 { class: "ri-file-text-line" },
@@ -3882,12 +3886,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
             ])) : e.createCommentVNode("v-if", !0)
           ]),
           default: e.withCtx(() => [
-            e.createElementVNode("div", Ts, [
+            e.createElementVNode("div", js, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
                 disabled: g.value,
-                onClick: pn
+                onClick: vn
               }, [
                 t[110] || (t[110] = e.createElementVNode(
                   "i",
@@ -3906,7 +3910,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 type: "button",
                 class: "bw-btn",
                 disabled: g.value,
-                onClick: vn
+                onClick: gn
               }, [
                 t[111] || (t[111] = e.createElementVNode(
                   "i",
@@ -3920,12 +3924,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, js),
+              ], 8, Ls),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
                 disabled: g.value,
-                onClick: fn
+                onClick: bn
               }, [
                 t[112] || (t[112] = e.createElementVNode(
                   "i",
@@ -3939,9 +3943,9 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, Ls)
+              ], 8, zs)
             ]),
-            e.createElementVNode("p", zs, [
+            e.createElementVNode("p", xs, [
               t[113] || (t[113] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
@@ -3955,8 +3959,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 /* TEXT */
               )
             ]),
-            oe.value.length ? (e.openBlock(), e.createElementBlock("div", xs, [
-              e.createElementVNode("header", Is, [
+            oe.value.length ? (e.openBlock(), e.createElementBlock("div", Is, [
+              e.createElementVNode("header", Us, [
                 e.createElementVNode("strong", null, [
                   t[114] || (t[114] = e.createElementVNode(
                     "i",
@@ -3972,8 +3976,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   )
                 ])
               ]),
-              e.createElementVNode("div", Us, [
-                e.createElementVNode("table", Ms, [
+              e.createElementVNode("div", Ms, [
+                e.createElementVNode("table", Ks, [
                   e.createElementVNode("tbody", null, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
@@ -3990,18 +3994,18 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         ),
                         e.createElementVNode(
                           "td",
-                          Ks,
+                          Rs,
                           e.toDisplayString(o.reason),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", Rs, [
+                        e.createElementVNode("td", Os, [
                           e.createElementVNode("button", {
                             type: "button",
                             class: "bw-btn sm primary",
                             disabled: g.value,
-                            onClick: (r) => gn(o.docId)
-                          }, e.toDisplayString(n.$t("用这份")), 9, Os)
+                            onClick: (r) => fn(o.docId)
+                          }, e.toDisplayString(n.$t("用这份")), 9, Fs)
                         ])
                       ]))),
                       128
@@ -4010,7 +4014,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   ])
                 ])
               ])
-            ])) : De.value ? (e.openBlock(), e.createElementBlock("p", Fs, [
+            ])) : De.value ? (e.openBlock(), e.createElementBlock("p", Ps, [
               t[115] || (t[115] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
@@ -4024,8 +4028,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 /* TEXT */
               )
             ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).sections.length ? (e.openBlock(), e.createElementBlock("div", Ps, [
-              e.createElementVNode("header", qs, [
+            e.unref(a).sections.length ? (e.openBlock(), e.createElementBlock("div", qs, [
+              e.createElementVNode("header", Ws, [
                 e.createElementVNode("strong", null, [
                   t[116] || (t[116] = e.createElementVNode(
                     "i",
@@ -4050,7 +4054,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 e.createElementVNode("button", {
                   type: "button",
                   class: "bw-btn sm",
-                  onClick: wn
+                  onClick: yn
                 }, [
                   t[117] || (t[117] = e.createElementVNode(
                     "i",
@@ -4069,7 +4073,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   type: "button",
                   class: "bw-btn sm primary",
                   disabled: g.value,
-                  onClick: bn
+                  onClick: wn
                 }, [
                   t[118] || (t[118] = e.createElementVNode(
                     "i",
@@ -4083,10 +4087,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     1
                     /* TEXT */
                   )
-                ], 8, Ws)
+                ], 8, Gs)
               ]),
-              e.createElementVNode("div", Gs, [
-                e.createElementVNode("div", Hs, [
+              e.createElementVNode("div", Hs, [
+                e.createElementVNode("div", Js, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -4094,7 +4098,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       key: o.id,
                       class: "bw-section"
                     }, [
-                      e.createElementVNode("div", Js, [
+                      e.createElementVNode("div", Zs, [
                         e.withDirectives(e.createElementVNode("select", {
                           "onUpdate:modelValue": (u) => o.level = u,
                           class: "bw-btn sm",
@@ -4102,26 +4106,26 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         }, [
                           e.createElementVNode(
                             "option",
-                            Xs,
+                            Ys,
                             e.toDisplayString(n.$t("一级")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "option",
-                            Ys,
+                            Qs,
                             e.toDisplayString(n.$t("二级")),
                             1
                             /* TEXT */
                           ),
                           e.createElementVNode(
                             "option",
-                            Qs,
+                            er,
                             e.toDisplayString(n.$t("三级")),
                             1
                             /* TEXT */
                           )
-                        ], 40, Zs), [
+                        ], 40, Xs), [
                           [
                             e.vModelSelect,
                             o.level,
@@ -4134,15 +4138,15 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           type: "text",
                           class: e.normalizeClass(["title", `lv${o.level}`]),
                           onChange: t[40] || (t[40] = (u) => e.unref(l).save())
-                        }, null, 42, er), [
+                        }, null, 42, tr), [
                           [e.vModelText, o.title]
                         ]),
-                        e.createElementVNode("label", tr, [
+                        e.createElementVNode("label", nr, [
                           e.withDirectives(e.createElementVNode("input", {
                             "onUpdate:modelValue": (u) => o.required = u,
                             type: "checkbox",
                             onChange: t[41] || (t[41] = (u) => e.unref(l).save())
-                          }, null, 40, nr), [
+                          }, null, 40, or), [
                             [e.vModelCheckbox, o.required]
                           ]),
                           e.createTextVNode(
@@ -4155,7 +4159,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           type: "button",
                           class: "bw-btn sm",
                           disabled: r === 0,
-                          onClick: (u) => ft(r, -1)
+                          onClick: (u) => bt(r, -1)
                         }, [...t[120] || (t[120] = [
                           e.createElementVNode(
                             "i",
@@ -4164,12 +4168,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             -1
                             /* CACHED */
                           )
-                        ])], 8, or),
+                        ])], 8, lr),
                         e.createElementVNode("button", {
                           type: "button",
                           class: "bw-btn sm",
                           disabled: r === e.unref(a).sections.length - 1,
-                          onClick: (u) => ft(r, 1)
+                          onClick: (u) => bt(r, 1)
                         }, [...t[121] || (t[121] = [
                           e.createElementVNode(
                             "i",
@@ -4178,11 +4182,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             -1
                             /* CACHED */
                           )
-                        ])], 8, lr),
+                        ])], 8, ar),
                         e.createElementVNode("button", {
                           type: "button",
                           class: "bw-btn sm danger",
-                          onClick: (u) => yn(o.id)
+                          onClick: (u) => kn(o.id)
                         }, [...t[122] || (t[122] = [
                           e.createElementVNode(
                             "i",
@@ -4191,10 +4195,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                             -1
                             /* CACHED */
                           )
-                        ])], 8, ar)
+                        ])], 8, sr)
                       ]),
-                      o.guide ? (e.openBlock(), e.createElementBlock("div", sr, [
-                        e.createElementVNode("p", rr, [
+                      o.guide ? (e.openBlock(), e.createElementBlock("div", rr, [
+                        e.createElementVNode("p", ir, [
                           t[123] || (t[123] = e.createElementVNode(
                             "i",
                             { class: "ri-quill-pen-line" },
@@ -4231,12 +4235,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           "is-current": e.unref(l).currentKey.value === "company"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("div", ir, [
+            e.createElementVNode("div", cr, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
                 disabled: g.value,
-                onClick: t[42] || (t[42] = (o) => wt(!1))
+                onClick: t[42] || (t[42] = (o) => yt(!1))
               }, [
                 t[124] || (t[124] = e.createElementVNode(
                   "i",
@@ -4250,14 +4254,14 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, cr),
+              ], 8, dr),
               re.value ? (e.openBlock(), e.createElementBlock("button", {
                 key: 0,
                 type: "button",
                 class: "bw-btn",
                 disabled: g.value,
                 title: n.$t("把手填的值全部丢掉，一律用知识库里的"),
-                onClick: t[43] || (t[43] = (o) => wt(!0))
+                onClick: t[43] || (t[43] = (o) => yt(!0))
               }, [
                 t[125] || (t[125] = e.createElementVNode(
                   "i",
@@ -4271,11 +4275,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, dr)) : e.createCommentVNode("v-if", !0),
+              ], 8, ur)) : e.createCommentVNode("v-if", !0),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                onClick: bt
+                onClick: wt
               }, [
                 t[126] || (t[126] = e.createElementVNode(
                   "i",
@@ -4291,8 +4295,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 )
               ])
             ]),
-            e.unref(a).company.length ? (e.openBlock(), e.createElementBlock("div", ur, [
-              e.createElementVNode("header", mr, [
+            e.unref(a).company.length ? (e.openBlock(), e.createElementBlock("div", mr, [
+              e.createElementVNode("header", pr, [
                 e.createElementVNode("strong", null, [
                   t[127] || (t[127] = e.createElementVNode(
                     "i",
@@ -4324,8 +4328,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   /* TEXT, CLASS */
                 )
               ]),
-              e.createElementVNode("div", pr, [
-                e.createElementVNode("table", vr, [
+              e.createElementVNode("div", vr, [
+                e.createElementVNode("table", gr, [
                   e.createElementVNode("thead", null, [
                     e.createElementVNode("tr", null, [
                       e.createElementVNode(
@@ -4360,7 +4364,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       }, [
                         e.createElementVNode(
                           "td",
-                          gr,
+                          fr,
                           e.toDisplayString(o.label),
                           1
                           /* TEXT */
@@ -4369,12 +4373,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           e.withDirectives(e.createElementVNode("textarea", {
                             "onUpdate:modelValue": (r) => o.value = r,
                             rows: "1",
-                            onChange: (r) => kn(o)
-                          }, null, 40, fr), [
+                            onChange: (r) => hn(o)
+                          }, null, 40, br), [
                             [e.vModelText, o.value]
                           ])
                         ]),
-                        e.createElementVNode("td", br, [
+                        e.createElementVNode("td", wr, [
                           e.createElementVNode(
                             "span",
                             {
@@ -4406,7 +4410,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            re.value ? (e.openBlock(), e.createElementBlock("p", wr, [
+            re.value ? (e.openBlock(), e.createElementBlock("p", yr, [
               t[129] || (t[129] = e.createElementVNode(
                 "i",
                 { class: "ri-information-line" },
@@ -4423,7 +4427,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 type: "button",
                 class: "bw-btn sm",
                 disabled: se.value,
-                onClick: Sn
+                onClick: _n
               }, [
                 e.createElementVNode(
                   "i",
@@ -4439,10 +4443,10 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, yr)
+              ], 8, kr)
             ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).qualifications.length ? (e.openBlock(), e.createElementBlock("div", kr, [
-              e.createElementVNode("header", hr, [
+            e.unref(a).qualifications.length ? (e.openBlock(), e.createElementBlock("div", hr, [
+              e.createElementVNode("header", Nr, [
                 e.createElementVNode("strong", null, [
                   t[130] || (t[130] = e.createElementVNode(
                     "i",
@@ -4464,23 +4468,23 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   -1
                   /* CACHED */
                 )),
-                tt.value ? (e.openBlock(), e.createElementBlock(
-                  "span",
-                  Nr,
-                  e.toDisplayString(n.$t("{n} 条不满足", { n: tt.value })),
-                  1
-                  /* TEXT */
-                )) : e.createCommentVNode("v-if", !0),
                 nt.value ? (e.openBlock(), e.createElementBlock(
                   "span",
                   Vr,
-                  e.toDisplayString(n.$t("{n} 条待确认", { n: nt.value })),
+                  e.toDisplayString(n.$t("{n} 条不满足", { n: nt.value })),
+                  1
+                  /* TEXT */
+                )) : e.createCommentVNode("v-if", !0),
+                ot.value ? (e.openBlock(), e.createElementBlock(
+                  "span",
+                  Er,
+                  e.toDisplayString(n.$t("{n} 条待确认", { n: ot.value })),
                   1
                   /* TEXT */
                 )) : e.createCommentVNode("v-if", !0)
               ]),
-              e.createElementVNode("div", Er, [
-                e.createElementVNode("table", Sr, [
+              e.createElementVNode("div", Sr, [
+                e.createElementVNode("table", _r, [
                   e.createElementVNode("thead", null, [
                     e.createElementVNode("tr", null, [
                       e.createElementVNode(
@@ -4520,39 +4524,39 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", _r, [
+                        e.createElementVNode("td", $r, [
                           e.withDirectives(e.createElementVNode("select", {
                             "onUpdate:modelValue": (r) => o.verdict = r,
                             onChange: t[44] || (t[44] = (r) => e.unref(l).save())
                           }, [
                             e.createElementVNode(
                               "option",
-                              Br,
+                              Cr,
                               e.toDisplayString(n.$t("满足")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "option",
-                              Cr,
+                              Dr,
                               e.toDisplayString(n.$t("不满足")),
                               1
                               /* TEXT */
                             ),
                             e.createElementVNode(
                               "option",
-                              Dr,
+                              Tr,
                               e.toDisplayString(n.$t("待确认")),
                               1
                               /* TEXT */
                             )
-                          ], 40, $r), [
+                          ], 40, Br), [
                             [e.vModelSelect, o.verdict]
                           ])
                         ]),
                         e.createElementVNode(
                           "td",
-                          Tr,
+                          jr,
                           e.toDisplayString(o.evidence || o.note || "—"),
                           1
                           /* TEXT */
@@ -4579,8 +4583,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            Te.value.length ? (e.openBlock(), e.createElementBlock("div", jr, [
-              e.createElementVNode("header", Lr, [
+            Te.value.length ? (e.openBlock(), e.createElementBlock("div", Lr, [
+              e.createElementVNode("header", zr, [
                 e.createElementVNode("strong", null, [
                   t[133] || (t[133] = e.createElementVNode(
                     "i",
@@ -4596,8 +4600,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   )
                 ])
               ]),
-              e.createElementVNode("div", zr, [
-                e.createElementVNode("ul", xr, [
+              e.createElementVNode("div", xr, [
+                e.createElementVNode("ul", Ir, [
                   (e.openBlock(!0), e.createElementBlock(
                     e.Fragment,
                     null,
@@ -4633,33 +4637,33 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           tools: e.withCtx(() => [
             e.createElementVNode(
               "span",
-              Ir,
+              Ur,
               e.toDisplayString(n.$t("{done} / {total} 章已完成", { done: Ue.value, total: e.unref(a).sections.length })),
               1
               /* TEXT */
             ),
-            ot.value ? (e.openBlock(), e.createElementBlock(
+            lt.value ? (e.openBlock(), e.createElementBlock(
               "span",
-              Ur,
-              e.toDisplayString(n.$t("{n} 处待补充", { n: ot.value })),
+              Mr,
+              e.toDisplayString(n.$t("{n} 处待补充", { n: lt.value })),
               1
               /* TEXT */
             )) : e.createCommentVNode("v-if", !0)
           ]),
           default: e.withCtx(() => [
-            e.createVNode(Lt, {
+            e.createVNode(zt, {
               sections: e.unref(a).sections,
               busy: ae.value,
-              remember: P.value,
-              onApply: ht,
+              remember: q.value,
+              onApply: Nt,
               "onUpdate:remember": Le
             }, null, 8, ["sections", "busy", "remember"]),
-            e.createElementVNode("div", Mr, [
+            e.createElementVNode("div", Kr, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
                 disabled: g.value || !Me.value,
-                onClick: Vn
+                onClick: En
               }, [
                 t[134] || (t[134] = e.createElementVNode(
                   "i",
@@ -4673,12 +4677,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, Kr),
+              ], 8, Rr),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
                 disabled: !fe.value,
-                onClick: En
+                onClick: Sn
               }, [
                 t[135] || (t[135] = e.createElementVNode(
                   "i",
@@ -4692,7 +4696,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, Rr),
+              ], 8, Or),
               t[136] || (t[136] = e.createElementVNode(
                 "span",
                 { class: "grow" },
@@ -4702,13 +4706,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
               )),
               fe.value ? (e.openBlock(), e.createElementBlock(
                 "span",
-                Or,
-                e.toDisplayString(n.$t("正在写：{t}", { t: je.value })),
+                Fr,
+                e.toDisplayString(n.$t("正在写：{t}", { t: Ae.value })),
                 1
                 /* TEXT */
               )) : e.createCommentVNode("v-if", !0)
             ]),
-            Me.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Fr, [
+            Me.value ? e.createCommentVNode("v-if", !0) : (e.openBlock(), e.createElementBlock("p", Pr, [
               t[137] || (t[137] = e.createElementVNode(
                 "i",
                 { class: "ri-alert-line" },
@@ -4722,7 +4726,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 /* TEXT */
               )
             ])),
-            e.createElementVNode("div", Pr, [
+            e.createElementVNode("div", qr, [
               (e.openBlock(!0), e.createElementBlock(
                 e.Fragment,
                 null,
@@ -4733,7 +4737,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     class: e.normalizeClass(["bw-section", `is-${o.state}`])
                   },
                   [
-                    e.createElementVNode("div", qr, [
+                    e.createElementVNode("div", Wr, [
                       e.createElementVNode(
                         "span",
                         {
@@ -4748,20 +4752,20 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         {
                           class: e.normalizeClass(["bw-chip static", o.state === "done" ? "ok" : o.state === "failed" ? "bad" : ""])
                         },
-                        e.toDisplayString(e.unref(Yn)(o.state)),
+                        e.toDisplayString(e.unref(Qn)(o.state)),
                         3
                         /* TEXT, CLASS */
                       ),
                       o.wordCount ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        Wr,
+                        Gr,
                         e.toDisplayString(n.$t("{n} 字", { n: o.wordCount })),
                         1
                         /* TEXT */
                       )) : e.createCommentVNode("v-if", !0),
                       o.edited ? (e.openBlock(), e.createElementBlock(
                         "span",
-                        Gr,
+                        Hr,
                         e.toDisplayString(n.$t("手工改过")),
                         1
                         /* TEXT */
@@ -4770,7 +4774,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         type: "button",
                         class: "bw-btn sm primary",
                         disabled: g.value || !Me.value,
-                        onClick: (r) => kt(o.id)
+                        onClick: (r) => ht(o.id)
                       }, [
                         e.createElementVNode(
                           "i",
@@ -4786,11 +4790,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, Hr),
+                      ], 8, Jr),
                       e.createElementVNode("button", {
                         type: "button",
                         class: "bw-btn sm",
-                        onClick: (r) => hn(o.id)
+                        onClick: (r) => Nn(o.id)
                       }, [
                         e.createElementVNode(
                           "i",
@@ -4806,9 +4810,9 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           1
                           /* TEXT */
                         )
-                      ], 8, Jr)
+                      ], 8, Zr)
                     ]),
-                    o.state === "failed" && o.error ? (e.openBlock(), e.createElementBlock("p", Zr, [
+                    o.state === "failed" && o.error ? (e.openBlock(), e.createElementBlock("p", Xr, [
                       t[138] || (t[138] = e.createElementVNode(
                         "i",
                         { class: "ri-error-warning-line" },
@@ -4822,8 +4826,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         /* TEXT */
                       )
                     ])) : e.createCommentVNode("v-if", !0),
-                    le.has(o.id) ? (e.openBlock(), e.createElementBlock("div", Xr, [
-                      o.guide ? (e.openBlock(), e.createElementBlock("p", Yr, [
+                    le.has(o.id) ? (e.openBlock(), e.createElementBlock("div", Yr, [
+                      o.guide ? (e.openBlock(), e.createElementBlock("p", Qr, [
                         t[139] || (t[139] = e.createElementVNode(
                           "i",
                           { class: "ri-quill-pen-line" },
@@ -4837,7 +4841,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           /* TEXT */
                         )
                       ])) : e.createCommentVNode("v-if", !0),
-                      e.createElementVNode("label", Qr, [
+                      e.createElementVNode("label", ei, [
                         e.createElementVNode(
                           "span",
                           null,
@@ -4846,21 +4850,21 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           /* TEXT */
                         ),
                         e.withDirectives(e.createElementVNode("input", {
-                          "onUpdate:modelValue": (r) => Ae[o.id] = r,
+                          "onUpdate:modelValue": (r) => je[o.id] = r,
                           type: "text",
                           placeholder: n.$t("例：突出运维响应时效，补一段应急预案")
-                        }, null, 8, ei), [
-                          [e.vModelText, Ae[o.id]]
+                        }, null, 8, ti), [
+                          [e.vModelText, je[o.id]]
                         ])
                       ]),
                       e.withDirectives(e.createElementVNode("textarea", {
                         "onUpdate:modelValue": (r) => o.content = r,
                         placeholder: n.$t("这一章还没有正文。点「生成」让 AI 按招标要求写，或者直接在这里手写。"),
-                        onChange: (r) => Nn(o)
-                      }, null, 40, ti), [
+                        onChange: (r) => Vn(o)
+                      }, null, 40, ni), [
                         [e.vModelText, o.content]
                       ]),
-                      o.placeholders?.length ? (e.openBlock(), e.createElementBlock("div", ni, [
+                      o.placeholders?.length ? (e.openBlock(), e.createElementBlock("div", oi, [
                         (e.openBlock(!0), e.createElementBlock(
                           e.Fragment,
                           null,
@@ -4909,7 +4913,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
           "is-current": e.unref(l).currentKey.value === "review"
         }, {
           default: e.withCtx(() => [
-            e.createElementVNode("div", oi, [
+            e.createElementVNode("div", li, [
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
@@ -4928,12 +4932,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, li),
+              ], 8, ai),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn",
-                disabled: g.value || !lt.value,
-                onClick: t[46] || (t[46] = (o) => Vt(!0))
+                disabled: g.value || !at.value,
+                onClick: t[46] || (t[46] = (o) => Et(!0))
               }, [
                 t[142] || (t[142] = e.createElementVNode(
                   "i",
@@ -4947,13 +4951,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, ai),
+              ], 8, si),
               e.createElementVNode("button", {
                 type: "button",
                 class: "bw-btn primary",
-                disabled: g.value || !lt.value || ye.value,
+                disabled: g.value || !at.value || ye.value,
                 title: ye.value ? n.$t("先处理掉阻断项") : "",
-                onClick: t[47] || (t[47] = (o) => Vt(!1))
+                onClick: t[47] || (t[47] = (o) => Et(!1))
               }, [
                 t[143] || (t[143] = e.createElementVNode(
                   "i",
@@ -4967,17 +4971,17 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   1
                   /* TEXT */
                 )
-              ], 8, si)
+              ], 8, ri)
             ]),
-            e.createVNode(Lt, {
+            e.createVNode(zt, {
               sections: e.unref(a).sections,
               busy: ae.value,
-              remember: P.value,
-              onApply: ht,
+              remember: q.value,
+              onApply: Nt,
               "onUpdate:remember": Le
             }, null, 8, ["sections", "busy", "remember"]),
-            e.unref(a).compliance.length ? (e.openBlock(), e.createElementBlock("div", ri, [
-              e.createElementVNode("header", ii, [
+            e.unref(a).compliance.length ? (e.openBlock(), e.createElementBlock("div", ii, [
+              e.createElementVNode("header", ci, [
                 e.createElementVNode("strong", null, [
                   t[144] || (t[144] = e.createElementVNode(
                     "i",
@@ -4992,7 +4996,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                     /* TEXT */
                   )
                 ]),
-                we.value ? (e.openBlock(), e.createElementBlock("em", ci, [
+                we.value ? (e.openBlock(), e.createElementBlock("em", di, [
                   t[145] || (t[145] = e.createElementVNode(
                     "i",
                     { class: "ri-loader-4-line bw-spin" },
@@ -5023,8 +5027,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   /* TEXT, CLASS */
                 )
               ]),
-              e.createElementVNode("div", di, [
-                e.createElementVNode("table", ui, [
+              e.createElementVNode("div", ui, [
+                e.createElementVNode("table", mi, [
                   e.createElementVNode("tbody", null, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
@@ -5032,13 +5036,13 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       e.renderList(e.unref(a).compliance, (o) => (e.openBlock(), e.createElementBlock("tr", {
                         key: o.id
                       }, [
-                        e.createElementVNode("td", mi, [
+                        e.createElementVNode("td", pi, [
                           e.createElementVNode(
                             "span",
                             {
                               class: e.normalizeClass(["bw-chip static", o.level === "blocker" ? "bad" : o.level === "warning" ? "warn" : "ok"])
                             },
-                            e.toDisplayString(e.unref(Xn)(o.level)),
+                            e.toDisplayString(e.unref(Yn)(o.level)),
                             3
                             /* TEXT, CLASS */
                           )
@@ -5053,25 +5057,25 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                           ),
                           e.createElementVNode(
                             "div",
-                            pi,
+                            vi,
                             e.toDisplayString(o.detail),
                             1
                             /* TEXT */
                           )
                         ]),
-                        e.createElementVNode("td", vi, [
+                        e.createElementVNode("td", gi, [
                           o.stepKey ? (e.openBlock(), e.createElementBlock("button", {
                             key: 0,
                             type: "button",
                             class: "bw-btn sm",
                             onClick: (r) => e.unref(ne)(o.stepKey)
-                          }, e.toDisplayString(n.$t("去处理")), 9, gi)) : e.createCommentVNode("v-if", !0),
+                          }, e.toDisplayString(n.$t("去处理")), 9, fi)) : e.createCommentVNode("v-if", !0),
                           o.level !== "ok" ? (e.openBlock(), e.createElementBlock("button", {
                             key: 1,
                             type: "button",
                             class: "bw-btn sm",
                             title: n.$t("我已核对过，这条不再阻断导出（自检表里仍会列出）"),
-                            onClick: (r) => $n(o.id)
+                            onClick: (r) => Bn(o.id)
                           }, [
                             t[147] || (t[147] = e.createElementVNode(
                               "i",
@@ -5085,11 +5089,11 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                               1
                               /* TEXT */
                             )
-                          ], 8, fi)) : _n(o.id) ? (e.openBlock(), e.createElementBlock("button", {
+                          ], 8, bi)) : $n(o.id) ? (e.openBlock(), e.createElementBlock("button", {
                             key: 2,
                             type: "button",
                             class: "bw-btn sm",
-                            onClick: (r) => Bn(o.id)
+                            onClick: (r) => Cn(o.id)
                           }, [
                             t[148] || (t[148] = e.createElementVNode(
                               "i",
@@ -5103,7 +5107,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                               1
                               /* TEXT */
                             )
-                          ], 8, bi)) : e.createCommentVNode("v-if", !0)
+                          ], 8, wi)) : e.createCommentVNode("v-if", !0)
                         ])
                       ]))),
                       128
@@ -5113,8 +5117,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                 ])
               ])
             ])) : e.createCommentVNode("v-if", !0),
-            e.unref(a).exports.length ? (e.openBlock(), e.createElementBlock("div", wi, [
-              e.createElementVNode("header", yi, [
+            e.unref(a).exports.length ? (e.openBlock(), e.createElementBlock("div", yi, [
+              e.createElementVNode("header", ki, [
                 e.createElementVNode("strong", null, [
                   t[149] || (t[149] = e.createElementVNode(
                     "i",
@@ -5130,8 +5134,8 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                   )
                 ])
               ]),
-              e.createElementVNode("div", ki, [
-                e.createElementVNode("table", hi, [
+              e.createElementVNode("div", hi, [
+                e.createElementVNode("table", Ni, [
                   e.createElementVNode("tbody", null, [
                     (e.openBlock(!0), e.createElementBlock(
                       e.Fragment,
@@ -5141,12 +5145,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                       }, [
                         e.createElementVNode(
                           "td",
-                          Ni,
-                          e.toDisplayString(Ft(o.path)),
+                          Vi,
+                          e.toDisplayString(Pt(o.path)),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", Vi, [
+                        e.createElementVNode("td", Ei, [
                           e.createElementVNode(
                             "span",
                             {
@@ -5159,12 +5163,12 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                         ]),
                         e.createElementVNode(
                           "td",
-                          Ei,
+                          Si,
                           e.toDisplayString(e.unref(At)(o.at)),
                           1
                           /* TEXT */
                         ),
-                        e.createElementVNode("td", Si, [
+                        e.createElementVNode("td", _i, [
                           e.createElementVNode("button", {
                             type: "button",
                             class: "bw-btn sm",
@@ -5182,7 +5186,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                               1
                               /* TEXT */
                             )
-                          ], 8, _i),
+                          ], 8, $i),
                           e.createElementVNode("button", {
                             type: "button",
                             class: "bw-btn sm",
@@ -5200,7 +5204,7 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
                               1
                               /* TEXT */
                             )
-                          ], 8, $i)
+                          ], 8, Bi)
                         ])
                       ]))),
                       128
@@ -5219,5 +5223,5 @@ const xo = { class: "bw-workbench" }, Io = { class: "bw-hero" }, Uo = { class: "
   }
 });
 export {
-  Bi as default
+  Ci as default
 };

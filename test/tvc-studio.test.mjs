@@ -307,6 +307,10 @@ test('主模型转发口：回复里混着思考过程、照抄的格式模板�
   assert.deepEqual(pickJson('{\n  "zh":', prompt), { content: '{\n  "zh":', truncated: true }, '写一半被截断');
   assert.equal(pickJson('{"zh":"品类 使用情境","en":"product category use case"} 思考了很久……', prompt).truncated, true, '只照抄了模板 = 没写到答案');
   assert.equal(pickJson('{"ok":true}').truncated, false);
+  // 整段回复只有一个 JSON：和模板一样（看不出主体、每栏留空）也是回答，交给调用方判断，不报截断
+  const tpl = '返回 JSON {"name":"","description":"","visibleMarks":[]}';
+  assert.deepEqual(pickJson('{"name":"","description":"","visibleMarks":[]}', tpl), { content: '{"name":"","description":"","visibleMarks":[]}', truncated: false });
+  assert.equal(pickJson('{"name":"","description":"","visibleMarks":[]}', tpl, true).truncated, true, '到长度上限才停的仍按截断');
 });
 /** 转发口的看图探测：问一张纯红小图是什么颜色 */
 const isProbe = (r) => JSON.stringify(r.messages || r.prompt || '').includes('只回答颜色名称') || String(r.prompt || '').includes('只回答颜色名称');

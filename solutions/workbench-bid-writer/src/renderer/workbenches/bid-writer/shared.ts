@@ -61,6 +61,8 @@ export function stepMetas(): StepMeta[] {
 
 /** 桥对象拷成普通对象再包 toPlain（不能用 Proxy 套 contextBridge 对象：属性 non-configurable 会抛 TypeError） */
 let wrapped: any = null;
+/** 有待落盘的改动时先存（useBidWriter 里登记） */
+let flushBeforeCall: (() => Promise<void>) | null = null;
 let wrappedSource: any = null;
 export function api(): any {
   const raw = (window as any).electronAPI?.workbenches?.bidWriter;
@@ -70,7 +72,16 @@ export function api(): any {
   for (const key of Object.keys(raw)) {
     const v = raw[key];
     if (typeof v !== 'function' || key === 'onEvent') { w[key] = v; continue; }
-    w[key] = (...args: unknown[]) => v(...args.map((a) => toPlain(a)));
+    w[key] = (...args: unknown[]) => {
+      const plain = args.map((a) => toPlain(a));
+      // 主进程按 projectId 从磁盘读项目：页面上还没落盘的改动（新建的项目、刚改的名称）要先存，
+      // 否则主进程找不到项目，报「找不到这个标书项目，可能已被删除」
+      const first = plain[0] as { projectId?: unknown; cancel?: unknown } | undefined;
+      if (flushBeforeCall && first && typeof first === 'object' && first.projectId && !first.cancel) {
+        return flushBeforeCall().then(() => v(...plain));
+      }
+      return v(...plain);
+    };
   }
   wrapped = w; wrappedSource = raw;
   return w;
@@ -192,9 +203,11 @@ export function useBidWriter() {
     defaultDocRoot.value = String(r?.defaultDocRoot || '');
     knowledge.value = r?.knowledge || { docCount: 0, builtCount: 0, factCount: 0 };
     if (!state.value.projects.length) {
+      // 第一次打开：建一个默认项目并落盘（以前只在页面里，检索公告时主进程找不到它）
       const p = newProject(i18nT('未命名投标项目'), defaultBidder.value);
       state.value.projects.push(p);
       state.value.currentId = p.id;
+      save();
     } else if (!state.value.projects.some((p) => p.id === state.value.currentId)) {
       state.value.currentId = state.value.projects[0].id;
     }
@@ -246,6 +259,7 @@ export function useBidWriter() {
     }, 600);
   }
 
+  flushBeforeCall = () => (saveTimer ? saveNow() : Promise.resolve());
   async function saveNow(): Promise<void> {
     if (saveTimer) { window.clearTimeout(saveTimer); saveTimer = null; }
     const bridge = api();

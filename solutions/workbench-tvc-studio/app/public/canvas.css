@@ -22,3 +22,39 @@
 .cv-confirm .soft,.cv-confirm .primary{min-height:28px;padding:2px 10px;font-size:12.5px}
 /* 画布左上角返回 */
 .cv-rail .cv-back{margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid #26282b;border-radius:8px 8px 0 0}
+.cv-tools{flex-wrap:wrap}
+.cv-tools a{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid #2e3034;border-radius:5px;background:#17181a;color:#aeb2aa;font-size:11.5px;text-decoration:none}
+.cv-saved{margin:0;color:#8c9088}
+.cv-project{position:absolute;top:12px;left:14px;z-index:3;display:flex;align-items:center;gap:6px;margin:0;padding:5px 10px;border:1px solid #2e3034;border-radius:8px;background:#17181acc;color:#aeb2aa;font-size:12px;pointer-events:none}
+.cv-project b{color:#e4e7e0;font-weight:600;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-frames{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px}
+.cv-frame-list{display:flex;gap:6px;flex-wrap:wrap}
+.cv-frame-list figure{margin:0;width:64px;display:flex;flex-direction:column;gap:2px}
+.cv-frame-list img,.cv-frame-list .cv-ph{width:64px;height:40px;object-fit:cover;border-radius:4px;border:1px solid #2e3034;display:flex;align-items:center;justify-content:center}
+.cv-frame-list figcaption{font-size:11px;color:#c8f07a;text-align:center}
+.cv-frame-list figcaption.off{color:#7d817a;text-decoration:line-through}
+.cv-at{position:relative;z-index:6;display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:4px;border:1px solid #3a3d42;border-radius:8px;background:#1d1f22;max-height:220px;overflow:auto}
+.cv-at button{display:flex;align-items:center;gap:8px;padding:4px 6px;border:0;border-radius:6px;background:none;color:#e4e7e0;text-align:left;cursor:pointer}
+.cv-at button:hover,.cv-at button:focus{background:#2a2d31}
+.cv-at img{width:28px;height:28px;object-fit:cover;border-radius:4px}
+.cv-assets .cv-asset{display:flex;align-items:center;gap:8px;padding:4px 0}
+.cv-assets .cv-asset img{width:40px;height:40px;object-fit:cover;border-radius:6px}
+.cv-assets .cv-asset span{display:flex;flex-direction:column;flex:1;min-width:0}
+.cv-refline{margin:4px 0 0;color:#aeb2aa}
+.cv-grab{align-items:center}
+.cv-stop{margin-left:auto}
+.cv-groups{position:absolute;inset:0;pointer-events:none}
+.cv-group{position:absolute;border:1px dashed #4a5a33;border-radius:12px;background:#c8f07a0a;pointer-events:none}
+.cv-group-head{position:absolute;top:0;left:0;right:0;height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;cursor:grab;pointer-events:auto;color:#c8f07a}
+.cv-group-head input{flex:1;min-width:0;border:0;background:transparent;color:#e4e7e0;font-weight:600;font-size:13px}
+.cv-group-head button{border:1px solid #3a3d42;border-radius:6px;background:#1d1f22;color:#aeb2aa;font-size:12px;padding:2px 8px;cursor:pointer}
+.cv-selbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #3a3d42;border-radius:10px;background:#1d1f22f2;color:#c9ccc5;font-size:13px;box-shadow:0 6px 20px #0006}
+.cv-selbar[hidden]{display:none}
+.cv-selbar button{display:flex;align-items:center;gap:4px;border:1px solid #3a3d42;border-radius:7px;background:#25282c;color:#e4e7e0;padding:4px 10px;cursor:pointer;font-size:13px}
+.cv-selbar button:hover{border-color:#c8f07a}
+.cv-selbar span{padding:0 6px}
+/* 节点里的内容一律不超过节点宽度：生成中那一行（停止 + 已用 / 预计）太长时换行，而不是把整列撑宽 */
+.cv-node{grid-template-columns:minmax(0,1fr)}
+.cv-node>*{min-width:0}
+.cv-run{flex-wrap:wrap}
+.cv-run .primary{margin-left:auto;max-width:100%;white-space:normal;text-align:center;line-height:1.35}

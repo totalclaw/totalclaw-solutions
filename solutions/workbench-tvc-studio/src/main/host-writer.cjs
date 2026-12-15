@@ -120,6 +120,10 @@ function pickJson(text, promptText = '', cut = false) {
   const real = parsed.filter((x) => !prompt.includes(squash(x)));
   // 写到长度上限才停的（cut）：最后一个对象之后还在写，答案多半没写完，按截断处理
   if (real.length && !(cut && open)) return { content: real.at(-1), truncated: false };
+  // 整段回复就是一个完整的 JSON（没有思考文字）：哪怕和格式模板一样（比如看不出主体、每栏都留空），也是模型的回答，
+  // 交给调用方按内容判断（如「未能辨认图片主体」），不要当成截断去报「未完整返回」
+  const body = squash(String(text ?? '').replace(/```(?:json)?/gi, ''));
+  if (!cut && parsed.length && body === squash(parsed.at(-1))) return { content: parsed.at(-1), truncated: false };
   // 没有答案：只照抄了格式模板、或者整段都是思考文字没写到 JSON、或者写到一半到了长度上限 → 截断（调用方加大长度重试）
   return { content: real.at(-1) || parsed.at(-1) || cleanJson(text), truncated: true };
 }

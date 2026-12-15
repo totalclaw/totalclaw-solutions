@@ -26,6 +26,40 @@ const SEED_AUDIO_MODEL = 'doubao-seed-audio-1-5-261128';
 const EMBED_MODEL = 'doubao-embedding-vision-251215';
 // Seedream 尺寸：保持画幅、约 2K，总像素在三代模型都收的 [921600, 4624220] 内
 const SEEDREAM_SIZE = { '16:9': '2560x1440', '9:16': '1440x2560', '1:1': '2048x2048', '4:3': '2304x1728', '3:4': '1728x2304', '21:9': '2688x1152' };
+/**
+ * 配音失败时说清楚原因和怎么办（不只转述 fal 的英文报错）：
+ * - 设置里的默认语音服务不是 fal，宿主却走了 fal：旧版客户端不认 preferDefault，请升级；
+ * - 走的就是 fal、而 fal 账号被锁 / 密钥无效（401 / 403）：到「语音合成」换一个配好的服务设为默认。
+ */
+function ttsFailureMessage(r, ttsState) {
+  const raw = String((r && r.error) || '配音失败');
+  const short = raw.replace(/\s+/g, ' ').slice(0, 160);
+  const viaFal = (r && r.provider === 'fal') || /fal\.run|fal HTTP|FAL_/i.test(raw);
+  if (!viaFal) return raw;
+  const active = String((ttsState && ttsState.activeProvider) || '');
+  const pv = ((ttsState && ttsState.providers) || []).find((p) => p && p.id === active);
+  if (active && active !== 'fal') {
+    return `客户端版本较旧：配音没有用「模型配置 → 语音合成」里设的默认服务（${String((pv && pv.label) || active)}），而是走了内置 fal 通道并失败了（${short}）。请把企业助手升级到最新版。`;
+  }
+  if (/\b(401|403)\b|locked|FAL_AUTH|Unauthorized|Forbidden/i.test(raw)) {
+    return `内置 fal 配音通道不可用（账号被锁定或密钥失效：${short}）。请在「模型配置 → 自有模型 → 语音合成」选一个配好的服务（如火山引擎 TTS）并设为默认。`;
+  }
+  return raw;
+}
+const IMAGE_REF = /^(https:\/\/|data:image\/)/i;
+/**
+ * Seedance 的图片输入：首帧（imageUrl）、首帧 + 尾帧（再加 endImageUrl），或参考图（refImageUrls，没有首帧时，最多 4 张）。
+ * 首尾帧和参考图不能混用（方舟会拒），有首帧时忽略参考图。
+ */
+function seedanceImages(req) {
+  const ok = (x) => typeof x === 'string' && IMAGE_REF.test(x);
+  if (ok(req.imageUrl)) {
+    return [{ type: 'image_url', image_url: { url: req.imageUrl }, role: 'first_frame' },
+      ...(ok(req.endImageUrl) ? [{ type: 'image_url', image_url: { url: req.endImageUrl }, role: 'last_frame' }] : [])];
+  }
+  return (Array.isArray(req.refImageUrls) ? req.refImageUrls : []).filter(ok).slice(0, 4)
+    .map((url) => ({ type: 'image_url', image_url: { url }, role: 'reference_image' }));
+}
 const VIDEO_DONE = new Set(['succeeded', 'success', 'completed', 'done']);
 const VIDEO_FAILED = new Set(['failed', 'error', 'cancelled', 'canceled', 'expired']);
 const fail = (message, status = 502) => Object.assign(new Error(message), { status });
@@ -128,7 +162,7 @@ function createMediaGateway(o) {
   }
 
   /**
-   * @param {{kind:'image'|'video'|'music'|'tts', prompt?:string, text?:string, ratio?:string, duration?:number, imageUrl?:string, refImageUrls?:string[], voice?:string}} req
+   * @param {{kind:'image'|'video'|'music'|'tts', prompt?:string, text?:string, ratio?:string, duration?:number, imageUrl?:string, endImageUrl?:string, refImageUrls?:string[], voice?:string}} req
    * @returns {Promise<{files:string[], urls:string[], model:string, audioBase64?:string, mimeType?:string}>}
    */
   async function generate(req, signal) {
@@ -140,7 +174,11 @@ function createMediaGateway(o) {
       if (!text.trim()) throw Object.assign(new Error('缺少配音文字'), { status: 400 });
       // preferDefault：按「模型配置 → 语音合成」选的默认服务（火山 / ElevenLabs…）来，不先试 fal（旧宿主忽略这个字段）
       const r = await o.tts({ text, lang: 'zh', ...(req.voice ? { falVoice: req.voice } : {}), timeoutMs: 120000, solutionId: 'workbench-tvc-studio', preferDefault: true, signal });
-      if (!r || !r.ok || !r.audioBase64) throw Object.assign(new Error((r && r.error) || '配音失败'), { status: 502 });
+      if (!r || !r.ok || !r.audioBase64) {
+        let st = null;
+        try { st = ((o.readState && o.readState()) || []).find((k) => k.kind === 'tts') || null; } catch { st = null; }
+        throw Object.assign(new Error(ttsFailureMessage(r, st)), { status: 502 });
+      }
       return { files: [], urls: [], model: String(r.provider || ''), audioBase64: r.audioBase64, mimeType: r.mimeType || 'audio/mpeg' };
     }
     const prompt = String(req.prompt || '').trim();
@@ -161,6 +199,7 @@ function createMediaGateway(o) {
       ...(req.ratio ? { aspect: req.ratio } : {}),
       ...(req.duration ? { duration: Number(req.duration) } : {}),
       ...(req.imageUrl ? { imageUrl: req.imageUrl } : {}),
+      ...(req.imageUrl && req.endImageUrl ? { endImageUrl: req.endImageUrl } : {}),
       ...(capability === 'edit' ? { imageUrls: req.refImageUrls } : {}),
       ...(capability === 'ref2v' ? { refImageUrls: req.refImageUrls } : {}),
       num: 1, solutionId: 'workbench-tvc-studio',
@@ -222,7 +261,7 @@ function createMediaGateway(o) {
     const model = String(c.videoModel || '').trim() || platformOf(c).seedance;
     const headers = { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' };
     const content = [{ type: 'text', text: prompt.slice(0, 1500) }];
-    if (typeof req.imageUrl === 'string' && /^(https:\/\/|data:image\/)/i.test(req.imageUrl)) content.push({ type: 'image_url', image_url: { url: req.imageUrl }, role: 'first_frame' });
+    content.push(...seedanceImages(req));
     // fast 档服务端只收 720p；其它先要 1080p，不支持再退 720p（与宿主一致）
     const tiers = seedanceSpec(model).tiers;
     let id = '';
@@ -236,7 +275,11 @@ function createMediaGateway(o) {
     const deadline = Date.now() + (o.maxWaitMs || 15 * 60_000);
     let url = '', last = '';
     while (Date.now() < deadline) {
-      if (signal && signal.aborted) throw fail('已取消', 499);
+      if (signal && signal.aborted) {
+        // 停止生成：还在排队的任务取消掉（不扣费）；已经在生成的方舟不让取消，只是不再等它
+        http(`${base}/contents/generations/tasks/${encodeURIComponent(id)}`, { method: 'DELETE', headers }).catch(() => {});
+        throw fail('已取消', 499);
+      }
       const r = await http(`${base}/contents/generations/tasks/${encodeURIComponent(id)}`, { headers, signal });
       const text = await r.text();
       if (!r.ok) throw arkError(r.status, text, '', platformOf(c));
@@ -479,7 +522,8 @@ function createMediaGateway(o) {
   return { state, generate, embed, arkInfo, arkImage, arkVideoCreate, arkVideoStatus, arkAudio };
 }
 
-const ARK_NOT_READY = '请先在「模型配置」里给图片、视频配置自有模型（豆包 Seedream / Seedance）';
+// 与 app/public/model-setup.mjs 的 MODEL_SETUP_MESSAGE 一致（页面靠这句认出「还没配置模型」）
+const ARK_NOT_READY = '还没有配置图片和视频的自有模型。请先在「模型配置」里选好服务，并填写服务账号的密钥。';
 const VIDEO_RATIOS = new Set(['16:9', '4:3', '1:1', '3:4', '9:16', '21:9']);
 const REMOTE_ID = /^[\w.-]{1,128}$/;
 /** Seed Audio 报错：并发（每账号 5 路、每分钟 120 次）满了单独说明，调用方稍后自动重试 */
@@ -521,4 +565,4 @@ function seedanceError(status, text, P = PLATFORMS.volcengine) {
   return arkError(status, text, '视频生成模型（Seedance）', P);
 }
 
-module.exports = { createMediaGateway, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec, PLATFORMS };
+module.exports = { createMediaGateway, KINDS, EMBED_MODEL, ARK_NOT_READY, SEED_AUDIO_MODEL, seedanceSpec, seedanceImages, ttsFailureMessage, PLATFORMS };

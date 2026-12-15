@@ -11,6 +11,16 @@ import {captionChunks,drawCaption} from './captions.mjs'
 const rate=48000
 const epsilon=0.000001
 
+// 逐帧合成都在页面主线程上画：编码器不排队时 await 只让出微任务，页面拿不到机会响应点击和重绘，
+// 慢一点的电脑（没有硬件编码）上就是整页卡死、鼠标一直转圈。每干约 40 毫秒就让出一次，页面始终能动。
+let lastBreath=0
+export async function breathe(){
+  const now=performance.now()
+  if(now-lastBreath<40)return
+  await new Promise(resolve=>setTimeout(resolve,0))
+  lastBreath=performance.now()
+}
+
 async function canCopyVideo(clips,format,w,h){
   let signature
   for(const clip of clips){
@@ -46,10 +56,11 @@ async function copyVideo(clip,source,offset){
       duration:Math.min(packet.duration,clip.end-packet.timestamp)})
     await source.add(retimed,first?{decoderConfig:clip.config}:undefined)
     first=false
+    await breathe()
   }
 }
 
-async function encodeVideo(clip,source,canvas,offset,captionStyle){
+async function encodeVideo(clip,source,canvas,offset,captionStyle,tick=()=>{}){
   const ctx=canvas.getContext('2d',{alpha:false})
   const sink=new CanvasSink(clip.video,{width:canvas.width,height:canvas.height,fit:'contain',poolSize:1})
   let first=true
@@ -62,12 +73,14 @@ async function encodeVideo(clip,source,canvas,offset,captionStyle){
     if(clip.captions){const at=time-clip.start,c=clip.captions.find(x=>at>=x.from&&at<x.to);if(c)drawCaption(ctx,canvas.width,canvas.height,c.text,captionStyle)}
     await source.add(offset+time-clip.start,duration,{keyFrame:first})
     first=false
+    tick(offset+time-clip.start+duration)
+    await breathe()
   }
   if(first)throw new Error('分镜未能解码出画面，请检查分镜原片。')
 }
 
 // 图片素材当静止镜头（营销成片用）：模糊的同图铺底，原图完整居中，缓慢推近；每秒 30 帧
-async function encodeStill(clip,source,canvas,offset,captionStyle){
+async function encodeStill(clip,source,canvas,offset,captionStyle,tick=()=>{}){
   const ctx=canvas.getContext('2d',{alpha:false}),w=canvas.width,h=canvas.height,img=clip.still
   const bg=document.createElement('canvas');bg.width=w;bg.height=h
   const b=bg.getContext('2d'),cover=Math.max(w/img.width,h/img.height)
@@ -82,6 +95,8 @@ async function encodeStill(clip,source,canvas,offset,captionStyle){
     ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih)
     if(clip.captions){const c=clip.captions.find(x=>time>=x.from&&time<x.to);if(c)drawCaption(ctx,w,h,c.text,captionStyle)}
     await source.add(offset+time,duration,{keyFrame:k===0})
+    tick(offset+time+duration)
+    await breathe()
   }
 }
 
@@ -102,7 +117,7 @@ async function mixClip(clip,offset,tracks){
   if(clip.audio&&!clip.muteOriginal){
     if(await clip.audio.canDecode()){
       const sink=new AudioBufferSink(clip.audio)
-      for await(const sample of sink.buffers(undefined,clip.end))add(sample.buffer,sample.timestamp-clip.start)
+      for await(const sample of sink.buffers(undefined,clip.end)){add(sample.buffer,sample.timestamp-clip.start);await breathe()}
     }else{
       // Some browsers expose AAC only through their native container decoder.
       const buffer=await mix.decodeAudioData(await clip.blob.arrayBuffer())
@@ -150,7 +165,8 @@ export async function assembleFilm(files,ratio,musicBlob,progress,narrationBlob,
     let source,canvas
     if(copy)source=new EncodedVideoPacketSource(clips[0].codec)
     else{
-      const config={width:w,height:h,bitrate:24000000}
+      // 码率：整片导出默认 24 Mbps 当母版；营销成片、批量分剪是发平台的成品（平台会再压），传 12 Mbps，文件小一半、占内存少
+      const config={width:w,height:h,bitrate:Number(options.bitrate)>0?Number(options.bitrate):24000000}
       if(!await canEncodeVideo('avc',config))return null
       for(const clip of clips)if(clip.video&&!await clip.video.canDecode())return null
       canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
@@ -173,11 +189,16 @@ export async function assembleFilm(files,ratio,musicBlob,progress,narrationBlob,
     if(sound)output.addAudioTrack(sound)
     await output.start()
     let offset=0
+    // 进度：第二个参数是已合成的比例（0–1），页面用它算「已用 / 预计还需」；最多每 0.5 秒报一次
+    const total=clips.reduce((sum,clip)=>sum+clip.duration,0)||1
+    let label='',told=0
+    const tick=done=>{const now=performance.now();if(now-told<500)return;told=now;progress(label,Math.min(1,done/total))}
     for(const [i,clip] of clips.entries()){
-      progress((copy?'正在原画拼接镜头 ':'正在逐帧合成镜头 ')+(i+1)+' / '+clips.length+'…')
+      label=(copy?'正在原画拼接镜头 ':'正在逐帧合成镜头 ')+(i+1)+' / '+clips.length+'…'
+      progress(label,offset/total)
       if(copy)await copyVideo(clip,source,offset)
-      else if(clip.still)await encodeStill(clip,source,canvas,offset,options.captionStyle)
-      else await encodeVideo(clip,source,canvas,offset,options.captionStyle)
+      else if(clip.still)await encodeStill(clip,source,canvas,offset,options.captionStyle,tick)
+      else await encodeVideo(clip,source,canvas,offset,options.captionStyle,tick)
       if(sound)await sound.add(await mixClip(clip,offset,tracks))
       offset+=clip.duration
     }

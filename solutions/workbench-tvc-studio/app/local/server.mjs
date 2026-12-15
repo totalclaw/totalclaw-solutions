@@ -213,7 +213,7 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
           // 「AI 文字成片」选自有模型时用的 Seedream / Seedance 型号和分辨率（不含密钥），给「模型配置」的说明
           try{
             const r=await fetch(hostWriter+'/media/ark',{headers:auth,signal:AbortSignal.timeout(5000)})
-            if(r.ok){const a=await r.json();ark={ready:!!a.ready,imageModel:String(a.imageModel||''),videoModel:String(a.videoModel||''),resolution:String(a.resolution||''),maxDuration:Number(a.maxDuration)||15,audioModel:String(a.audioModel||'')}}
+            if(r.ok){const a=await r.json();ark={ready:!!a.ready,imageModel:String(a.imageModel||''),videoModel:String(a.videoModel||''),resolution:String(a.resolution||''),maxDuration:Number(a.maxDuration)||15,audioModel:String(a.audioModel||''),platform:String(a.platform||''),platformName:String(a.platformName||'')}}
           }catch{/* 旧宿主没有 */}
         }
         res.setHeader('Content-Type','application/json')
@@ -251,10 +251,17 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
         res.end(JSON.stringify({ok:true,checks:scan.checks,skill}));return
       }
       if(url.pathname==='/api/canvas/load'||url.pathname==='/api/canvas/save'){
-        // 画布：节点和连线存成工作目录「画布/canvas.json」（图片节点的小图以 data URL 内嵌，视频引用素材库 id）
+        // 画布跟着项目走：项目的画布存在项目文件夹里的「画布.json」，项目搬家时一起搬；
+        // 默认项目（没指定项目）沿用工作目录「画布/canvas.json」。图片节点的小图以 data URL 内嵌，视频引用素材库 id
         res.setHeader('Content-Type','application/json')
-        const file=join(work,'画布','canvas.json')
-        if(url.pathname==='/api/canvas/load'){
+        const pid=String(url.searchParams.get('project')||''),pname=String(url.searchParams.get('name')||'')
+        const loading=url.pathname==='/api/canvas/load'
+        let file
+        try{
+          file=!pid||pid==='default'?join(work,'画布','canvas.json')
+            :join(loading?await folders.folder(pid,pname):await folders.ensure(pid,pname),'画布.json')
+        }catch(err){res.statusCode=err.status||500;res.end(JSON.stringify({error:err.message}));return}
+        if(loading){
           let data=null
           try{data=JSON.parse(await readFile(file,'utf8'))}catch{/* 还没有画布 */}
           res.end(JSON.stringify({canvas:data}));return
@@ -264,7 +271,7 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
         let canvas
         try{canvas=JSON.parse(Buffer.concat(chunks).toString('utf8')).canvas}catch{}
         if(!canvas||!Array.isArray(canvas.nodes)||!Array.isArray(canvas.edges)){res.statusCode=400;res.end(JSON.stringify({error:'画布数据无效。'}));return}
-        await mkdir(join(work,'画布'),{recursive:true})
+        await mkdir(dirname(file),{recursive:true})
         await writeFileAtomic(file,JSON.stringify(canvas))
         res.end(JSON.stringify({saved:true}));return
       }

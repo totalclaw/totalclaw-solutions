@@ -23,12 +23,13 @@ import {audioRequest,detailBinding,imageArgs,imageRequest,publicImageError} from
 import {magiVideoPrompt,videoBindingVersion} from '../public/video-prompts.mjs'
 import {stripVideoDirection} from '../public/creative-direction.mjs'
 import {writeFileAtomic} from './atomic-file.mjs'
+import {MODEL_SETUP_MESSAGE} from '../public/model-setup.mjs'
 
 const fail=(message,status=400)=>Object.assign(new Error(message),{status})
 const hash=v=>createHash('sha256').update(v).digest('hex')
 const validId=v=>typeof v==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(v)
 const nodeKey=v=>typeof v==='string'&&/^[\w-]{1,140}$/.test(v)
-export const OWN_NOT_READY='请先在「模型配置」里给图片、视频配置自有模型（豆包 Seedream / Seedance）'
+export const OWN_NOT_READY=MODEL_SETUP_MESSAGE
 const NO_HOST='只有在 qiye-app 里打开时，才能用自有模型生成图片和视频。'
 const RATIOS=['16:9','9:16','1:1','4:3','3:4','21:9']
 export const OWN_MAX_SECONDS=15

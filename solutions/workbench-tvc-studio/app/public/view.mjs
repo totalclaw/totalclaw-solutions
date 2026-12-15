@@ -3,6 +3,7 @@ import {languageFlag} from './flags.mjs'
 import {briefPhotos} from './brief-product.mjs'
 import {channels,channelLabel,serviceMessage} from './display-copy.mjs'
 import {icon} from './icons.mjs'
+import {isModelSetupError} from './model-setup.mjs'
 import {displayUrl} from './display-url.mjs'
 import {chosenVoiceTake,voiceTakes} from './voice-takes.mjs'
 import {awaitingSound} from './sound-results.mjs'
@@ -309,7 +310,9 @@ import {rankNarrationPresets} from './narration-presets.mjs'
     const showStatus=active||pending||waiting||asset.error||!image
     const wardrobeLock=waiting||(imageInProgress(asset)?'请等待当前图片生成并显示':!asset.url&&lookSources(asset,assets).length?'请先生成这个穿搭的角色图':'')
     const overlay=showStatus?'<div class="asset-image-status" role="status">'+(active||pending?'<i class="dot-loader"></i>':icon('image',26))+
-      '<span>'+e(statusText(status))+'</span>'+(asset.error&&!active?'<small>'+e(statusText(serviceMessage(asset.error)))+'</small>':'')+'</div>':''
+      '<span>'+e(statusText(status))+'</span>'+(asset.error&&!active&&!isModelSetupError(asset.error)?'<small>'+e(statusText(serviceMessage(asset.error)))+'</small>':'')+
+      // 出图倒计时：studio.mjs 每秒按 data-eta-asset 原地更新（aria-hidden，免得读屏每秒播报）
+      (awaitingImage(asset)?'<small class="asset-eta mono" data-eta-asset="'+e(asset.id)+'" aria-hidden="true" hidden></small>':'')+'</div>':''
     return '<article class="assetcard"><div class="asset-preview">'+image+overlay+'</div><div class="between">'+badge(t(types[asset.type]))+(fit&&fit!=='待生成'?badge(t(fit)):'')+'</div>'+
       '<h3>'+e(asset.name)+'</h3>'+(asset.signText&&(asset.type==='prop'||asset.type==='scene')?'<p class="tiny asset-sign">'+e(t('招牌文字：{0}',asset.signText))+'</p>':'')+'<div class="actionrow">'+button('editAsset','编辑','edit','soft',target)+button('replace','换图','upload','soft',target)+
       (asset.type==='character'?button('wardrobe',asset.wardrobeDraft?.result?'换装预览':asset.wardrobeDraft?.requestId?'继续换装':'换装','wand','soft',target+(wardrobeLock?' disabled title="'+e(statusText(wardrobeLock))+'"':'')):'')+
@@ -391,7 +394,7 @@ import {rankNarrationPresets} from './narration-presets.mjs'
       (!url&&localMagi&&ownMedia()&&shot.duration>ownMaxSeconds?'<p class="error">'+t('自有视频模型每镜最长 {0} 秒：请把这一镜拆成两镜，或把时长改到 {0} 秒以内。',ownMaxSeconds)+'</p>':'')+
       (url&&failed?'<p class="subtle">'+t("本次生成失败，请点击「重新生成」。")+'</p>':'')+
       (shot.sourceDuration>shot.duration?'<p class="tiny">'+t('素材 {0} 秒，合成时取前 {1} 秒。',shot.sourceDuration,shot.duration)+'</p>':'')+
-      (issue?'<p class="error">'+e(statusText(serviceMessage(issue)))+'</p>':'')+
+      (issue?'<p class="error">'+e(statusText(serviceMessage(issue)))+(isModelSetupError(issue)?' <button type="button" class="linkbtn" data-action="settings">'+t('去模型配置')+'</button>':'')+'</p>':'')+
       (shot.job?.status==='failed'?'<p class="subtle">'+e(originalProgress(shot.job))+'</p>':'')+
       (url&&shot.speechChanged?'<p class="tiny">'+t('人声设置已更改，重新生成此镜头后生效。')+'</p>':url&&(shot.promptChanged||(shot.sample&&shot.video?.taskId!==shot.sample.id))?'<p class="tiny">'+t("当前显示旧版视频。修订版将使用已复核的提示词和参考图。")+'</p>':'')+
       '<div class="actionrow">'+button('editVideoPrompt','编辑提示词','edit','soft',target)+regenerate+check+action+download+originalDownload+'</div></article>'
@@ -454,7 +457,9 @@ import {rankNarrationPresets} from './narration-presets.mjs'
       }else progress=`<div class="busy" role="status"${showJob?' id="storyboard-status"':''}><i class="dot-loader" aria-hidden="true"></i>${label}<span class="busy-eta" id="busyEta" hidden></span><i class="busy-bar" id="busyBar" hidden aria-hidden="true"><b></b></i></div>`
     }
     const problem=error||(job?.status==='failed'&&!job.blockage&&job.message)
-    const issue=problem?`<div class="error issue" role="alert">${e(statusText(serviceMessage(problem)))}</div>`:''
+    // 还没配置模型：重试没用，直接给「去模型配置」
+    const setup=isModelSetupError(problem)?` <button type="button" class="linkbtn" data-action="settings">${t('去模型配置')}</button>`:''
+    const issue=problem?`<div class="error issue" role="alert">${e(statusText(serviceMessage(problem)))}${setup}</div>`:''
     const status=progress||issue?`<div class="workspace-status">${progress}${issue}</div>`:''
     return `${header(configured)}<main class="workspace">${hero(p)}${projectBar(p)}${flow(p)}${status}<div class="layout"><div class="stack">${main}</div>${p.stage===0?inspiration():summary(p)}</div><div id="saveError" role="status"></div></main>`
   }
