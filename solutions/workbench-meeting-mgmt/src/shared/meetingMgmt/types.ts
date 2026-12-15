@@ -746,6 +746,11 @@ export interface MmMe {
    * via：account 登录账号的判定 ｜ member 对上了公司成员 ｜ unmatched 对不上公司成员（按「自己的」）｜ expired 超过 7 天没和服务端核对上（按「自己的」）。
    */
   dataScope?: { scopes: MmOrgDataScope[]; via: 'account' | 'member' | 'unmatched' | 'expired' };
+  /**
+   * 能进的页签（2.9.0）：在组织里由「企业管理 → 工作台权限」决定时才有（首页恒在）；没有这个字段 = 按原来的规则
+   * （设置看 isAdmin，看板看 canSeeBoard）。
+   */
+  orgPages?: Array<'home' | 'meetings' | 'tasks' | 'projects' | 'board' | 'settings'>;
 }
 
 export type MmOrgDataScope = 'self' | 'dept' | 'dept_tree' | 'project' | 'all';

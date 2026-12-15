@@ -33,6 +33,7 @@ import * as pipeline from './pipeline/index';
 import * as B from './board';
 // 2.7.0 组织数据范围：公司管理员在「工作台权限」里定的「能看哪些数据」落到会议 / 任务 / 项目上（只收紧看得到什么）
 import * as DS from './dataScope';
+import * as OP from './orgPages';
 import type { MmBoardScope } from '../../../shared/meetingMgmt/board';
 // 2.2.0 智能体助手：纯计算 + 模型调用（只读，不改数据）
 import * as A from './pipeline/assist';
@@ -378,7 +379,7 @@ export class MeetingMgmtService {
   private botGen = 0;
   private botStatus: { status: MmWecomBotState['status']; error?: string } = { status: 'off' };
   /** 这次调用从哪来（电脑 / 手机）+ 每个人的数据范围（一次调用里只算一遍）；dispatch 之外的入口没有，按电脑端现算 */
-  private readonly callFrame = new AsyncLocalStorage<{ origin: Origin; scopes: Map<string, DS.MmDataScope> }>();
+  private readonly callFrame = new AsyncLocalStorage<{ origin: Origin; scopes: Map<string, DS.MmDataScope>; pages?: Map<string, OP.MmResolvedPages> }>();
   private orgAccessLoadedRoot = '';
   private orgAccessLoading: Promise<void> | null = null;
 
@@ -562,12 +563,77 @@ export class MeetingMgmtService {
 
   private isAdmin(id: string | null | undefined): boolean {
     const s = this.s();
-    return !!id && s.settings.adminIds.includes(id) && !!R.activePerson(s.org, id);
+    if (!id || !R.activePerson(s.org, id)) return false;
+    // 2.9.0：在组织里由企业管理决定（能进「设置」的就是管理员），工作台自己的管理员名单不起作用
+    const op = this.orgPages(id);
+    if (op.governed) return op.admin;
+    return s.settings.adminIds.includes(id);
   }
 
   private hasActiveAdmin(): boolean {
     const s = this.s();
+    // 在组织里管理员由企业管理定：不走「还没有管理员时谁都能切身份、第一次选的人当管理员」
+    if (this.orgGoverned()) return true;
     return s.settings.adminIds.some((id) => !!R.activePerson(s.org, id));
+  }
+
+  /** 看板看全公司（管理层）：在组织里 = 看板页上的角色有「读取明细」；否则 = 工作台自己的管理层名单 */
+  private isManager(id: string | null | undefined): boolean {
+    if (!id) return false;
+    const op = this.orgPages(id);
+    if (op.governed) return op.wholeBoard;
+    return (this.s().settings.managerIds ?? []).includes(id);
+  }
+
+  // ─── 组织页面权限（2.9.0，口径见 orgPages.ts）──────────────────────────
+
+  private orgAccessData(): { mine: DS.MmOrgAccessMine | null; table: DS.MmOrgAccessMembers | null } | null {
+    const oa = this.ext.orgAccess;
+    if (!oa) return null;
+    try {
+      return { mine: oa.mine(), table: oa.members() };
+    } catch (e) {
+      this.warn('org access read failed', { error: (e as Error)?.message });
+      return null;
+    }
+  }
+
+  /** 页签和管理员是不是由企业管理决定（组织管这个工作台、宿主按页面给） */
+  private orgGoverned(): boolean {
+    const d = this.orgAccessData();
+    return !!d && DS.orgConfigured(d.mine, d.table) && OP.orgPagesSupported(d.mine, d.table);
+  }
+
+  /**
+   * 坐在电脑前的人的身份：本机操作人是登录账号且在组织里是管理员时就是操作人（切成别人代办后还能切回来），
+   * 否则是当前身份。不经 isAdmin（isAdmin 要用到它）。
+   */
+  private ownPersonaId(d: { mine: DS.MmOrgAccessMine | null }): string | null {
+    const s = this.s();
+    const operator = R.activePerson(s.org, s.operatorId);
+    return operator && OP.accountPages(d.mine).admin ? operator.id : s.meId;
+  }
+
+  /** 这个人在这次调用里能进哪些页面、是不是管理员；governed=false = 按工作台原来的规则 */
+  private orgPages(pid: string | null | undefined): OP.MmResolvedPages {
+    if (!pid || !this.ext.orgAccess) return { governed: false };
+    const frame = this.callFrame.getStore();
+    const hit = frame?.pages?.get(pid);
+    if (hit) return hit;
+    const d = this.orgAccessData();
+    const origin = frame?.origin ?? 'pc';
+    let r: OP.MmResolvedPages = { governed: false };
+    if (d) {
+      const s = this.s();
+      const person = s.org.people.find((x) => x.id === pid);
+      r = OP.resolveOrgPages({
+        mine: d.mine, table: d.table, person, origin,
+        ownPersona: origin === 'pc' && pid === this.ownPersonaId(d),
+        trustWecomId: s.org.source === 'wecom' || s.org.source === 'import' || !!person?.wecomIdManual,
+      });
+    }
+    if (frame) (frame.pages ??= new Map()).set(pid, r);
+    return r;
   }
 
   private me(c: Ctx): MmPerson {
@@ -586,13 +652,16 @@ export class MeetingMgmtService {
     const s = this.s();
     const person = R.activePerson(s.org, id);
     const ds = this.dataScope(person?.id);
+    const op = this.orgPages(person?.id);
     return {
       person,
       isAdmin: this.isAdmin(person?.id),
       // 2.1.0 起所有人都能建项目（用户 2026-12-08 定）
       canCreateProject: !!person,
-      isManager: !!person && (s.settings.managerIds ?? []).includes(person.id),
+      isManager: !!person && this.isManager(person.id),
       canSeeBoard: !!person && !!this.boardFor(person.id),
+      // 2.9.0：页签由企业管理决定时带上能进的页签（首页恒有）；没有这个字段 = 按原来的规则
+      ...(op.governed ? { orgPages: ['home' as const, ...op.pages] } : {}),
       // 2.7.0：组织管理员限了这个人能看哪些数据时带上（界面在身份旁边写一句；没限就没有这个字段）
       ...(ds.restricted ? { dataScope: { scopes: DS.displayScopes(ds.scopes), via: ds.via } } : {}),
     };
@@ -664,7 +733,10 @@ export class MeetingMgmtService {
    */
   private boardFor(pid: string): { scope: MmBoardScope; tasks: MmTask[]; orgScope?: DS.MmOrgScope[] } | null {
     const s = this.s();
-    const scope = B.boardScopeFor(s.org, pid, { isAdmin: this.isAdmin(pid), isManager: (s.settings.managerIds ?? []).includes(pid) });
+    const op = this.orgPages(pid);
+    // 在组织里：没授「看板」页没有看板；全公司只看「读取明细」（管理员不再自动看全公司）
+    if (op.governed && !op.pages.includes('board')) return null;
+    const scope = B.boardScopeFor(s.org, pid, { isAdmin: op.governed ? false : this.isAdmin(pid), isManager: this.isManager(pid) });
     if (!scope) return null;
     const ds = this.dataScope(pid);
     if (!ds.restricted) return { scope, tasks: s.tasks };
@@ -1367,11 +1439,13 @@ export class MeetingMgmtService {
       const target = R.requireActivePerson(s.org, str(p.personId), i18nT('要切换的人员'));
       const noAdmin = !this.hasActiveAdmin();
       const actorIsAdmin = this.isAdmin(c.actorId);
+      // 在组织里管理员由企业管理定，这里按同一个判定看操作人还是不是管理员
+      const operatorOk = !!s.operatorId && this.isAdmin(s.operatorId);
       this.store.update((st) => {
         // 还没有管理员：第一次选的身份就是管理员（文档：第一次打开时把当前身份设为管理员）
         if (noAdmin) { st.settings.adminIds = [target.id]; st.operatorId = target.id; }
         // 本机操作人只在「还没有在职的管理员操作人」时才换成当前管理员（管理员切成别人后还能切回来）
-        else if (actorIsAdmin && !(st.operatorId && st.settings.adminIds.includes(st.operatorId) && R.activePerson(st.org, st.operatorId))) st.operatorId = c.actorId;
+        else if (actorIsAdmin && !operatorOk) st.operatorId = c.actorId;
         st.meId = target.id;
       });
       this.changed('all');
@@ -3277,6 +3351,14 @@ export class MeetingMgmtService {
     'settings.save': (c, p) => {
       this.requireAdmin(c, i18nT('修改系统设置'));
       const patch = p.patch && typeof p.patch === 'object' ? p.patch : {};
+      // 2.9.0：在组织里管理员 / 管理层由「企业管理 → 工作台权限」决定，这里不能改（原样带回来的不算改）
+      if (this.orgGoverned()) {
+        const cur = this.s().settings;
+        const same = (a: unknown, b: readonly string[]) => { const x = strArr(a); return x.length === b.length && x.every((id) => b.includes(id)); };
+        if ((patch.adminIds !== undefined && !same(patch.adminIds, cur.adminIds)) || (patch.managerIds !== undefined && !same(patch.managerIds, cur.managerIds ?? []))) {
+          throw new Error(i18nT('在组织里，管理员和管理层由「企业管理 → 工作台权限」决定，请到企业管理里改'));
+        }
+      }
       const settings = this.store.update((st) => {
         applySettingsPatch(st, patch);
         return st.settings;

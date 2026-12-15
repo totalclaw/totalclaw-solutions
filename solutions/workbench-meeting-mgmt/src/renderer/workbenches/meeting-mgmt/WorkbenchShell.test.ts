@@ -5,7 +5,7 @@ import { createPinia } from 'pinia';
 import { routeLocationKey, routerKey } from 'vue-router';
 import MeetingMgmtWorkbenchView from '../../views/MeetingMgmtWorkbenchView.vue';
 import MobileAccessCard from './MobileAccessCard.vue';
-import { mmBoot, mmNav, mmSettingsFocus, mmSettingsSection, openLink, resetMmSession } from './shared';
+import { mmBoot, mmNav, mmSettingsFocus, mmSettingsSection, openLink, resetMmSession, setMmHere } from './shared';
 import { operatorAdminId } from './meetingUi';
 import { assistBus, resetAssistBus } from './assistBus';
 
@@ -234,6 +234,39 @@ describe('会议智能管理外壳', () => {
     await flushPromises();
     expect(w2.find('[data-test="mm-tab-board"]').exists()).toBe(false);
     expect(mmNav.value.tab).toBe('home');
+  });
+
+  it('组织里（2.9.0）：页签按 orgPages；没授的页签回首页，从首页点进去的那一条照常打开、关掉后回首页', async () => {
+    setup({ boot: () => boot('u2', '赵磊', false, { me: { person: { id: 'u2', name: '赵磊', deptId: 'd1' }, isAdmin: false, canSeeBoard: false, orgPages: ['home', 'meetings'] } }) });
+    const w = mount(MeetingMgmtWorkbenchView, { global: { plugins: [createPinia()], mocks: { $t }, stubs: { HomeTab: true, MeetingsTab: true, TasksTab: true, ProjectsTab: true, SettingsTab: true, BoardTab: true }, provide: { [routerKey as symbol]: { push: vi.fn(), back: vi.fn() }, [routeLocationKey as symbol]: { path: '/workbenches/meeting-mgmt', params: {}, query: {} } } } });
+    wrappers.push(w);
+    await flushPromises();
+    expect(w.findAll('[role="tab"]').map((t) => t.attributes('data-test'))).toEqual(['mm-tab-home', 'mm-tab-meetings']);
+    mmNav.value = { tab: 'tasks', seq: mmNav.value.seq + 1 };
+    await flushPromises();
+    expect(mmNav.value.tab).toBe('home');
+    openLink({ kind: 'task', id: 't1' });
+    await flushPromises();
+    expect(mmNav.value.tab).toBe('tasks');
+    setMmHere(null);
+    await flushPromises();
+    expect(mmNav.value.tab).toBe('home');
+  });
+
+  it('组织里（2.9.0）：工作台自己的管理员名单为空也不给「载入演示数据」（管理员由企业管理定）；不在组织里照旧', async () => {
+    const empty = { org: { source: 'none', deptCount: 0, peopleCount: 0 } };
+    const settingsNoAdmin = (b: ReturnType<typeof boot>) => ({ ...b, settings: { ...b.settings, adminIds: [] } });
+    setup({ boot: () => settingsNoAdmin(boot('u2', '赵磊', false, { ...empty, me: { person: { id: 'u2', name: '赵磊', deptId: 'd1' }, isAdmin: false, orgPages: ['home'] } })), 'home.get': () => home('赵磊') });
+    const w = mountShell();
+    await flushPromises();
+    expect(w.find('[data-test="mm-no-org"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-demo-load"]').exists()).toBe(false);
+    w.unmount();
+    wrappers = wrappers.filter((x) => x !== w);
+    setup({ boot: () => settingsNoAdmin(boot('u2', '赵磊', false, empty)), 'home.get': () => home('赵磊') });
+    const w2 = mountShell();
+    await flushPromises();
+    expect(w2.find('[data-test="mm-demo-load"]').exists()).toBe(true);
   });
 
   it('管理员切换身份：调 identity.set 后刷新 boot', async () => {

@@ -36,7 +36,14 @@ export type MmOrgScope = (typeof MM_ORG_SCOPES)[number];
 // ─── 宿主给的组织权限能力（ctx.host.orgAccess）─────────────────────────
 // 形状照宿主的 SolutionOrgAccess；这里只按结构认，不引宿主的类型（不多一个宿主模块依赖，老版本 App 照常能装）。
 
-export interface MmOrgAccessSide { configured: boolean; access: boolean; dataScopes: readonly string[] | null }
+/** 页面模块上的判定（2.9.0，新版 App 才有）：能不能进、这个页面上的角色有哪些动作 */
+export interface MmOrgAccessModule { access: boolean; actions: readonly string[] }
+
+export interface MmOrgAccessSide {
+  configured: boolean; access: boolean; dataScopes: readonly string[] | null;
+  /** 按页面模块的判定（老版本 App 没有，见 orgPages.ts） */
+  modules?: Readonly<Record<string, MmOrgAccessModule>> | null;
+}
 
 export interface MmOrgAccessMine {
   userId: string;

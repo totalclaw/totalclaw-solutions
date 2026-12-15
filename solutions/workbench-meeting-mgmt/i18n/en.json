@@ -2251,5 +2251,10 @@
   "任务异议裁决": "Task objection arbitration",
   "生成 {name} 的手机页专属链接": "Generate the personal mobile link for {name}",
   "本机文件": "File on this computer",
-  "手机页专属链接": "Personal mobile link"
+  "手机页专属链接": "Personal mobile link",
+  "在组织里，管理员和管理层由「企业管理 → 工作台权限」决定，请到企业管理里改": "In an organization, admins and managers are decided under \"Enterprise Admin → Workbench Permissions\". Change them there.",
+  "你的组织在「企业管理 → 工作台权限」里统一管理这个工作台，这里的管理员和管理层不起作用，也不能改。": "Your organization manages this workbench under \"Enterprise Admin → Workbench Permissions\". The admins and managers here have no effect and cannot be changed.",
+  "页签：授权的范围选了哪些页面，就显示哪些（首页都有）。": "Tabs: only the pages selected in the access scope are shown (Home is always shown).",
+  "管理员：「设置」页上的角色有「指派」的人（内置角色里是负责人），能进系统设置、切换当前身份。": "Admins: people whose role on the \"Settings\" page includes \"Assign\" (the Owner built-in role). They can open System settings and switch the current identity.",
+  "看板：「看板」页上的角色有「读取明细」的人看全公司；其余只有部门负责人能看，看自己负责的部门。": "Dashboard: people whose role on the \"Dashboard\" page includes \"Read details\" see the whole company; otherwise only department heads can open it, and they see the departments they lead."
 }

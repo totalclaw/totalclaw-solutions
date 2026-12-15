@@ -1,0 +1,67 @@
+{
+  "id": "workbench-meeting-mgmt",
+  "version": "2.9.0",
+  "treeDigest": "e97abdde9a436573fbe81badddb0a8efe8fc8350922f294803141fdc4f1c8868",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 99863,
+      "sha256": "09654354639d4061c860a76cbea8c19f74aa979907c9946895ebdf46d1adf17b"
+    },
+    {
+      "path": "README.md",
+      "size": 1906,
+      "sha256": "37b98abec781ed7a3128a257e95181671e0391da6bdeb0f5573bedd364e49a1c"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 2061,
+      "sha256": "23d340f737f823c449535ce95c3e50bdda130cad79cc681a36c5f927c3b88f06"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 1393888,
+      "sha256": "7bad1317ed84941982733a26312a74d2a2d2b5b75ad9ee09492940916fa61fd2"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 1612547,
+      "sha256": "57fb00b04d5c3942df1bc4def097635fdb331d76e3c590da8c6e45f636a75569"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 353103,
+      "sha256": "8f002ab8546e005b645e3c1c721864b46e9a3c5d8448347258d3b5ff95856325"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 287801,
+      "sha256": "ebe13754852ee885634cae71555a33c725c975560657762a3e1b413c4225f480"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 222453,
+      "sha256": "b6b12592ebfba1da6ed013f6db1cc221f51948e9729251c48137b2b80e7642db"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 233286,
+      "sha256": "e20415219327e8928042482dbc82c183385a6433a3f81b9eab96f152623a9c32"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 258657,
+      "sha256": "6f1eb32610966227b1c95c7f9b5cb433fbfa0769d92b560e4ce2e8ee290f5dd3"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2817,
+      "sha256": "790513c3206b16a2295c24adf9338a2a4067d98a08be18843c84f0863bda5451"
+    }
+  ]
+}

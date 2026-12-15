@@ -122,6 +122,14 @@
       "from": "main/services/meetingMgmt/orgImport.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/orgPages.test.ts",
+      "from": "main/services/meetingMgmt/orgPages.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/orgPages.ts",
+      "from": "main/services/meetingMgmt/orgPages.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/asrChunks.test.ts",
       "from": "main/services/meetingMgmt/pipeline/asrChunks.test.ts"
     },
@@ -360,6 +368,10 @@
     {
       "path": "src/main/services/meetingMgmt/service.notify12.test.ts",
       "from": "main/services/meetingMgmt/service.notify12.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.orgPages.test.ts",
+      "from": "main/services/meetingMgmt/service.orgPages.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/service.reminders.test.ts",

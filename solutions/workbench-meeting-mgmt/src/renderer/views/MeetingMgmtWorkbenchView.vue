@@ -247,7 +247,7 @@ import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
 import MeetingAssistant from '../workbenches/meeting-mgmt/MeetingAssistant.vue';
 import { assistBus, useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
 import {
-  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackInline, mmBackLabel, mmBoot, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
+  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackInline, mmBackLabel, mmBoot, mmHere, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
   parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
 } from '../workbenches/meeting-mgmt/shared';
 import {
@@ -262,6 +262,7 @@ const TABS: Array<{ key: MmTab; title: string }> = [
   { key: 'tasks', title: i18nT('任务') },
   { key: 'projects', title: i18nT('项目') },
   // 看板（2.1.0）：管理员 / 管理层看全公司，部门负责人看自己负责的部门；其他人看不到这个页签
+  // （2.9.0 在组织里：授了「看板」页才有；全公司要看板页上有「读取明细」）
   { key: 'board', title: i18nT('看板') },
   { key: 'settings', title: i18nT('系统设置') },
 ];
@@ -288,9 +289,18 @@ const roleByTab = reactive<Partial<Record<MmTab, string>>>({});
 /** 配置引导：管理员第一次打开（还没走完）时自动弹一次；右上角按钮随时再打开 */
 const setupOpen = ref(false);
 
-const canAdmin = computed(() => !!me.value?.isAdmin || (boot.value?.settings.adminIds.length ?? 0) === 0);
+/** 页签、管理员由企业管理决定（2.9.0，组织成员 + 新版 App）：这时工作台自己的管理员名单不起作用 */
+const orgManaged = computed(() => !!me.value?.orgPages);
+const canAdmin = computed(() => !!me.value?.isAdmin || (!orgManaged.value && (boot.value?.settings.adminIds.length ?? 0) === 0));
 const canSwitch = computed(() => !!boot.value && (boot.value.canSwitchIdentity ?? (canAdmin.value || !!operatorAdminId.value)));
-const visibleTabs = computed(() => TABS.filter((t) => (t.key !== 'settings' || !!me.value?.isAdmin) && (t.key !== 'board' || !!me.value?.canSeeBoard)));
+/** 能不能进这个页签：系统设置只给管理员，看板只给 canSeeBoard 的人；在组织里会议 / 任务 / 项目也按授权的页面 */
+function pageAllowed(k: MmTab): boolean {
+  if (k === 'settings') return !!me.value?.isAdmin;
+  if (k === 'board') return !!me.value?.canSeeBoard;
+  const pages = me.value?.orgPages;
+  return !pages || pages.includes(k);
+}
+const visibleTabs = computed(() => TABS.filter((t) => pageAllowed(t.key)));
 /** 可见性规则和原来一样（上面 visibleTabs），只是按组摆；组里一个都看不到就整组不出 */
 const tabGroups = computed(() => TAB_GROUPS
   .map((g) => ({ key: g.key, tabs: visibleTabs.value.filter((t) => g.tabs.includes(t.key)) }))
@@ -414,7 +424,8 @@ const switching = ref(false);
 const people = ref<MmPeople>({ depts: [], people: [] });
 const idGroups = computed(() => groupPeopleByDept(people.value, idQuery.value));
 const operatorName = computed(() => people.value.people.find((p) => p.id === operatorAdminId.value)?.name || '');
-const isAdminId = (id: string) => (boot.value?.settings.adminIds || []).includes(id);
+/** 身份列表里的「管理员」标记：在组织里管理员由企业管理定，工作台自己的名单不算，不标 */
+const isAdminId = (id: string) => !orgManaged.value && (boot.value?.settings.adminIds || []).includes(id);
 
 async function openSwitcher(): Promise<void> {
   if (!canSwitch.value) return;
@@ -539,10 +550,11 @@ watch(() => me.value?.person?.id, (id, prev) => {
   for (const k of Object.keys(roleByTab)) delete roleByTab[k as MmTab];
   if (prev && id !== prev) resetMmSession();
 });
-// 系统设置只对管理员显示
-watch([active, () => me.value?.isAdmin, boot], () => {
-  if (boot.value && active.value === 'settings' && !me.value?.isAdmin) goTab('home');
-  if (boot.value && active.value === 'board' && !me.value?.canSeeBoard) goTab('home');
+// 系统设置只对管理员显示；看板只对 canSeeBoard 的人；在组织里没授的页面也回首页 ——
+// 但从首页待办、通知点进去的那一条（mmHere）照常打开办理，关掉详情后再回首页
+watch([active, () => me.value?.isAdmin, () => me.value?.canSeeBoard, () => me.value?.orgPages, mmHere, boot], () => {
+  if (!boot.value || pageAllowed(active.value)) return;
+  if ((active.value === 'settings' || active.value === 'board') || !mmHere.value) goTab('home');
 });
 
 // 点了「转写完成 / 失败」的系统通知：主进程把窗口导航到 ?mmOpen=meeting:<id>，这里打开会议详情，再把参数去掉（刷新不重复打开）

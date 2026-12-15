@@ -12222,6 +12222,47 @@ function displayScopes(scopes) {
   return MM_ORG_SCOPES.filter((s) => has.has(s));
 }
 
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgPages.ts
+var MM_ORG_PAGES = ["meetings", "tasks", "projects", "board", "settings"];
+var MM_PAGES_NONE = Object.freeze({ pages: [], admin: false, wholeBoard: false });
+var hasPageModules = (side) => {
+  const mods = side?.modules;
+  return !!mods && typeof mods === "object" && MM_ORG_PAGES.some((p) => Object.prototype.hasOwnProperty.call(mods, p));
+};
+function orgPagesSupported(mine, table) {
+  if (mine && (hasPageModules(mine.pc) || hasPageModules(mine.mobile))) return true;
+  return !!table?.members?.some((m) => hasPageModules(m.pc) || hasPageModules(m.mobile));
+}
+function sidePages(side) {
+  if (!side || !side.configured || !side.access || !hasPageModules(side)) return MM_PAGES_NONE;
+  const mods = side.modules;
+  const acts = (p) => Array.isArray(mods[p]?.actions) ? mods[p].actions : [];
+  const pages = MM_ORG_PAGES.filter((p) => !!mods[p]?.access && (p !== "settings" || acts(p).includes("assign")));
+  return { pages, admin: pages.includes("settings"), wholeBoard: pages.includes("board") && acts("board").includes("read_detail") };
+}
+function capPages(target, cap) {
+  const pages = target.pages.filter((p) => cap.pages.includes(p));
+  return { pages, admin: target.admin && cap.admin && pages.includes("settings"), wholeBoard: target.wholeBoard && cap.wholeBoard && pages.includes("board") };
+}
+function accountPages(mine) {
+  if (!mine || mine.expired) return MM_PAGES_NONE;
+  return sidePages(mine.pc);
+}
+function resolveOrgPages(i) {
+  const { mine, table, origin } = i;
+  if (!orgConfigured(mine, table) || !orgPagesSupported(mine, table)) return { governed: false };
+  if (i.ownPersona && mine && mine[origin]?.configured) {
+    if (mine.expired) return { governed: true, via: "expired", ...MM_PAGES_NONE };
+    return { governed: true, via: "account", ...sidePages(mine[origin]) };
+  }
+  if (table?.expired) return { governed: true, via: "expired", ...MM_PAGES_NONE };
+  const member = table ? matchMember(i.person, table.members, i.trustWecomId) : null;
+  if (!member) return { governed: true, via: "unmatched", ...MM_PAGES_NONE };
+  let role = sidePages(member[origin]);
+  if (origin === "pc" && !i.ownPersona && mine?.pc?.configured) role = capPages(role, accountPages(mine));
+  return { governed: true, via: "member", ...role };
+}
+
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var DAY2 = 864e5;
@@ -21516,11 +21557,71 @@ var MeetingMgmtService = class {
   }
   isAdmin(id) {
     const s = this.s();
-    return !!id && s.settings.adminIds.includes(id) && !!activePerson(s.org, id);
+    if (!id || !activePerson(s.org, id)) return false;
+    const op = this.orgPages(id);
+    if (op.governed) return op.admin;
+    return s.settings.adminIds.includes(id);
   }
   hasActiveAdmin() {
     const s = this.s();
+    if (this.orgGoverned()) return true;
     return s.settings.adminIds.some((id) => !!activePerson(s.org, id));
+  }
+  /** 看板看全公司（管理层）：在组织里 = 看板页上的角色有「读取明细」；否则 = 工作台自己的管理层名单 */
+  isManager(id) {
+    if (!id) return false;
+    const op = this.orgPages(id);
+    if (op.governed) return op.wholeBoard;
+    return (this.s().settings.managerIds ?? []).includes(id);
+  }
+  // ─── 组织页面权限（2.9.0，口径见 orgPages.ts）──────────────────────────
+  orgAccessData() {
+    const oa = this.ext.orgAccess;
+    if (!oa) return null;
+    try {
+      return { mine: oa.mine(), table: oa.members() };
+    } catch (e) {
+      this.warn("org access read failed", { error: e?.message });
+      return null;
+    }
+  }
+  /** 页签和管理员是不是由企业管理决定（组织管这个工作台、宿主按页面给） */
+  orgGoverned() {
+    const d = this.orgAccessData();
+    return !!d && orgConfigured(d.mine, d.table) && orgPagesSupported(d.mine, d.table);
+  }
+  /**
+   * 坐在电脑前的人的身份：本机操作人是登录账号且在组织里是管理员时就是操作人（切成别人代办后还能切回来），
+   * 否则是当前身份。不经 isAdmin（isAdmin 要用到它）。
+   */
+  ownPersonaId(d) {
+    const s = this.s();
+    const operator = activePerson(s.org, s.operatorId);
+    return operator && accountPages(d.mine).admin ? operator.id : s.meId;
+  }
+  /** 这个人在这次调用里能进哪些页面、是不是管理员；governed=false = 按工作台原来的规则 */
+  orgPages(pid) {
+    if (!pid || !this.ext.orgAccess) return { governed: false };
+    const frame = this.callFrame.getStore();
+    const hit = frame?.pages?.get(pid);
+    if (hit) return hit;
+    const d = this.orgAccessData();
+    const origin = frame?.origin ?? "pc";
+    let r = { governed: false };
+    if (d) {
+      const s = this.s();
+      const person = s.org.people.find((x) => x.id === pid);
+      r = resolveOrgPages({
+        mine: d.mine,
+        table: d.table,
+        person,
+        origin,
+        ownPersona: origin === "pc" && pid === this.ownPersonaId(d),
+        trustWecomId: s.org.source === "wecom" || s.org.source === "import" || !!person?.wecomIdManual
+      });
+    }
+    if (frame) (frame.pages ??= /* @__PURE__ */ new Map()).set(pid, r);
+    return r;
   }
   me(c) {
     const p = activePerson(this.s().org, c.actorId);
@@ -21536,13 +21637,16 @@ var MeetingMgmtService = class {
     const s = this.s();
     const person = activePerson(s.org, id);
     const ds = this.dataScope(person?.id);
+    const op = this.orgPages(person?.id);
     return {
       person,
       isAdmin: this.isAdmin(person?.id),
       // 2.1.0 起所有人都能建项目（用户 2026-12-08 定）
       canCreateProject: !!person,
-      isManager: !!person && (s.settings.managerIds ?? []).includes(person.id),
+      isManager: !!person && this.isManager(person.id),
       canSeeBoard: !!person && !!this.boardFor(person.id),
+      // 2.9.0：页签由企业管理决定时带上能进的页签（首页恒有）；没有这个字段 = 按原来的规则
+      ...op.governed ? { orgPages: ["home", ...op.pages] } : {},
       // 2.7.0：组织管理员限了这个人能看哪些数据时带上（界面在身份旁边写一句；没限就没有这个字段）
       ...ds.restricted ? { dataScope: { scopes: displayScopes(ds.scopes), via: ds.via } } : {}
     };
@@ -21608,7 +21712,9 @@ var MeetingMgmtService = class {
    */
   boardFor(pid) {
     const s = this.s();
-    const scope = boardScopeFor(s.org, pid, { isAdmin: this.isAdmin(pid), isManager: (s.settings.managerIds ?? []).includes(pid) });
+    const op = this.orgPages(pid);
+    if (op.governed && !op.pages.includes("board")) return null;
+    const scope = boardScopeFor(s.org, pid, { isAdmin: op.governed ? false : this.isAdmin(pid), isManager: this.isManager(pid) });
     if (!scope) return null;
     const ds = this.dataScope(pid);
     if (!ds.restricted) return { scope, tasks: s.tasks };
@@ -22319,11 +22425,12 @@ var MeetingMgmtService = class {
       const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n23.t)("\u8981\u5207\u6362\u7684\u4EBA\u5458"));
       const noAdmin = !this.hasActiveAdmin();
       const actorIsAdmin = this.isAdmin(c.actorId);
+      const operatorOk = !!s.operatorId && this.isAdmin(s.operatorId);
       this.store.update((st) => {
         if (noAdmin) {
           st.settings.adminIds = [target.id];
           st.operatorId = target.id;
-        } else if (actorIsAdmin && !(st.operatorId && st.settings.adminIds.includes(st.operatorId) && activePerson(st.org, st.operatorId))) st.operatorId = c.actorId;
+        } else if (actorIsAdmin && !operatorOk) st.operatorId = c.actorId;
         st.meId = target.id;
       });
       this.changed("all");
@@ -24305,6 +24412,16 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     "settings.save": (c, p) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u4FEE\u6539\u7CFB\u7EDF\u8BBE\u7F6E"));
       const patch = p.patch && typeof p.patch === "object" ? p.patch : {};
+      if (this.orgGoverned()) {
+        const cur = this.s().settings;
+        const same = (a, b) => {
+          const x = strArr(a);
+          return x.length === b.length && x.every((id) => b.includes(id));
+        };
+        if (patch.adminIds !== void 0 && !same(patch.adminIds, cur.adminIds) || patch.managerIds !== void 0 && !same(patch.managerIds, cur.managerIds ?? [])) {
+          throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\uFF0C\u7BA1\u7406\u5458\u548C\u7BA1\u7406\u5C42\u7531\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u51B3\u5B9A\uFF0C\u8BF7\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u6539"));
+        }
+      }
       const settings = this.store.update((st) => {
         applySettingsPatch(st, patch);
         return st.settings;

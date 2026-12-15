@@ -2251,5 +2251,10 @@
   "任务异议裁决": "Keputusan bantahan tugasan",
   "生成 {name} 的手机页专属链接": "Jana pautan mudah alih peribadi untuk {name}",
   "本机文件": "Fail pada komputer ini",
-  "手机页专属链接": "Pautan mudah alih peribadi"
+  "手机页专属链接": "Pautan mudah alih peribadi",
+  "在组织里，管理员和管理层由「企业管理 → 工作台权限」决定，请到企业管理里改": "Dalam organisasi, pentadbir dan pengurusan ditentukan di \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\". Tukar di sana.",
+  "你的组织在「企业管理 → 工作台权限」里统一管理这个工作台，这里的管理员和管理层不起作用，也不能改。": "Organisasi anda mengurus meja kerja ini di \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\". Pentadbir dan pengurusan di sini tidak berkesan dan tidak boleh ditukar.",
+  "页签：授权的范围选了哪些页面，就显示哪些（首页都有）。": "Tab: hanya halaman yang dipilih dalam skop akses dipaparkan (Laman utama sentiasa dipaparkan).",
+  "管理员：「设置」页上的角色有「指派」的人（内置角色里是负责人），能进系统设置、切换当前身份。": "Pentadbir: mereka yang peranannya pada halaman \"Tetapan\" termasuk \"Tugaskan\" (peranan terbina Pemilik). Mereka boleh membuka Tetapan sistem dan menukar identiti semasa.",
+  "看板：「看板」页上的角色有「读取明细」的人看全公司；其余只有部门负责人能看，看自己负责的部门。": "Papan pemuka: mereka yang peranannya pada halaman \"Papan pemuka\" termasuk \"Baca butiran\" melihat seluruh syarikat; selain itu hanya ketua jabatan boleh membukanya dan melihat jabatan yang mereka ketuai."
 }

@@ -2251,5 +2251,10 @@
   "任务异议裁决": "Phán quyết phản đối nhiệm vụ",
   "生成 {name} 的手机页专属链接": "Tạo liên kết di động riêng cho {name}",
   "本机文件": "Tệp trên máy này",
-  "手机页专属链接": "Liên kết di động riêng"
+  "手机页专属链接": "Liên kết di động riêng",
+  "在组织里，管理员和管理层由「企业管理 → 工作台权限」决定，请到企业管理里改": "Trong tổ chức, quản trị viên và cấp quản lý do \"Quản lý doanh nghiệp → Quyền bàn làm việc\" quyết định. Hãy thay đổi ở đó.",
+  "你的组织在「企业管理 → 工作台权限」里统一管理这个工作台，这里的管理员和管理层不起作用，也不能改。": "Tổ chức của bạn quản lý bàn làm việc này tại \"Quản lý doanh nghiệp → Quyền bàn làm việc\". Quản trị viên và cấp quản lý ở đây không có tác dụng và không thể thay đổi.",
+  "页签：授权的范围选了哪些页面，就显示哪些（首页都有）。": "Thẻ: chỉ hiện các trang được chọn trong phạm vi phân quyền (Trang chủ luôn hiện).",
+  "管理员：「设置」页上的角色有「指派」的人（内置角色里是负责人），能进系统设置、切换当前身份。": "Quản trị viên: người có vai trò trên trang \"Cài đặt\" bao gồm \"Giao việc\" (vai trò Người phụ trách có sẵn). Họ có thể mở Cài đặt hệ thống và đổi danh tính hiện tại.",
+  "看板：「看板」页上的角色有「读取明细」的人看全公司；其余只有部门负责人能看，看自己负责的部门。": "Bảng theo dõi: người có vai trò trên trang \"Bảng theo dõi\" bao gồm \"Đọc chi tiết\" thấy toàn công ty; những người khác chỉ trưởng phòng mới mở được và thấy các phòng mình phụ trách."
 }
