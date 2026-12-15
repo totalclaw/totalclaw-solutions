@@ -22,6 +22,7 @@ import {storyboardJobs} from './storyboard-jobs.mjs'
 import {mediaLibrary,hostAsr} from './media-lib.mjs'
 import {handleAi} from './ai-edit.mjs'
 import {projectFolders,handleProjectFolders,DEFAULT_ID} from './project-folders.mjs'
+import {projectStore,handleProjectStore} from './project-store.mjs'
 import {replaceFile, writeFileAtomic} from './atomic-file.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
@@ -30,7 +31,9 @@ const project=dirname(here)
 const work=process.env.FRAME_STUDIO_WORK||join(project,'work')
 const data=join(work,'personal-studio')
 // 我的项目：每个项目（含默认项目）的本机文件夹，可在卡片上打开、更改位置（见 project-folders.mjs）
-const folders=projectFolders({work,data,appDir:dirname(dirname(project))}) // 安装目录的上一级：各版本的安装目录都不能当项目文件夹
+const folders=projectFolders({work,data,appDir:dirname(dirname(project)),onMedia:(...a)=>projects.noteMedia(...a)}) // 安装目录的上一级：各版本的安装目录都不能当项目文件夹
+// 「我的项目」记录备份：换了浏览器存储（开发版 / 安装版、换端口）也能把项目找回来（见 project-store.mjs）
+const projects=projectStore({data,folders})
 const port=Number(process.env.FRAME_STUDIO_PORT)||47835
 const embed=process.env.FRAME_STUDIO_EMBED==='1'
 // 方案内运行时文本模型走宿主主模型（见 services/writer.mjs）；页面据 data-host-writer 不再要求填 DeepSeek 密钥
@@ -223,6 +226,7 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
         return await (await import('./works.mjs')).handleWorks(req,res,url,{work,root,library,libtv:libtvRunner(libtvBin)})
       }
       if(url.pathname.startsWith('/api/project-folders/'))return await handleProjectFolders(req,res,url,folders)
+      if(url.pathname.startsWith('/api/project-store/'))return await handleProjectStore(req,res,url,projects)
       if(url.pathname.startsWith('/api/marketing/'))return await (await import('./marketing.mjs')).handleMarketing(req,res,url)
       if(url.pathname.startsWith('/api/brand/'))return await (await import('./brand-profile.mjs')).handleBrand(req,res,url,{work})
       // 本地模型（人脸检测 / 中文图文向量）：下载、安装、状态、偏好（离线 / 在线），文件给浏览器里的 onnxruntime 读

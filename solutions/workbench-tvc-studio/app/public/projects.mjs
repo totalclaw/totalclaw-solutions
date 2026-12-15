@@ -9,7 +9,8 @@ import {currentVideoAppearance,videoPhotoRevision} from './asset-appearance.mjs'
 import {normalizeSceneSettings} from './asset-images.mjs'
 import {invalidateVideoAppearance} from './video-prompts.mjs'
 import {mergeInventoryArchive} from './inventory-archive.mjs'
-import {mirrorFile} from './project-folders.mjs'
+import {mirrorFile,localFolders,syncFolder} from './project-folders.mjs'
+import {backupApi,planSync} from './project-backup.mjs'
 
 const database = new Promise((resolve,reject)=>{
   const req = indexedDB.open('frame-studio-projects',1)
@@ -49,6 +50,9 @@ async function requireLiveProject(media,id){
   }
 }
 export async function getProject(id){
+  // 刚从工作目录备份里取回的项目：等它的生成文件还原进浏览器存储再打开（最多等 30 秒，之后照常打开，文件陆续补上）
+  const pending=restoringMedia.get(id)
+  if(pending)await Promise.race([pending,new Promise(r=>setTimeout(r,30000))])
   const project=await transaction(['projects','media'],'readonly',async tx=>{
     if(await read(tx.objectStore('media').getKey(deletionKey(id))))return
     return read(tx.objectStore('projects').get(id))
@@ -60,7 +64,7 @@ export async function getProject(id){
   }
   return project
 }
-export const listProjects=()=>transaction(['projects','media'],'readonly',async tx=>{
+const listLocal=()=>transaction(['projects','media'],'readonly',async tx=>{
   // An already-open tab running older code might have written a deleted draft.
   const deletedRange=IDBKeyRange.bound(['deleted-project'],['deleted-project',[]])
   const [projects,markers]=await Promise.all([
@@ -69,6 +73,72 @@ export const listProjects=()=>transaction(['projects','media'],'readonly',async 
   const deleted=new Set(markers.map(key=>key[1]))
   return projects.filter(p=>!deleted.has(p.id))
 })
+// ── 「我的项目」备份到本机工作目录（见 project-backup.mjs、app/local/project-store.mjs） ──
+// 浏览器存储按「页面地址 + 外层页面地址」分开：开发版 / 安装版、换端口都是另一份存储。列项目时先和工作目录里的备份对一遍：
+// 备份里有、这份存储里没有（或备份更新）的取回来；这份存储里有、备份没有（或更新）的推上去，顺带把生成文件补进项目文件夹。
+const restoringMedia=new Map()
+let syncing=null
+const deletedLocally=()=>transaction('media','readonly',async tx=>new Set((await read(tx.objectStore('media').getAllKeys(IDBKeyRange.bound(['deleted-project'],['deleted-project',[]])))).map(key=>key[1])))
+const localRecord=id=>transaction('projects','readonly',tx=>read(tx.objectStore('projects').get(id)))
+async function restoreRecord(project){
+  await transaction(['projects','media'],'readwrite',async tx=>{
+    await requireLiveProject(tx.objectStore('media'),project.id)
+    await read(tx.objectStore('projects').put(project))
+  })
+}
+/** 备份里登记的生成文件，浏览器存储里没有的逐个取回（一次一个，不占满本机服务） */
+function restoreMedia(id,list){
+  const run=(async()=>{
+    for(const {key} of list){
+      try{
+        if(await transaction('media','readonly',tx=>read(tx.objectStore('media').getKey(key))))continue
+        const blob=await backupApi.media(id,key)
+        await transaction('media','readwrite',async tx=>{const media=tx.objectStore('media');await requireLiveProject(media,id);await read(media.put(blob,key))})
+      }catch(err){console.warn('取回项目文件失败',key,err?.message||err)}
+    }
+  })()
+  restoringMedia.set(id,run)
+  run.finally(()=>{if(restoringMedia.get(id)===run)restoringMedia.delete(id)})
+  return run
+}
+async function syncWithDisk(){
+  const [remote,local,deleted]=await Promise.all([backupApi.list(),listLocal(),deletedLocally()])
+  const plan=planSync(local,remote,deleted)
+  for(const id of plan.drop){try{await deleteLocal(id)}catch(err){console.warn('同步删除失败',id,err?.message||err)}}
+  for(const id of plan.restore){
+    try{
+      const rec=await backupApi.get(id)
+      if(!rec?.project||rec.project.id!==id)continue
+      await restoreRecord(rec.project)
+      if(rec.media.length)void restoreMedia(id,rec.media)
+    }catch(err){console.warn('从备份取回项目失败',id,err?.message||err)}
+  }
+  for(const id of plan.push){
+    const p=local.find(x=>x.id===id)
+    try{
+      await backupApi.put(p)
+      void projectMediaFiles(id).then(items=>syncFolder(id,projectName(p,''),items)).catch(()=>{})
+    }catch(err){console.warn('备份项目失败',id,err?.message||err)}
+  }
+}
+export async function listProjects(){
+  if(localFolders()){
+    if(!syncing)syncing=syncWithDisk().catch(err=>console.warn('项目备份同步失败',err?.message||err)).finally(()=>{syncing=null})
+    await Promise.race([syncing,new Promise(r=>setTimeout(r,8000))])
+  }
+  return listLocal()
+}
+// 每次保存后 1.2 秒把最新记录推到备份（连续保存只推最后一次）
+const backupTimers=new Map()
+function scheduleBackup(id){
+  if(!localFolders())return
+  clearTimeout(backupTimers.get(id))
+  backupTimers.set(id,setTimeout(async()=>{
+    backupTimers.delete(id)
+    try{const p=await localRecord(id);if(p)await backupApi.put(p)}catch(err){console.warn('项目备份失败',id,err?.message||err)}
+  },1200))
+}
+
 function mergeImageRequest(asset,latest){
   // An older tab may autosave while the issuing tab is closing or reloading.
   // Remember finished request IDs too, so a late save cannot resurrect one.
@@ -364,7 +434,7 @@ export const saveProject=p=>transaction(['projects','media'],'readwrite',async t
   mergeStoryboardReceipts(p,previous)
   await read(store.put(p))
   return previous
-})
+}).then(previous=>{scheduleBackup(p.id);return previous})
 
 export function storyboardInput(project){
   const story=project.stories.find(s=>s.id===project.selected)
@@ -455,6 +525,12 @@ export const projectMediaFiles=id=>transaction('media','readonly',async tx=>{
 export const getMedia=key=>transaction('media','readonly',tx=>read(tx.objectStore('media').get(key)))
 
 export async function deleteProject(id){
+  await deleteLocal(id)
+  // 备份里也标成已删除：别的浏览器存储里的旧副本不会再把它带回来
+  clearTimeout(backupTimers.get(id));backupTimers.delete(id)
+  if(localFolders())await backupApi.remove(id).catch(err=>console.warn('删除项目备份失败',id,err?.message||err))
+}
+async function deleteLocal(id){
   if(typeof id!=='string'||!id||id.includes('/'))throw new Error('项目编号无效。')
   await transaction(['projects','media'],'readwrite',async tx=>{
     const media=tx.objectStore('media')

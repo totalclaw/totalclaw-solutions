@@ -1,5 +1,5 @@
 // 「我的项目」里每个项目的本机文件夹：卡片和默认项目页显示位置，可以打开、更改位置。
-// 项目草稿本身存在页面的浏览器存储（IndexedDB）里；这里存的是项目生成的文件副本：分镜视频、音频、分镜图、导出的成片。
+// 项目草稿存在页面的浏览器存储（IndexedDB）里，另有一份记录备份在 project-store.mjs；这里存的是项目生成的文件副本：分镜视频、音频、分镜图、导出的成片。
 // 默认位置：<work>/项目/<项目名>-<编号前 8 位>；默认项目是 <work>/默认项目（works.mjs 的作品库）。
 // 位置登记在 <work>/personal-studio/project-folders.json：第一次写文件时定下文件夹名，之后项目改名也不换文件夹。
 import {createWriteStream} from 'node:fs'
@@ -82,6 +82,8 @@ export function projectFolders(o) {
     await mkdir(dirname(regFile), {recursive: true})
     await writeFileAtomic(regFile, JSON.stringify(reg, null, 1))
   }
+  // 文件写好（或已有）后告诉项目备份（project-store.mjs）：哪个媒体键对应哪个文件，换一份浏览器存储时能还原
+  const noted = (id, key, rel, type, size) => Promise.resolve(o.onMedia?.(id, key, rel, type, size)).catch(() => {})
   const checkId = id => { if (id !== DEFAULT_ID && !ID.test(String(id || ''))) throw Object.assign(new Error('项目编号无效。'), {status: 400}) }
   const defaultPath = (id, name) => id === DEFAULT_ID ? join(o.work, '默认项目') : join(o.work, '项目', `${safeName(name, '未命名创意')}-${String(id).slice(0, 8)}`)
 
@@ -110,13 +112,14 @@ export function projectFolders(o) {
     if (!rel) { req.resume(); return {skipped: true} }
     const dir = await ensure(id, name)
     const target = join(dir, rel)
-    try { if ((await stat(target)).size === Number(size)) { req.resume(); return {path: target, existed: true} } } catch { /* 还没有 */ }
+    try { if ((await stat(target)).size === Number(size)) { req.resume(); await noted(id, key, rel, type, size); return {path: target, existed: true} } } catch { /* 还没有 */ }
     await mkdir(dirname(target), {recursive: true})
     const part = `${target}.${process.pid}.${Date.now()}.part`
     try {
       await pipeline(req, createWriteStream(part))
       await replaceFile(part, target)
     } catch (e) { await rm(part, {force: true}).catch(() => {}); throw e }
+    await noted(id, key, rel, type, size)
     return {path: target}
   }
   /** 页面列出 IndexedDB 里这个项目的文件，返回文件夹里还没有的（用来补齐以前生成的） */
@@ -126,7 +129,7 @@ export function projectFolders(o) {
     for (const it of Array.isArray(items) ? items.slice(0, 2000) : []) {
       const rel = fileFor(it?.key, it?.type, it?.label)
       if (!rel || !String(it.key).startsWith(id + '/')) continue
-      try { if ((await stat(join(path, rel))).size === Number(it.size)) continue } catch { /* 缺 */ }
+      try { if ((await stat(join(path, rel))).size === Number(it.size)) { await noted(id, it.key, rel, it.type, it.size); continue } } catch { /* 缺 */ }
       out.push(it.key)
     }
     return out

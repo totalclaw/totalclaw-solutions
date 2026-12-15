@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.15",
+      "version": "1.5.16",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 309,
-      "size": 6084361,
-      "treeDigest": "2bfb7cb92d068c9911a06775e14bdc55373352a5bb98aeaff11b5d54d62de8d3",
+      "fileCount": 311,
+      "size": 6108947,
+      "treeDigest": "a43fae2e0a3f16fd520dccab8c90e4659e875ef17f17916d20946650aa4fcbf9",
       "largeAssets": [],
-      "changelog": "- 生成被内容审核拦下（火山方舟 / BytePlus 自有模型、fal 或自定义服务、LibTV）时不再当报错：画布节点和「AI 图片 / 视频生成」页用提醒色直接提示「提示词含有敏感词，请修改后再生成。」（参考图、生成结果被拦各有对应说法），不再显示「火山方舟返回错误（400）」和上游的英文原文、Request id。分镜生成被拦时失败原因也换成同样的提示。\n- 画布节点里的报错最多显示 4 行，不再两行就截断；全文仍在鼠标悬停提示里。",
+      "changelog": "「我的项目」里的项目不再“丢”：\n\n- 原因：项目只存在工作台页面的浏览器存储里，而浏览器存储按「页面地址 + 外层页面地址」分开。同一台电脑上，工作台在开发版 qiye-app 和安装版里打开、或本机服务换了端口，用的是另一份空存储，做过的项目就看不到了（数据其实还在原来那份存储里）。\n- 现在每个项目的记录（故事、分镜、资产、配音设置、各功能页的内容）保存后都备份一份到工作目录，生成的分镜视频、音频、分镜图、成片按文件登记。工作台一打开、以及列项目时，和备份对一遍：这份存储里没有的项目从备份取回，连同生成文件一起还原；这份存储里有、备份里没有的推上去。\n- 资产图、参考照片多的项目（记录里图片动辄上百 MB）：大图片单独存成文件、按内容去重，只传一次，之后每次保存只传项目记录本身。\n- 在一处删除的项目，备份里记为已删除，另一份存储里的副本也会删掉，不会再冒出来。\n- 以前只在另一份存储里的项目：在那边（例如开发版）打开一次工作台，就会备份到工作目录，之后在安装版里也能看到。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

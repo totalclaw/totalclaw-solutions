@@ -3017,6 +3017,8 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
         return
       }
     }catch(err){storageError=err.message}
+    // 一打开就和工作目录里的项目备份对一遍（换了浏览器存储——开发版 / 安装版、换端口——做过的项目从备份取回），不等它
+    void listProjects().catch(()=>{})
     try{const last=localStorage.getItem('frame-studio-active');if(last){const draft=await getProject(last);if(draft){p=draft;p.reachedStage=reachedStage(p);if(updateSavedAssets(p))await persist();p.stage=Math.min(p.stage,maxStage(p));await loadMedia();saved=true}}}
     catch(err){storageError='本地草稿库不可用，本页仍可进行创作。'}
     render()
