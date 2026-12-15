@@ -1016,3 +1016,8 @@ button.tp-opt{font:inherit;color:inherit;text-align:start;width:100%}
 .asset-image-status small.asset-eta{color:#b9bdb6;font-size:12px}
 .video-viewer .video-viewport{position:relative;min-height:0;overflow:hidden;background:#000}
 .video-viewer .video-viewport video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+/* 新建项目框：同一功能做过的项目，点一下接着做 */
+.nw-recent{display:grid;gap:6px;margin-top:14px}
+.nw-recent .nw-item{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:start;min-width:0}
+.nw-recent .nw-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.nw-recent .nw-item .tiny{flex:none}

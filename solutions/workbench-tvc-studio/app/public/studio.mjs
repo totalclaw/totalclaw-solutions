@@ -56,6 +56,7 @@ import {initPolish} from './polish-module.mjs'
 import {isModelSetupError} from './model-setup.mjs'
 import {setSubtitleOption} from './film-subtitles.mjs'
 import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs'
+import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
 
   loadLanguage()
   // 跟随 qiye-app 系统语言：嵌在 qiye-app 里时地址带 ?hostLang=（宿主 <html lang>），宿主语言变了才覆盖手动选的语言
@@ -71,22 +72,34 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
   // 独立页面（我的项目、批量分剪…）：和 Studio 主区域同级，同一时间只显示一个；离开页面回到 Studio 用 pages.show('studio')
   const pages=createPages(root)
   pages.painter('studio',()=>render())
+  // 各功能页的工作状态存进当前项目（project.work[存档名]，见 work-state.mjs）；内容没变不重存
+  const workSigs=new Map()
+  const work={
+    project:()=>p?{id:p.id,name:projectName(p,t('未命名创意'))}:null,
+    load(key){const v=p?.work?.[key];if(!v)return null;workSigs.set(p.id+'|'+key,workSig(v));return v},
+    save(key,snap){
+      if(!p||!key)return
+      const k=p.id+'|'+key,sig=workSig(snap)
+      if(workSigs.get(k)===sig)return
+      workSigs.set(k,sig);p.work={...(p.work||{}),[key]:snap};changed()
+    },
+  }
   const projectsPage=createProjectsPage({pages,header:()=>header(keys.writer||hasFilmKey(),'projects'),openBatch:opts=>{void flushDraft().then(()=>batchPage.show(opts))},
     openCanvas:project=>{void flushDraft().then(()=>canvasPage.show(null,{project}))}})
-  const batchPage=createBatchPage({pages,header:()=>header(keys.writer||hasFilmKey(),'batch'),project:()=>p,media:()=>media,apiKey:()=>keys.hostWriter?'':keys.writer})
+  const batchPage=createBatchPage({pages,work,header:()=>header(keys.writer||hasFilmKey(),'batch'),project:()=>p,media:()=>media,apiKey:()=>keys.hostWriter?'':keys.writer})
   // 技能写进创意描述：回到创作工作台第一步
   const useSkillInBrief=skill=>{if(!pages.show('studio'))return;close();p.brief=applySkillToBrief(p.brief,skill);if(p.stage!==0)setStage(0);render();void persist();toast(t('已把「{0}」写进创意描述，可以再修改。',t(skill.name)));byId('brief')?.focus()}
   const canvasPage=createCanvasPage({pages,header:view=>header(keys.writer||hasFilmKey(),view),mediaChannel,
     openStart:()=>{void toolPages.show('start')},openSkills:()=>{void toolPages.show('skills')},openModels:()=>{void toolPages.show('models')},useSkillInBrief})
   // 营销成片：素材 + 卖点 → AI 文案 → 一键成片（独立页面，从「开始创作」进入）
-  const marketingPage=createMarketingPage({pages,toast:m=>toast(m),header:view=>header(keys.writer||hasFilmKey(),view),apiKey:()=>keys.hostWriter?'':keys.writer,
+  const marketingPage=createMarketingPage({pages,work,toast:m=>toast(m),header:view=>header(keys.writer||hasFilmKey(),view),apiKey:()=>keys.hostWriter?'':keys.writer,
     project:()=>p,media:()=>media,openBatch:opts=>{void flushDraft().then(()=>batchPage.show(opts))}})
-  const toolPages=createToolPages({pages,toast:m=>toast(m),header:view=>header(keys.writer||hasFilmKey(),view),keys:()=>keys,apiKey:()=>keys.hostWriter?'':keys.writer,
+  const toolPages=createToolPages({pages,work,newWork:tool=>void newWorkDialog(tool),toast:m=>toast(m),header:view=>header(keys.writer||hasFilmKey(),view),keys:()=>keys,apiKey:()=>keys.hostWriter?'':keys.writer,
     openBatch:opts=>{void flushDraft().then(()=>batchPage.show(opts))},
     openMarketing:()=>{void flushDraft().then(()=>marketingPage.show())},
     projects:async()=>({current:p.id,list:(await listProjects()).map(x=>({id:x.id,updated:x.updated,cover:projectCover(x),name:projectName(x,t('未命名创意')),meta:new Date(x.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}))}),openStudio:()=>{pages.show('studio');setStage(0)},
     // 技能广场「使用」：先新建一个项目，再打开这个项目自己的画布（画布跟着项目走，不同创作不会堆在同一张画布上）
-    useSkill:skill=>canvasProjectDialog(skill),
+    useSkill:skill=>void newWorkDialog('canvas',skill),
     // 技能广场里 LibTV 官方快捷的可选来源：当前项目里已在 LibTV 生成完的资产画面和样片视频
     libtvSources:()=>({projectId:p?.id||'',items:p?[
       ...(p.assets||[]).filter(a=>a.job?.channel==='libtv'&&a.job.status==='done'&&a.job.id).map(a=>({id:a.job.id,name:a.name||t('资产画面'),type:'image'})),
@@ -2313,17 +2326,39 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
   }
   /** 新建 / 重命名项目的起名框：必填，最多 40 字；回车等于点确定 */
   let renameTarget=null   // 「我的项目」卡片上改名的项目（不是当前项目时）
-  let canvasSkill=null
-  /** 从技能开始一次新创作：弹出「新建项目」，项目名默认是技能名；建好后打开这个项目的画布 */
-  function canvasProjectDialog(skill){
-    canvasSkill=skill
+  let newWork=null   // 正在新建的项目从哪个功能（和技能）开始
+  /**
+   * 每个功能都落在项目里：从「开始创作」点开一个功能（或从技能广场「使用」一个技能），先弹「新建项目」，
+   * 项目名默认是功能 / 技能名；这次的内容、导出的成片都存进这个项目，之后在「我的项目」里点「继续」接着做。
+   * 同一功能做过的项目列在下面，点一下直接接着做。
+   */
+  async function newWorkDialog(tool,skill=null){
+    if(!WORK_TOOLS[tool])tool='story'
+    newWork={tool,skill}
+    let mine=[]
+    try{mine=(await listProjects()).filter(x=>workTool(x)===tool).sort((a,b)=>b.updated-a.updated).slice(0,5)}catch{/* 列不出来就只能新建 */}
+    const what=t(WORK_TOOLS[tool])
+    const intro=skill?t('从技能开始一次新的创作：先建一个项目，这次的画布和生成的作品都归到这个项目里，不会和别的创作混在一起。')
+      :t('先建一个项目：这次「{0}」的内容和导出的成片都存进这个项目，以后在「我的项目」里点「继续」就能接着做。',what)
+    const again=mine.length?`<div class="field nw-recent"><span class="tiny">${e(t('或者接着做之前的「{0}」：',what))}</span>${mine.map(x=>
+      `<button type="button" class="soft nw-item" data-action="continueWork" data-value="${e(x.id)}">${icon('folder',14)}<b dir="auto">${e(projectName(x,t('未命名创意')))}</b><span class="tiny">${e(new Date(x.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'}))}</span></button>`).join('')}</div>`:''
     dialog('新建项目',
-      `<p class="muted-text">${e(t('从技能开始一次新的创作：先建一个项目，这次的画布和生成的作品都归到这个项目里，不会和别的创作混在一起。'))}</p>`+
-      `<label class="field project-name-field"><span>${e(t('项目名称'))}</span><input class="input" id="canvasProjectName" maxlength="40" value="${e(t(skill?.name||'画布创作'))}" autocomplete="off"></label>`,
-      button('close','取消')+button('createCanvasProject','创建并打开画布','check','primary'))
-    const input=byId('canvasProjectName')
-    input?.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();modal.querySelector('[data-action="createCanvasProject"]')?.click()}})
+      `<p class="muted-text">${e(intro)}</p>`+
+      `<label class="field project-name-field"><span>${e(t('项目名称'))}</span><input class="input" id="workProjectName" maxlength="40" value="${e(skill?t(skill.name):what)}" autocomplete="off"></label>`+again,
+      button('close','取消')+button('createWorkProject',tool==='canvas'?'创建并打开画布':'创建并开始','check','primary'))
+    const input=byId('workProjectName')
+    input?.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();modal.querySelector('[data-action="createWorkProject"]')?.click()}})
     input?.focus();input?.select()
+  }
+  /** 打开项目里某个功能的页面，内容是这个项目存的（新项目就是空白的） */
+  async function openWork(tool,project,skill=null){
+    if(tool==='canvas'){await flushDraft();await canvasPage.show(skill,{project:{id:project.id,name:projectName(project,t('未命名创意'))}});return}
+    if(tool==='story'){if(!pages.show('studio'))return;await useProject(project);return}
+    // 当前项目换成它：剪辑、导出的成片、生成的作品都按这个项目存
+    if(p.id!==project.id)await useProject(project)
+    if(tool==='marketing'){await marketingPage.show({fresh:true});return}
+    if(tool==='edit'||tool==='batch'){batchPage.show({fresh:true,blank:tool==='edit'});return}
+    await toolPages.openWork(tool)
   }
   function projectNameDialog(creating,target=null){
     renameTarget=target&&target.id!==p.id?target:null
@@ -2450,7 +2485,15 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       return
     }
     if(action==='confirmDeleteProject'){await removeConfirmedProject(id);return}
-    if(action==='openProject'){if(!pages.show('studio'))return;close();const project=await getProject(id);if(project)await useProject(project);return}
+    // 打开 / 继续一个项目：回到建它的那个功能页面（营销成片、视频剪辑…），AI 文字成片的项目进创作工作台
+    if(action==='openProject'){
+      const project=await getProject(id)
+      if(!project)return
+      const tool=workTool(project)
+      if(tool==='story'){if(!pages.show('studio'))return;close();await useProject(project);return}
+      close();await flushDraft();await openWork(tool,project)
+      return
+    }
     // 新建项目先起名（2026-12-14 用户要求）：名字用在「我的项目」卡片、项目名称栏和存放目录
     if(action==='newProject'){if(!pages.show('studio'))return;projectNameDialog(true);return}
     // 创作页项目名称栏（不带 id）或「我的项目」卡片（带项目 id）上的改名
@@ -2459,15 +2502,27 @@ import {applyShotCaption,captionDraft,captionVoiceover} from './shot-caption.mjs
       if(id&&id!==p.id&&!target){await showProjects();return}
       projectNameDialog(false,target);return
     }
-    if(action==='createCanvasProject'){
-      const name=String(byId('canvasProjectName')?.value||'').replace(/\s+/g,' ').trim()
-      if(!name){modalError('请填写项目名称。');byId('canvasProjectName')?.focus();return}
-      const project=fresh();project.name=name;project.canvas=true
+    if(action==='createWorkProject'){
+      const name=String(byId('workProjectName')?.value||'').replace(/\s+/g,' ').trim()
+      if(!name){modalError('请填写项目名称。');byId('workProjectName')?.focus();return}
+      const {tool,skill}=newWork||{tool:'story',skill:null}
+      const project=fresh();project.name=name
+      if(tool!=='story')project.tool=tool
+      if(tool==='canvas')project.canvas=true
       try{await saveProject(project)}catch(err){modalError(err.message||'没能创建项目。');return}
-      const skill=canvasSkill;canvasSkill=null;close()
-      await canvasPage.show(skill,{project:{id:project.id,name}})
+      newWork=null;close()
+      await openWork(tool,project,skill)
       return
     }
+    // 新建项目框里「接着做之前的」
+    if(action==='continueWork'){
+      const project=await getProject(id)
+      newWork=null;close()
+      if(project)await openWork(workTool(project),project)
+      return
+    }
+    // 画布项目卡片上的「在创作工作台打开」：不管是哪个功能建的，都进创作工作台
+    if(action==='openProjectStudio'){if(!pages.show('studio'))return;close();const project=await getProject(id);if(project)await useProject(project);return}
     if(action==='createNamedProject'||action==='saveProjectName'){
       const name=String(byId('projectNameInput')?.value||'').replace(/\s+/g,' ').trim()
       if(!name){modalError('请填写项目名称。');byId('projectNameInput')?.focus();return}

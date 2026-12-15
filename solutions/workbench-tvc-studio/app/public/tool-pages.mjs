@@ -21,6 +21,7 @@ import {COVER_SOURCE,coverCached,coverFromFile,coverFromFrame,coverReset,paintCo
 import {MODEL_SETUP_MESSAGE} from './model-setup.mjs'
 import {mediaEtaText,mediaPace} from './eta-learning.mjs'
 import {clockText} from './progress-eta.mjs'
+import {pickState,restoreState,workKey,withProject} from './work-state.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pad=n=>String(n).padStart(2,'0')
@@ -190,7 +191,7 @@ export function createToolPages(o){
           <button type="button" class="soft" data-tp="playClip" data-value="${i}">${icon('play',14)} ${t('试看')}</button></div>${sl.coverOpen===i?coverStrip(c,i,working):''}`).join('')}
         <div class="tp-cover-opts"><label class="input-check"><input type="checkbox" id="slCoverEmbed" ${sl.coverEmbed?'checked':''} ${working?'disabled':''}>${t('封面嵌进视频文件（另存一张同名 JPG）')}</label><label class="input-check"><input type="checkbox" id="slCoverIntro" ${sl.coverIntro?'checked':''} ${working?'disabled':''}>${t('开头放 0.5 秒封面画面（平台默认取第一帧当封面）')}</label></div>
         <div class="tp-actions"><button type="button" class="primary" data-tp="exportClips" ${working||!sl.on.some(Boolean)?'disabled':''}>${icon('download',15)} ${t('导出选中的 {0} 条',sl.on.filter(Boolean).length)}</button>
-          ${sl.done.length?`<button type="button" class="soft" data-tp="reveal">${icon('folder',15)} ${t('打开文件夹')}</button><span class="tiny">${t('已导出 {0} 条到：工作目录 / 分剪导出 / {1}',sl.done.length,e(sl.folder))}${sl.failed.length?' · '+t('{0} 条失败',sl.failed.length):''}</span>`:''}</div></div>`:''
+          ${sl.done.length?`<button type="button" class="soft" data-tp="reveal">${icon('folder',15)} ${t('打开文件夹')}</button><span class="tiny">${o.work?t('已导出 {0} 条到：项目文件夹 / 成片 / {1}',sl.done.length,e(sl.folder)):t('已导出 {0} 条到：工作目录 / 分剪导出 / {1}',sl.done.length,e(sl.folder))}${sl.failed.length?' · '+t('{0} 条失败',sl.failed.length):''}</span>`:''}</div></div>`:''
     slice.innerHTML=o.header('start')+`<main class="tp-main">${head('AI 切片','长视频自动切成句子片段，AI 读完文字后挑出能单独发布的高光，勾选后一键导出。')}
       ${sl.busy?`<p class="busy"><i class="dot-loader"></i>${e(sl.busy)}</p>`:''}${sl.error?`<p class="error">${e(statusText(sl.error))}</p>`:''}
       <div class="tp-body">${picker(sl.id,working)}
@@ -204,6 +205,7 @@ export function createToolPages(o){
     if(slot&&video&&video.dataset.id===sl.id)slot.replaceWith(video)
     else if(slot&&it)void mediaUrl(it.id).then(u=>{slot.dataset.id=it.id;slot.src=u}).catch(err=>{sl.error=err.message;renderSlice()})
     paintCovers(slice,findItem)
+    remember('slice')
   }
   /** 切片卡片左边的封面：点开换帧 */
   function coverThumb(c,i){
@@ -282,7 +284,7 @@ export function createToolPages(o){
     try{
       readSlice()
       const clips=sl.clips.filter((_,i)=>sl.on[i]).map(c=>({start:c.start,seconds:c.seconds,name:c.title,...(Number.isFinite(c.cover)?{cover:c.cover}:{})}))
-      const r=await api('/api/media/export-clips',{id:it.id,clips,coverEmbed:sl.coverEmbed,coverIntro:sl.coverIntro,folder:t('切片')+'-'+it.name.replace(/\.[a-z0-9]+$/i,'').slice(0,30)+'-'+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())})
+      const r=await api(withProject('/api/media/export-clips',o.work?.project()),{id:it.id,clips,coverEmbed:sl.coverEmbed,coverIntro:sl.coverIntro,folder:t('切片')+'-'+it.name.replace(/\.[a-z0-9]+$/i,'').slice(0,30)+'-'+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())})
       sl.folder=r.folder;sl.done=r.done;sl.failed=r.failed
       if(!r.done.length)sl.error=t('没有导出成功，请重试。')
     }catch(err){sl.error=err.message}
@@ -415,6 +417,7 @@ export function createToolPages(o){
     else if(slot&&it)void mediaUrl(it.id).then(u=>{slot.dataset.id=it.id;slot.src=u}).catch(err=>{tl.error=err.message;renderTool()})
     paintCovers(tool,findItem)
     queueMicrotask(colorPreview)
+    remember('tool')
   }
   async function runTool(){
     const it=tlItem()
@@ -559,6 +562,7 @@ export function createToolPages(o){
       void mediaUrl(id).then(u=>{if(v.isConnected&&v.getAttribute('src')!==u)v.src=u}).catch(()=>{})
     }
     paintCovers(gen,id=>lib.items?.find(it=>it.id===id))
+    remember('gen')
   }
   async function runGen(){
     const p=gen.querySelector('#gnPrompt')
@@ -588,15 +592,17 @@ export function createToolPages(o){
   // ── 生成结果收进「我的项目 → 默认项目」：视频记素材库 id，图片、音频存成文件；LibTV 的带上任务号（从 LibTV 拉取时据此去重）──
   async function keepWorks(list){
     const prompt=gn.prompt.trim()
-    for(const w of list){try{await api('/api/works/add',{source:'own',prompt,...w});gn.saved=(gn.saved||0)+1}catch(err){gn.savedError=err.message}}
+    for(const w of list){try{await api(withProject('/api/works/add',o.work?.project()),{source:'own',prompt,...w});gn.saved=(gn.saved||0)+1}catch(err){gn.savedError=err.message}}
     if(o.pages.is('gen'))renderGen()
   }
   const ownWorks=r=>[...r.items.map(it=>({kind:'video',libraryId:it.id})),...r.images.map(image=>({kind:'image',image})),
     ...(r.images.length?[]:r.urls.filter(u=>/\.(png|jpe?g|webp)(\?|$)/i.test(u)).map(url=>({kind:'image',url}))),...(r.audio?[{kind:'audio',audio:r.audio}]:[])].map(w=>({...w,model:r.model||''}))
   const blobData=b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)})
   function savedLine(){
-    if(gn.saved)return `<p class="dw-saved">${icon('check',14)} ${t('已存进 我的项目 → 默认项目')} <button type="button" class="linkbtn" data-action="defaultProject">${t('去看看')}</button></p>`
-    return gn.savedError?`<p class="tp-warn">${icon('info',14)} ${t('没能存进默认项目：{0}',e(gn.savedError))}</p>`:''
+    const pr=o.work?.project()
+    if(gn.saved)return pr?`<p class="dw-saved">${icon('check',14)} ${t('已存进项目「{0}」',e(pr.name||t('未命名创意')))} <button type="button" class="linkbtn" data-tp="genReveal">${t('打开文件夹')}</button></p>`
+      :`<p class="dw-saved">${icon('check',14)} ${t('已存进 我的项目 → 默认项目')} <button type="button" class="linkbtn" data-action="defaultProject">${t('去看看')}</button></p>`
+    return gn.savedError?`<p class="tp-warn">${icon('info',14)} ${pr?t('没能存进项目：{0}',e(gn.savedError)):t('没能存进默认项目：{0}',e(gn.savedError))}</p>`:''
   }
 
   /** 样片 → 正片：libtv video final，在样片节点旁生成 1080P 正片；同样先在按钮上确认 */
@@ -706,6 +712,7 @@ export function createToolPages(o){
     if(slot&&video&&video.dataset.id===ss.made)slot.replaceWith(video)
     else if(slot&&made)void mediaUrl(made.id).then(u=>{slot.dataset.id=made.id;slot.src=u}).catch(err=>{ss.error=err.message;renderSlides()})
     paintCovers(slides,findItem)
+    remember('slides')
   }
   async function runSlides(){
     if(!ss.files.length||ss.busy)return
@@ -1330,6 +1337,59 @@ export function createToolPages(o){
     }catch(err){tl.error=err.message}
     tl.lutBusy=false;renderTool()
   }
+  // ── 每个功能的工作状态跟着项目走（work-state.mjs）：打开功能时换成当前项目里存的，改动后存回项目 ──
+  const SL_KEYS=['id','prompt','count','min','max','brief','clips','on','folder','done','failed','coverEmbed','coverIntro']
+  const TL_KEYS=['tool','id','ratio','mode','focus','scale','sharpen','denoise','level','loudness','target','brightness','contrast','saturation','temperature','deflicker','minPause','room','pad','fillers','lut','made','platforms','madeList','rplat','review','kcolor','kcustom','ksim','kbg','kmode','kai','kfmt','matte','follow']
+  const SS_KEYS=['ratio','seconds','fade','motion','made','beat']
+  const GN_KEYS=['kind','prompt','ratio','duration','tier','saved']
+  const DEF={sl:pickState(sl,Object.keys(sl)),tl:pickState(tl,Object.keys(tl)),ss:pickState(ss,Object.keys(ss)),gn:pickState(gn,Object.keys(gn))}
+  /** 生成结果太大（好几张大图、长音频）就只留素材库里的视频和模型名，别把项目记录撑爆 */
+  const lightResult=r=>{
+    if(!r)return null
+    const keep={model:r.model||'',items:r.items||[],images:r.images||[],urls:r.urls||[],audio:r.audio||null,draft:r.draft||false}
+    return JSON.stringify(keep).length<12e6?keep:{...keep,images:[],audio:null}
+  }
+  function remember(name){
+    if(!o.work||!o.pages.is(name))return
+    if(name==='slice')o.work.save('slice',pickState(sl,SL_KEYS))
+    else if(name==='tool')o.work.save(tl.tool,pickState(tl,TL_KEYS))
+    else if(name==='slides')o.work.save('slides',{...pickState(ss,SS_KEYS),files:ss.files.map(f=>({file:f.file})),music:ss.music?{file:ss.music.file,name:ss.music.name,seconds:ss.music.seconds}:null})
+    else if(name==='gen')o.work.save('gen:'+gn.kind,{...pickState(gn,GN_KEYS),result:lightResult(gn.result)})
+  }
+  /** 正在处理时不换内容（换了正在跑的任务就对不上了），只打开页面 */
+  const pageBusy=id=>id==='slice'?!!(sl.busy||sl.exporting):id==='slides'?!!ss.busy:id.startsWith('gen:')?!!(gn.busy||gn.polishing):TOOL_IDS.includes(id)?!!(tl.busy||tl.step):false
+  const TOOL_IDS=['key','reframe','enhance','voice','color','tighten','platform','review']
+  /** 打开一个功能页，内容换成当前项目里存的（没存过就是空白的新内容） */
+  function openWork(id){
+    const saved=o.work?.load(workKey(id))||null
+    const busyNow=pageBusy(id)
+    if(id==='slice'){if(!busyNow)restoreState(sl,DEF.sl,saved);void show('slice');return}
+    if(id==='slides'){
+      if(!busyNow){
+        for(const f of ss.files)URL.revokeObjectURL(f.url)
+        if(ss.music?.url)URL.revokeObjectURL(ss.music.url)
+        restoreState(ss,DEF.ss,saved)
+        ss.files=(saved?.files||[]).filter(f=>f?.file instanceof Blob).map(f=>({file:f.file,url:URL.createObjectURL(f.file)}))
+        const m=saved?.music
+        ss.music=m?.file instanceof Blob?{file:m.file,name:m.name||m.file.name||'',seconds:Number(m.seconds)||0,url:URL.createObjectURL(m.file)}:null
+      }
+      void show('slides');return
+    }
+    if(TOOL_IDS.includes(id)){
+      if(!busyNow)restoreState(tl,DEF.tl,{...(saved||{}),tool:id})
+      void show('tool');return
+    }
+    if(id.startsWith('gen:')){
+      const kind=id.slice(4)
+      if(!busyNow){
+        const keep={kinds:gn.kinds,host:gn.host,checked:gn.checked}
+        restoreState(gn,DEF.gn,saved||{kind,duration:GEN_KINDS[kind]?.duration?.[0]||5})
+        Object.assign(gn,keep,{kind,result:saved?.result||null})
+      }
+      void show('gen');return
+    }
+    open(id)
+  }
   function open(id){
     if(id==='story'){o.openStudio();return}
     if(id==='canvas'){o.openCanvas?.();return}
@@ -1348,7 +1408,8 @@ export function createToolPages(o){
       if(!el||el.disabled)return
       const act=el.dataset.tp,val=el.dataset.value
       if(act==='start'){void show('start');return}
-      if(act==='open'){open(val);return}
+      // 从「开始创作」点开一个功能：先建项目（studio 弹「新建项目」），这次的内容都落在项目里
+      if(act==='open'){if(o.newWork)o.newWork(val);else open(val);return}
       if(act==='models'){void show('models');return}
       if(act==='add'){page.querySelector('.tp-files')?.click();return}
       if(act==='toBatch'){o.openBatch();return}
@@ -1412,7 +1473,7 @@ export function createToolPages(o){
           }catch{sl.error=t('取不到当前画面，请从候选帧里选。')}
           renderSlice();return
         }
-        if(act==='reveal'){try{await api('/api/batch-cut/reveal',{folder:sl.folder})}catch(err){sl.error=err.message;renderSlice()}return}
+        if(act==='reveal'){try{await api(withProject('/api/batch-cut/reveal',o.work?.project()),{folder:sl.folder})}catch(err){sl.error=err.message;renderSlice()}return}
       }
       if(page===skillsPage){
         if(act==='skCat'){sk.cat=val;sk.q='';renderSkills();return}
@@ -1446,6 +1507,7 @@ export function createToolPages(o){
         if(act==='lutDelete'){try{await api('/api/media/lut-delete',{id:tl.lut});tl.lut='';await loadLuts()}catch(err){tl.error=err.message}renderTool();return}
       }
       if(page===gen){
+        if(act==='genReveal'){try{await api(withProject('/api/works/reveal',o.work?.project()),{})}catch(err){gn.error=err.message;renderGen()}return}
         if(act==='kind'){const p=gen.querySelector('#gnPrompt');if(p)gn.prompt=p.value;gn.confirm=false;gn.prevPrompt='';gn.polishNote='';open('gen:'+val);return}
         if(act==='brand'){const p=gen.querySelector('#gnPrompt');if(p)gn.prompt=p.value;await openBrandPanel({toast:o.toast});renderGen();return}
         if(act==='unpolish'){gn.prompt=gn.prevPrompt;gn.prevPrompt='';gn.polishNote='';renderGen();return}
@@ -1528,8 +1590,19 @@ export function createToolPages(o){
     const label=el.closest('.field')?.querySelector('.mono');if(label)label.textContent=el.value
     colorPreview()
   })
+  // 打字、拖滑块、勾选这些不整页重绘的改动也存进项目（停手 0.4 秒后存一次）；输入框里的字先收进页面状态
+  for(const [page,name] of [[slice,'slice'],[tool,'tool'],[slides,'slides'],[gen,'gen']]){
+    let timer=0
+    const later=()=>{clearTimeout(timer);timer=setTimeout(()=>{
+      if(!o.pages.is(name))return
+      if(name==='slice')readSlice()
+      if(name==='gen'&&!gn.busy){const p=gen.querySelector('#gnPrompt');if(p)gn.prompt=p.value.slice(0,5000)}
+      remember(name)
+    },400)}
+    page.addEventListener('input',later);page.addEventListener('change',later)
+  }
   // 试看切片：播到这条的结尾就停
   slice.addEventListener('timeupdate',ev=>{const v=ev.target;if(sl.stopAt&&v.currentTime>=sl.stopAt){v.pause();sl.stopAt=0}},true)
 
-  return {show,open,repaint,openModels,openDeepseek,mainProvider:()=>md.loaded?md.active?.provider||'':null,is:name=>o.pages.is(name)}
+  return {show,open,openWork,repaint,openModels,openDeepseek,mainProvider:()=>md.loaded?md.active?.provider||'':null,is:name=>o.pages.is(name)}
 }

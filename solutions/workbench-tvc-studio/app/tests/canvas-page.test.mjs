@@ -164,8 +164,9 @@ test('输入框发送建一整条「文本 → 画面 → 视频」，视频在�
 
 test('画布跟着项目走：从技能先建项目，画布按项目读写、存在项目文件夹里', ()=>{
   const studio=readFileSync(new URL('../public/studio.mjs',import.meta.url),'utf8')
-  assert.match(studio,/useSkill:skill=>canvasProjectDialog\(skill\)/)
-  assert.match(studio,/const project=fresh\(\);project\.name=name;project\.canvas=true[\s\S]{0,200}canvasPage\.show\(skill,\{project:\{id:project\.id,name\}\}\)/)
+  assert.match(studio,/useSkill:skill=>void newWorkDialog\('canvas',skill\)/)
+  assert.match(studio,/if\(tool==='canvas'\)project\.canvas=true[\s\S]{0,200}await openWork\(tool,project,skill\)/)
+  assert.match(studio,/if\(tool==='canvas'\)\{await flushDraft\(\);await canvasPage\.show\(skill,\{project:\{id:project\.id,/)
   const page=readFileSync(new URL('../public/canvas-page.mjs',import.meta.url),'utf8')
   assert.match(page,/api\('\/api\/canvas\/load'\+projectQuery\(\)\)/)
   assert.match(page,/api\('\/api\/canvas\/save'\+projectQuery\(\),\{canvas:cv\}\)/)

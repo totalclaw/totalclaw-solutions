@@ -10,6 +10,7 @@ import {coverUrl} from './media-cover.mjs'
 import {studioHeaders} from './jimeng-account.mjs'
 import {DEFAULT_FOLDER_ID,localFolders,canPickFolder,folderInfo,revealFolder,moveFolder,syncFolder} from './project-folders.mjs'
 import {projectMediaFiles} from './projects.mjs'
+import {WORK_TOOLS,workTool} from './work-state.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const DEFAULT_COVER='/media/proj-4.webp'
@@ -45,14 +46,19 @@ export function createProjectsPage(o){
     const name=projectName(p,t('未命名创意')),id=`data-value="${e(p.id)}"`,mine=p.id===current
     const stage=Math.max(0,Math.min(stages.length-1,Number(p.stage)||0))
     const done=Math.round(stage/Math.max(1,stages.length-1)*100)
+    // 从「开始创作」某个功能建的项目：卡片写功能名，主按钮回到那个功能接着做
+    const tool=workTool(p),toolName=t(WORK_TOOLS[tool]||'')
+    // 「继续」+ 功能名：功能名以字母开头（AI 配音）时中间空一格
+    const cont=t('继续{0}',(/^[A-Za-z]/.test(toolName)&&/^[\u4e00-\u9fff]/.test(t('继续{0}',''))?' ':'')+toolName)
     return `<article class="pp-card ${mine?'current':''}">
       <div class="pp-cover" aria-hidden="true" style="${e(coverStyle(p))}"><span>${e(name.slice(0,2))}</span>${mine?`<i class="pill green">${t('当前项目')}</i>`:''}</div>
       <div class="pp-body"><div class="pp-name"><b dir="auto" title="${e(name)}">${e(name)}</b><button type="button" class="soft pp-rename" data-action="renameProject" ${id} aria-label="${e(t('修改项目「{0}」的名称',name))}" title="${e(t('修改名称'))}">${icon('edit',13)}${t('改名')}</button></div>
-        <p class="tiny">${p.canvas?e(t('画布项目')):e(t(stages[stage]))+' · '+e(durationText(p.duration,t))} · ${new Date(p.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}</p>
-        <div class="pp-progress" title="${t('进度 {0}%',done)}"><i style="width:${done}%"></i></div>${folderRow(p.id)}</div>
-      <div class="pp-actions">${p.canvas
+        <p class="tiny">${tool==='canvas'?e(t('画布项目')):tool!=='story'?e(toolName):e(t(stages[stage]))+' · '+e(durationText(p.duration,t))} · ${new Date(p.updated).toLocaleString(currentLanguage(),{dateStyle:'short',timeStyle:'short'})}</p>
+        ${tool==='story'?`<div class="pp-progress" title="${t('进度 {0}%',done)}"><i style="width:${done}%"></i></div>`:''}${folderRow(p.id)}</div>
+      <div class="pp-actions">${tool==='canvas'
         // 从技能建的项目：主要内容在画布上
-        ?`<button type="button" class="primary" data-dw="openCanvas" ${id} data-name="${e(name)}">${t('打开画布')}</button><button type="button" class="soft" data-action="openProject" ${id}>${t('在创作工作台打开')}</button>`
+        ?`<button type="button" class="primary" data-dw="openCanvas" ${id} data-name="${e(name)}">${t('打开画布')}</button><button type="button" class="soft" data-action="openProjectStudio" ${id}>${t('在创作工作台打开')}</button>`
+        :tool!=='story'?`<button type="button" class="primary" data-action="openProject" ${id}>${cont}</button>`
         :`<button type="button" class="${mine?'soft':'primary'}" data-action="openProject" ${id}>${t(mine?'继续编辑':'打开')}</button>`}
         <button type="button" class="soft project-delete" data-action="deleteProject" ${id} aria-label="${e(t('删除项目「{0}」',name))}">${t('删除')}</button></div></article>`
   }

@@ -563,13 +563,15 @@ export function mediaLibrary(o) {
   }
 
   /** AI 切片导出：把素材里的若干段各存成一个 MP4，放进「分剪导出/<folder>/」 */
-  async function exportClips(body) {
+  async function exportClips(body, url) {
     if (!o.exportRoot) throw fail('当前环境不能导出。', 501)
+    // 带了项目就导出到项目文件夹（server.mjs 的 cutBase），否则工作目录「分剪导出」
+    const root = (url && o.exportRootFor ? await o.exportRootFor(url) : '') || o.exportRoot
     const item = await load(body.id)
     const clips = (Array.isArray(body.clips) ? body.clips : []).slice(0, 60)
     if (!clips.length) throw fail('请至少选一条切片。')
     const folder = safe(body.folder, '切片')
-    const target = join(o.exportRoot, folder)
+    const target = join(root, folder)
     await mkdir(target, {recursive: true})
     const done = [], failed = []
     for (const [i, c] of clips.entries()) {
@@ -1064,7 +1066,7 @@ export function mediaLibrary(o) {
         if (item.analysis?.state !== 'done' || body.force) void analyze(item, {transcribe: body.transcribe !== false})
         return json(res, {item})
       }
-      if (path === 'export-clips') return json(res, await exportClips(body))
+      if (path === 'export-clips') return json(res, await exportClips(body, url))
       if (path === 'cover-candidates') return json(res, await coverCandidates(body))
       if (path === 'cover') {
         const item = await load(url.searchParams.get('id') || body.id)

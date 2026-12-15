@@ -14,6 +14,7 @@ import {loadBrand,openBrandPanel} from './brand.mjs'
 import {estimateSeconds,scriptSeconds,sentenceSeconds,shotCues,splitSentences} from './marketing-script.mjs'
 import {etaText,fractionEta} from './progress-eta.mjs'
 import {PUBLISH_BITRATE} from './film-quality.mjs'
+import {pickState,restoreState,settleRunning,withProject} from './work-state.mjs'
 
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pad=n=>String(n).padStart(2,'0')
@@ -85,6 +86,41 @@ export function createMarketingPage(o){
     running:false,stop:false,results:[],folder:'',
   }
   let seq=0,pollTimer=0,etaTimer=0
+  // ── 跟着项目走（work-state.mjs）：文案、素材、选项和已出的成片存进项目，重新打开接着做 ──
+  const DEF=pickState(st,Object.keys(st))
+  const KEYS=['tab','product','points','audience','offer','duration','ratio','count','manual','scripts','voice','music','localMusic','captionStyle','keepAudio','folder']
+  const here=path=>withProject(path,o.work?.project())
+  function remember(){
+    if(!o.work||page.hidden)return
+    o.work.save('marketing',{...pickState(st,KEYS),
+      // 视频素材只记素材库 id（文件在素材库里），图片素材连文件一起存；缩略图地址每次重新生成
+      mats:st.mats.filter(m=>m.state==='ready').map(m=>m.kind==='image'?{key:m.key,kind:'image',name:m.name,file:m.file}
+        :{key:m.key,kind:'video',lib:m.lib,name:m.name,seconds:m.seconds,coverV:m.coverV||0,coverSource:m.coverSource||''}),
+      // 成片本身在项目文件夹里，这里只记文件名和结果
+      results:st.results.map(r=>pickState(r,['id','index','title','state','msg','note','file','error','seconds','size','voiced','lib']))})
+  }
+  /** 换成当前项目里存的内容（没存过就是空白的） */
+  function restore(){
+    const saved=o.work?.load('marketing')||null
+    for(const m of st.mats)if(m.kind==='image'&&m.thumb?.startsWith('blob:'))URL.revokeObjectURL(m.thumb)
+    for(const r of st.results)if(r.url)URL.revokeObjectURL(r.url)
+    restoreState(st,DEF,saved)
+    st.mats=(saved?.mats||[]).map(m=>m.kind==='image'?(m.file instanceof Blob?{...m,seconds:0,thumb:URL.createObjectURL(m.file),state:'ready'}:null)
+      :m.lib?{...m,thumb:'',analysis:{state:'idle'},state:'ready'}:null).filter(Boolean)
+    st.results=settleRunning((saved?.results||[]).map(r=>({...r})))
+    // 新加的素材 / 文案编号接着存档里最大的往后排，不和已有的重号
+    seq=Math.max(0,...[...st.mats.map(m=>m.key),...st.scripts.map(x=>x.id),...st.results.map(x=>x.id)].map(k=>Number(String(k).match(/(\d+)$/)?.[1])||0))
+    for(const m of st.mats)if(m.kind==='video'){void loadCover(m);void loadThumb(m).then(()=>{if(m.analysis?.state==='running')watch()})}
+  }
+  /** 重新打开后预览 / 去剪辑：成片从项目文件夹读回来 */
+  async function resultBlob(r){
+    if(r.blob)return r.blob
+    if(r.state!=='done'||!r.file||!st.folder)return null
+    const res=await fetch(here('/api/batch-cut/file'),{method:'POST',cache:'no-store',headers:studioHeaders({'Content-Type':'application/json'}),body:JSON.stringify({folder:st.folder,file:r.file})})
+    if(!res.ok){let m='';try{m=(await res.json()).error}catch{}throw new Error(m||t('成片读取失败。'))}
+    r.blob=await res.blob()
+    return r.blob
+  }
   const music=()=>{try{return filmSoundtrack(o.project(),o.media())}catch{return {musicReady:false}}}
   const videoSeconds=()=>st.mats.filter(m=>m.kind==='video'&&m.state==='ready').reduce((a,m)=>a+(m.seconds||0),0)
   const imageCount=()=>st.mats.filter(m=>m.kind==='image').length
@@ -313,13 +349,13 @@ export function createMarketingPage(o){
           if(!blob)throw new Error(t('当前环境没有可用的视频编码器，无法合成。'))
           r.file=pad(k+1)+'-'+(safe(s.title)||t('营销成片'))+'.mp4'
           r.msg=t('正在保存…');paintResults()
-          await post('/api/batch-cut/save?folder='+encodeURIComponent(st.folder)+'&file='+encodeURIComponent(r.file),blob,{'Content-Type':'video/mp4'})
+          await post(here('/api/batch-cut/save?folder='+encodeURIComponent(st.folder))+'&file='+encodeURIComponent(r.file),blob,{'Content-Type':'video/mp4'})
           // 封面：用到的素材里有自选封面的，按画面顺序取第一个嵌进成片（另存同名 JPG）；失败不影响成片
           const coverIds=[...new Set(plan.shots.map(sh=>st.mats.find(x=>x.key===sh.id)).filter(x=>x?.lib&&x.coverSource&&x.coverSource!=='auto').map(x=>x.lib))]
-          if(coverIds.length)await api('/api/batch-cut/cover',{folder:st.folder,file:r.file,ids:coverIds}).catch(()=>{})
+          if(coverIds.length)await api(here('/api/batch-cut/cover'),{folder:st.folder,file:r.file,ids:coverIds}).catch(()=>{})
           // 同名 SRT：每句一条，时间和成片一致
           const srt=toSrt(sentences.map((x,i)=>({seconds:secs[i],text:x})))
-          if(srt)await post('/api/batch-cut/save?folder='+encodeURIComponent(st.folder)+'&file='+encodeURIComponent(r.file.replace(/\.mp4$/,'.srt')),new Blob([srt],{type:'application/x-subrip'}),{'Content-Type':'application/x-subrip'}).catch(()=>{/* 字幕失败不影响成片 */})
+          if(srt)await post(here('/api/batch-cut/save?folder='+encodeURIComponent(st.folder))+'&file='+encodeURIComponent(r.file.replace(/\.mp4$/,'.srt')),new Blob([srt],{type:'application/x-subrip'}),{'Content-Type':'application/x-subrip'}).catch(()=>{/* 字幕失败不影响成片 */})
           Object.assign(r,{state:'done',msg:'',blob,seconds:film,size:blob.size,voiced:!!narration})
         }catch(err){
           r.state='failed';r.msg='';r.error=err.message||t('合成失败')
@@ -333,9 +369,10 @@ export function createMarketingPage(o){
   /** 去剪辑：把这条成片放进素材库，再打开批量分剪 */
   async function toEdit(id){
     const r=st.results.find(x=>x.id===id)
-    if(!r?.blob)return
+    if(!r)return
     try{
       if(!r.lib){
+        if(!await resultBlob(r))return
         const up=await fetch('/api/media/import?name='+encodeURIComponent(r.file),{method:'POST',cache:'no-store',headers:studioHeaders({'Content-Type':'video/mp4'}),body:r.blob})
         const d=await up.json().catch(()=>null)
         if(!up.ok)throw new Error(d?.error||t('导入失败（{0}）。',up.status))
@@ -432,7 +469,7 @@ export function createMarketingPage(o){
         ${r.preview&&r.url?`<video class="mk-preview" controls playsinline src="${r.url}"></video>`:''}</div>`
     }
     return `<div class="mk-results"><div class="mk-sec-head"><b>${t('成片')}</b>${done?`<button type="button" class="soft" data-mk="reveal">${icon('folder',14)} ${t('打开文件夹')}</button>`:''}</div>
-      ${done?`<p class="tiny">${t('已存到：工作目录 / 分剪导出 / {0}',e(st.folder))}</p>`:''}${st.results.map(row).join('')}</div>`
+      ${done?`<p class="tiny">${o.work?t('已存到：项目文件夹 / 成片 / {0}',e(st.folder)):t('已存到：工作目录 / 分剪导出 / {0}',e(st.folder))}</p>`:''}${st.results.map(row).join('')}</div>`
   }
   function foot(){
     const n=chosen().length
@@ -460,10 +497,11 @@ export function createMarketingPage(o){
       const el=keep.id?page.querySelector('#'+keep.id):keep.field?page.querySelector(`[data-mk-field="${keep.field}"][data-id="${keep.sid}"]`):null
       if(el&&!el.disabled){el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch{}}
     }
+    remember()
   }
-  function paintMats(){const b=page.querySelector('.mk-mats-box');if(b)b.outerHTML=matsBox();paintFoot()}
+  function paintMats(){const b=page.querySelector('.mk-mats-box');if(b)b.outerHTML=matsBox();paintFoot();remember()}
   function paintFoot(){const f=page.querySelector('.mk-foot');if(f)f.outerHTML=foot()}
-  function paintResults(){const b=page.querySelector('.mk-results');if(b)b.outerHTML=results()}
+  function paintResults(){const b=page.querySelector('.mk-results');if(b)b.outerHTML=results();remember()}
   function paintBusy(){const b=page.querySelector('.mk-status');if(b)b.innerHTML=st.busy?`<p class="busy"><i class="dot-loader"></i>${e(st.busy)}</p>`:''}
 
   page.addEventListener('click',async ev=>{
@@ -483,10 +521,18 @@ export function createMarketingPage(o){
     if(act==='del'){st.scripts=st.scripts.filter(s=>s.id!==val);render();return}
     if(act==='make'){await make();return}
     if(act==='stop'){st.stop=true;paintFoot();return}
-    if(act==='preview'){const r=st.results.find(x=>x.id===val);if(r?.blob){r.preview=!r.preview;if(r.preview&&!r.url)r.url=URL.createObjectURL(r.blob)}paintResults();return}
+    if(act==='preview'){
+      const r=st.results.find(x=>x.id===val)
+      if(r&&!r.preview&&!r.url){try{if(await resultBlob(r))r.url=URL.createObjectURL(r.blob)}catch(err){st.error=err.message;render();return}}
+      if(r?.url)r.preview=!r.preview
+      paintResults();return
+    }
     if(act==='toEdit'){await toEdit(val);return}
-    if(act==='reveal'){try{const r=await api('/api/batch-cut/reveal',{folder:st.folder});if(!r.opened){st.error=t('请到工作目录里的「分剪导出」查看：{0}',r.path);render()}}catch(err){st.error=err.message;render()}return}
+    if(act==='reveal'){try{const r=await api(here('/api/batch-cut/reveal'),{folder:st.folder});if(!r.opened){st.error=t('请到这个文件夹查看：{0}',r.path);render()}}catch(err){st.error=err.message;render()}return}
   })
+  // 打字、勾选也存（不整页重绘的改动）
+  page.addEventListener('input',()=>queueMicrotask(remember))
+  page.addEventListener('change',()=>queueMicrotask(remember))
   page.addEventListener('input',ev=>{
     const el=ev.target,f=el.dataset?.mkField
     if(!f)return
@@ -528,7 +574,9 @@ export function createMarketingPage(o){
 
   return {
     get open(){return o.pages.is('marketing')},
-    async show(){
+    /** fresh：换成当前项目里存的内容（从「开始创作」新建 / 从「我的项目」继续时）；正在出片时不换 */
+    async show(opts={}){
+      if(opts.fresh&&!st.running&&!st.genBusy&&!st.busy)restore()
       if(!o.pages.show('marketing'))return
       if(st.music==='none'&&!st.scripts.length&&music().musicReady)st.music='project'
       render()

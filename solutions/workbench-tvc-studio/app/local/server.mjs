@@ -3,7 +3,7 @@ import {createHash, randomBytes, timingSafeEqual} from 'node:crypto'
 import {mkdir, open, readdir, readFile, rm, writeFile} from 'node:fs/promises'
 import {MAX_SKILL_BYTES, parseSkill, scanSkill} from './skill-scan.mjs'
 import {toFcpxml} from './fcpxml.mjs'
-import {createWriteStream} from 'node:fs'
+import {createReadStream,createWriteStream} from 'node:fs'
 import {stat} from 'node:fs/promises'
 import {spawn} from 'node:child_process'
 import {basename, dirname, extname, join} from 'node:path'
@@ -36,7 +36,7 @@ const embed=process.env.FRAME_STUDIO_EMBED==='1'
 // 方案内运行时文本模型走宿主主模型（见 services/writer.mjs）；页面据 data-host-writer 不再要求填 DeepSeek 密钥
 const hostWriter=process.env.FRAME_WRITER_BASE||''
 // 素材库（导入的视频 + AI 分析结果）放在工作目录「素材库/」；ffmpeg 由宿主经 FRAME_FFMPEG 提供，没有时用系统 PATH 里的
-const library=mediaLibrary({root:join(work,'素材库'),exportRoot:join(work,'分剪导出'),asr:hostAsr(),log:(m,e)=>console.error(m,e?.message||e)})
+const library=mediaLibrary({root:join(work,'素材库'),exportRoot:join(work,'分剪导出'),exportRootFor:url=>cutBase(url,true),asr:hostAsr(),log:(m,e)=>console.error(m,e?.message||e)})
 // 方案内运行：宿主经 stdin 管道托管本服务。宿主进程没了（崩溃 / 被强退，来不及停服务）管道就会断，
 // 本服务随之退出，并连同同一进程组里的 CLI 子进程（如等授权回调的 libtv login web）一起结束。
 if(process.env.FRAME_STUDIO_EXIT_WITH_PARENT==='1'){
@@ -92,13 +92,22 @@ function safeName(value,fallback){
   const name=String(value||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+/,'').trim().slice(0,80)
   return name||fallback
 }
+/**
+ * 导出放在哪：带上项目（?project=&name=）就写进「<项目文件夹>/成片/<批次>/」，成片跟着项目走、在「我的项目」里找得回；
+ * 没带项目（或默认项目）照旧写工作目录「分剪导出/<批次>/」
+ */
+async function cutBase(url,create=false){
+  const pid=String(url.searchParams.get('project')||''),pname=String(url.searchParams.get('name')||'')
+  if(!pid||pid===DEFAULT_ID)return cutRoot
+  return join(create?await folders.ensure(pid,pname):await folders.folder(pid,pname),'成片')
+}
 async function saveCutFile(req,res,url){
   const folder=safeName(url.searchParams.get('folder'),'未命名')
   const file=safeName(url.searchParams.get('file'),'')
   if(!/\.(?:mp4|webm|csv|srt)$/i.test(file))return errorResponse(res,400,'文件名无效。')
   const length=Number(req.headers['content-length'])
   if(length>MAX_CUT_FILE)return errorResponse(res,413,'单条成片超过 2 GB。')
-  const dir=join(cutRoot,folder)
+  const dir=join(await cutBase(url,true),folder)
   await mkdir(dir,{recursive:true})
   const target=join(dir,file),temp=target+'.part'
   let size=0
@@ -114,12 +123,12 @@ async function saveCutFile(req,res,url){
   res.end(JSON.stringify({saved:true,size,folder,file}))
 }
 // 剪辑工程：给已导出的成片写一份同名 .fcpxml（每个片段一段，导入 Final Cut / 达芬奇继续剪）
-async function writeCutProject(req,res){
+async function writeCutProject(req,res,url){
   let body={}
   try{body=JSON.parse(await new Response(Readable.toWeb(req)).text()||'{}')}catch{}
   const folder=safeName(body.folder,''),file=safeName(body.file,'')
   if(!folder||!/\.mp4$/i.test(file))return errorResponse(res,400,'文件名无效。')
-  const video=join(cutRoot,folder,file)
+  const video=join(await cutBase(url),folder,file)
   let info
   try{info=await library.probe(video)}catch(error){return error?.code==='MEDIA_TOOL_BROKEN'?errorResponse(res,503,error.message):errorResponse(res,404,'找不到这条成片，请先导出。')}
   const cuts=(Array.isArray(body.cuts)?body.cuts:[]).slice(0,500).map(c=>({seconds:Number(c?.seconds)||0,name:String(c?.name||'').slice(0,60)}))
@@ -130,21 +139,34 @@ async function writeCutProject(req,res){
   res.end(JSON.stringify({saved:true,file:basename(target)}))
 }
 // 成片封面：已导出的 MP4 按顺序看用到的素材，第一个有自选封面（素材库「封面」里选的帧 / 上传的图）的嵌进去，另存同名 JPG；都没有就不动
-async function embedCutCover(req,res){
+async function embedCutCover(req,res,url){
   let body={}
   try{body=JSON.parse(await new Response(Readable.toWeb(req)).text()||'{}')}catch{}
   const folder=safeName(body.folder,''),file=safeName(body.file,'')
   if(!folder||!/\.mp4$/i.test(file))return errorResponse(res,400,'文件名无效。')
-  const video=join(cutRoot,folder,file)
+  const video=join(await cutBase(url),folder,file)
   try{await stat(video)}catch{return errorResponse(res,404,'找不到这条成片，请先导出。')}
   const r=await library.embedUserCover(video,Array.isArray(body.ids)?body.ids.map(String):[])
   res.setHeader('Content-Type','application/json')
   res.end(JSON.stringify(r))
 }
-async function revealCutFolder(req,res){
+/** 已导出的一条成片（重新打开项目后预览、去剪辑用）：{folder, file} → MP4 本身 */
+async function readCutFile(req,res,url){
   let body={}
   try{body=JSON.parse(await new Response(Readable.toWeb(req)).text()||'{}')}catch{}
-  const dir=body.folder?join(cutRoot,safeName(body.folder,'未命名')):cutRoot
+  const folder=safeName(body.folder,''),file=safeName(body.file,'')
+  if(!folder||!/\.mp4$/i.test(file))return errorResponse(res,400,'文件名无效。')
+  const video=join(await cutBase(url),folder,file)
+  let size
+  try{size=(await stat(video)).size}catch{return errorResponse(res,404,'找不到这条成片（文件可能被移走或删掉了）。')}
+  res.writeHead(200,{'Content-Type':'video/mp4','Content-Length':size})
+  await pipeline(createReadStream(video),res)
+}
+async function revealCutFolder(req,res,url){
+  let body={}
+  try{body=JSON.parse(await new Response(Readable.toWeb(req)).text()||'{}')}catch{}
+  const base=await cutBase(url,true)
+  const dir=body.folder?join(base,safeName(body.folder,'未命名')):base
   await mkdir(dir,{recursive:true})
   const [cmd,args]=process.platform==='darwin'?['open',[dir]]:process.platform==='win32'?['explorer.exe',[dir]]:['xdg-open',[dir]]
   let opened=true
@@ -187,13 +209,19 @@ const server=http.createServer({requestTimeout:180000},async(req,res)=>{
       if(url.pathname==='/api/libtv')return await handleLibtv(req,res,actor)
       if(url.pathname==='/api/storyboard-jobs')return await handleStoryboard(req,res,actor)
       if(url.pathname==='/api/batch-cut/save')return await saveCutFile(req,res,url)
-      if(url.pathname==='/api/batch-cut/reveal')return await revealCutFolder(req,res)
-      if(url.pathname==='/api/batch-cut/fcpxml')return await writeCutProject(req,res)
-      if(url.pathname==='/api/batch-cut/cover')return await embedCutCover(req,res)
+      if(url.pathname==='/api/batch-cut/reveal')return await revealCutFolder(req,res,url)
+      if(url.pathname==='/api/batch-cut/fcpxml')return await writeCutProject(req,res,url)
+      if(url.pathname==='/api/batch-cut/cover')return await embedCutCover(req,res,url)
+      if(url.pathname==='/api/batch-cut/file')return await readCutFile(req,res,url)
       if(url.pathname.startsWith('/api/media/'))return await library.handle(req,res,url)
       if(url.pathname.startsWith('/api/ai/'))return await handleAi(req,res,url)
       // 我的项目 → 默认项目：没选项目时生成的作品，以及从 LibTV 画布拉到本机的作品（拉取只读，不扣额度）
-      if(url.pathname.startsWith('/api/works/'))return await (await import('./works.mjs')).handleWorks(req,res,url,{work,root:await folders.folder(DEFAULT_ID),library,libtv:libtvRunner(libtvBin)})
+      // 带了项目（?project=&name=）：这个项目自己生成的作品，存在项目文件夹里（works.json + 作品/）
+      if(url.pathname.startsWith('/api/works/')){
+        const pid=String(url.searchParams.get('project')||'')
+        const root=!pid||pid===DEFAULT_ID?await folders.folder(DEFAULT_ID):await folders.ensure(pid,String(url.searchParams.get('name')||''))
+        return await (await import('./works.mjs')).handleWorks(req,res,url,{work,root,library,libtv:libtvRunner(libtvBin)})
+      }
       if(url.pathname.startsWith('/api/project-folders/'))return await handleProjectFolders(req,res,url,folders)
       if(url.pathname.startsWith('/api/marketing/'))return await (await import('./marketing.mjs')).handleMarketing(req,res,url)
       if(url.pathname.startsWith('/api/brand/'))return await (await import('./brand-profile.mjs')).handleBrand(req,res,url,{work})

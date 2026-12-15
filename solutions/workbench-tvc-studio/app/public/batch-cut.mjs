@@ -21,6 +21,7 @@ import {applyOps,describeOp} from './edit-ops.mjs'
 import {planVariants,rerollVariant,retime,sameCut,variantsCsv,variantFileName,MAX_VARIANTS,DEFAULT_VARIANTS} from './batch-cuts.mjs'
 import {etaText,fractionEta} from './progress-eta.mjs'
 import {PUBLISH_BITRATE} from './film-quality.mjs'
+import {pickState,restoreState,withProject} from './work-state.mjs'
 // 导出的成片、字幕、剪辑工程和清单按界面语言命名（中文仍是「分剪-01.mp4」）；工作目录「分剪导出」本身不改
 const cutFile=index=>variantFileName(index,fileLabel('分剪'))
 
@@ -95,6 +96,33 @@ export function createBatchPage(o){
   const player={video:null,audio:null,playing:false,seg:0,urls:new Map(),timer:0}
 
   const project=()=>o.project()
+  // ── 跟着项目走（work-state.mjs）：剪辑方案（时间线）、选项、勾选的素材存进项目，导出写进项目文件夹「成片/」──
+  const here=path=>withProject(path,o.work?.project())
+  const DEF=pickState(state,Object.keys(state))
+  const KEYS=['mode','prompt','brief','count','duration','minSegment','keepFirst','keepLast','music','keepAudio','ratio','plan','seed','current','folder','done','status','burn','burnStyle','editor']
+  let wantOn=null // 存档里勾着的素材：素材库读完再勾上
+  /** 素材的长期编号：导入时临时叫 up-n，进了素材库就按素材库 id 记（重新打开时素材列表按素材库重建） */
+  const keepId=src=>src?.lib?'lib-'+src.lib:src?.id
+  function remember(){
+    if(!o.work||page.hidden)return
+    const plan=state.plan?structuredClone(state.plan):null
+    for(const v of plan?.variants||[])for(const seg of v.segments||[]){const [sid,n]=String(seg.id).split('~');const id=keepId(byId(sid));if(id&&id!==sid)seg.id=n?id+'~'+n:id}
+    const status=Object.fromEntries(Object.entries(state.status||{}).filter(([,v])=>v!=='working'))
+    o.work.save('batch',{...pickState(state,KEYS),plan,status,on:sources.filter(x=>x.on).map(keepId)})
+  }
+  // 打字、改选项这些不整页重绘的改动也存（停手 0.4 秒后存一次）
+  let rememberTimer=0
+  const rememberSoon=()=>{clearTimeout(rememberTimer);rememberTimer=setTimeout(()=>{if(page.hidden)return;readForm();remember()},400)}
+  /** 换成当前项目里存的剪辑（没存过就是新的） */
+  function restoreWork(){
+    const saved=o.work?.load('batch')||null
+    restoreState(state,DEF,null)
+    projectId=null;syncProject()
+    if(saved)restoreState(state,pickState(state,Object.keys(state)),saved)
+    undoStack.length=0;redoStack.length=0;state.selected=-1
+    wantOn=saved?new Set(saved.on||[]):null
+    for(const x of sources)if(!x.fromProject||wantOn)x.on=wantOn?wantOn.has(keepId(x)):false
+  }
   const music=()=>filmSoundtrack(project(),o.media())
   const active=()=>sources.filter(s=>s.on)
   const byId=id=>sources.find(s=>s.id===id)
@@ -165,7 +193,7 @@ export function createBatchPage(o){
       const {items}=await api('/api/media/list')
       for(const it of items){
         if(byId('lib-'+it.id)||(it.job&&it.job.state!=='done'))continue
-        const s=libSource(it,false)
+        const s=libSource(it,!!wantOn?.has('lib-'+it.id))
         sources.push(s)
         void loadCover(s)
         if(s.analysis.state==='running')watch(s)
@@ -607,15 +635,15 @@ export function createBatchPage(o){
           const startedAt=Date.now()
           const blob=await assembleFilm(files,state.ratio,musicBlob,(msg,frac)=>{state.busy=cutFile(v.index)+' · '+msg+' · '+etaText(t,fractionEta(startedAt,frac));paintBusy()},null,v.seconds,{...(state.burn?{captionStyle:state.burnStyle}:{}),bitrate:PUBLISH_BITRATE})
           if(!blob)throw new Error(t('当前环境没有可用的视频编码器，无法批量合成。'))
-          await post('/api/batch-cut/save?folder='+encodeURIComponent(state.folder)+'&file='+encodeURIComponent(cutFile(v.index)),blob,{'Content-Type':'video/mp4'})
+          await post(here('/api/batch-cut/save?folder='+encodeURIComponent(state.folder))+'&file='+encodeURIComponent(cutFile(v.index)),blob,{'Content-Type':'video/mp4'})
           // 封面：用到的素材里有自选封面的，按片段顺序取第一个嵌进成片（另存同名 JPG）；失败不影响成片
           const coverIds=[...new Set(v.segments.map(seg=>resolve(seg).src).filter(x=>x?.lib&&x.coverSource&&x.coverSource!=='auto').map(x=>x.lib))]
-          if(coverIds.length&&/\.mp4$/i.test(cutFile(v.index)))await api('/api/batch-cut/cover',{folder:state.folder,file:cutFile(v.index),ids:coverIds}).catch(()=>{})
+          if(coverIds.length&&/\.mp4$/i.test(cutFile(v.index)))await api(here('/api/batch-cut/cover'),{folder:state.folder,file:cutFile(v.index),ids:coverIds}).catch(()=>{})
           // 字幕：有语音文字就一并写一份 SRT（同名 .srt），导入剪辑软件可直接用
           const srt=toSrt(v.segments.map(seg=>({seconds:seg.seconds,text:resolve(seg).text})))
-          if(srt)await post('/api/batch-cut/save?folder='+encodeURIComponent(state.folder)+'&file='+encodeURIComponent(cutFile(v.index).replace(/\.\w+$/,'.srt')),new Blob([srt],{type:'application/x-subrip'}),{'Content-Type':'application/x-subrip'}).catch(()=>{/* 字幕失败不影响成片 */})
+          if(srt)await post(here('/api/batch-cut/save?folder='+encodeURIComponent(state.folder))+'&file='+encodeURIComponent(cutFile(v.index).replace(/\.\w+$/,'.srt')),new Blob([srt],{type:'application/x-subrip'}),{'Content-Type':'application/x-subrip'}).catch(()=>{/* 字幕失败不影响成片 */})
           // 剪辑工程：同名 .fcpxml，每个片段一段（失败不影响成片）
-          try{await post('/api/batch-cut/fcpxml',new Blob([JSON.stringify({folder:state.folder,file:cutFile(v.index),cuts:v.segments.map((seg,i)=>({seconds:seg.seconds,name:(resolve(seg).src?.label||resolve(seg).src?.name||t('片段'))+' · '+(i+1)}))})],{type:'application/json'}),{'Content-Type':'application/json'})}catch{/* 工程文件可选 */}
+          try{await post(here('/api/batch-cut/fcpxml'),new Blob([JSON.stringify({folder:state.folder,file:cutFile(v.index),cuts:v.segments.map((seg,i)=>({seconds:seg.seconds,name:(resolve(seg).src?.label||resolve(seg).src?.name||t('片段'))+' · '+(i+1)}))})],{type:'application/json'}),{'Content-Type':'application/json'})}catch{/* 工程文件可选 */}
           state.status[v.index]='done';state.done++
         }catch(err){
           state.status[v.index]=err.message||t('合成失败')
@@ -631,7 +659,7 @@ export function createBatchPage(o){
           labels[seg.id]=(r.src?.label||seg.id)+(r.n?' #'+r.n:'')
           return {id:seg.id,start:r.start,seconds:seg.seconds}
         })}))}
-        await post('/api/batch-cut/save?folder='+encodeURIComponent(state.folder)+'&file='+encodeURIComponent(fileLabel('分剪清单')+'.csv'),new Blob([variantsCsv(kept,labels,{prefix:fileLabel('分剪'),headers:[t('成片'),t('时长(秒)'),t('片段数'),t('片段（素材 入点-出点）')]})],{type:'text/csv'}),{'Content-Type':'text/csv'})
+        await post(here('/api/batch-cut/save?folder='+encodeURIComponent(state.folder))+'&file='+encodeURIComponent(fileLabel('分剪清单')+'.csv'),new Blob([variantsCsv(kept,labels,{prefix:fileLabel('分剪'),headers:[t('成片'),t('时长(秒)'),t('片段数'),t('片段（素材 入点-出点）')]})],{type:'text/csv'}),{'Content-Type':'text/csv'})
       }
       const failed=plan.variants.filter(v=>state.status[v.index]&&!['done','working'].includes(state.status[v.index])).length
       if(failed)state.error=t('{0} 条合成失败，把鼠标移到版本上的「!」可看原因，再点「开始合成」重试。',failed)
@@ -654,7 +682,7 @@ export function createBatchPage(o){
     if(v('bcBurn')){state.burn=v('bcBurn').checked;state.burnStyle=CAPTION_STYLES.some(x=>x.id===v('bcBurnStyle').value)?v('bcBurnStyle').value:'clean'}
   }
   function paintBusy(){const b=page.querySelector('.bc-busy-text');if(b)b.textContent=state.busy;else if(state.busy&&!page.hidden)render()}
-  function paintBin(){const b=page.querySelector('.bc-bin');if(b)b.outerHTML=bin();placeSearch()}
+  function paintBin(){const b=page.querySelector('.bc-bin');if(b)b.outerHTML=bin();placeSearch();remember()}
   // 「找镜头」（素材语义搜索）：面板只建一次，跨重绘挪到素材库里的占位处，输入和结果不丢
   let searchHost=null,search=null
   function placeSearch(){
@@ -866,12 +894,13 @@ export function createBatchPage(o){
       ${state.error?`<p class="error">${e(statusText(state.error))}</p>`:''}
       ${state.brief?`<p class="bc-brief">${icon('wand',14)} ${e(state.brief)}</p>`:''}
       ${state.note?`<p class="tiny bc-note">${e(state.note)}</p>`:''}
-      ${state.folder&&state.done?`<p class="tiny">${t('已保存 {0} 条到：工作目录 / 分剪导出 / {1}',state.done,e(state.folder))}</p>`:''}`
+      ${state.folder&&state.done?`<p class="tiny">${o.work?t('已保存 {0} 条到：项目文件夹 / 成片 / {1}',state.done,e(state.folder)):t('已保存 {0} 条到：工作目录 / 分剪导出 / {1}',state.done,e(state.folder))}</p>`:''}`
     page.innerHTML=o.header()+`<main class="bc-main">${top}<div class="bc-body">${bin()}${preview()}${props()}</div>${timeline()}</main>`
     // 预览用的 <video> 跨重绘保留（不打断播放）
     const slot=page.querySelector('.bc-video')
     if(keepVideo){slot.replaceWith(keepVideo);player.video=keepVideo}else player.video=slot
     paintHead();paintTransport();placeSearch();paintPoster()
+    remember()
   }
 
   // ── 事件 ──
@@ -926,7 +955,7 @@ export function createBatchPage(o){
     if(act==='addSeg'){ev.preventDefault();await addSegment(val);return}
     if(act==='reroll'){reroll();return}
     if(act==='reveal'){
-      try{const r=await api('/api/batch-cut/reveal',{folder:state.folder});if(!r.opened)state.error=t('请到工作目录里的「分剪导出」查看：{0}',r.path)}
+      try{const r=await api(here('/api/batch-cut/reveal'),{folder:state.folder});if(!r.opened)state.error=t('请到这个文件夹查看：{0}',r.path)}
       catch(err){state.error=err.message}
       render()
     }
@@ -1070,10 +1099,13 @@ export function createBatchPage(o){
     else if((k==='delete'||k==='backspace')&&state.selected>=0&&!state.running){ev.preventDefault();page.querySelector('[data-bc="segDelete"]')?.click()}
   })
 
+  page.addEventListener('input',rememberSoon);page.addEventListener('change',rememberSoon)
   return {
     get open(){return o.pages.is('batch')},
     /** blank：带一条空白版本进来（「视频剪辑」入口，直接手剪） */
+    /** fresh：换成当前项目里存的剪辑（从「开始创作」新建 / 从「我的项目」继续时）；正在合成时不换 */
     show(opts={}){
+      if(opts.fresh&&!state.running)restoreWork()
       syncProject()
       if(!o.pages.show('batch'))return
       // 从「视频剪辑」进来页头叫视频剪辑，从导航「批量分剪」等其它入口进来叫批量分剪
