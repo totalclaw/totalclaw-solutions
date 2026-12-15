@@ -78,6 +78,7 @@ import { useNotificationStore } from '../../stores/notification';
 import ReportView from './ReportView.vue';
 import { assistBus, useAssistHost, type AssistSummaryHost } from './assistBus';
 import { errorMessage, mm } from './shared';
+import { gateSignOff } from './orgGate';
 
 const props = withDefaults(defineProps<{
   project: MmProject;
@@ -176,11 +177,11 @@ async function regenerate(confirmFirst: boolean): Promise<void> {
 }
 
 async function approve(): Promise<void> {
-  const ok = await dialog.confirm({
+  const ok = await gateSignOff(i18nT('项目结项审核通过并归档'), () => dialog.confirm({
     title: i18nT('审核通过并归档'),
     message: i18nT('归档后项目全部只读、不能重新激活，并通知全部项目成员。确定审核通过吗？'),
     confirmLabel: i18nT('通过并归档'),
-  });
+  }));
   if (!ok) return;
   await run('approve', 'project.summary.approve', { id: props.project.id }, i18nT('项目已归档'));
 }

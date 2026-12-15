@@ -389,6 +389,7 @@ import { useAssistFocus, useAssistHost, assistBus, type AssistMeetingHost } from
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
 import PlanPanel from './PlanPanel.vue';
 import { askApproveStale, askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
+import { gateExportAudio, gateSignOff } from './orgGate';
 
 /** upload = 「上传处理」、review = 「终审定稿」（2.6.0 起上传和处理、终审和定稿各是一格） */
 type StageKey = 'upload' | 'confirm' | 'review' | 'plan' | 'dispatched';
@@ -1002,6 +1003,7 @@ function scheduleRefresh(): void {
 
 async function exportAudio(fileId?: string): Promise<void> {
   if (!d.value || busy.value) return;
+  if (!(await gateExportAudio(i18nT('导出会议录音')))) return;
   busy.value = 'exportAudio';
   error.value = '';
   try {
@@ -1047,7 +1049,8 @@ async function runAction(key: ActionKey): Promise<void> {
       const pick = await askApproveStale();
       if (pick === null) return;
       if (pick === 'reorganize') { await reorganizeBeforeApprove(id); return; }
-    } else if (!(await mmConfirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？')))) return;
+      if (!(await gateSignOff(i18nT('纪要审核通过（定稿）')))) return;
+    } else if (!(await gateSignOff(i18nT('纪要审核通过（定稿）'), () => mmConfirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？'))))) return;
   }
   if (key === 'none' && !(await mmConfirm(i18nT('确定无需生成任务？会议将直接结束。')))) return;
   if (key === 'cancel' && !(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;

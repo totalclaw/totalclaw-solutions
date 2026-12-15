@@ -2237,5 +2237,19 @@
   "更多操作": "Thêm thao tác",
   "起始 {s} · 截止 {d}": "Bắt đầu {s} · Đến hạn {d}",
   "选择日期": "Chọn ngày",
-  "（没有写执行事项）": "(Chưa ghi hạng mục thực hiện)"
+  "（没有写执行事项）": "(Chưa ghi hạng mục thực hiện)",
+  "导出发言人录音": "Xuất ghi âm của người phát biểu",
+  "清空会议数据": "Xóa dữ liệu cuộc họp",
+  "纪要审核通过（定稿）": "Duyệt biên bản (chốt bản cuối)",
+  "会议录音": "Ghi âm cuộc họp",
+  "导出会议录音片段": "Xuất đoạn ghi âm cuộc họp",
+  "纪要审核：退回发言重新确认": "Duyệt biên bản: trả lại đoạn phát biểu để xác nhận lại",
+  "项目结项审核通过并归档": "Duyệt kết thúc dự án và lưu trữ",
+  "任务进展审核：通过": "Duyệt tiến độ nhiệm vụ: phê duyệt",
+  "任务进展审核：驳回": "Duyệt tiến độ nhiệm vụ: từ chối",
+  "任务异议复核": "Xem xét phản đối nhiệm vụ",
+  "任务异议裁决": "Phán quyết phản đối nhiệm vụ",
+  "生成 {name} 的手机页专属链接": "Tạo liên kết di động riêng cho {name}",
+  "本机文件": "Tệp trên máy này",
+  "手机页专属链接": "Liên kết di động riêng"
 }

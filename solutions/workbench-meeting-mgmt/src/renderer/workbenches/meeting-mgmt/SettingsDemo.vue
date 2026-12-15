@@ -37,6 +37,7 @@ import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, mm, refreshBoot } from './shared';
+import { gateDelete } from './orgGate';
 
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
@@ -91,12 +92,12 @@ async function load(): Promise<void> {
 }
 
 async function clear(): Promise<void> {
-  const ok = await dialog.confirm({
+  const ok = await gateDelete(i18nT('清空会议数据'), () => dialog.confirm({
     title: i18nT('清空数据'),
     message: i18nT('删除全部项目、会议（含上传的文件）、任务和通知，不能撤销；组织、声纹与系统设置保留。确定清空吗？'),
     confirmLabel: i18nT('清空'),
     danger: true,
-  });
+  }));
   if (ok) await run('clear', i18nT('数据已清空'));
 }
 </script>

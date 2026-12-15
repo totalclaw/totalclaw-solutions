@@ -2237,5 +2237,19 @@
   "更多操作": "More actions",
   "起始 {s} · 截止 {d}": "Start {s} · Due {d}",
   "选择日期": "Select date",
-  "（没有写执行事项）": "(No action item written)"
+  "（没有写执行事项）": "(No action item written)",
+  "导出发言人录音": "Export speaker recording",
+  "清空会议数据": "Clear meeting data",
+  "纪要审核通过（定稿）": "Approve minutes (finalize)",
+  "会议录音": "Meeting recording",
+  "导出会议录音片段": "Export meeting recording clips",
+  "纪要审核：退回发言重新确认": "Minutes review: return a speech segment for re-confirmation",
+  "项目结项审核通过并归档": "Approve project closure and archive",
+  "任务进展审核：通过": "Task progress review: approve",
+  "任务进展审核：驳回": "Task progress review: reject",
+  "任务异议复核": "Task objection review",
+  "任务异议裁决": "Task objection arbitration",
+  "生成 {name} 的手机页专属链接": "Generate the personal mobile link for {name}",
+  "本机文件": "File on this computer",
+  "手机页专属链接": "Personal mobile link"
 }

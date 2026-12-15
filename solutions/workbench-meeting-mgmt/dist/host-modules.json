@@ -5,6 +5,7 @@
     "apps/desktop-shell/src/renderer/components/TModal.vue",
     "apps/desktop-shell/src/renderer/composables/useDialog.ts",
     "apps/desktop-shell/src/renderer/i18n.ts",
+    "apps/desktop-shell/src/renderer/org/personal/gate.ts",
     "apps/desktop-shell/src/renderer/stores/notification.ts",
     "apps/desktop-shell/src/renderer/utils/humanize.ts",
     "apps/desktop-shell/src/renderer/utils/ipcPlain.ts",

@@ -155,6 +155,7 @@ import { MEETING_STATUS_TONE, STAGE_LABEL, fmtMd, groupMeetingCards, lastMeeting
 import MeetingDetail from './MeetingDetail.vue';
 import MeetingCreateDialog from './MeetingCreateDialog.vue';
 import { mmConfirm } from './mmConfirm';
+import { gateDelete } from './orgGate';
 
 type Filter = 'all' | 'todo' | 'processing' | 'final';
 type SortKey = MeetingSortKey;
@@ -318,7 +319,7 @@ async function removeMeeting(c: MmMeetingCard): Promise<void> {
   const tip = c.taskCount
     ? i18nT('确定删除会议「{title}」？该会议的文件、纪要以及关联的 {n} 项任务和通知都会一并删除，无法恢复。', { title: c.title, n: c.taskCount })
     : i18nT('确定删除会议「{title}」？该会议的文件、纪要和相关通知都会一并删除，无法恢复。', { title: c.title });
-  if (!(await mmConfirm(tip, { danger: true, okText: i18nT('删除') }))) return;
+  if (!(await gateDelete(i18nT('删除会议'), () => mmConfirm(tip, { danger: true, okText: i18nT('删除') })))) return;
   deletingId.value = c.id;
   try {
     await mm('meeting.delete', { id: c.id });

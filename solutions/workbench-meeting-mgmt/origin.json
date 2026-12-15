@@ -858,6 +858,14 @@
       "from": "renderer/workbenches/meeting-mgmt/nav22.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/orgGate.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/orgGate.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/orgGate.ts",
+      "from": "renderer/workbenches/meeting-mgmt/orgGate.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/pages.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/pages.test.ts"
     },

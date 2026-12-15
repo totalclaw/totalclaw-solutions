@@ -353,6 +353,7 @@ import SubmissionCheckAssist from './SubmissionCheckAssist.vue';
 import { loadPeople, type MmPeople } from './meetingUi';
 import { useAssistFocus } from './assistBus';
 import { OBJECTION_TARGET_LABEL, TASK_STATUS_LABEL, errorMessage, mm, mmBack, mmBackLabel, mmBoot, openLink } from './shared';
+import { gateSignOff } from './orgGate';
 import {
   eventText, fmtMdHm, fmtMs, hasOpenObjection, nameOf, pct, taskDays, taskLongStatus, taskOwnerIds, taskStartYmd, taskRole, taskTimeline, taskTone, todayIso,
   type NameMap, type TaskCan, type TaskTimelineItem, type TaskTimelineKind,
@@ -734,7 +735,8 @@ function submitComplete(): Promise<void> {
   return run('task.complete', { id: props.taskId, note: completeNote.value.trim() || undefined, ...x },
     needsReview.value ? i18nT('已提交完成申请，等待审批') : i18nT('已标记完成，已通知任务负责人'));
 }
-function review(decision: 'approve' | 'reject'): Promise<void> {
+async function review(decision: 'approve' | 'reject'): Promise<void> {
+  if (!(await gateSignOff(decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回')))) return;
   return run('task.progress.review', { id: props.taskId, decision, ...(decision === 'reject' ? { reason: rejectReason.value.trim() } : {}) },
     decision === 'approve' ? i18nT('已通过，进展已生效') : i18nT('已驳回，对方会收到原因')).then(() => {
     if (!error.value) { rejecting.value = false; rejectReason.value = ''; }

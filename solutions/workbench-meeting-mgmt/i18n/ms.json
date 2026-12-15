@@ -2237,5 +2237,19 @@
   "更多操作": "Lagi tindakan",
   "起始 {s} · 截止 {d}": "Mula {s} · Tarikh akhir {d}",
   "选择日期": "Pilih tarikh",
-  "（没有写执行事项）": "(Tiada item tindakan ditulis)"
+  "（没有写执行事项）": "(Tiada item tindakan ditulis)",
+  "导出发言人录音": "Eksport rakaman penceramah",
+  "清空会议数据": "Kosongkan data mesyuarat",
+  "纪要审核通过（定稿）": "Luluskan minit (muktamadkan)",
+  "会议录音": "Rakaman mesyuarat",
+  "导出会议录音片段": "Eksport klip rakaman mesyuarat",
+  "纪要审核：退回发言重新确认": "Semakan minit: kembalikan segmen ucapan untuk pengesahan semula",
+  "项目结项审核通过并归档": "Luluskan penutupan projek dan arkibkan",
+  "任务进展审核：通过": "Semakan kemajuan tugasan: lulus",
+  "任务进展审核：驳回": "Semakan kemajuan tugasan: tolak",
+  "任务异议复核": "Semakan bantahan tugasan",
+  "任务异议裁决": "Keputusan bantahan tugasan",
+  "生成 {name} 的手机页专属链接": "Jana pautan mudah alih peribadi untuk {name}",
+  "本机文件": "Fail pada komputer ini",
+  "手机页专属链接": "Pautan mudah alih peribadi"
 }

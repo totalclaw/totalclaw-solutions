@@ -64,7 +64,7 @@
         <button v-if="clips.selectedList.length" type="button" class="ss-link" data-test="mm-clip-clear" @click="clips.clearSelection()">{{ $t('清空选择') }}</button>
         <span class="mm-grow"></span>
         <button type="button" class="ss-btn sm" data-test="mm-clip-exit" @click="clips.togglePicking()">{{ $t('退出选择') }}</button>
-        <button type="button" class="ss-btn sm primary" :disabled="!clips.selectedList.length || !!clips.busy || !hasAudio" data-test="mm-clip-export" @click="clips.exportSelected()">
+        <button type="button" class="ss-btn sm primary" :disabled="!clips.selectedList.length || !!clips.busy || !hasAudio" data-test="mm-clip-export" @click="exportSelectedClips">
           <i :class="clips.busy === 'many' ? 'ri-loader-4-line spin' : 'ri-scissors-cut-line'"></i>{{ $t('导出所选 {n} 段', { n: clips.selectedList.length }) }}
         </button>
       </div>
@@ -172,7 +172,7 @@
                 :disabled="!!clips.busy"
                 :title="$t('导出这段时间的录音（{a} - {b}）', { a: fmtClock(s.start), b: fmtClock(s.end) })"
                 :data-test="`mm-clip-one-${s.id}`"
-                @click="clips.exportOne(s.id)"
+                @click="exportOneClip(s.id)"
               ><i :class="clips.busy === s.id ? 'ri-loader-4-line spin' : 'ri-scissors-cut-line'"></i>{{ $t('导出这段') }}</button>
             </div>
             <SegmentSpeakerPicker v-if="speakerId === s.id && canMoveSpeaker" :detail="detail" :segment-id="s.id" @done="onMoved" />
@@ -228,6 +228,7 @@ import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 import { useClipExport } from './useClipExport';
 import { visibleSegments } from './pagesLogic';
 import { askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
+import { gateExportAudio, gateSignOff } from './orgGate';
 
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number; view?: 'topics' | 'speeches' }>(), { anchor: '', anchorSeq: 0, view: 'topics' });
 const emit = defineEmits<{
@@ -286,6 +287,15 @@ const isFinalHost = computed(() => isFinal.value && props.detail.my.isHost && pr
 /** 有真实录音 / 录屏文件的会议才有原声可听和可导出（文字记录与演示占位没有） */
 const hasAudio = computed(() => m.value.files.some((f) => (f.kind === 'audio' || f.kind === 'video') && !!f.path));
 const clips = reactive(useClipExport(() => props.detail, () => hasAudio.value));
+/** 导出片段：组织成员先过统一权限（导出会议录音），个人账号直接导 */
+async function exportSelectedClips(): Promise<void> {
+  if (!clips.selectedList.length || clips.busy) return;
+  if (await gateExportAudio(i18nT('导出会议录音片段'))) await clips.exportSelected();
+}
+async function exportOneClip(id: string): Promise<void> {
+  if (clips.busy) return;
+  if (await gateExportAudio(i18nT('导出会议录音片段'))) await clips.exportOne(id);
+}
 
 /** 发言确认页右上「⋯」：导出相关（选择发言导出 / 导出录音 / 同时导出文字） */
 const { state: toolMenu, style: toolMenuStyle, setEl: setToolMenuEl, toggle: toggleToolMenu, close: closeToolMenu, onKey: onToolMenuKey } = useRowMenu();
@@ -510,6 +520,7 @@ watch([() => props.anchor, () => props.anchorSeq], async () => {
 
 async function exportAudio(): Promise<void> {
   if (exporting.value) return;
+  if (!(await gateExportAudio(i18nT('导出会议录音')))) return;
   exporting.value = true;
   error.value = '';
   try {
@@ -614,7 +625,7 @@ async function doReturn(sid: string): Promise<void> {
   const personId = speakerPersonId(m.value, segLabel(sid));
   if (!personId || busy.value) return;
   const name = props.detail.names[personId]?.name || '';
-  if (!(await mmConfirm(i18nT('把这段退回给 {name} 重新确认？只有 {name} 需要重新确认。', { name })))) return;
+  if (!(await gateSignOff(i18nT('纪要审核：退回发言重新确认'), () => mmConfirm(i18nT('把这段退回给 {name} 重新确认？只有 {name} 需要重新确认。', { name }))))) return;
   busy.value = true;
   error.value = '';
   try {

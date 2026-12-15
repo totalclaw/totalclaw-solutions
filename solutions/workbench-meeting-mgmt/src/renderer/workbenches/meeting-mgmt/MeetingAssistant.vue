@@ -266,6 +266,7 @@ import type { MmAssistAction, MmAssistCitation, MmAssistTool, MmAssistTranscript
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, fmtClock, mm, openLink } from './shared';
+import { gateSignOff } from './orgGate';
 import { revisionChangeNotes, type MinutesPreview } from './pagesLogic';
 import { planKey } from './planDraft';
 import { assistBus as bus, assistFocus, assistTargets } from './assistBus';
@@ -759,10 +760,21 @@ function cancelAction(msg: AssistMsg): void {
   msg.status = 'cancelled';
   msg.actionError = '';
 }
+/** 助手卡片上的签核动作的标题（统一权限的提示和审计用）；不是签核返回 null */
+function signOffTitle(a: MmAssistAction): string | null {
+  if (a.type === 'approve_minutes') return i18nT('纪要审核通过（定稿）');
+  if (a.type === 'review_progress') return a.decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回');
+  if (a.type === 'handle_objection' && a.stage !== 'dept_reply') return a.stage === 'review' ? i18nT('任务异议复核') : i18nT('任务异议裁决');
+  return null;
+}
+
 async function runAction(msg: AssistMsg): Promise<void> {
   const r = msg.reply;
   if (r?.kind !== 'action' || msg.status !== 'proposed') return;
   const a = r.action;
+  // 签核类动作（纪要定稿、进展审核、异议复核 / 裁决）：按钮是人点的，和页面上的签核按钮一样先过统一权限
+  const signOff = signOffTitle(a);
+  if (signOff && !(await gateSignOff(signOff))) return;
   msg.status = 'running';
   msg.actionError = '';
   try {
