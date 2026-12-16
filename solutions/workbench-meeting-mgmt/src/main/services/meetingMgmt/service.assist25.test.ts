@@ -99,11 +99,20 @@ describe('能用哪些本事：正在看的东西 + 原来的权限 + 页面上�
     expect(tools).not.toContain('revise_transcript');
   });
 
-  it('方案待确认：任务负责人在方案页能改方案 / 下发 / 生成分析建议；主持人不是任务负责人就没有', async () => {
+  it('方案待确认：任务负责人在方案页能改方案 / 下发 / 生成分析建议；主持人（2.10.0）能改方案、生成分析建议，不能下发；其他参会人都没有', async () => {
     await t.call('linxiao', 'assist.chat', { message: '把预算那项截止日推一周', focus: { meetingId: EAST_PLAN }, targets: ['plan'] });
     expect(routedTools(f.prompts)).toEqual(expect.arrayContaining(['revise_plan', 'plan_support', 'dispatch_plan']));
-    await t.call('wugang', 'assist.chat', { message: '把预算那项截止日推一周', focus: { meetingId: EAST_PLAN }, targets: ['plan'] });
+    await t.call('wugang', 'assist.chat', { message: '把 CEO 办事处那项的负责人改为周婷', focus: { meetingId: EAST_PLAN }, targets: ['plan'] });
+    const host = routedTools(f.prompts);
+    expect(host).toEqual(expect.arrayContaining(['revise_plan', 'plan_support']));
+    expect(host).not.toContain('dispatch_plan');
+    // 页面上没报方案（不在方案页）：主持人也没有
+    await t.call('wugang', 'assist.chat', { message: '把预算那项截止日推一周', focus: { meetingId: EAST_PLAN }, targets: [] });
     expect(routedTools(f.prompts)).not.toContain('revise_plan');
+    await t.call('zhengkai', 'assist.chat', { message: '把预算那项截止日推一周', focus: { meetingId: EAST_PLAN }, targets: ['plan'] });
+    const other = routedTools(f.prompts);
+    expect(other).not.toContain('revise_plan');
+    expect(other).not.toContain('dispatch_plan');
   });
 
   it('看不到的会议当没看：不给问这场会议，也不泄露标题', async () => {

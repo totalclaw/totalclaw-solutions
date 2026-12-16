@@ -372,6 +372,7 @@ function normalizeState(raw) {
     demoLoaded: r.demoLoaded === true,
     mobileOn: r.mobileOn === true,
     ...typeof r.setupDoneAt === "number" && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {},
+    ...typeof obj(r.accountLink).userId === "string" && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === "string" && obj(r.accountLink).personId ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {},
     ...obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === "string" ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {},
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
       const x = obj(v);
@@ -1558,6 +1559,7 @@ function assertPlanEditable(m, actor, what) {
     return;
   }
   assertMeetingStatus(m, ["plan_confirm"], what);
+  if (m.hostId === actor) return;
   assertPlanOwner(m, actor, what);
 }
 function savePlan(m, actor, items, summary) {
@@ -21306,6 +21308,8 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "assist.chat",
   "assist.transcript.apply"
 ]);
+var PRE_BIND_OK = /* @__PURE__ */ new Set(["boot", "setup.status", "people.list", "identity.bind", "org.sync", "org.import", "wecom.save", "wecom.secret.reveal", "wecom.test", "wecom.relay", "settings.get", "mobile.status"]);
+var PC_SELF = Symbol("pc-self");
 var PC_ONLY_IPC = /* @__PURE__ */ new Set(["meeting.pickFiles", "meeting.exportAudio", "meeting.exportClips", "file.open", "voiceprint.import", "org.importFile", "task.pickAttachments", "task.attachment.open", "task.attachment.preview"]);
 var MEETING_FILTER_PROCESSING = ["pending_upload", "processing", "failed", "pending_assign", "pending_confirm", "pending_review"];
 var MEETING_FILTER_FINAL = ["finalized", "ended", "pending_owner", "plan_confirm", "dispatched"];
@@ -21352,6 +21356,8 @@ var MeetingMgmtService = class {
   ext;
   schedulerIntervalMs;
   initializedRoot = "";
+  /** 这个数据目录判断过要不要自动载入演示组织（等组织权限核对完才判断） */
+  demoCheckedRoot = "";
   jobs = /* @__PURE__ */ new Map();
   /** 处理排队：同一时间只跑一场会议的流水线（转写 + 声纹很吃 CPU / 内存），其余按先后排队 */
   queue = [];
@@ -21478,12 +21484,15 @@ var MeetingMgmtService = class {
   /** PC 端当前身份 */
   pcActorId() {
     this.ensureInit();
+    if (!this.ext.orgAccess || this.orgAccessLoadedRoot === this.store.root()) this.maybeAutoDemo();
+    const acct = this.orgAccount();
+    if (acct) return this.boundPersonId(acct);
     return this.store.read().meId;
   }
   dispatchPc(action, payload) {
-    return this.dispatch(this.pcActorId(), action, payload, "pc");
+    return this.dispatch(PC_SELF, action, payload, "pc");
   }
-  async dispatch(actorId, action, payload, origin = "pc") {
+  async dispatch(actorIdIn, action, payload, origin = "pc") {
     this.ensureInit();
     const name = String(action || "");
     if (origin === "mobile" && MOBILE_BLOCKED.has(name)) throw new Error((0, import_i18n23.t)("\u624B\u673A\u9875\u4E0D\u80FD\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u7AEF\u64CD\u4F5C"));
@@ -21493,6 +21502,9 @@ var MeetingMgmtService = class {
     const p = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
     const wait = this.orgAccessFirstLoad();
     if (wait) await wait;
+    this.maybeAutoDemo();
+    const actorId = actorIdIn === PC_SELF ? this.pcActorId() : actorIdIn;
+    if (origin === "pc" && !actorId && !PRE_BIND_OK.has(name) && this.orgAccount()) throw new Error(this.unboundMessage());
     return this.callFrame.run({ origin, scopes: /* @__PURE__ */ new Map() }, () => fn({ actorId: actorId || null, origin, now: this.nowFn() }, p));
   }
   /**
@@ -21534,11 +21546,7 @@ var MeetingMgmtService = class {
   }
   initRoot() {
     const now = this.nowFn();
-    let s = this.store.read();
-    if (s.org.source === "none" && !s.org.people.length && !s.settings.adminIds.length) {
-      this.loadDemo(now, null);
-      s = this.store.read();
-    }
+    const s = this.store.read();
     const interrupted = s.meetings.filter((m) => m.status === "processing" && !this.jobs.has(m.id));
     const stuckPlans = s.meetings.filter((m) => m.status === "finalized" && m.taskDecision === "generate" && !this.planJobs.has(m.id));
     const meBad = !activePerson(s.org, s.meId);
@@ -21550,6 +21558,18 @@ var MeetingMgmtService = class {
       }
       if (!activePerson(st.org, st.meId)) st.meId = st.settings.adminIds.find((id) => activePerson(st.org, id)) ?? null;
     });
+  }
+  /**
+   * 第一次使用（没有组织、也没有管理员）：载入演示组织。等组织权限核对完再判断 ——
+   * 2.10.0：在组织里不载入（会议里的人只用企业微信组织架构，演示组织的人谁都能冒充）。
+   */
+  maybeAutoDemo() {
+    const root = this.store.root();
+    if (this.demoCheckedRoot === root) return;
+    this.demoCheckedRoot = root;
+    const s = this.store.read();
+    if (s.org.source !== "none" || s.org.people.length || s.settings.adminIds.length || this.orgGoverned()) return;
+    this.loadDemo(this.nowFn(), null);
   }
   // ─── 身份与权限 ─────────────────────────────────────────────────────
   s() {
@@ -21591,11 +21611,50 @@ var MeetingMgmtService = class {
     return !!d && orgConfigured(d.mine, d.table) && orgPagesSupported(d.mine, d.table);
   }
   /**
+   * 2.10.0：在组织里（企业管理管这个工作台），电脑端的身份和权限按登录账号 —— 名字、企业角色、在这个工作台上的角色都来自企业管理；
+   * 会议里的人用企业微信组织架构，登录账号要先对应到其中一位（accountLink）。不在组织里返回 null（照旧）。
+   */
+  orgAccount() {
+    if (!this.orgGoverned()) return null;
+    const d = this.orgAccessData();
+    const mine = d?.mine;
+    if (!mine?.userId) return null;
+    const name = typeof mine.name === "string" && mine.name || d?.table?.members.find((m) => m.userId === mine.userId)?.name || "";
+    const roleNames = Array.isArray(mine.roleNames) ? [...new Set(mine.roleNames.filter((x) => typeof x === "string" && !!x))] : [];
+    return { userId: mine.userId, name, companyRole: typeof mine.companyRole === "string" ? mine.companyRole : "", roleNames, pages: accountPages(mine) };
+  }
+  /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
+  orgReadyForBinding(s = this.s()) {
+    return s.org.source !== "demo" && s.org.source !== "none" && s.org.people.some((p) => !p.left);
+  }
+  /** 登录账号对应的人（在职、通讯录不是演示组织）；没对应 / 对应的人离职了 = null */
+  boundPersonId(acct = this.orgAccount(), s = this.s()) {
+    const link = s.accountLink;
+    if (!acct || !link || link.userId !== acct.userId || !this.orgReadyForBinding(s)) return null;
+    return activePerson(s.org, link.personId)?.id ?? null;
+  }
+  /** 还没对应身份时能不能配置企业微信组织架构：能进「设置」的人；本机还没有企业微信组织架构时谁都能 */
+  canConfigureBeforeBind() {
+    const acct = this.orgAccount();
+    return !!acct && (acct.pages.admin || !this.orgReadyForBinding());
+  }
+  /** 通讯录换了之后要不要（重新）选「你是谁」：在组织里看登录账号对应的人还在不在；不在组织里看当前身份 */
+  needIdentityAfterSync(c) {
+    const acct = c.origin === "pc" ? this.orgAccount() : null;
+    if (acct) return !this.boundPersonId(acct);
+    return !activePerson(this.s().org, c.actorId);
+  }
+  unboundMessage() {
+    return this.orgReadyForBinding() ? (0, import_i18n23.t)("\u5148\u5BF9\u5E94\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u662F\u54EA\u4E00\u4F4D\uFF0C\u5BF9\u5E94\u597D\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+  }
+  /**
    * 坐在电脑前的人的身份：本机操作人是登录账号且在组织里是管理员时就是操作人（切成别人代办后还能切回来），
    * 否则是当前身份。不经 isAdmin（isAdmin 要用到它）。
    */
   ownPersonaId(d) {
     const s = this.s();
+    const acct = this.orgAccount();
+    if (acct) return this.boundPersonId(acct, s);
     const operator = activePerson(s.org, s.operatorId);
     return operator && accountPages(d.mine).admin ? operator.id : s.meId;
   }
@@ -21625,10 +21684,13 @@ var MeetingMgmtService = class {
   }
   me(c) {
     const p = activePerson(this.s().org, c.actorId);
-    if (!p) throw new Error((0, import_i18n23.t)("\u5F53\u524D\u8EAB\u4EFD\u65E0\u6548\uFF0C\u8BF7\u5148\u9009\u62E9\u8EAB\u4EFD"));
+    if (!p) throw new Error(c.origin === "pc" && this.orgAccount() ? this.unboundMessage() : (0, import_i18n23.t)("\u5F53\u524D\u8EAB\u4EFD\u65E0\u6548\uFF0C\u8BF7\u5148\u9009\u62E9\u8EAB\u4EFD"));
     return p;
   }
   requireAdmin(c, what) {
+    if (c.origin === "pc" && !c.actorId && this.canConfigureBeforeBind()) {
+      return { id: "", name: this.orgAccount()?.name || "", deptId: "" };
+    }
     const p = this.me(c);
     if (!this.isAdmin(p.id)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5{p0}", { p0: what }));
     return p;
@@ -21636,6 +21698,17 @@ var MeetingMgmtService = class {
   meView(id) {
     const s = this.s();
     const person = activePerson(s.org, id);
+    const acct = !person ? this.orgAccount() : null;
+    if (acct) {
+      return {
+        person: null,
+        isAdmin: acct.pages.admin,
+        canCreateProject: false,
+        isManager: false,
+        canSeeBoard: false,
+        orgPages: ["home", ...acct.pages.pages]
+      };
+    }
     const ds = this.dataScope(person?.id);
     const op = this.orgPages(person?.id);
     return {
@@ -21676,13 +21749,14 @@ var MeetingMgmtService = class {
     const s = this.s();
     const person = s.org.people.find((x) => x.id === pid);
     const operator = activePerson(s.org, s.operatorId);
-    const switched = !!operator && this.isAdmin(operator.id) && operator.id !== pid;
+    const acct = this.orgAccount();
+    const switched = !acct && !!operator && this.isAdmin(operator.id) && operator.id !== pid;
     return buildDataScope(s.org, person, resolveOrgScopes({
       mine,
       table,
       person,
       origin,
-      ownPersona: origin === "pc" && pid === s.meId && !switched,
+      ownPersona: origin === "pc" && pid === (acct ? this.boundPersonId(acct, s) : s.meId) && !switched,
       trustWecomId: s.org.source === "wecom" || s.org.source === "import" || !!person?.wecomIdManual
     }));
   }
@@ -21742,6 +21816,7 @@ var MeetingMgmtService = class {
   /** PC 端能不能切身份：还没有管理员，或当前身份 / 本机操作人是管理员 */
   canSwitch(c) {
     if (c.origin !== "pc") return false;
+    if (this.orgAccount()) return false;
     return !this.hasActiveAdmin() || this.isAdmin(c.actorId) || this.isAdmin(this.s().operatorId);
   }
   /** 我参与的项目：负责人、成员、创建人（管理员替别人建的项目也看得到） */
@@ -22247,6 +22322,12 @@ var MeetingMgmtService = class {
     const s = this.s();
     return computeFollowups(s, c.actorId, c.now, s.nudges);
   }
+  /** 只催其中几位（p.personIds，2.10.0）：留下这件事在等的人里点到的；没传 = 全部 */
+  nudgeTargets(f, personIds) {
+    if (!Array.isArray(personIds)) return f;
+    const ids = new Set(strArr(personIds));
+    return { ...f, targets: f.targets.filter((t) => ids.has(t.id)) };
+  }
   meetingCard(m, needsMe, actorId) {
     const s = this.s();
     const ps = this.meetingProjects(m, s);
@@ -22316,9 +22397,15 @@ var MeetingMgmtService = class {
       const todos = activePerson(s.org, c.actorId) ? this.myTodos(c) : [];
       if (c.origin === "mobile") return { me: this.meView(c.actorId), badges: todoBadges(todos) };
       const operator = activePerson(s.org, s.operatorId);
+      const acct = this.orgAccount();
       return {
         me: this.meView(c.actorId),
         canSwitchIdentity: this.canSwitch(c),
+        // 2.10.0：在组织里右上角只显示登录账号（名字 + 企业角色 / 在这个工作台上的角色）；会议里的人要先对应
+        ...acct ? {
+          account: { name: acct.name, companyRole: acct.companyRole, roleNames: acct.roleNames },
+          binding: { personId: this.boundPersonId(acct, s), orgReady: this.orgReadyForBinding(s), canConfigure: !c.actorId && this.canConfigureBeforeBind(), isAdmin: acct.pages.admin }
+        } : {},
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
         operator: operator && this.isAdmin(operator.id) ? { id: operator.id, name: operator.name } : null,
@@ -22331,8 +22418,8 @@ var MeetingMgmtService = class {
         pushFailed: this.isAdmin(c.actorId || "") ? s.notices.filter((n) => n.wecom?.error).length : 0,
         badges: todoBadges(todos),
         demoLoaded: s.demoLoaded,
-        /** 管理员还没走过配置引导：界面自动弹引导 */
-        setupPending: this.isAdmin(c.actorId || "") && !s.setupDoneAt
+        /** 管理员还没走过配置引导：界面自动弹引导（在组织里还没对应身份的工作台管理员，也要先配好企业微信组织架构） */
+        setupPending: (this.isAdmin(c.actorId || "") || !c.actorId && this.canConfigureBeforeBind()) && !s.setupDoneAt
       };
     },
     // ── 配置引导（管理员）：组织、通知推送、手机端、语音模型、声纹、大模型一步步配 ──
@@ -22419,7 +22506,29 @@ var MeetingMgmtService = class {
       const text = String(reply ?? "").trim();
       return text ? { ok: true, reply: text.slice(0, 60), ms: this.nowFn() - t0 } : { ok: false };
     },
+    /**
+     * 2.10.0：在组织里对应登录账号和企业微信组织架构里的人（进入工作台时弹窗选）。没对应之前什么都不能做。
+     * 对应好以后要改：只有能进「设置」的工作台管理员能改（选错了找管理员）。
+     */
+    "identity.bind": (c, p) => {
+      if (c.origin !== "pc") throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
+      const acct = this.orgAccount();
+      if (!acct) throw new Error((0, import_i18n23.t)("\u4E0D\u5728\u7EC4\u7EC7\u91CC\uFF0C\u4E0D\u9700\u8981\u5BF9\u5E94\u8EAB\u4EFD"));
+      const s = this.s();
+      if (!this.orgReadyForBinding(s)) throw new Error(this.unboundMessage());
+      const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u7684\u4EBA"));
+      const current = this.boundPersonId(acct, s);
+      if (current && current !== target.id && !acct.pages.admin) throw new Error((0, import_i18n23.t)("\u5DF2\u7ECF\u5BF9\u5E94\u8FC7\u4E86\uFF1B\u8981\u6539\u8BF7\u627E\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B"));
+      const at = this.nowFn();
+      this.store.update((st) => {
+        st.accountLink = { userId: acct.userId, personId: target.id, at };
+        st.meId = target.id;
+      });
+      this.changed("all");
+      return this.meView(target.id);
+    },
     "identity.set": (c, p) => {
+      if (this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u8EAB\u4EFD\u6309\u767B\u5F55\u8D26\u53F7\uFF0C\u4E0D\u80FD\u5207\u6362"));
       if (!this.canSwitch(c)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5\u5207\u6362\u8EAB\u4EFD"));
       const s = this.s();
       const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n23.t)("\u8981\u5207\u6362\u7684\u4EBA\u5458"));
@@ -22473,12 +22582,22 @@ var MeetingMgmtService = class {
     "followup.nudge": (c, p) => {
       const me = this.me(c);
       const id = str2(p.id, 200);
-      const f = this.myFollowups(c).find((x) => x.id === id);
-      if (!f) throw new Error((0, import_i18n23.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
-      if (f.nextNudgeAt && f.nextNudgeAt > c.now) {
-        throw new Error((0, import_i18n23.t)("\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { n: Math.max(1, Math.ceil((f.nextNudgeAt - c.now) / 6e4)) }));
+      const found = this.myFollowups(c).find((x) => x.id === id);
+      if (!found) throw new Error((0, import_i18n23.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      if (found.nextNudgeAt && found.nextNudgeAt > c.now) {
+        throw new Error((0, import_i18n23.t)("\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { n: Math.max(1, Math.ceil((found.nextNudgeAt - c.now) / 6e4)) }));
       }
+      const f = this.nudgeTargets(found, p.personIds);
       if (!f.targets.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
+      const partial = f.targets.length < found.targets.length;
+      if (f.type === "speech_confirm" && Array.isArray(p.personIds)) {
+        const m = this.s().meetings.find((x) => x.id === f.link.id);
+        const recent = f.targets.map((t) => ({ t, at: m?.confirmations.find((x) => x.personId === t.id)?.remindedAt ?? 0 })).filter((x) => x.at && c.now - x.at < MM_NUDGE_COOLDOWN_MS);
+        if (recent.length) {
+          const wait = Math.max(...recent.map((x) => x.at + MM_NUDGE_COOLDOWN_MS - c.now));
+          throw new Error((0, import_i18n23.t)("\u521A\u50AC\u8FC7{p0}\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { p0: recent.map((x) => x.t.name).join((0, import_i18n23.t)("\u3001")), n: Math.max(1, Math.ceil(wait / 6e4)) }));
+        }
+      }
       const note = str2(p.note, 300);
       const ask = {
         speech_confirm: (0, import_i18n23.t)("\u8BF7\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00"),
@@ -22499,9 +22618,11 @@ ${note}` : ""),
       })), c.now);
       const objId = f.link.id;
       this.store.update((st) => {
-        const prev = st.nudges[f.id];
-        const sameRound = prev && (prev.since === void 0 || prev.since === f.since);
-        st.nudges[f.id] = { at: c.now, by: me.id, count: (sameRound ? prev.count : 0) + 1, since: f.since };
+        if (!partial) {
+          const prev = st.nudges[f.id];
+          const sameRound = prev && (prev.since === void 0 || prev.since === f.since);
+          st.nudges[f.id] = { at: c.now, by: me.id, count: (sameRound ? prev.count : 0) + 1, since: f.since };
+        }
         for (const [k, v] of Object.entries(st.nudges)) if (c.now - v.at > 60 * DAY_MS) delete st.nudges[k];
         if (f.type === "speech_confirm") {
           const m = st.meetings.find((x) => x.id === objId);
@@ -22779,7 +22900,7 @@ ${note}` : ""),
           review: live && isHost && m.status === "pending_review",
           decide: live && isHost && m.status === "finalized" && !m.taskDecision,
           setOwner: live && isHost && (m.status === "pending_owner" || m.status === "plan_confirm"),
-          editPlan: live && isPlanOwner && m.status === "plan_confirm",
+          editPlan: live && (isPlanOwner || isHost) && m.status === "plan_confirm",
           confirmPlan: live && isPlanOwner && m.status === "plan_confirm",
           cancel: live && isHost && m.status === "processing",
           proxy: live && isHost && m.status === "pending_confirm" && m.confirmations.some((x) => x.status === "pending" && !activePerson(s.org, x.personId))
@@ -23299,13 +23420,26 @@ ${note}` : ""),
       const me = this.me(c);
       const s = this.s();
       const items = sanitizePlanItems(p.items, s.org, () => newId("pi"));
+      let changed = false;
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
         this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
+        const before = JSON.stringify([mm.plan?.items, mm.plan?.summary]);
         savePlan(mm, me.id, items, typeof p.summary === "string" ? p.summary : void 0);
+        changed = before !== JSON.stringify([mm.plan?.items, mm.plan?.summary]);
         rememberDeptAssignees(st.settings, st.org, mm.plan.items);
         return mm;
       });
+      if (changed && m.status === "plan_confirm") {
+        const owners = planOwners(m.plan).filter((id) => id !== me.id);
+        this.notify(owners.map((to) => ({
+          to,
+          type: "plan_confirm",
+          title: (0, import_i18n23.t)("\u6267\u884C\u65B9\u6848\u6709\u4FEE\u6539\uFF1A{p0}", { p0: m.title }),
+          summary: (0, import_i18n23.t)("{p0} \u6539\u4E86\u6267\u884C\u65B9\u6848\uFF0C\u8BF7\u770B\u8FC7\u518D\u786E\u8BA4\u4E0B\u53D1", { p0: me.name }) + "\n" + cardSummary.plan(m.plan?.items || []),
+          link: { kind: "meeting_plan", id: m.id }
+        })), c.now);
+      }
       this.changed("meeting", m.id);
       return m.plan;
     },
@@ -23915,8 +24049,9 @@ ${note}` : ""),
     "assist.followup.draft": async (c, p) => {
       this.me(c);
       const id = str2(p.id, 200);
-      const f = this.myFollowups(c).find((x) => x.id === id);
-      if (!f) throw new Error((0, import_i18n23.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      const found = this.myFollowups(c).find((x) => x.id === id);
+      if (!found) throw new Error((0, import_i18n23.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      const f = this.nudgeTargets(found, p.personIds);
       if (!f.targets.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
       let facts = [];
       if (f.link.kind === "task") {
@@ -24004,7 +24139,7 @@ ${note}` : ""),
       if (meeting?.segments.length && targets.has("minutes") && meetingWritable && can(() => assertMinutesEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u7EAA\u8981")))) tools.push("revise_minutes");
       const editSegs = meeting && targets.has("transcript") && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push("revise_transcript");
-      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", ...meeting.status === "plan_confirm" ? ["dispatch_plan"] : []);
+      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", ...meeting.status === "plan_confirm" && planOwners(meeting.plan).includes(me.id) ? ["dispatch_plan"] : []);
       if (project?.summary && targets.has("summary") && !this.summaryJobs.has(project.id) && can(() => assertSummaryEditable(project, me.id))) tools.push("revise_summary");
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push("nudge");
@@ -24339,6 +24474,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       const me = this.requireAdmin(c, (0, import_i18n23.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
       const prev = this.s().org;
       const client = p.source === "demo" ? null : this.wecomClient();
+      if (!client && this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF1A\u5148\u586B\u4F01\u4E1A\u5FAE\u4FE1\u81EA\u5EFA\u5E94\u7528\uFF08CorpID\u3001AgentID\u3001Secret\uFF09\u518D\u540C\u6B65\uFF0C\u6216\u5BFC\u5165\u4F01\u4E1A\u5FAE\u4FE1\u5BFC\u51FA\u7684\u901A\u8BAF\u5F55\u8868\u683C"));
       let next;
       let source = "demo";
       if (client) {
@@ -24360,7 +24496,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       const diff = this.ext.diffOrg(prev, next);
       const result = { at: this.nowFn(), by: me.id, source, ...diff };
       this.replaceOrg(next, source, result);
-      return { ...result, needIdentity: !activePerson(this.s().org, c.actorId) };
+      return { ...result, needIdentity: this.needIdentityAfterSync(c) };
     },
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     "org.import": (c, p) => {
@@ -24375,7 +24511,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       const diff = this.ext.diffOrg(this.s().org, parsed);
       const result = { at: this.nowFn(), by: me.id, source: "import", ...diff, ...parsed.warnings.length ? { warnings: parsed.warnings } : {} };
       this.replaceOrg(parsed, "import", result);
-      return { ...result, people: parsed.people.length, depts: parsed.depts.length, needIdentity: !activePerson(this.s().org, c.actorId) };
+      return { ...result, people: parsed.people.length, depts: parsed.depts.length, needIdentity: this.needIdentityAfterSync(c) };
     },
     /** 给某人填群里 @ 用的手机号 / 企微账号（管理员）；空串 = 清掉 */
     "org.person.contact": (c, p) => {
@@ -24593,6 +24729,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 管理员在本机查看已保存的企微 Secret（只在电脑端；手机页调不了） */
     "wecom.secret.reveal": (c) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
+      if (c.origin === "pc" && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B\u53EF\u4EE5\u67E5\u770B\u5DF2\u4FDD\u5B58\u7684 Secret\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       const sealed = this.store.readSecret();
       if (!sealed) return { secret: "" };
       try {
@@ -24817,6 +24954,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     // ── 演示数据 ──
     "demo.load": (c, p) => {
+      if (this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u4E0D\u80FD\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
       if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n23.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
       const real = this.realDataSummary();
       if (real && p.replace !== true) return { ok: false, needConfirm: real };
@@ -25820,6 +25958,10 @@ ${firstDetail}`);
   async tick() {
     if (this.stopped) return;
     this.ensureInit();
+    const wait = this.orgAccessFirstLoad();
+    if (wait) await wait;
+    if (this.stopped) return;
+    this.maybeAutoDemo();
     await this.resumeMobile();
     const now = this.nowFn();
     const s = this.s();

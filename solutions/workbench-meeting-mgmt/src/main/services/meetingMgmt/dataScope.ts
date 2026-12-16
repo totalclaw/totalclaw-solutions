@@ -47,6 +47,10 @@ export interface MmOrgAccessSide {
 
 export interface MmOrgAccessMine {
   userId: string;
+  /** 2.10.0（App 2.0.37 起）：登录账号的名字、企业角色（owner / admin / member…）、在这个工作台上的角色名；老版本 App 没有 */
+  name?: string;
+  companyRole?: string;
+  roleNames?: string[];
   configured: boolean;
   /** 超过 7 天没和服务端核对上 */
   expired: boolean;

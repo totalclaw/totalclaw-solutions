@@ -275,7 +275,8 @@ const anyProjectOpen = computed(() => tree.value.some((p) => !!projectsOpen.valu
 
 const me = computed(() => mmBoot.value?.me ?? null);
 /** 看一遍演示：和外壳「载入演示数据」同一个条件（管理员，或者还没有管理员） */
-const canDemo = computed(() => !!me.value?.isAdmin || (mmBoot.value?.settings.adminIds.length ?? 0) === 0);
+// 2.10.0：在组织里不给演示（会议只用企业微信组织架构）
+const canDemo = computed(() => !mmBoot.value?.account && (!!me.value?.isAdmin || (mmBoot.value?.settings.adminIds.length ?? 0) === 0));
 const canCreateProject = computed(() => !!me.value?.canCreateProject);
 
 // ── 指标卡 ──────────────────────────────────────────

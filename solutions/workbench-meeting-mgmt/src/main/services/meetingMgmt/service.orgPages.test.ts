@@ -8,11 +8,13 @@
  *   - 按页面给：页签、管理员（设置）、看板（全公司 / 自己负责的部门 / 没有）都按企业管理的授权，工作台自己的管理员名单不起作用；
  *   - 没授的页签：看板接口也拒（不只是藏页签）；设置相关的接口按「不是管理员」拒；
  *   - 管理员 / 管理层名单在组织里不能改（原样带回来的不算改），别的设置照常能改；
- *   - 代办：组织里的管理员切成别人后，页签不超过自己的，还能切回来；不是管理员的不能切身份、不能载入演示数据；
  *   - 手机端按手机号对人。
+ *
+ * 2.10.0（用户 2026-12-16）：在组织里会议里的人只用企业微信组织架构，登录账号要先对应到其中一位；电脑端一直按对应的人办理，
+ * 不能切身份（原来的代办去掉）、不载入演示数据。这里的「组织」用演示组织的人当成导入的企业微信通讯录（来源记为导入），登录账号对应林晓。
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -52,16 +54,34 @@ function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgA
   const store = new MeetingMgmtStore(() => join(tmp, dir));
   const ext: Partial<MmExternals> = {
     startScheduler: vi.fn(() => () => {}),
+    checkRuntime: vi.fn(async () => ({ python: true, ffmpeg: true, asrModel: 'small', speaker: true, modelsDir: tmp })) as any,
+    detectHardware: vi.fn(() => ({ cpu: 'Apple M5 Pro', cores: 18, memGb: 24, arch: 'arm64', platform: 'darwin', appleSilicon: true, freeDiskGb: 120 })) as any,
     seal: { can: () => true, seal: (s: string) => `S:${s}`, unseal: (s: string) => s.slice(2) },
     ...(init ? { orgAccess: host } : {}),
   };
   const svc = new MeetingMgmtService({ store, llm: async () => null, emit: () => {}, now: () => NOW, ext, logger: { warn: vi.fn(), info: vi.fn() } });
   const call = <R = any>(actor: string, action: string, payload: unknown = {}, origin: 'pc' | 'mobile' = 'pc'): Promise<R> => svc.dispatch(actor, action, payload, origin) as Promise<R>;
-  const boot = async (): Promise<void> => {
+  /** 电脑端（界面走的就是这条：身份由服务自己定 —— 在组织里是登录账号对应的人） */
+  const pc = <R = any>(action: string, payload: unknown = {}): Promise<R> => svc.dispatchPc(action, payload) as Promise<R>;
+  /**
+   * 先按没有组织载入演示组织（填上手机号）；在组织里（宿主按页面给）再把它当成导入的企业微信通讯录，登录账号对应到 bindTo。
+   * 不按页面给的（老版本 App 等）原样不动，好和「原来」比。
+   */
+  const boot = async (bindTo: string | null = 'linxiao'): Promise<void> => {
+    const keep = { mine: state.mine, table: state.table };
+    state.mine = null;
+    state.table = null;
     await call('linxiao', 'boot');
     store.update((s) => { for (const p of s.org.people) if (PHONES[p.id]) p.mobile = PHONES[p.id]; });
+    Object.assign(state, keep);
+    if ((svc as unknown as { orgGoverned(): boolean }).orgGoverned()) {
+      store.update((s) => {
+        s.org.source = 'import';
+        if (bindTo) { s.accountLink = { userId: state.mine!.userId, personId: bindTo, at: NOW }; s.meId = bindTo; }
+      });
+    }
   };
-  return { svc, store, call, boot, state };
+  return { svc, store, call, pc, boot, state };
 }
 
 /** 每个人在电脑端 / 手机端的 me、能不能看看板、看板范围（比「原来」用） */
@@ -99,13 +119,15 @@ describe('按页面给：页签、管理员、看板都按企业管理的授权'
     await t.boot();
     const b = await t.call('linxiao', 'boot');
     expect(b.me).toMatchObject({ isAdmin: true, isManager: true, canSeeBoard: true, orgPages: ['home', ...ALL] });
-    expect(b.canSwitchIdentity).toBe(true);
+    // 2.10.0：在组织里不能切身份（管理员也不能）
+    expect(b.canSwitchIdentity).toBe(false);
+    expect(await t.pc('boot')).toMatchObject({ me: { person: { id: 'linxiao' } }, binding: { personId: 'linxiao', orgReady: true, isAdmin: true } });
     expect((await t.call('linxiao', 'board.get')).scope).toMatchObject({ all: true });
     await t.call('linxiao', 'settings.save', { patch: { dueRemindDays: 3 } });
     expect(t.store.read().settings.dueRemindDays).toBe(3);
   });
 
-  it('工作台自己的管理员只授了「会议、任务」：只有这两个页签；不是管理员（设置、切身份、载入演示都拒）；看板接口也拒', async () => {
+  it('工作台自己的管理员只授了「会议、任务」：只有这两个页签；不是管理员（设置拒；切身份、载入演示在组织里都不行）；看板接口也拒', async () => {
     const t = make('two-pages', { mine: mine(side({ meetings: OWNER, tasks: OWNER })), table: table([]) });
     await t.boot();
     expect(t.store.read().settings.adminIds).toContain('linxiao'); // 工作台自己的名单里还是他
@@ -115,8 +137,8 @@ describe('按页面给：页签、管理员、看板都按企业管理的授权'
     expect(b.setupPending).toBe(false);
     await expect(t.call('linxiao', 'board.get')).rejects.toThrow('你没有看板的查看权限');
     await expect(t.call('linxiao', 'settings.save', { patch: { dueRemindDays: 5 } })).rejects.toThrow('只有管理员可以');
-    await expect(t.call('linxiao', 'identity.set', { personId: 'lina' })).rejects.toThrow('只有管理员可以切换身份');
-    await expect(t.call('linxiao', 'demo.load')).rejects.toThrow('只有管理员可以');
+    await expect(t.pc('identity.set', { personId: 'lina' })).rejects.toThrow('在组织里身份按登录账号，不能切换');
+    await expect(t.pc('demo.load')).rejects.toThrow('在组织里只能用企业微信组织架构');
     // 列表照常（页签藏了，从首页待办点进去的照常能办；数据按原来的关系规则）
     expect(Array.isArray(await t.call('linxiao', 'project.list'))).toBe(true);
   });
@@ -156,48 +178,20 @@ describe('按页面给：页签、管理员、看板都按企业管理的授权'
   });
 });
 
-describe('代办与手机端', () => {
-  it('组织管理员切成别人代办：按那个人自己的授权、且不超过坐在电脑前的人的；还能切回来', async () => {
-    const t = make('switch', {
-      mine: mine(side({ meetings: OWNER, tasks: OWNER, projects: OWNER, settings: OWNER })),
-      table: table([member('lina', side({ tasks: OWNER, board: OWNER })), member('zhaolei', whole(OWNER)), member('linxiao', whole(OWNER))]),
+describe('在组织里不能切身份（2.10.0 去掉代办）与手机端', () => {
+  it('管理员（整个工作台都是负责人）也不能切成别人；电脑端一直是登录账号对应的人；工作台自己的管理员名单是空的也一样', async () => {
+    const t = make('no-switch', {
+      mine: mine(whole(OWNER)),
+      table: table([member('lina', side({ tasks: OWNER, board: OWNER })), member('linxiao', whole(OWNER))]),
     });
     await t.boot();
-    await t.call('linxiao', 'identity.set', { personId: 'lina' });
-    expect(t.store.read()).toMatchObject({ meId: 'lina', operatorId: 'linxiao' });
-    let b = await t.call('lina', 'boot');
-    // 李娜自己只有任务、看板；坐在电脑前的人没授看板 → 只剩任务；她不是管理员
-    expect(b.me).toMatchObject({ isAdmin: false, canSeeBoard: false, orgPages: ['home', 'tasks'] });
-    expect(b.operator).toMatchObject({ id: 'linxiao' });
-    expect(b.canSwitchIdentity).toBe(true);
-    // 赵磊是负责人（整个工作台）：管理员和页签都封顶到坐在电脑前的人（没有看板）
-    await t.call('lina', 'identity.set', { personId: 'zhaolei' });
-    b = await t.call('zhaolei', 'boot');
-    expect(b.me).toMatchObject({ isAdmin: true, canSeeBoard: false, orgPages: ['home', 'meetings', 'tasks', 'projects', 'settings'] });
-    await t.call('zhaolei', 'identity.set', { personId: 'linxiao' });
-    // 本机操作人一直是林晓（代办的人是不是管理员都不换操作人）
-    expect(t.store.read()).toMatchObject({ meId: 'linxiao', operatorId: 'linxiao' });
-    expect((await t.call('linxiao', 'boot')).me).toMatchObject({ isAdmin: true, orgPages: ['home', 'meetings', 'tasks', 'projects', 'settings'] });
-  });
-
-  it('工作台自己的管理员名单是空的：在组织里不是「谁都能切身份、第一个选的人当管理员」', async () => {
-    const t = make('no-local-admin', { mine: mine(side({ meetings: USER })), table: table([]) });
-    await t.boot();
     t.store.update((s) => { s.settings.adminIds = []; });
-    expect((await t.call('linxiao', 'boot')).canSwitchIdentity).toBe(false);
-    await expect(t.call('linxiao', 'identity.set', { personId: 'lina' })).rejects.toThrow('只有管理员可以切换身份');
-    await expect(t.call('linxiao', 'demo.load')).rejects.toThrow('只有管理员可以');
-    expect(t.store.read().settings.adminIds).toEqual([]);
-  });
-
-  it('切成对不上公司成员的人：只有首页、不是管理员；还能切回来', async () => {
-    const t = make('switch-unmatched', { mine: mine(whole(OWNER)), table: table([member('linxiao', whole(OWNER))]) });
-    await t.boot();
-    await t.call('linxiao', 'identity.set', { personId: 'zhouting' });
-    const b = await t.call('zhouting', 'boot');
-    expect(b.me).toMatchObject({ isAdmin: false, canSeeBoard: false, orgPages: ['home'] });
-    await t.call('zhouting', 'identity.set', { personId: 'linxiao' });
+    const b = await t.pc('boot');
+    expect(b).toMatchObject({ canSwitchIdentity: false, me: { person: { id: 'linxiao' }, isAdmin: true } });
+    await expect(t.pc('identity.set', { personId: 'lina' })).rejects.toThrow('不能切换');
+    expect(t.svc.pcActorId()).toBe('linxiao');
     expect(t.store.read().meId).toBe('linxiao');
+    expect(t.store.read().settings.adminIds).toEqual([]);
   });
 
   it('手机端按手机号对人、按手机端的判定', async () => {
@@ -211,5 +205,116 @@ describe('代办与手机端', () => {
     const t = make('expired', { mine: mine(whole(OWNER), { expired: true }), table: table([], { expired: true }) });
     await t.boot();
     expect((await t.call('linxiao', 'boot')).me).toMatchObject({ isAdmin: false, canSeeBoard: false, orgPages: ['home'] });
+  });
+});
+
+describe('2.10.0：登录账号对应企业微信组织架构里的人（没对应之前什么都不能做）', () => {
+  const csv = (name: string, rows: string[]): string => {
+    const p = join(tmp, name);
+    writeFileSync(p, `\ufeff姓名,帐号,部门,职务,手机,是否部门负责人\n${rows.join('\n')}\n`);
+    return p;
+  };
+  const ZS = '张三,ZhangSan,速腾/研发部,研发经理,13900000001,是';
+  const LS = '李四,LiSi,速腾/研发部,工程师,,否';
+
+  it('普通成员第一次打开：不载入演示组织；这台电脑上还没有企业微信组织架构 → 他自己也能配；配好后弹窗对应；对应好才能用、不能自己改对应', async () => {
+    const t = make('bind-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', roleNames: ['使用者'] }), table: table([]) });
+    const b0 = await t.pc('boot');
+    expect(t.store.read().org).toMatchObject({ source: 'none', people: [] });
+    expect(b0.me).toMatchObject({ person: null, isAdmin: false, orgPages: ['home', 'meetings', 'tasks', 'projects', 'board'] });
+    expect(b0).toMatchObject({
+      canSwitchIdentity: false, setupPending: true,
+      account: { name: '用户0409', companyRole: 'member', roleNames: ['使用者'] },
+      binding: { personId: null, orgReady: false, canConfigure: true, isAdmin: false },
+    });
+    // 没对应之前：别的都不能做；演示组织不给
+    await expect(t.pc('home.get')).rejects.toThrow('企业微信组织架构还没配置');
+    await expect(t.pc('meeting.list')).rejects.toThrow('企业微信组织架构还没配置');
+    await expect(t.pc('demo.load')).rejects.toThrow('企业微信组织架构还没配置');
+    await expect(t.pc('org.sync', { source: 'demo' })).rejects.toThrow('在组织里只能用企业微信组织架构');
+    await expect(t.pc('org.sync')).rejects.toThrow('在组织里只能用企业微信组织架构');
+    await expect(t.pc('identity.bind', { personId: 'ZhangSan' })).rejects.toThrow('企业微信组织架构还没配置');
+    expect(t.store.read().org.people).toEqual([]);
+    // 配置引导能看、企业微信能存（本机没配过，谁都能配）；以前存过的 Secret 不给看
+    expect((await t.pc('setup.status')).org).toMatchObject({ source: 'none', people: 0 });
+    await t.pc('wecom.save', { corpId: 'ww1', agentId: '1000004', secret: 'sec' });
+    await expect(t.pc('wecom.secret.reveal')).rejects.toThrow('请重新填写');
+    // 导入企业微信导出的通讯录
+    const r = await t.pc('org.import', { path: csv('m1.csv', [ZS, LS]) });
+    expect(r).toMatchObject({ source: 'import', people: 2, needIdentity: true });
+    const b1 = await t.pc('boot');
+    expect(b1).toMatchObject({ setupPending: false, binding: { personId: null, orgReady: true, canConfigure: false } });
+    // 配过之后：没有「设置」的人不能再改；还是什么都不能做，要先对应
+    await expect(t.pc('org.import', { path: csv('m1.csv', [ZS, LS]) })).rejects.toThrow('先对应你在企业微信组织架构里是哪一位');
+    await expect(t.pc('home.get')).rejects.toThrow('先对应你在企业微信组织架构里是哪一位');
+    await expect(t.pc('identity.bind', { personId: 'nobody' })).rejects.toThrow();
+    // 对应：之后电脑端按李四办理
+    expect(await t.pc('identity.bind', { personId: 'LiSi' })).toMatchObject({ person: { id: 'LiSi' } });
+    expect(t.store.read().accountLink).toMatchObject({ userId: 'u-linxiao', personId: 'LiSi', at: NOW });
+    expect(t.svc.pcActorId()).toBe('LiSi');
+    const b2 = await t.pc('boot');
+    expect(b2).toMatchObject({ me: { person: { id: 'LiSi' }, isAdmin: false, orgPages: ['home', 'meetings', 'tasks', 'projects', 'board'] }, binding: { personId: 'LiSi' }, canSwitchIdentity: false });
+    expect((await t.pc('home.get')).followups).toBeDefined();
+    // 不是管理员：不能改对应（再选自己可以）、不能改组织架构、不能切身份
+    await expect(t.pc('identity.bind', { personId: 'ZhangSan' })).rejects.toThrow('已经对应过了');
+    await t.pc('identity.bind', { personId: 'LiSi' });
+    await expect(t.pc('org.import', { path: csv('m1.csv', [ZS, LS]) })).rejects.toThrow('只有管理员可以');
+    await expect(t.pc('identity.set', { personId: 'ZhangSan' })).rejects.toThrow('不能切换');
+    expect(t.svc.pcActorId()).toBe('LiSi');
+    // 手机端不能对应
+    await expect(t.call('LiSi', 'identity.bind', { personId: 'LiSi' }, 'mobile')).rejects.toThrow();
+  });
+
+  it('能进「设置」的人：没对应时也能配置（企业微信、通讯录、Secret）；能改对应；对应的人离职了要重新对应；换了登录账号也要重新对应', async () => {
+    const t = make('bind-admin', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner' }), table: table([]) });
+    expect(await t.pc('boot')).toMatchObject({ setupPending: true, me: { person: null, isAdmin: true }, binding: { personId: null, orgReady: false, canConfigure: true, isAdmin: true } });
+    await t.pc('org.import', { path: csv('a1.csv', [ZS, LS]) });
+    await t.pc('wecom.save', { corpId: 'ww1', agentId: '1000004', secret: 'sec' });
+    expect((await t.pc('wecom.secret.reveal')).secret).toBe('sec');
+    expect(await t.pc('boot')).toMatchObject({ setupPending: true, binding: { personId: null, orgReady: true, canConfigure: true } });
+    await expect(t.pc('settings.save', { patch: { dueRemindDays: 3 } })).rejects.toThrow('先对应');
+    await t.pc('identity.bind', { personId: 'ZhangSan' });
+    await t.pc('identity.bind', { personId: 'LiSi' });
+    expect(t.svc.pcActorId()).toBe('LiSi');
+    expect((await t.pc('boot')).me).toMatchObject({ person: { id: 'LiSi' }, isAdmin: true });
+    await t.pc('settings.save', { patch: { dueRemindDays: 3 } });
+    // 李四离职（重新导入没有他）：要重新对应
+    expect(await t.pc('org.import', { path: csv('a2.csv', [ZS]) })).toMatchObject({ needIdentity: true });
+    expect((await t.pc('boot')).binding).toMatchObject({ personId: null, orgReady: true });
+    await expect(t.pc('home.get')).rejects.toThrow('先对应');
+    await expect(t.pc('identity.bind', { personId: 'LiSi' })).rejects.toThrow();
+    await t.pc('identity.bind', { personId: 'ZhangSan' });
+    expect(t.svc.pcActorId()).toBe('ZhangSan');
+    // 换了登录账号（对应记录不是这个账号的）
+    t.state.mine = mine(whole(OWNER), { userId: 'u-other', name: '别人', companyRole: 'admin' });
+    const b = await t.pc('boot');
+    expect(b).toMatchObject({ account: { name: '别人', companyRole: 'admin' }, binding: { personId: null } });
+    expect(t.svc.pcActorId()).toBeNull();
+  });
+
+  it('加入组织前用的演示组织：不算企业微信组织架构，不能对应、什么都不能做（演示组织的人谁都能对应成）', async () => {
+    const t2 = make('bind-demo', { mine: null, table: null });
+    await t2.call('linxiao', 'boot');
+    expect(t2.store.read().org.source).toBe('demo');
+    t2.state.mine = mine(whole(OWNER), { name: '小刘', companyRole: 'owner' });
+    t2.state.table = table([]);
+    expect(t2.svc.pcActorId()).toBeNull();
+    expect(await t2.pc('boot')).toMatchObject({ me: { person: null }, binding: { personId: null, orgReady: false, canConfigure: true } });
+    await expect(t2.pc('home.get')).rejects.toThrow('企业微信组织架构还没配置');
+    await expect(t2.pc('identity.bind', { personId: 'linxiao' })).rejects.toThrow('企业微信组织架构还没配置');
+    await expect(t2.pc('demo.load', { replace: true })).rejects.toThrow('企业微信组织架构还没配置');
+  });
+
+  it('右上角：老 App 没带名字时按成员表找；角色名原样给；不在组织里没有这些、照旧能切身份、不能对应', async () => {
+    const t = make('bind-name', { mine: mine(whole(OWNER)), table: table([member('linxiao', whole(OWNER))]) });
+    await t.boot();
+    expect((await t.pc('boot')).account).toMatchObject({ name: 'linxiao', roleNames: [] });
+    const plain = make('bind-plain', null);
+    await plain.boot();
+    const b = await plain.pc('boot');
+    expect(b.account).toBeUndefined();
+    expect(b.binding).toBeUndefined();
+    expect(b.canSwitchIdentity).toBe(true);
+    await expect(plain.pc('identity.bind', { personId: 'linxiao' })).rejects.toThrow('不在组织里');
   });
 });

@@ -436,10 +436,14 @@ describe('方案与任务下发', () => {
     return m;
   }
 
-  it('只有任务负责人能编辑 / 确认方案；确认后已派发，任务下发给部门第一负责人', () => {
+  it('任务负责人能编辑 / 确认方案；主持人（2.10.0）能编辑、不能确认；别人都不能；确认后已派发，任务下发给部门第一负责人', () => {
     const m = planned();
     const o = org();
-    expect(() => R.savePlan(m, 'linxiao', [], undefined)).toThrow('只有任务负责人');
+    // 林晓是主持人（不是任务负责人）：方案待确认时能改，不能确认下发；赵磊（参会人）都不能
+    expect(() => R.savePlan(m, 'zhaolei', [], undefined)).toThrow('只有任务负责人');
+    const items = m.plan!.items.map((x) => ({ ...x }));
+    R.savePlan(m, 'linxiao', items, '主持人改过');
+    expect(m.plan!.summary).toBe('主持人改过');
     expect(() => R.confirmPlan(m, 'linxiao', [project()], o, NOW, nid)).toThrow('只有任务负责人');
     const tasks = R.confirmPlan(m, 'liuyang', [project()], o, NOW, nid);
     expect(m.status).toBe('dispatched');

@@ -19,6 +19,7 @@
           <button
             v-for="(s, i) in STEPS" :key="s.key" type="button"
             :class="{ on: cur === s.key, ok: stepState(s.key) === 'done', skip: stepState(s.key) === 'skipped' }"
+            :disabled="preBind && s.key !== 'org'"
             :data-test="`mm-setup-step-${s.key}`" @click="go(s.key)"
           >
             <span class="mm-sw2__num"><i v-if="stepState(s.key) === 'done'" class="ri-check-line"></i><template v-else>{{ i + 1 }}</template></span>
@@ -29,8 +30,14 @@
         <section class="mm-sw2__panel">
           <!-- 通讯录换成新的（企微同步 / 导入）后，原来的身份不在里面了：直接在这里选「你是谁」，选中的人成为管理员 -->
           <div v-if="needIdentity" class="mm-sw2__step" data-test="mm-setup-identity">
-            <h3>{{ $t('通讯录已更新，你是哪一位？') }}</h3>
-            <p class="ss-muted">{{ $t('组织已经换成新的通讯录（{n} 人），原来的演示身份不在里面了。选你自己，之后按你的身份继续配置；你会成为泰途会议智能管理的管理员。', { n: pickPeople.length }) }}</p>
+            <template v-if="orgMode">
+              <h3>{{ $t('对应你在企业微信里的身份') }}</h3>
+              <p class="ss-muted">{{ $t('你登录的是 {name}。会议里的人都来自企业微信组织架构（{n} 人）：选出你自己，之后按这个身份收通知、办理会议上的事。对应好之前不能做任何操作。', { name: mmBoot?.account?.name || '-', n: pickPeople.length }) }}</p>
+            </template>
+            <template v-else>
+              <h3>{{ $t('通讯录已更新，你是哪一位？') }}</h3>
+              <p class="ss-muted">{{ $t('组织已经换成新的通讯录（{n} 人），原来的演示身份不在里面了。选你自己，之后按你的身份继续配置；你会成为泰途会议智能管理的管理员。', { n: pickPeople.length }) }}</p>
+            </template>
             <input v-model="pickQuery" class="mm-sw2__search" type="search" :placeholder="$t('搜索姓名')" data-test="mm-setup-identity-search" />
             <div class="mm-sw2__people">
               <template v-for="g in pickGroups" :key="g.id">
@@ -97,8 +104,9 @@
               <h3>{{ $t('组织架构') }}</h3>
               <p class="ss-muted">{{ $t('任务按部门派给部门负责人，发言人只在本场参会人里认，都要先有组织架构。') }}</p>
               <p class="ss-note info" data-test="mm-setup-org-now"><i class="ri-team-line"></i>{{ $t('现在：{src} · {n} 人 · {d} 个部门', { src: orgSourceText, n: st.org.people, d: st.org.depts }) }}</p>
+              <p v-if="preBind" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再选出你自己完成对应。其他步骤对应好之后再配。') }}</p>
               <div class="mm-sw2__opts">
-                <article>
+                <article v-if="!orgMode">
                   <strong>{{ $t('先用演示组织') }}</strong>
                   <small>{{ $t('20 人、6 个部门，和原型同名，适合演示和培训。右上角「当前身份」能切到任意人推进流程。') }}</small>
                   <button type="button" class="ss-btn sm" :disabled="busy" data-test="mm-setup-org-demo" @click="useDemo">{{ st.org.source === 'demo' ? $t('就用演示组织') : $t('换回演示组织') }}</button>
@@ -261,7 +269,7 @@
         <button type="button" class="ss-btn" :disabled="idx <= 0" data-test="mm-setup-prev" @click="go(ALL[idx - 1]!)">{{ $t('上一步') }}</button>
         <span class="mm-grow"></span>
         <button v-if="cur !== 'finish' && stepState(cur) !== 'done'" type="button" class="ss-link" data-test="mm-setup-skip" @click="skip">{{ $t('先跳过') }}</button>
-        <button v-if="cur !== 'finish'" type="button" class="ss-btn primary" data-test="mm-setup-next" @click="go(ALL[idx + 1]!)">{{ $t('下一步') }}</button>
+        <button v-if="cur !== 'finish' && !preBind" type="button" class="ss-btn primary" data-test="mm-setup-next" @click="go(ALL[idx + 1]!)">{{ $t('下一步') }}</button>
         <button v-else type="button" class="ss-btn primary" :disabled="busy" data-test="mm-setup-done" @click="finish">{{ $t('完成') }}</button>
       </footer>
     </div>
@@ -278,7 +286,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { MmModelDownloadState, MmOrgSyncResult } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
-import { errorMessage, errorSource, errorText, loadWecomRelayIp, mm, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS, type MmMobileStatus } from './shared';
+import { errorMessage, errorSource, errorText, loadWecomRelayIp, mm, mmBoot, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS, type MmMobileStatus } from './shared';
 import { copyText as copyToClipboard } from './pagesLogic';
 import { clearPeopleCache } from './meetingUi';
 import MobileAccessCard from './MobileAccessCard.vue';
@@ -315,6 +323,10 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'done'): void }>();
 
 const st = ref<SetupStatus | null>(null);
 const cur = ref<StepKey | 'finish'>('models');
+/** 2.10.0：在组织里（会议里的人只用企业微信组织架构，不给演示组织；登录账号要先对应到其中一位） */
+const orgMode = computed(() => !!mmBoot.value?.account);
+/** 在组织里还没对应身份：只能配组织架构，同步好后选出自己完成对应，其他步骤对应好之后再配 */
+const preBind = computed(() => !!mmBoot.value?.binding && !mmBoot.value.binding.personId);
 const idx = computed(() => ALL.indexOf(cur.value));
 const skipped = reactive(new Set<StepKey>());
 const loadError = ref('');
@@ -393,7 +405,8 @@ async function load(): Promise<void> {
   try {
     st.value = await mm<SetupStatus>('setup.status');
     loadError.value = '';
-    needIdentity.value = false;
+    // 在组织里有企业微信组织架构、还没对应：「你是谁」一直留着，对应好才往下走
+    if (!(preBind.value && mmBoot.value?.binding?.orgReady)) needIdentity.value = false;
     // load() 在保存群机器人、模型下完、提交声纹之后都会跑：只在第一次、换了身份、或手机号框没动过时带出已保存的手机号，
     // 正在填的不冲掉（原来每次都重置，填了手机号先去保存群机器人，手机号就没了）
     const me = st.value.me;
@@ -425,10 +438,13 @@ async function askIdentity(): Promise<void> {
 
 function chooseMe(personId: string): Promise<void> {
   return run('identity', async () => {
-    await mm('identity.set', { personId });
+    // 2.10.0：在组织里是把登录账号对应到这个人（identity.bind），不是切身份
+    await mm(orgMode.value ? 'identity.bind' : 'identity.set', { personId });
     clearPeopleCache();
-    await refreshBoot().catch(() => null);
+    const b = await refreshBoot().catch(() => null);
     needIdentity.value = false;
+    // 在组织里对应好了、但登录账号不能进「设置」（本机没配过才放进来配置的普通成员）：后面几步配不了，关掉引导直接用
+    if (orgMode.value && !b?.me.isAdmin) { emit('close'); return; }
     await load();
   });
 }
@@ -510,6 +526,7 @@ async function run(kind: string, fn: () => Promise<void>): Promise<void> {
 
 function go(k: StepKey | 'finish'): void {
   if (!k) return;
+  if (preBind.value && k !== 'org') return;
   cur.value = k;
   error.value = '';
 }
@@ -677,6 +694,11 @@ function finish(): Promise<void> {
 }
 
 onMounted(() => {
+  // 2.10.0：在组织里还没对应身份 —— 直接到「组织架构」；已经有企业微信组织架构了就直接让选「你是谁」
+  if (preBind.value) {
+    cur.value = 'org';
+    if (mmBoot.value?.binding?.orgReady) void askIdentity();
+  }
   void load();
   void loadWecomRelayIp().then((ip) => { relayIp.value = ip; });
   unsubMm = onMmEvent((ev) => {

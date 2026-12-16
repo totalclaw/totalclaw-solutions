@@ -10,7 +10,8 @@
     <p class="ss-note warn"><i class="ri-alert-line"></i>{{ $t('演示数据和正式数据在同一个工作台里。正式使用前请先清空演示数据；清空不能撤销。') }}</p>
 
     <div class="mm-sd__cards">
-      <section class="mm-sd__card">
+      <!-- 2.10.0：在组织里会议只用企业微信组织架构，不能载入演示数据（只能清空以前的） -->
+      <section v-if="!mmBoot?.account" class="mm-sd__card">
         <i class="ri-database-2-line" aria-hidden="true"></i>
         <div>
           <strong>{{ $t('载入演示数据') }}</strong>
@@ -36,7 +37,7 @@ import { ref } from 'vue';
 import { t as i18nT } from '../../i18n';
 import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, mm, refreshBoot } from './shared';
+import { errorMessage, mm, mmBoot, refreshBoot } from './shared';
 import { gateDelete } from './orgGate';
 
 const emit = defineEmits<{ (e: 'changed'): void }>();

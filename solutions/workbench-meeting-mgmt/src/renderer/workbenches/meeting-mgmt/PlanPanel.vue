@@ -310,7 +310,8 @@ const today = ymd(Date.now());
 const m = computed(() => props.detail.meeting);
 const plan = computed(() => m.value.plan);
 /** 能改方案：方案待确认时的任务负责人；待指定负责人时的主持人（2.6.0「这个拆解的任务应该也能修改」） */
-const canEdit = computed(() => (m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner)
+// 2.10.0：方案待确认时主持人也能改（改了通知任务负责人看过再确认）；「确认方案并下发」仍只有任务负责人
+const canEdit = computed(() => (m.value.status === 'plan_confirm' && (props.detail.my.isPlanOwner || props.detail.my.isHost))
   || (m.value.status === 'pending_owner' && props.detail.my.isHost && !!plan.value));
 /** 确认并下发：只有任务负责人、方案待确认时 */
 const canDispatch = computed(() => m.value.status === 'plan_confirm' && props.detail.my.isPlanOwner);

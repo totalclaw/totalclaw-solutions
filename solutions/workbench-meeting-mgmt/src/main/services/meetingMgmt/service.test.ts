@@ -173,7 +173,8 @@ describe('权限', () => {
     ['zhaolei', 'meeting.upload', { id: 'mt_a2_weekly', paths: ['/x'] }, '只有主持人'],
     ['zhaolei', 'meeting.review.approve', { id: 'mt_df_weekly' }, '只有主持人'],
     ['linxiao', 'meeting.decide', { id: 'mt_east_equip', decision: 'none' }, '只有主持人'],
-    ['wugang', 'meeting.plan.save', { id: 'mt_east_plan', items: [] }, '只有任务负责人'],
+    // 2.10.0：方案待确认时主持人（吴刚）也能改；别的参会人（郑凯）不能
+    ['zhengkai', 'meeting.plan.save', { id: 'mt_east_plan', items: [] }, '只有任务负责人'],
     ['liuyang', 'task.accept', { id: 'mt_df_kickoff_k1' }, '只有任务的执行人'],
     ['zhouting', 'task.objection.arbitrate', { id: 'mt_df_kickoff_k1', decision: 'keep' }, '只有项目负责人可以裁决'],
     ['linxiao', 'task.objection.review', { id: 'mt_a2_kickoff_k4', decision: 'adopt' }, '只有任务负责人可以复核异议'],
@@ -355,7 +356,8 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
   });
 
   it('任务负责人编辑方案（界面新加条目 id 换成正式 id）、确认 → 已派发，下发给部门第一负责人', async () => {
-    await expect(t.call('linxiao', 'meeting.plan.save', { id: meeting.id, items: [] })).rejects.toThrow('只有任务负责人');
+    // 2.10.0：方案待确认时主持人（林晓）也能改；不是主持人也不是任务负责人的不能
+    await expect(t.call('zhouting', 'meeting.plan.save', { id: meeting.id, items: [] })).rejects.toThrow('只有任务负责人');
     // 2.6.2 开始日期：格式不对 / 晚于完成时间的不让存
     const base = meetingNow().plan!.items;
     await expect(t.call('liuyang', 'meeting.plan.save', { id: meeting.id, items: [...base, { id: 'new-1', deptId: 'd_qa', title: '来料检验', standard: '', due: '2026-12-03', start: '12-01' }] })).rejects.toThrow('开始日期请写成');
@@ -1907,5 +1909,73 @@ describe('2.0.42：任务指派给别人', () => {
     t.store.update((st) => { st.projects.find((p) => p.id === x.projectId)!.status = 'archived'; });
     await expect(t.call(x.assigneeId, 'task.assign', { id, assigneeId: outsider(t, id).id })).rejects.toThrow();
     expect(taskOf(t, id).assigneeId).toBe(x.assigneeId);
+  });
+});
+
+describe('2.10.0：会议「确认进度」里逐人催办；方案待确认时主持人也能改', () => {
+  const t = make('v210');
+  const FID = 'speech_confirm:mt_a2_review';
+  const conf = (pid: string) => t.store.read().meetings.find((m) => m.id === 'mt_a2_review')!.confirmations.find((c) => c.personId === pid);
+
+  it('逐人催：只催点到的那位，记在他自己的「最近一次催办」上，不算整件事催过；同一位一小时内不能再催；不是在等的人不能催；别人不能催', async () => {
+    const f = ((await t.call<any>('chenlifeng', 'home.get')).followups as any[]).find((x) => x.id === FID);
+    const targets: string[] = f.targets.map((x: any) => x.id);
+    // 一小时内没被催过的那位（演示数据里可能有刚催过的）
+    const one = targets.find((id) => { const at = conf(id)?.remindedAt ?? 0; return !at || t.clock.now - at >= HOUR; })!;
+    expect(one).toBeTruthy();
+    const others = targets.filter((id) => id !== one).map((id) => [id, conf(id)?.remindedAt] as const);
+    const before = t.notices().length;
+    expect(await t.call<any>('chenlifeng', 'followup.nudge', { id: FID, personIds: [one] })).toMatchObject({ ok: true, sent: 1 });
+    const sent = t.notices().slice(before);
+    expect(sent.map((n) => n.to)).toEqual([one]);
+    expect(sent[0]).toMatchObject({ type: 'nudge', link: { id: 'mt_a2_review' } });
+    expect(conf(one)!.remindedAt).toBe(t.clock.now);
+    for (const [id, at] of others) expect(conf(id)?.remindedAt).toBe(at);
+    expect(t.store.read().nudges[FID]).toBeUndefined();
+    await expect(t.call('chenlifeng', 'followup.nudge', { id: FID, personIds: [one] })).rejects.toThrow(/刚催过.+60 分钟后/);
+    await expect(t.call('chenlifeng', 'followup.nudge', { id: FID, personIds: ['chenlifeng'] })).rejects.toThrow('没有可以催的人');
+    await expect(t.call('zhengkai', 'followup.nudge', { id: FID, personIds: [one] })).rejects.toThrow(/不归你跟进/);
+    expect(t.notices().length).toBe(before + 1);
+    // 首页整件事催：照常，催到所有在等的人，记成这件事催过
+    t.clock.now += 1000;
+    expect(await t.call<any>('chenlifeng', 'followup.nudge', { id: FID })).toMatchObject({ ok: true, sent: targets.length });
+    expect(t.store.read().nudges[FID]).toMatchObject({ by: 'chenlifeng', count: 1 });
+  });
+
+  it('方案待确认：主持人（不是任务负责人）能改方案并保存，改了通知任务负责人；原样保存不通知；不能确认下发；别的参会人不能改', async () => {
+    const id = 'mt_east_plan';
+    const m0 = t.store.read().meetings.find((m) => m.id === id)!;
+    const plan = m0.plan!;
+    const owners = [...new Set([plan.ownerId, ...(plan.ownerIds || [])].filter(Boolean))] as string[];
+    expect(owners.length).toBeGreaterThan(0);
+    expect(owners).not.toContain('wugang');
+    expect(m0.hostId).toBe('wugang');
+    expect((await t.call<any>('wugang', 'meeting.get', { id })).can.editPlan).toBe(true);
+    expect((await t.call<any>('zhengkai', 'meeting.get', { id })).can.editPlan).toBe(false);
+    const before = t.notices().length;
+    await t.call('wugang', 'meeting.plan.save', { id, items: plan.items, summary: plan.summary });
+    expect(t.notices().length).toBe(before);
+    const items = plan.items.map((x, k) => (k === 0 ? { ...x, title: `${x.title}（主持人改）` } : x));
+    await t.call('wugang', 'meeting.plan.save', { id, items, summary: plan.summary });
+    const m1 = t.store.read().meetings.find((m) => m.id === id)!;
+    expect(m1.status).toBe('plan_confirm');
+    expect(m1.plan!.items[0]!.title).toContain('（主持人改）');
+    const sent = t.notices().slice(before);
+    expect(sent.map((n) => n.to).sort()).toEqual([...owners].sort());
+    for (const n of sent) {
+      expect(n).toMatchObject({ type: 'plan_confirm', link: { kind: 'meeting_plan', id } });
+      expect(n.title).toContain('执行方案有修改');
+      expect(n.summary).toContain('吴刚');
+    }
+    await expect(t.call('wugang', 'meeting.plan.confirm', { id })).rejects.toThrow();
+    await expect(t.call('zhengkai', 'meeting.plan.save', { id, items: plan.items, summary: plan.summary })).rejects.toThrow();
+    expect(t.store.read().meetings.find((m) => m.id === id)!.plan!.items[0]!.title).toContain('（主持人改）');
+    // 任务负责人自己改：不通知自己
+    const b2 = t.notices().length;
+    await t.call(owners[0]!, 'meeting.plan.save', { id, items: items.map((x, k) => (k === 0 ? { ...x, title: `${x.title}2` } : x)), summary: plan.summary });
+    expect(t.notices().slice(b2).some((n) => n.to === owners[0])).toBe(false);
+    // 任务负责人照常能确认下发
+    await t.call(owners[0]!, 'meeting.plan.confirm', { id });
+    expect(t.store.read().meetings.find((m) => m.id === id)!.status).not.toBe('plan_confirm');
   });
 });

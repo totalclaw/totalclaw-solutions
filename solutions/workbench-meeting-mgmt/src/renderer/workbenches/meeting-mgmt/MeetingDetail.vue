@@ -141,6 +141,7 @@
       </div>
       <!-- 指认 / 更正发言人：从提示条右侧按钮打开的弹窗 -->
       <SpeakerAssignDialog v-if="speakersOpen" :detail="d" @changed="onChildChanged" @close="speakersOpen = false" />
+      <NudgeDialog v-if="nudgeFor" :key="nudgeFor.personIds[0]" :followup="nudgeFor.f" :person-ids="nudgeFor.personIds" @close="nudgeFor = null" @sent="onSpeakerNudged" />
       <p v-if="restoredNote" class="ss-note warn" data-test="mm-reprocess-restored"><i class="ri-history-line"></i>{{ restoredNote }}</p>
       <p v-if="disputeNote" class="ss-note warn" data-test="mm-dispute-note"><i class="ri-user-unfollow-line"></i>{{ disputeNote }}</p>
       <p v-if="proxyNote" class="ss-note warn" data-test="mm-proxy-note">
@@ -258,7 +259,15 @@
                       </span>
                     </td>
                     <td>{{ c.confirmedAt ? fmtMs(c.confirmedAt) : '-' }}</td>
-                    <td>{{ c.remindedAt ? $t('已催办 {t}', { t: fmtMs(c.remindedAt) }) : '-' }}</td>
+                    <td>
+                      <span v-if="c.remindedAt">{{ $t('已催办 {t}', { t: fmtMs(c.remindedAt) }) }}</span>
+                      <span v-else-if="!canNudgeSpeech(c)">-</span>
+                      <button
+                        v-if="canNudgeSpeech(c)" type="button" class="ss-link mm-dt__nudge" :disabled="!!busy || nudgeWaitMin(c) > 0"
+                        :title="nudgeWaitMin(c) > 0 ? $t('刚催过，{n} 分钟后才能再催', { n: nudgeWaitMin(c) }) : $t('再给 {name} 发一次发言确认提醒', { name: nameOf(c.personId) })"
+                        :data-test="`mm-confirm-nudge-${c.personId}`" @click="nudgeSpeaker(c)"
+                      ><i class="ri-alarm-warning-line" aria-hidden="true"></i>{{ $t('催办') }}</button>
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -366,7 +375,7 @@
  * 按钮按 meeting.get 返回的 my 和状态显示，越权由主进程再拦一次。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { MmConfirmation, MmMeeting, MmMeetingStatus, MmProcessStage, MmTaskView } from '../../../shared/meetingMgmt/types';
+import { MM_NUDGE_COOLDOWN_MS, type MmConfirmation, type MmFollowup, type MmMeeting, type MmMeetingStatus, type MmProcessStage, type MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { useDialog } from '../../composables/useDialog';
@@ -388,6 +397,7 @@ import MinutesPanel from './MinutesPanel.vue';
 import { useAssistFocus, useAssistHost, assistBus, type AssistMeetingHost } from './assistBus';
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
 import PlanPanel from './PlanPanel.vue';
+import NudgeDialog from './NudgeDialog.vue';
 import { askApproveStale, askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
 import { gateExportAudio, gateSignOff } from './orgGate';
 
@@ -566,6 +576,39 @@ const confirmHint = computed(() => {
 /** 已离职、还没确认的发言人：主持人可以代为确认或跳过 */
 function canProxy(c: MmConfirmation): boolean {
   return !!d.value?.my.isHost && d.value.projectStatus === 'active' && m.value.status === 'pending_confirm' && c.status === 'pending' && !!d.value.names[c.personId]?.left;
+}
+/**
+ * 「确认进度」里逐人催办（2.10.0，用户 2026-12-16「只有一个发言人的时候没有推送发言人确认的按钮了」）：
+ * 主持人、发言确认中、这位还没确认、在职、不是自己 —— 和首页「待跟进」里会议那条能催的人一样；发的还是 followup.nudge（只催这一位）。
+ */
+function canNudgeSpeech(c: MmConfirmation): boolean {
+  const dt = d.value;
+  return !!dt?.my.isHost && dt.projectStatus === 'active' && dt.meeting.status === 'pending_confirm' && c.status === 'pending'
+    && !dt.names[c.personId]?.left && c.personId !== meId.value;
+}
+/** 这位一小时内催过（手动或到点自动提醒）：还要等几分钟；0 = 现在能催 */
+function nudgeWaitMin(c: MmConfirmation): number {
+  const wait = (c.remindedAt ?? 0) + MM_NUDGE_COOLDOWN_MS - nudgeNow.value;
+  return c.remindedAt && wait > 0 ? Math.ceil(wait / 60_000) : 0;
+}
+const nudgeNow = ref(Date.now());
+const nudgeFor = ref<{ f: MmFollowup; personIds: string[] } | null>(null);
+function nudgeSpeaker(c: MmConfirmation): void {
+  const dt = d.value;
+  if (!dt) return;
+  nudgeFor.value = {
+    personIds: [c.personId],
+    f: {
+      id: `speech_confirm:${dt.meeting.id}`, type: 'speech_confirm', title: dt.meeting.title, subtitle: '',
+      targets: [{ id: c.personId, name: nameOf(c.personId) }], urgency: 'week', hint: '', since: 0,
+      link: { kind: 'meeting', id: dt.meeting.id }, projectId: '', projectName: '',
+    },
+  };
+}
+async function onSpeakerNudged(f: MmFollowup): Promise<void> {
+  nudgeFor.value = null;
+  notif.success(i18nT('已催办 {p0}：{p1}', { p0: f.targets.map((x) => x.name).join(i18nT('、')), p1: f.title }));
+  await refresh();
 }
 const proxyNote = computed(() => {
   const dt = d.value;
@@ -982,6 +1025,7 @@ async function refresh(): Promise<void> {
     const r = await mm<MmMeetingDetail>('meeting.get', { id });
     if (id !== props.meetingId) return;
     d.value = r;
+    nudgeNow.value = Date.now();
     error.value = '';
     if (r?.meeting?.status !== 'processing') live.value = null;
   } catch (e) {
@@ -1124,7 +1168,7 @@ async function proxy(personId: string, mode: 'confirm' | 'skip'): Promise<void> 
  * 正在「方案」里改方案（任务负责人、方案待确认，且是自己点进 / 链接带进「方案」的）：告诉会议页把左边的会议列表收起来，
  * 给任务清单腾宽度（2.5.0 起对话在右侧会议助手里，右边还要再占一栏）。打开会议时自动落在「方案」不收（一进「会议」就收起来反而找不到列表，2026-12-06 真窗口里试过）。
  */
-const wide = computed(() => stage.value === 'plan' && explicit.value && !!d.value && d.value.meeting.status === 'plan_confirm' && !!d.value.my.isPlanOwner);
+const wide = computed(() => stage.value === 'plan' && explicit.value && !!d.value && d.value.meeting.status === 'plan_confirm' && (!!d.value.my.isPlanOwner || !!d.value.my.isHost));
 watch(wide, (v) => emit('wide', v), { immediate: true });
 /* 吸顶部分（会议头，含环节条）的高度量出来交给方案面板（把改过的行滚出来时别停在它下面） */
 const headEl = ref<HTMLElement | null>(null);
@@ -1320,6 +1364,8 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-dt__note { display: block; margin-top: 2px; color: var(--color-danger); font-size: 11px; white-space: normal; }
 .mm-dt__left { margin-inline-start: 6px; }
 .mm-dt__proxy { display: inline-flex; gap: 10px; margin-inline-start: 8px; }
+.mm-dt__nudge { display: inline-flex; align-items: center; gap: 3px; }
+span + .mm-dt__nudge { margin-inline-start: 8px; }
 
 /* 处理记录（2.4.1）：会议信息行最右边的下拉，默认收起 */
 .mm-dt__logdrop { position: relative; margin-inline-start: auto; }

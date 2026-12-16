@@ -111,6 +111,14 @@ export interface MmBoot {
   setupPending?: boolean;
   /** 这台电脑上能切换身份（管理员，或者通讯录换了、还没有在职管理员） */
   canSwitchIdentity?: boolean;
+  /** 2.10.0：在组织里 —— 右上角只显示登录账号：名字、企业角色（owner / admin / member…）、在这个工作台上的角色名（企业管理给的） */
+  account?: { name: string; companyRole: string; roleNames: string[] };
+  /**
+   * 2.10.0：在组织里登录账号对应企业微信组织架构里的哪一位。personId=null = 还没对应：什么都不能做，进来就弹窗对应；
+   * orgReady=false = 本机还没有企业微信组织架构（这时谁都能配置）；canConfigure = 还没对应时能不能配置企业微信组织架构；
+   * isAdmin = 登录账号能进「设置」（对应好以后只有这些人能改组织架构、改对应）。
+   */
+  binding?: { personId: string | null; orgReady: boolean; canConfigure: boolean; isAdmin: boolean };
   mobile: MmMobileStatus;
   /** 发送失败的企微卡片条数（只有管理员拿到非 0） */
   pushFailed?: number;

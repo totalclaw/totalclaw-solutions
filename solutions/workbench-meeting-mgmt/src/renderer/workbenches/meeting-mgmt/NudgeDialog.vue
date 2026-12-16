@@ -51,7 +51,9 @@ import type { MmAssistNudgeDraft, MmFollowup } from '../../../shared/meetingMgmt
 import { t as i18nT } from '../../i18n';
 import { errorMessage, mm } from './shared';
 
-const props = defineProps<{ followup: MmFollowup }>();
+/** personIds（2.10.0）：只催这几位（会议「发言确认 → 确认进度」里逐人点的「催办」）；不传 = 这件事在等的所有人（首页「待跟进」） */
+const props = defineProps<{ followup: MmFollowup; personIds?: string[] }>();
+const only = (): { personIds?: string[] } => (props.personIds ? { personIds: props.personIds } : {});
 const emit = defineEmits<{ (e: 'close'): void; (e: 'sent', f: MmFollowup): void }>();
 
 const names = computed(() => props.followup.targets.map((x) => x.name).join(i18nT('、')));
@@ -72,7 +74,7 @@ let alive = true;
 async function draft(): Promise<void> {
   busy.value = true;
   try {
-    const d = await mm<MmAssistNudgeDraft>('assist.followup.draft', { id: props.followup.id });
+    const d = await mm<MmAssistNudgeDraft>('assist.followup.draft', { id: props.followup.id, ...only() });
     if (!alive) return;
     facts.value = Array.isArray(d?.facts) ? d.facts : [];
     reason.value = d?.reason || '';
@@ -93,7 +95,7 @@ async function send(): Promise<void> {
   sendError.value = '';
   try {
     const note = message.value.trim();
-    await mm('followup.nudge', { id: props.followup.id, ...(note ? { note } : {}) });
+    await mm('followup.nudge', { id: props.followup.id, ...(note ? { note } : {}), ...only() });
     emit('sent', props.followup);
   } catch (e) {
     // 刚催过（冷却中）、对方刚处理完等：照原样显示原来的说法，弹窗不关、改过的话不丢

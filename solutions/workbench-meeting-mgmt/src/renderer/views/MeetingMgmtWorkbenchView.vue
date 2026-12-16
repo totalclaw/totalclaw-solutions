@@ -38,7 +38,7 @@
             </Transition>
           </div>
           <!-- 手机端：原来在首页底部的横条，收进这个按钮（点开是同一张卡：服务开关、地址、本人专属二维码） -->
-          <div v-if="boot" ref="mobRoot" class="mm-mobbtn">
+          <div v-if="boot && !bindNeeded" ref="mobRoot" class="mm-mobbtn">
             <button
               type="button"
               class="ss-btn sm"
@@ -56,7 +56,7 @@
               </div>
             </Transition>
           </div>
-          <button v-if="boot && (me?.isAdmin || needPickMe)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
+          <button v-if="boot && (me?.isAdmin || needPickMe || boot.binding?.canConfigure)" type="button" class="ss-btn sm" data-test="mm-setup-open" @click="setupOpen = true"><i class="ri-settings-4-line"></i>{{ $t('配置引导') }}</button>
           <!-- 会议助手（2.5.0）开关 -->
           <button
             v-if="boot && me?.person"
@@ -83,11 +83,13 @@
               class="mm-id__pill"
               :class="{ switchable: canSwitch, open: switcherOpen }"
               :disabled="!boot"
-              :title="canSwitch ? $t('切换当前身份') : $t('只有管理员可以切换身份')"
+              :title="boot?.account ? $t('身份和角色按登录账号（企业管理）') : canSwitch ? $t('切换当前身份') : $t('只有管理员可以切换身份')"
               data-test="mm-identity"
               @click="toggleSwitcher"
             >
-              <template v-if="me?.person">{{ roleLabel }} · {{ me.person.name }}</template>
+              <!-- 2.10.0：在组织里只显示登录账号（企业管理给的角色 · 登录账号的名字），不能切成别人 -->
+              <template v-if="boot?.account">{{ accountRole }} · {{ boot.account.name }}</template>
+              <template v-else-if="me?.person">{{ roleLabel }} · {{ me.person.name }}</template>
               <template v-else>{{ $t('选择身份') }}</template>
               <i v-if="canSwitch" class="ri-arrow-down-s-line mm-id__caret"></i>
             </button>
@@ -130,7 +132,8 @@
         </div>
       </div>
       <!-- 页签分组（2.2.0，顺序不变）：首页 ｜ 会议 任务（主线）｜ 项目 看板（归类与汇总）……… 系统设置（后台，最右） -->
-      <nav ref="tabsEl" class="mm-tabs" :class="{ 'has-ink': tabInk.ready }" role="tablist" :aria-label="$t('工作台页签')" data-test="mm-tabs">
+      <!-- 2.10.0：在组织里还没对应身份时页签也不显示（什么都不能做） -->
+      <nav v-if="!bindNeeded" ref="tabsEl" class="mm-tabs" :class="{ 'has-ink': tabInk.ready }" role="tablist" :aria-label="$t('工作台页签')" data-test="mm-tabs">
         <template v-for="(g, gi) in tabGroups" :key="g.key">
           <span v-if="gi > 0 && g.key !== 'admin'" class="mm-tabs__sep" aria-hidden="true"></span>
           <div class="mm-tabs__group" :class="`g-${g.key}`" role="presentation" :data-test="`mm-tabgroup-${g.key}`">
@@ -159,7 +162,14 @@
     </p>
     <p v-else-if="!boot" class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载工作台…') }}</p>
     <template v-else>
-      <p v-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
+      <!-- 2.10.0：在组织里还没对应身份 —— 什么都不能做：先配置企业微信组织架构（能进「设置」的人），再对应 -->
+      <p v-if="bindNeeded" class="ss-note warn mm-setup" data-test="mm-bind-needed">
+        <i class="ri-user-shared-line"></i>
+        <span v-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
+        <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
+        <button v-if="!boot.binding?.orgReady && boot.binding?.canConfigure" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
+      </p>
+      <p v-else-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
         <i class="ri-team-line"></i>
         <span>{{ canAdmin ? $t('还没有组织人员：可在「系统设置 → 通讯录同步」同步企业微信通讯录，也可以先载入演示数据走一遍全流程。') : $t('还没有组织人员，请联系管理员同步通讯录。') }}</span>
         <button v-if="canAdmin" type="button" class="ss-btn sm primary" :disabled="demoBusy" data-test="mm-demo-load" @click="startDemo">
@@ -178,7 +188,7 @@
           </button>
         </div>
       </Transition>
-      <div :key="identityKey" class="mm-body">
+      <div v-if="!bindNeeded" :key="identityKey" class="mm-body">
         <template v-if="me?.person">
           <HomeTab v-if="active === 'home'" ref="tabRef" :demo-busy="demoBusy" @role="setRole('home', $event)" @tour="replayTour" @glossary="openGlossary" @demo="startDemo" />
           <MeetingsTab v-else-if="active === 'meetings'" ref="tabRef" @role="setRole('meetings', $event)" />
@@ -190,6 +200,7 @@
       </div>
     </template>
     <SetupWizard v-if="setupOpen" @close="setupOpen = false" @done="onSetupDone" />
+    <AccountBindDialog v-if="bindDialogOpen" :account-name="boot?.account?.name || ''" @done="onBound" />
     <FirstTour ref="tourRef" :auto="tourAuto" />
   </div>
   <!--
@@ -241,6 +252,7 @@ import BoardTab from '../workbenches/meeting-mgmt/BoardTab.vue';
 import ProjectsTab from '../workbenches/meeting-mgmt/ProjectsTab.vue';
 import SettingsTab from '../workbenches/meeting-mgmt/SettingsTab.vue';
 import SetupWizard from '../workbenches/meeting-mgmt/SetupWizard.vue';
+import AccountBindDialog from '../workbenches/meeting-mgmt/AccountBindDialog.vue';
 import MobileAccessCard from '../workbenches/meeting-mgmt/MobileAccessCard.vue';
 import HelpMenu from '../workbenches/meeting-mgmt/HelpMenu.vue';
 import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
@@ -292,7 +304,27 @@ const setupOpen = ref(false);
 /** 页签、管理员由企业管理决定（2.9.0，组织成员 + 新版 App）：这时工作台自己的管理员名单不起作用 */
 const orgManaged = computed(() => !!me.value?.orgPages);
 const canAdmin = computed(() => !!me.value?.isAdmin || (!orgManaged.value && (boot.value?.settings.adminIds.length ?? 0) === 0));
-const canSwitch = computed(() => !!boot.value && (boot.value.canSwitchIdentity ?? (canAdmin.value || !!operatorAdminId.value)));
+const canSwitch = computed(() => !!boot.value && !boot.value.account && (boot.value.canSwitchIdentity ?? (canAdmin.value || !!operatorAdminId.value)));
+/** 2.10.0：在组织里还没对应企业微信组织架构里的人（什么都不能做） */
+const bindNeeded = computed(() => !!boot.value?.binding && !boot.value.binding.personId);
+/** 对应身份的弹窗：有企业微信组织架构了就弹（配置引导开着时先让引导走完，引导里同步完通讯录也会让选） */
+const bindDialogOpen = computed(() => bindNeeded.value && !!boot.value?.binding?.orgReady && !setupOpen.value);
+/** 右上角的角色：企业所有者 / 管理员按企业角色，其余按企业管理在这个工作台上给的角色（没给 = 成员） */
+const accountRole = computed(() => {
+  const a = boot.value?.account;
+  if (!a) return '';
+  if (a.companyRole === 'owner') return i18nT('所有者');
+  if (a.companyRole === 'admin') return i18nT('管理员');
+  if (a.roleNames.length) return a.roleNames.map((x) => i18nT(x)).join(i18nT('、'));
+  return a.companyRole === 'auditor' ? i18nT('审计员') : i18nT('成员');
+});
+async function onBound(personName: string): Promise<void> {
+  clearPeopleCache();
+  resetMmSession();
+  await refreshBoot().catch(() => null);
+  reloadKey.value += 1;
+  notif.success(i18nT('已对应：你在企业微信里是 {name}', { name: personName }));
+}
 /** 能不能进这个页签：系统设置只给管理员，看板只给 canSeeBoard 的人；在组织里会议 / 任务 / 项目也按授权的页面 */
 function pageAllowed(k: MmTab): boolean {
   if (k === 'settings') return !!me.value?.isAdmin;
@@ -382,7 +414,7 @@ function openWecomSettings(): void {
 const helpRef = ref<{ openGlossary?: () => void } | null>(null);
 const tourRef = ref<{ start?: () => void } | null>(null);
 /** 看一遍演示：和「载入演示数据」同一个条件（管理员，或者还没有管理员） */
-const canDemoNow = computed(() => !!boot.value && canAdmin.value);
+const canDemoNow = computed(() => !!boot.value && canAdmin.value && !boot.value.account);
 /** 新手引导自动弹：加载好了、选了身份、没开配置引导、在首页（每台电脑一次，FirstTour 自己记） */
 const tourAuto = computed(() => !!boot.value && !!me.value?.person && !setupOpen.value && active.value === 'home');
 function replayTour(): void {
@@ -529,7 +561,8 @@ function scheduleRefresh(): void {
 
 /** 通讯录换了（企微同步 / 导入）、当前身份不在里面，且这台电脑上能选身份：要先选「你是谁」 */
 const needPickMe = computed(() => !!boot.value && !me.value?.person && boot.value.org.peopleCount > 0 && !!boot.value.canSwitchIdentity);
-watch(() => boot.value?.setupPending, (p) => {
+// 2.10.0：在组织里已经有企业微信组织架构、还没对应身份时，先弹对应身份，对应好再自动弹配置引导
+watch(() => !!boot.value?.setupPending && !(bindNeeded.value && !!boot.value?.binding?.orgReady), (p) => {
   if (p && !mmSetupAutoShown.value) { mmSetupAutoShown.value = true; setupOpen.value = true; }
 }, { immediate: true });
 // 进来就要选人：直接弹配置引导，第一屏就是「你是哪一位」（不用先去右上角找选身份）
@@ -611,6 +644,14 @@ function measureTabInk(allowAnimate = true): void {
   tabInk.ready = true;
 }
 watch([active, tabGroups], () => { void nextTick(() => measureTabInk(true)); });
+// 对应好身份后页签才出来：重新挂上尺寸监听、量一次下划线
+watch(bindNeeded, () => {
+  void nextTick(() => {
+    if (tabsEl.value && tabsRo) tabsRo.observe(tabsEl.value);
+    measureHeadHeight();
+    measureTabInk(false);
+  });
+});
 
 let off: (() => void) | null = null;
 onMounted(() => {

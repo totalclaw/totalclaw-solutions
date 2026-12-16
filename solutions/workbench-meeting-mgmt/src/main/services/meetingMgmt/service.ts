@@ -291,6 +291,13 @@ const MOBILE_BLOCKED = new Set([
   'assist.chat', 'assist.transcript.apply',
 ]);
 /** 只在 ipc 层处理的动作 */
+/**
+ * 2.10.0：在组织里，登录账号还没对应企业微信组织架构里的人时，电脑端只能做这些（用户 2026-12-16「没对应的话就要限制所有操作，直到对应为止」）：
+ * 看工作台框架、配置并同步企业微信组织架构（工作台管理员）、对应身份。
+ */
+const PRE_BIND_OK = new Set(['boot', 'setup.status', 'people.list', 'identity.bind', 'org.sync', 'org.import', 'wecom.save', 'wecom.secret.reveal', 'wecom.test', 'wecom.relay', 'settings.get', 'mobile.status']);
+/** dispatch 的「电脑端当前身份」：等组织权限核对完再按登录账号的对应关系算（不然第一次调用会按没有组织算） */
+const PC_SELF = Symbol('pc-self');
 const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile', 'task.pickAttachments', 'task.attachment.open', 'task.attachment.preview']);
 
 const MEETING_FILTER_PROCESSING: string[] = ['pending_upload', 'processing', 'failed', 'pending_assign', 'pending_confirm', 'pending_review'];
@@ -359,6 +366,8 @@ export class MeetingMgmtService {
   private readonly schedulerIntervalMs?: number;
 
   private initializedRoot = '';
+  /** 这个数据目录判断过要不要自动载入演示组织（等组织权限核对完才判断） */
+  private demoCheckedRoot = '';
   private readonly jobs = new Map<string, AbortController>();
   /** 处理排队：同一时间只跑一场会议的流水线（转写 + 声纹很吃 CPU / 内存），其余按先后排队 */
   private readonly queue: string[] = [];
@@ -483,14 +492,19 @@ export class MeetingMgmtService {
   /** PC 端当前身份 */
   pcActorId(): string | null {
     this.ensureInit();
+    // 第一次使用自动载入演示组织：组织权限已经核对过（或者根本没有这个能力）才判断，免得在组织里抢先载入
+    if (!this.ext.orgAccess || this.orgAccessLoadedRoot === this.store.root()) this.maybeAutoDemo();
+    // 2.10.0：在组织里按登录账号对应的人（没对应 = 没有身份，什么都做不了）；不在组织里照旧是本机选的身份
+    const acct = this.orgAccount();
+    if (acct) return this.boundPersonId(acct);
     return this.store.read().meId;
   }
 
   dispatchPc(action: string, payload: unknown): Promise<unknown> {
-    return this.dispatch(this.pcActorId(), action, payload, 'pc');
+    return this.dispatch(PC_SELF, action, payload, 'pc');
   }
 
-  async dispatch(actorId: string | null, action: string, payload: unknown, origin: Origin = 'pc'): Promise<unknown> {
+  async dispatch(actorIdIn: string | null | typeof PC_SELF, action: string, payload: unknown, origin: Origin = 'pc'): Promise<unknown> {
     this.ensureInit();
     const name = String(action || '');
     if (origin === 'mobile' && MOBILE_BLOCKED.has(name)) throw new Error(i18nT('手机页不能执行这个操作，请在电脑端操作'));
@@ -500,6 +514,10 @@ export class MeetingMgmtService {
     const p = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
     const wait = this.orgAccessFirstLoad();
     if (wait) await wait;
+    this.maybeAutoDemo();
+    const actorId = actorIdIn === PC_SELF ? this.pcActorId() : actorIdIn;
+    // 2.10.0：在组织里还没对应身份 —— 除了配置企业微信组织架构、对应身份，什么都不能做
+    if (origin === 'pc' && !actorId && !PRE_BIND_OK.has(name) && this.orgAccount()) throw new Error(this.unboundMessage());
     return this.callFrame.run({ origin, scopes: new Map() }, () => fn({ actorId: actorId || null, origin, now: this.nowFn() }, p));
   }
 
@@ -539,11 +557,7 @@ export class MeetingMgmtService {
 
   private initRoot(): void {
     const now = this.nowFn();
-    let s = this.store.read();
-    if (s.org.source === 'none' && !s.org.people.length && !s.settings.adminIds.length) {
-      this.loadDemo(now, null);
-      s = this.store.read();
-    }
+    const s = this.store.read();
     const interrupted = s.meetings.filter((m) => m.status === 'processing' && !this.jobs.has(m.id));
     const stuckPlans = s.meetings.filter((m) => m.status === 'finalized' && m.taskDecision === 'generate' && !this.planJobs.has(m.id));
     const meBad = !R.activePerson(s.org, s.meId);
@@ -555,6 +569,19 @@ export class MeetingMgmtService {
       }
       if (!R.activePerson(st.org, st.meId)) st.meId = st.settings.adminIds.find((id) => R.activePerson(st.org, id)) ?? null;
     });
+  }
+
+  /**
+   * 第一次使用（没有组织、也没有管理员）：载入演示组织。等组织权限核对完再判断 ——
+   * 2.10.0：在组织里不载入（会议里的人只用企业微信组织架构，演示组织的人谁都能冒充）。
+   */
+  private maybeAutoDemo(): void {
+    const root = this.store.root();
+    if (this.demoCheckedRoot === root) return;
+    this.demoCheckedRoot = root;
+    const s = this.store.read();
+    if (s.org.source !== 'none' || s.org.people.length || s.settings.adminIds.length || this.orgGoverned()) return;
+    this.loadDemo(this.nowFn(), null);
   }
 
   // ─── 身份与权限 ─────────────────────────────────────────────────────
@@ -605,11 +632,59 @@ export class MeetingMgmtService {
   }
 
   /**
+   * 2.10.0：在组织里（企业管理管这个工作台），电脑端的身份和权限按登录账号 —— 名字、企业角色、在这个工作台上的角色都来自企业管理；
+   * 会议里的人用企业微信组织架构，登录账号要先对应到其中一位（accountLink）。不在组织里返回 null（照旧）。
+   */
+  private orgAccount(): { userId: string; name: string; companyRole: string; roleNames: string[]; pages: OP.MmOrgPagesRole } | null {
+    if (!this.orgGoverned()) return null;
+    const d = this.orgAccessData();
+    const mine = d?.mine;
+    if (!mine?.userId) return null;
+    const name = (typeof mine.name === 'string' && mine.name) || d?.table?.members.find((m) => m.userId === mine.userId)?.name || '';
+    const roleNames = Array.isArray(mine.roleNames) ? [...new Set(mine.roleNames.filter((x): x is string => typeof x === 'string' && !!x))] : [];
+    return { userId: mine.userId, name, companyRole: typeof mine.companyRole === 'string' ? mine.companyRole : '', roleNames, pages: OP.accountPages(mine) };
+  }
+
+  /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
+  private orgReadyForBinding(s: MmStoredState = this.s()): boolean {
+    return s.org.source !== 'demo' && s.org.source !== 'none' && s.org.people.some((p) => !p.left);
+  }
+
+  /** 登录账号对应的人（在职、通讯录不是演示组织）；没对应 / 对应的人离职了 = null */
+  private boundPersonId(acct = this.orgAccount(), s: MmStoredState = this.s()): string | null {
+    const link = s.accountLink;
+    if (!acct || !link || link.userId !== acct.userId || !this.orgReadyForBinding(s)) return null;
+    return R.activePerson(s.org, link.personId)?.id ?? null;
+  }
+
+  /** 还没对应身份时能不能配置企业微信组织架构：能进「设置」的人；本机还没有企业微信组织架构时谁都能 */
+  private canConfigureBeforeBind(): boolean {
+    const acct = this.orgAccount();
+    return !!acct && (acct.pages.admin || !this.orgReadyForBinding());
+  }
+
+  /** 通讯录换了之后要不要（重新）选「你是谁」：在组织里看登录账号对应的人还在不在；不在组织里看当前身份 */
+  private needIdentityAfterSync(c: Ctx): boolean {
+    const acct = c.origin === 'pc' ? this.orgAccount() : null;
+    if (acct) return !this.boundPersonId(acct);
+    return !R.activePerson(this.s().org, c.actorId);
+  }
+
+  private unboundMessage(): string {
+    return this.orgReadyForBinding()
+      ? i18nT('先对应你在企业微信组织架构里是哪一位，对应好之后才能操作')
+      : i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
+  }
+
+  /**
    * 坐在电脑前的人的身份：本机操作人是登录账号且在组织里是管理员时就是操作人（切成别人代办后还能切回来），
    * 否则是当前身份。不经 isAdmin（isAdmin 要用到它）。
    */
   private ownPersonaId(d: { mine: DS.MmOrgAccessMine | null }): string | null {
     const s = this.s();
+    // 2.10.0：在组织里坐在电脑前的人就是登录账号对应的那位（不能切成别人）
+    const acct = this.orgAccount();
+    if (acct) return this.boundPersonId(acct, s);
     const operator = R.activePerson(s.org, s.operatorId);
     return operator && OP.accountPages(d.mine).admin ? operator.id : s.meId;
   }
@@ -638,11 +713,17 @@ export class MeetingMgmtService {
 
   private me(c: Ctx): MmPerson {
     const p = R.activePerson(this.s().org, c.actorId);
-    if (!p) throw new Error(i18nT('当前身份无效，请先选择身份'));
+    if (!p) throw new Error(c.origin === 'pc' && this.orgAccount() ? this.unboundMessage() : i18nT('当前身份无效，请先选择身份'));
     return p;
   }
 
   private requireAdmin(c: Ctx, what: string): MmPerson {
+    // 2.10.0：在组织里还没对应身份：只能配置企业微信组织架构（dispatch 只放行 PRE_BIND_OK），身份记为登录账号。
+    // 谁能配：能进「设置」的工作台管理员；本机还没有企业微信组织架构时谁都能配（用户 2026-12-16：会议数据在各人自己电脑上，
+    // 普通成员的电脑上没人替他配）。配过之后只有能进「设置」的人能改。
+    if (c.origin === 'pc' && !c.actorId && this.canConfigureBeforeBind()) {
+      return { id: '', name: this.orgAccount()?.name || '', deptId: '' } as unknown as MmPerson;
+    }
     const p = this.me(c);
     if (!this.isAdmin(p.id)) throw new Error(i18nT('只有管理员可以{p0}', { p0: what }));
     return p;
@@ -651,6 +732,14 @@ export class MeetingMgmtService {
   private meView(id: string | null): MmMe {
     const s = this.s();
     const person = R.activePerson(s.org, id);
+    // 2.10.0：在组织里还没对应身份：页签和管理员按登录账号（企业管理）给，人还没有
+    const acct = !person ? this.orgAccount() : null;
+    if (acct) {
+      return {
+        person: null, isAdmin: acct.pages.admin, canCreateProject: false, isManager: false, canSeeBoard: false,
+        orgPages: ['home' as const, ...acct.pages.pages],
+      };
+    }
     const ds = this.dataScope(person?.id);
     const op = this.orgPages(person?.id);
     return {
@@ -696,10 +785,11 @@ export class MeetingMgmtService {
     const person = s.org.people.find((x) => x.id === pid);
     // 电脑端：本机操作人（坐在这台电脑前的管理员）没有切成别人时，当前身份就是登录账号自己；切过去代办的身份按公司成员表对人
     const operator = R.activePerson(s.org, s.operatorId);
-    const switched = !!operator && this.isAdmin(operator.id) && operator.id !== pid;
+    const acct = this.orgAccount();
+    const switched = !acct && !!operator && this.isAdmin(operator.id) && operator.id !== pid;
     return DS.buildDataScope(s.org, person, DS.resolveOrgScopes({
       mine, table, person, origin,
-      ownPersona: origin === 'pc' && pid === s.meId && !switched,
+      ownPersona: origin === 'pc' && pid === (acct ? this.boundPersonId(acct, s) : s.meId) && !switched,
       trustWecomId: s.org.source === 'wecom' || s.org.source === 'import' || !!person?.wecomIdManual,
     }));
   }
@@ -763,6 +853,8 @@ export class MeetingMgmtService {
   /** PC 端能不能切身份：还没有管理员，或当前身份 / 本机操作人是管理员 */
   private canSwitch(c: Ctx): boolean {
     if (c.origin !== 'pc') return false;
+    // 2.10.0：在组织里身份按登录账号，谁都不能切成别人
+    if (this.orgAccount()) return false;
     return !this.hasActiveAdmin() || this.isAdmin(c.actorId) || this.isAdmin(this.s().operatorId);
   }
 
@@ -1274,6 +1366,13 @@ export class MeetingMgmtService {
     return T.computeFollowups(s, c.actorId, c.now, s.nudges);
   }
 
+  /** 只催其中几位（p.personIds，2.10.0）：留下这件事在等的人里点到的；没传 = 全部 */
+  private nudgeTargets(f: MmFollowup, personIds: unknown): MmFollowup {
+    if (!Array.isArray(personIds)) return f;
+    const ids = new Set(strArr(personIds));
+    return { ...f, targets: f.targets.filter((t) => ids.has(t.id)) };
+  }
+
   private meetingCard(m: MmMeeting, needsMe: Set<string>, actorId: string): MmMeetingCard {
     const s = this.s();
     const ps = this.meetingProjects(m, s);
@@ -1347,9 +1446,15 @@ export class MeetingMgmtService {
       // boot 不校验身份（身份无效时页面要靠它提示「请联系管理员同步通讯录」），离职员工手里的旧链接也调得到
       if (c.origin === 'mobile') return { me: this.meView(c.actorId), badges: T.todoBadges(todos) };
       const operator = R.activePerson(s.org, s.operatorId);
+      const acct = this.orgAccount();
       return {
         me: this.meView(c.actorId),
         canSwitchIdentity: this.canSwitch(c),
+        // 2.10.0：在组织里右上角只显示登录账号（名字 + 企业角色 / 在这个工作台上的角色）；会议里的人要先对应
+        ...(acct ? {
+          account: { name: acct.name, companyRole: acct.companyRole, roleNames: acct.roleNames },
+          binding: { personId: this.boundPersonId(acct, s), orgReady: this.orgReadyForBinding(s), canConfigure: !c.actorId && this.canConfigureBeforeBind(), isAdmin: acct.pages.admin },
+        } : {}),
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
         operator: operator && this.isAdmin(operator.id) ? { id: operator.id, name: operator.name } : null,
@@ -1362,8 +1467,8 @@ export class MeetingMgmtService {
         pushFailed: this.isAdmin(c.actorId || '') ? s.notices.filter((n) => n.wecom?.error).length : 0,
         badges: T.todoBadges(todos),
         demoLoaded: s.demoLoaded,
-        /** 管理员还没走过配置引导：界面自动弹引导 */
-        setupPending: this.isAdmin(c.actorId || '') && !s.setupDoneAt,
+        /** 管理员还没走过配置引导：界面自动弹引导（在组织里还没对应身份的工作台管理员，也要先配好企业微信组织架构） */
+        setupPending: (this.isAdmin(c.actorId || '') || (!c.actorId && this.canConfigureBeforeBind())) && !s.setupDoneAt,
       };
     },
 
@@ -1433,7 +1538,30 @@ export class MeetingMgmtService {
       return text ? { ok: true, reply: text.slice(0, 60), ms: this.nowFn() - t0 } : { ok: false };
     },
 
+    /**
+     * 2.10.0：在组织里对应登录账号和企业微信组织架构里的人（进入工作台时弹窗选）。没对应之前什么都不能做。
+     * 对应好以后要改：只有能进「设置」的工作台管理员能改（选错了找管理员）。
+     */
+    'identity.bind': (c, p) => {
+      if (c.origin !== 'pc') throw new Error(i18nT('这个操作只能在电脑端使用'));
+      const acct = this.orgAccount();
+      if (!acct) throw new Error(i18nT('不在组织里，不需要对应身份'));
+      const s = this.s();
+      if (!this.orgReadyForBinding(s)) throw new Error(this.unboundMessage());
+      const target = R.requireActivePerson(s.org, str(p.personId), i18nT('企业微信组织架构里的人'));
+      const current = this.boundPersonId(acct, s);
+      if (current && current !== target.id && !acct.pages.admin) throw new Error(i18nT('已经对应过了；要改请找能进「设置」的同事'));
+      const at = this.nowFn();
+      this.store.update((st) => {
+        st.accountLink = { userId: acct.userId, personId: target.id, at };
+        st.meId = target.id;
+      });
+      this.changed('all');
+      return this.meView(target.id);
+    },
+
     'identity.set': (c, p) => {
+      if (this.orgAccount()) throw new Error(i18nT('在组织里身份按登录账号，不能切换'));
       if (!this.canSwitch(c)) throw new Error(i18nT('只有管理员可以切换身份'));
       const s = this.s();
       const target = R.requireActivePerson(s.org, str(p.personId), i18nT('要切换的人员'));
@@ -1492,12 +1620,24 @@ export class MeetingMgmtService {
     'followup.nudge': (c, p) => {
       const me = this.me(c);
       const id = str(p.id, 200);
-      const f = this.myFollowups(c).find((x) => x.id === id);
-      if (!f) throw new Error(i18nT('这件事已经处理完或不归你跟进了，刷新看看'));
-      if (f.nextNudgeAt && f.nextNudgeAt > c.now) {
-        throw new Error(i18nT('刚催过，{n} 分钟后才能再催', { n: Math.max(1, Math.ceil((f.nextNudgeAt - c.now) / 60_000)) }));
+      const found = this.myFollowups(c).find((x) => x.id === id);
+      if (!found) throw new Error(i18nT('这件事已经处理完或不归你跟进了，刷新看看'));
+      if (found.nextNudgeAt && found.nextNudgeAt > c.now) {
+        throw new Error(i18nT('刚催过，{n} 分钟后才能再催', { n: Math.max(1, Math.ceil((found.nextNudgeAt - c.now) / 60_000)) }));
       }
+      // 2.10.0：会议「发言确认 → 确认进度」里逐人催（p.personIds）：只催这几位（必须是这件事在等的人）
+      const f = this.nudgeTargets(found, p.personIds);
       if (!f.targets.length) throw new Error(i18nT('没有可以催的人'));
+      // 逐人催：这个人一小时内催过（手动或系统到点自动催）就先不催
+      const partial = f.targets.length < found.targets.length;
+      if (f.type === 'speech_confirm' && Array.isArray(p.personIds)) {
+        const m = this.s().meetings.find((x) => x.id === f.link.id);
+        const recent = f.targets.map((t) => ({ t, at: m?.confirmations.find((x) => x.personId === t.id)?.remindedAt ?? 0 })).filter((x) => x.at && c.now - x.at < MM_NUDGE_COOLDOWN_MS);
+        if (recent.length) {
+          const wait = Math.max(...recent.map((x) => x.at + MM_NUDGE_COOLDOWN_MS - c.now));
+          throw new Error(i18nT('刚催过{p0}，{n} 分钟后才能再催', { p0: recent.map((x) => x.t.name).join(i18nT('、')), n: Math.max(1, Math.ceil(wait / 60_000)) }));
+        }
+      }
       // 2.2.0：可以带一句话（AI 风险提醒里写好的催办话术，或自己写的），接在通知摘要后面
       const note = str(p.note, 300);
       const ask: Record<MmFollowup['type'], string> = {
@@ -1517,9 +1657,12 @@ export class MeetingMgmtService {
       })), c.now);
       const objId = f.link.id;
       this.store.update((st) => {
-        const prev = st.nudges[f.id];
-        const sameRound = prev && (prev.since === undefined || prev.since === f.since);
-        st.nudges[f.id] = { at: c.now, by: me.id, count: (sameRound ? prev!.count : 0) + 1, since: f.since };
+        // 只催了其中几位：不记成「这件事催过了」（首页照样能催其余的人）；这几位记在各自的「最近一次催办」上
+        if (!partial) {
+          const prev = st.nudges[f.id];
+          const sameRound = prev && (prev.since === undefined || prev.since === f.since);
+          st.nudges[f.id] = { at: c.now, by: me.id, count: (sameRound ? prev!.count : 0) + 1, since: f.since };
+        }
         // 两个月前的催办记录没用了：顺手清掉，免得越攒越多
         for (const [k, v] of Object.entries(st.nudges)) if (c.now - v.at > 60 * R.DAY_MS) delete st.nudges[k];
         if (f.type === 'speech_confirm') {
@@ -1813,7 +1956,7 @@ export class MeetingMgmtService {
           review: live && isHost && m.status === 'pending_review',
           decide: live && isHost && m.status === 'finalized' && !m.taskDecision,
           setOwner: live && isHost && (m.status === 'pending_owner' || m.status === 'plan_confirm'),
-          editPlan: live && isPlanOwner && m.status === 'plan_confirm',
+          editPlan: live && (isPlanOwner || isHost) && m.status === 'plan_confirm',
           confirmPlan: live && isPlanOwner && m.status === 'plan_confirm',
           cancel: live && isHost && m.status === 'processing',
           proxy: live && isHost && m.status === 'pending_confirm' && m.confirmations.some((x) => x.status === 'pending' && !R.activePerson(s.org, x.personId)),
@@ -2307,14 +2450,26 @@ export class MeetingMgmtService {
       const me = this.me(c);
       const s = this.s();
       const items = R.sanitizePlanItems(p.items, s.org, () => newId('pi'));
+      let changed = false;
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
         this.assertMeetingWritable(mm, this.meetingProjects(mm, st));
+        const before = JSON.stringify([mm.plan?.items, mm.plan?.summary]);
         R.savePlan(mm, me.id, items, typeof p.summary === 'string' ? p.summary : undefined);
+        changed = before !== JSON.stringify([mm.plan?.items, mm.plan?.summary]);
         // 没有负责人的部门手工选了人：记成这个部门下次的默认下发人
         R.rememberDeptAssignees(st.settings, st.org, mm.plan!.items);
         return mm;
       });
+      // 2.10.0：方案待确认时主持人改了方案（主持人自己不是任务负责人）→ 告诉任务负责人，看过再确认下发；没改动不发
+      if (changed && m.status === 'plan_confirm') {
+        const owners = R.planOwners(m.plan).filter((id) => id !== me.id);
+        this.notify(owners.map((to) => ({
+          to, type: 'plan_confirm' as const, title: i18nT('执行方案有修改：{p0}', { p0: m.title }),
+          summary: i18nT('{p0} 改了执行方案，请看过再确认下发', { p0: me.name }) + '\n' + cardSummary.plan(m.plan?.items || []),
+          link: { kind: 'meeting_plan' as const, id: m.id },
+        })), c.now);
+      }
       this.changed('meeting', m.id);
       return m.plan;
     },
@@ -2892,8 +3047,9 @@ export class MeetingMgmtService {
     'assist.followup.draft': async (c, p): Promise<MmAssistNudgeDraft> => {
       this.me(c); // 和 followup.nudge / home.get 一样：身份无效（比如人已离职）先拦下，不去调模型
       const id = str(p.id, 200);
-      const f = this.myFollowups(c).find((x) => x.id === id);
-      if (!f) throw new Error(i18nT('这件事已经处理完或不归你跟进了，刷新看看'));
+      const found = this.myFollowups(c).find((x) => x.id === id);
+      if (!found) throw new Error(i18nT('这件事已经处理完或不归你跟进了，刷新看看'));
+      const f = this.nudgeTargets(found, p.personIds);
       if (!f.targets.length) throw new Error(i18nT('没有可以催的人'));
       let facts: string[] = [];
       if (f.link.kind === 'task') {
@@ -2975,7 +3131,7 @@ export class MeetingMgmtService {
       if (meeting?.segments.length && targets.has('minutes') && meetingWritable && can(() => R.assertMinutesEditable(meeting, me.id, i18nT('修改纪要')))) tools.push('revise_minutes');
       const editSegs = meeting && targets.has('transcript') && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push('revise_transcript');
-      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', 'plan_support', ...(meeting.status === 'plan_confirm' ? ['dispatch_plan' as const] : []));
+      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', 'plan_support', ...(meeting.status === 'plan_confirm' && R.planOwners(meeting.plan).includes(me.id) ? ['dispatch_plan' as const] : []));
       if (project?.summary && targets.has('summary') && !this.summaryJobs.has(project.id) && can(() => R.assertSummaryEditable(project, me.id))) tools.push('revise_summary');
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push('nudge');
@@ -3283,6 +3439,8 @@ export class MeetingMgmtService {
       const me = this.requireAdmin(c, i18nT('同步通讯录'));
       const prev = this.s().org;
       const client = p.source === 'demo' ? null : this.wecomClient();
+      // 2.10.0：在组织里会议里的人只用企业微信组织架构，不换成演示组织
+      if (!client && this.orgAccount()) throw new Error(i18nT('在组织里只能用企业微信组织架构：先填企业微信自建应用（CorpID、AgentID、Secret）再同步，或导入企业微信导出的通讯录表格'));
       let next: { depts: MmDept[]; people: MmPerson[] };
       let source: 'wecom' | 'demo' = 'demo';
       if (client) {
@@ -3302,7 +3460,7 @@ export class MeetingMgmtService {
       const diff = this.ext.diffOrg(prev, next);
       const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source, ...diff };
       this.replaceOrg(next, source, result);
-      return { ...result, needIdentity: !R.activePerson(this.s().org, c.actorId) };
+      return { ...result, needIdentity: this.needIdentityAfterSync(c) };
     },
 
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
@@ -3318,7 +3476,7 @@ export class MeetingMgmtService {
       const diff = this.ext.diffOrg(this.s().org, parsed);
       const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source: 'import', ...diff, ...(parsed.warnings.length ? { warnings: parsed.warnings } : {}) };
       this.replaceOrg(parsed, 'import', result);
-      return { ...result, people: parsed.people.length, depts: parsed.depts.length, needIdentity: !R.activePerson(this.s().org, c.actorId) };
+      return { ...result, people: parsed.people.length, depts: parsed.depts.length, needIdentity: this.needIdentityAfterSync(c) };
     },
 
     /** 给某人填群里 @ 用的手机号 / 企微账号（管理员）；空串 = 清掉 */
@@ -3515,6 +3673,8 @@ export class MeetingMgmtService {
     /** 管理员在本机查看已保存的企微 Secret（只在电脑端；手机页调不了） */
     'wecom.secret.reveal': (c) => {
       this.requireAdmin(c, i18nT('查看企微 Secret'));
+      // 还没对应身份、只是本机没配过才放进来配置的普通成员：不给看以前存过的 Secret（重新填）
+      if (c.origin === 'pc' && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error(i18nT('只有能进「设置」的同事可以查看已保存的 Secret，请重新填写'));
       const sealed = this.store.readSecret();
       if (!sealed) return { secret: '' };
       try { return { secret: this.ext.seal.unseal(sealed) || '' }; } catch { throw new Error(i18nT('本机读不出已保存的 Secret（系统钥匙串不可用），请重新填写')); }
@@ -3724,6 +3884,8 @@ export class MeetingMgmtService {
 
     // ── 演示数据 ──
     'demo.load': (c, p) => {
+      // 2.10.0：在组织里会议里的人只用企业微信组织架构（演示组织的人谁都能对应成，等于冒充）
+      if (this.orgAccount()) throw new Error(i18nT('在组织里只能用企业微信组织架构，不能载入演示数据'));
       if (this.hasActiveAdmin()) this.requireAdmin(c, i18nT('载入演示数据'));
       // 载入 = 把组织、项目、会议（连上传的文件）、任务、通知整份换成演示数据，不在演示组织里的管理员、声纹、手机链接也一起清掉。
       // 现有的是正式数据时不直接动手：把会丢什么数出来交给界面，用户看过并确认（replace）才载入。
@@ -4635,6 +4797,11 @@ export class MeetingMgmtService {
   async tick(): Promise<void> {
     if (this.stopped) return;
     this.ensureInit();
+    // 第一次使用自动载入演示组织（原来在 initRoot 里）：等组织权限核对完再判断，在组织里不载入
+    const wait = this.orgAccessFirstLoad();
+    if (wait) await wait;
+    if (this.stopped) return;
+    this.maybeAutoDemo();
     await this.resumeMobile();
     const now = this.nowFn();
     const s = this.s();

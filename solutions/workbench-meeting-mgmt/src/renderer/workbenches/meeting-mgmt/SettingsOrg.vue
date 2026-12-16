@@ -11,7 +11,15 @@
         <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-org-sync" @click="sync"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('立即同步') }}</button>
       </div>
     </header>
-    <p v-if="!wecomConnected" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：「立即同步」会载入演示组织。到「消息推送」里填好 CorpID / AgentID / Secret 后再同步，就是真实通讯录。') }}</p>
+    <p v-if="!wecomConnected && mmBoot?.account" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：在组织里会议只用企业微信组织架构 —— 到「消息推送」里填好 CorpID / AgentID / Secret 后再同步，或导入企业微信导出的通讯录表格。') }}</p>
+    <p v-else-if="!wecomConnected" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：「立即同步」会载入演示组织。到「消息推送」里填好 CorpID / AgentID / Secret 后再同步，就是真实通讯录。') }}</p>
+    <!-- 2.10.0：在组织里，登录账号对应企业微信组织架构里的哪一位（进入时弹窗对应；选错了管理员在这里改） -->
+    <section v-if="mmBoot?.account && mmBoot.binding?.personId" class="mm-so__bind" data-test="mm-org-binding">
+      <i class="ri-user-shared-line" aria-hidden="true"></i>
+      <span>{{ $t('登录账号 {name} 对应企业微信里的 {person}', { name: mmBoot.account.name || '-', person: personName(mmBoot.binding.personId) }) }}</span>
+      <button type="button" class="ss-link" :disabled="busy" data-test="mm-org-binding-change" @click="bindOpen = true">{{ $t('更改对应') }}</button>
+    </section>
+    <AccountBindDialog v-if="bindOpen && mmBoot?.binding?.personId" :account-name="mmBoot.account?.name || ''" :current="mmBoot.binding.personId" @close="bindOpen = false" @done="onRebound" />
     <div v-if="last?.warnings?.length" class="ss-note warn" data-test="mm-org-warnings"><i class="ri-alert-line"></i><div><p v-for="(w, i) in last.warnings" :key="i">{{ w }}</p></div></div>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
@@ -82,7 +90,8 @@ import type { MmDept, MmOrgSyncResult, MmPerson } from '../../../shared/meetingM
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import PersonChip from './PersonChip.vue';
-import { errorMessage, errorText, mm, mmBoot, openExternalUrl, WECOM_URLS } from './shared';
+import AccountBindDialog from './AccountBindDialog.vue';
+import { errorMessage, errorText, mm, mmBoot, openExternalUrl, refreshBoot, resetMmSession, WECOM_URLS } from './shared';
 import { fmtMs } from './pagesLogic';
 
 type DiffKey = 'added' | 'changed' | 'left';
@@ -103,6 +112,14 @@ const openDiff = ref<'' | DiffKey>('');
 const deptId = ref('');
 
 const wecomConnected = computed(() => !!mmBoot.value?.wecomConnected);
+const bindOpen = ref(false);
+async function onRebound(name: string): Promise<void> {
+  bindOpen.value = false;
+  resetMmSession();
+  await refreshBoot().catch(() => null);
+  notif.success(i18nT('已对应：你在企业微信里是 {name}', { name }));
+  emit('changed');
+}
 /** 演示组织里自带的企微账号是编的（不显示、也不拿来提醒人），管理员手动填过的才算 */
 const trustedUid = (p: MmPerson) => mmBoot.value?.org.source !== 'demo' || !!p.wecomIdManual;
 const mentionTitle = (p: MmPerson) => (p.mobile || (p.wecomUserId && trustedUid(p)) ? i18nT('群消息能提醒到本人') : i18nT('没有手机号和企微账号：群消息里只写姓名'));
@@ -182,6 +199,9 @@ async function sync(): Promise<void> {
 .mm-sp__head > div:first-child { flex: 1; min-width: 260px; display: grid; gap: 6px; }
 .mm-sp__head h3 { margin: 0; font-size: 18px; }
 .mm-sp__head p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; max-width: 80ch; }
+.mm-so__bind { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius-5); background: var(--color-bg-hover); font-size: 13px; }
+.mm-so__bind > i { color: var(--color-text-secondary); }
+.mm-so__bind > span { flex: 1; min-width: 0; }
 .mm-so__last { display: grid; gap: 10px; padding: 14px 18px; border-radius: var(--radius-5); background: var(--color-bg-hover); }
 .mm-so__lasthead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--color-text-secondary); }
 .mm-so__lasthead strong { color: var(--color-text-primary); }

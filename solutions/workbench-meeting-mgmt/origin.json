@@ -486,6 +486,10 @@
       "from": "renderer/workbenches/meeting-mgmt/AsrModelPicker.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/AccountBindDialog.vue",
+      "from": "renderer/workbenches/meeting-mgmt/AccountBindDialog.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/AssistCard.vue",
       "from": "renderer/workbenches/meeting-mgmt/AssistCard.vue"
     },

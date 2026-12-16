@@ -51,6 +51,11 @@ export interface MmStoredState {
    * 不放进 settings：settings.get 手机页也能读，Bot ID 只给管理员在电脑端看。
    */
   wecomBot?: { botId: string; enabled: boolean };
+  /**
+   * 2.10.0：在组织里，登录账号对应企业微信组织架构里的哪一位（用户 2026-12-16：配置完企业微信架构后进入时弹窗对应，没对应就不能做任何操作）。
+   * 登录账号的身份和权限由企业管理决定，会议里的人用企业微信组织架构；对应好之后电脑端按这个人办理。
+   */
+  accountLink?: { userId: string; personId: string; at: number };
 }
 
 export function newId(prefix: string): string {
@@ -144,6 +149,8 @@ export function normalizeState(raw: unknown): MmStoredState {
     demoLoaded: r.demoLoaded === true,
     mobileOn: r.mobileOn === true,
     ...(typeof r.setupDoneAt === 'number' && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {}),
+    ...(typeof obj(r.accountLink).userId === 'string' && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === 'string' && obj(r.accountLink).personId
+      ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {}),
     ...(obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === 'string'
       ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {}),
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {

@@ -1279,6 +1279,8 @@ export function assertPlanEditable(m: MmMeeting, actor: string, what: string): v
     return;
   }
   assertMeetingStatus(m, ['plan_confirm'], what);
+  // 2.10.0（用户 2026-12-16「能修改 AI 生成的内容」）：方案待确认时主持人也能改（改了通知任务负责人）；确认并下发仍只有任务负责人
+  if (m.hostId === actor) return;
   assertPlanOwner(m, actor, what);
 }
 
