@@ -33,7 +33,7 @@ function status(over: Record<string, any> = {}) {
   };
 }
 
-function setup() {
+function setup(bootOver: Record<string, any> = {}) {
   let st: any = status();
   const calls: Array<[string, any]> = [];
   const invoke = vi.fn(async (action: string, payload: any) => {
@@ -50,6 +50,7 @@ function setup() {
       case 'voiceprint.enrollData': st = { ...st, me: { ...st.me, voiceprint: true } }; return { ok: true, seconds: 12 };
       case 'setup.llmTest': return { ok: true, reply: '收到', ms: 1800 };
       case 'setup.finish': return { ok: true, doneAt: 1 };
+      case 'org.sync': st = { ...st, org: { ...st.org, source: 'wecom', people: 2, depts: 2 } }; return { source: 'wecom', added: [], changed: [], left: [], needIdentity: false };
       case 'asr.cloud.test': return payload.apiKey === 'bad' ? { ok: false, error: 'API Key 不对、已失效' } : { ok: true, ms: 320 };
       case 'asr.cloud.save': st = { ...st, asr: { ...st.asr, cloud: { provider: payload.provider, baseUrl: payload.baseUrl, model: payload.model, hasKey: true } } }; return st.asr;
       case 'asr.mode.save': st = { ...st, asr: { ...st.asr, mode: payload.mode, localModel: payload.localModel } }; return st.asr;
@@ -63,7 +64,7 @@ function setup() {
     return { ok: true, id };
   });
   (window as any).electronAPI = { workbenches: { meetingMgmt: { invoke, onEvent: () => () => {} } }, pyExt: { install, onInstallProgress: () => () => {} } };
-  mmBoot.value = { me: { person: { id: 'linxiao', name: '林晓', deptId: 'd_ops' }, isAdmin: true, canCreateProject: true }, org: { source: 'demo', deptCount: 6, peopleCount: 20 }, settings: { adminIds: ['linxiao'] }, wecomConnected: false, mobile: { running: false }, badges: { home: 0, meetings: 0, tasks: 0 } } as any;
+  mmBoot.value = { me: { person: { id: 'linxiao', name: '林晓', deptId: 'd_ops' }, isAdmin: true, canCreateProject: true }, org: { source: 'demo', deptCount: 6, peopleCount: 20 }, settings: { adminIds: ['linxiao'] }, wecomConnected: false, mobile: { running: false }, badges: { home: 0, meetings: 0, tasks: 0 }, ...bootOver } as any;
   const w = mount(SetupWizard, { global: { plugins: [createPinia()], mocks: { $t } }, attachTo: document.body });
   wrappers.push(w);
   return { w, calls, install, names: () => calls.map((c) => c[0]) };
@@ -580,5 +581,45 @@ describe('配置引导', () => {
     await flushPromises();
     await w.find('[data-test="mm-mobile-open"]').trigger('click');
     expect(openExternal).toHaveBeenLastCalledWith('http://192.168.1.5:8280/m?t=abc');
+  });
+
+  it('在组织里还没对应身份（等企业管理员对应）：只能停在组织这一步，「先跳过」「下一步」都不显示（之前「先跳过」点了没反应）', async () => {
+    const { w } = setup({ account: { name: '用户0409', companyRole: 'member', roleNames: ['编辑者'] }, binding: { personId: null, orgReady: false, canConfigure: true, isAdmin: false, mode: 'cloud', wecomName: '' } });
+    await flushPromises();
+    expect(w.find('[data-test="mm-setup-org"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-setup-skip"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-setup-next"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-setup-step-push"]').attributes('disabled')).toBeDefined();
+    // 对应好之后照常能跳过 / 下一步
+    mmBoot.value = { ...mmBoot.value!, binding: { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: false, mode: 'cloud', wecomName: '李四' } } as any;
+    await flushPromises();
+    expect(w.find('[data-test="mm-setup-skip"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-setup-next"]').exists()).toBe(true);
+  });
+
+  it('2.12.0 企业微信由企业管理统一配置：组织 / 推送两步只显示说明（不能导入、不能填自建应用和群机器人）；「立即同步」调 org.sync；企业管理员有「去企业管理配置」', async () => {
+    const managed = { managed: true, configured: true, hasWebhook: true, cardBaseUrl: 'https://mm.taituai.com/a1b2', dirSource: 'wecom', companyAdmin: true, following: false };
+    const { w, names } = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: true, mode: 'cloud', wecomName: '李四' }, wecomOrg: managed });
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(w.find('[data-test="mm-wecom-managed"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-wecom-managed-text"]').text()).toContain('自建应用已下发到这台电脑');
+    for (const sel of ['mm-setup-org-import', 'mm-setup-corp', 'mm-setup-secret', 'mm-setup-app-sync', 'mm-setup-org-demo']) expect(w.find(`[data-test="${sel}"]`).exists(), sel).toBe(false);
+    await w.find('[data-test="mm-setup-org-sync"]').trigger('click');
+    await flushPromises();
+    expect(names()).toContain('org.sync');
+    await w.find('[data-test="mm-wecom-managed-go"]').trigger('click');
+    expect(window.location.hash).toBe('#/enterprise?section=wecom');
+    await w.find('[data-test="mm-setup-step-push"]').trigger('click');
+    expect(w.find('[data-test="mm-wecom-managed"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-setup-hook"]').exists()).toBe(false);
+    // 普通成员：没有去企业管理的按钮，提示找企业管理员
+    w.unmount();
+    wrappers = [];
+    const m = setup({ account: { name: '用户0409', companyRole: 'member', roleNames: [] }, binding: { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: true, mode: 'cloud', wecomName: '李四' }, wecomOrg: { ...managed, companyAdmin: false, configured: false, hasWebhook: false, cardBaseUrl: '', dirSource: null } });
+    await flushPromises();
+    await m.w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(m.w.find('[data-test="mm-wecom-managed-go"]').exists()).toBe(false);
+    expect(m.w.find('[data-test="mm-wecom-managed-text"]').text()).toContain('请企业管理员到「企业管理 → 企业微信」配置');
   });
 });

@@ -302,6 +302,30 @@ const MOBILE_BLOCKED = new Set([
 const wecomIdOf = (p: Pick<MmPerson, 'id' | 'wecomUserId'>): string => p.wecomUserId || p.id;
 
 const PRE_BIND_OK = new Set(['boot', 'setup.status', 'people.list', 'identity.bind', 'org.sync', 'org.import', 'wecom.save', 'wecom.secret.reveal', 'wecom.test', 'wecom.relay', 'settings.get', 'mobile.status']);
+/** 2.12.0：企业管理里配了自建应用时，本机多久自动从企业微信同步一次通讯录 */
+const MANAGED_SYNC_EVERY_MS = 12 * 3600_000;
+/** 2.12.0：自动同步 / 取配置失败后多久再试 */
+const MANAGED_RETRY_MS = 10 * 60_000;
+const MANAGED_CFG_RETRY_MS = 60_000;
+const managedWecomMessage = (): string => i18nT('企业微信由企业管理统一配置：请企业管理员到「企业管理 → 企业微信」修改');
+/** 企业管理里的通讯录 → 会议里的组织：人员 id 沿用（有企业微信账号的就是账号；表格里没有账号的，导入时按姓名 + 手机号生成 p_ 开头的 id） */
+function companyDirToOrg(d: DS.MmOrgWecomDirectory): { depts: MmDept[]; people: MmPerson[] } {
+  const depts: MmDept[] = d.depts.map((x) => ({ id: x.id, name: x.name, ...(x.parentId ? { parentId: x.parentId } : {}), leaderIds: [...(x.leaderIds || [])] }));
+  const known = new Set(depts.map((x) => x.id));
+  const orphanId = 'd_unassigned';
+  let orphan = false;
+  const people: MmPerson[] = d.people.map((p) => {
+    const deptId = p.deptId && known.has(p.deptId) ? p.deptId : orphanId;
+    if (deptId === orphanId) orphan = true;
+    return {
+      id: p.id, name: p.name, deptId,
+      ...(p.title ? { title: p.title } : {}), ...(p.leaderId ? { leaderId: p.leaderId } : {}),
+      ...(/^p_[0-9a-f]{10}$/.test(p.id) ? {} : { wecomUserId: p.id }),
+    };
+  });
+  if (orphan && !known.has(orphanId)) depts.push({ id: orphanId, name: i18nT('未分配部门'), leaderIds: [] });
+  return { depts, people };
+}
 /** dispatch 的「电脑端当前身份」：等组织权限核对完再按登录账号的对应关系算（不然第一次调用会按没有组织算） */
 const PC_SELF = Symbol('pc-self');
 const PC_ONLY_IPC = new Set(['meeting.pickFiles', 'meeting.exportAudio', 'meeting.exportClips', 'file.open', 'voiceprint.import', 'org.importFile', 'task.pickAttachments', 'task.attachment.open', 'task.attachment.preview']);
@@ -520,6 +544,8 @@ export class MeetingMgmtService {
     const p = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
     const wait = this.orgAccessFirstLoad();
     if (wait) await wait;
+    // 2.12.0：跟上企业管理里的企业微信配置（版本没变不联网；不等它，跟上后推 changed 让界面刷新）
+    void this.kickManagedWecom();
     this.maybeAutoDemo();
     const actorId = actorIdIn === PC_SELF ? this.pcActorId() : actorIdIn;
     // 2.10.0：在组织里还没对应身份 —— 除了配置企业微信组织架构、对应身份，什么都不能做
@@ -547,6 +573,7 @@ export class MeetingMgmtService {
           this.orgAccessLoadedRoot = root;
           this.orgAccessLoading = null;
         }
+        void this.kickManagedWecom();
         // 2.11.0：升级前就同步过通讯录的，组织里还没有名单：知道在不在组织里之后补传一次（名单没变不重传）
         void this.uploadWecomDirectory().catch((e) => this.warn('wecom directory upload failed', { error: (e as Error)?.message }));
       })();
@@ -690,7 +717,15 @@ export class MeetingMgmtService {
 
   private unboundMessage(): string {
     const acct = this.orgAccount();
-    if (!this.orgReadyForBinding()) return i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
+    if (!this.orgReadyForBinding()) {
+      // 2.12.0：企业微信由企业管理统一配置：通讯录在企业管理里配，配好后这台电脑自动取
+      if (this.managedWecom()) {
+        return isCompanyAdmin(acct?.companyRole)
+          ? i18nT('企业微信组织架构还没配置：到「企业管理 → 企业微信」配置自建应用（或导入通讯录表格），配好后这台电脑自动用上')
+          : i18nT('企业微信组织架构还没配置：请企业管理员到「企业管理 → 企业微信」配置，配好后这台电脑自动用上');
+      }
+      return i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
+    }
     if (acct?.cloud) {
       if (acct.wecom) return i18nT('你对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录', { p0: acct.wecom.name });
       // 2.11.1：所有者 / 企业管理员自己就是「企业管理员」，在 App 里给自己授权时选（不找别人、不走泰途后管）
@@ -709,6 +744,8 @@ export class MeetingMgmtService {
     const oa = this.ext.orgAccess;
     if (!oa?.uploadWecomDirectory || !this.orgAccount()?.cloud) return;
     const s = this.s();
+    // 2.12.0：配置 / 名单来自企业管理的，组织里本来就有，不再传
+    if (s.settings.wecom.managed || s.cloudDirVer) return;
     if (s.org.source !== 'wecom' && s.org.source !== 'import') return;
     const deptName = new Map(s.org.depts.map((d) => [d.id, d] as const));
     const pathOf = (id: string) => {
@@ -728,6 +765,165 @@ export class MeetingMgmtService {
       if (r.code !== 'FORBIDDEN') return;
     }
     this.store.update((st) => { st.wecomDirSent = { hash, at: this.nowFn() }; });
+  }
+
+  // ─── 2.12.0：企业管理里统一配置的企业微信 ───────────────────────────────
+
+  /**
+   * 企业管理里统一配置的企业微信（App 2.0.38 起、组织服务支持时；2026-12-16 用户定「企业管理里配一次，下发 key，各电脑自己去企业微信取」）。
+   * null = 不在组织里 / 老 App / 组织服务还不支持：照旧用本机配置。
+   */
+  private managedWecom(): DS.MmOrgWecomApp | null {
+    const oa = this.ext.orgAccess;
+    if (!oa?.wecomApp || !oa.wecomConfig || !oa.pullWecomDirectory) return null;
+    if (!this.orgAccount()?.cloud) return null;
+    try {
+      const a = oa.wecomApp();
+      return a?.supported ? a : null;
+    } catch (e) {
+      this.warn('org wecom read failed', { error: (e as Error)?.message });
+      return null;
+    }
+  }
+
+  private managedWecomRun: Promise<void> | null = null;
+  /** 上次自动同步失败的时间（只有失败后才等 MANAGED_RETRY_MS 再试；版本变了 / 本机还没有企业微信通讯录立刻同步） */
+  private managedSyncTriedAt = 0;
+  /** 上次取过的企业管理名单版本（取失败的同一版本等 MANAGED_RETRY_MS 再试，换了版本立刻取） */
+  private managedDirTriedVer = '';
+  private managedCfgFailedAt = 0;
+
+  /**
+   * 跟上企业管理里的企业微信（每次调用看一眼快照，只有版本变了 / 该同步了才联网；同一时间只跑一个）：
+   *   1. 配置版本变了 → 取下发的配置（Secret、群机器人地址、卡片跳转地址）加密存进本机，替换本机原来的配置；企业管理里清掉了 → 本机下发的也清掉；
+   *   2. 有自建应用 → 本机自己去企业微信同步通讯录（配置刚到、本机还不是企业微信通讯录、上次失败或超过 12 小时）；
+   *      没有自建应用、企业管理里导入了通讯录 → 名单版本变了就取下来换上。
+   */
+  private kickManagedWecom(): Promise<void> | null {
+    if (this.managedWecomRun) return this.managedWecomRun;
+    const m = this.managedWecom();
+    const s = this.s();
+    if (!m) {
+      // 离开了组织（企业管理不再管这个工作台）：企业管理下发的配置不留在本机
+      if (s.settings.wecom.managed && !this.orgGoverned()) this.clearManagedWecom();
+      return null;
+    }
+    const now = this.nowFn();
+    const haveVer = s.settings.wecom.managed?.ver ?? '';
+    const cfgStale = haveVer !== m.ver && (!!m.ver || !!s.settings.wecom.managed) && now - this.managedCfgFailedAt > MANAGED_CFG_RETRY_MS;
+    const appReady = m.configured && !!s.settings.wecom.managed && this.wecomConfigured();
+    const retryOk = now - this.managedSyncTriedAt > MANAGED_RETRY_MS;
+    const dirStale = appReady
+      ? this.appSyncDue(s, now) && (!s.org.lastSync?.error || retryOk)
+      : !m.configured && !!m.dir && m.dir.ver !== (s.cloudDirVer ?? '') && (m.dir.ver !== this.managedDirTriedVer || retryOk);
+    if (!cfgStale && !dirStale) return null;
+    this.managedWecomRun = (async () => {
+      try {
+        let fresh = false;
+        if (cfgStale) {
+          if (!m.ver) this.clearManagedWecom();
+          else {
+            const r = await this.ext.orgAccess!.wecomConfig!();
+            if (!r.ok) { this.managedCfgFailedAt = this.nowFn(); this.warn('org wecom config fetch failed', { code: r.code, message: r.message }); return; }
+            this.applyManagedWecom(r);
+            fresh = true;
+          }
+        }
+        const by = this.boundPersonId() || '';
+        const s2 = this.s();
+        const client = s2.settings.wecom.managed ? this.wecomClient() : null;
+        if (client) {
+          if (fresh || (this.appSyncDue(s2, this.nowFn()) && (!s2.org.lastSync?.error || this.nowFn() - this.managedSyncTriedAt > MANAGED_RETRY_MS))) {
+            this.managedSyncTriedAt = this.nowFn();
+            await this.syncOrgFromWecom(client, by);
+          }
+        } else if (m.dir && m.dir.ver !== (s2.cloudDirVer ?? '')) {
+          this.managedSyncTriedAt = this.nowFn();
+          this.managedDirTriedVer = m.dir.ver;
+          await this.pullOrgFromCompany(by);
+        }
+      } catch (e) {
+        this.warn('org wecom follow failed', { error: (e as Error)?.message });
+      } finally {
+        this.managedWecomRun = null;
+      }
+    })();
+    return this.managedWecomRun;
+  }
+
+  /** 有自建应用时该不该自动同步：本机还不是企业微信通讯录、没同步过、上次失败、或超过 12 小时 */
+  private appSyncDue(s: MmStoredState, now: number): boolean {
+    return s.org.source !== 'wecom' || !s.org.lastSync || !!s.org.lastSync.error || now - s.org.lastSync.at > MANAGED_SYNC_EVERY_MS;
+  }
+
+  /** 企业管理下发的配置存进本机：Secret、群机器人地址用系统钥匙串加密（本机不能加密时不存，只用企业管理里导入的通讯录） */
+  private applyManagedWecom(c: DS.MmOrgWecomConfig): void {
+    const canSeal = this.ext.seal.can();
+    if (!canSeal && (c.secret || c.webhook)) this.warn('managed wecom config not stored: cannot seal', {});
+    const secret = canSeal && c.secret ? this.ext.seal.seal(c.secret) : null;
+    const hook = canSeal && c.webhook ? this.ext.seal.seal(c.webhook) : null;
+    this.store.writeSecret(secret);
+    this.store.writeWebhook(hook);
+    this.store.update((st) => {
+      st.settings.wecom = {
+        corpId: secret ? c.corpId : '', agentId: secret ? c.agentId : '', hasSecret: !!secret,
+        ...(c.cardBaseUrl ? { cardBaseUrl: c.cardBaseUrl } : {}),
+        ...(hook ? { hasWebhook: true, webhookMasked: maskWebhookUrl(c.webhook) } : {}),
+        managed: { ver: c.ver, at: this.nowFn() },
+      };
+    });
+    this.changed('settings');
+  }
+
+  /** 企业管理里清掉了 / 离开了组织：本机上企业管理下发的配置一并清掉（通讯录留着） */
+  private clearManagedWecom(): void {
+    if (!this.s().settings.wecom.managed) return;
+    this.store.writeSecret(null);
+    this.store.writeWebhook(null);
+    this.store.update((st) => { st.settings.wecom = { corpId: '', agentId: '', hasSecret: false }; });
+    this.changed('settings');
+  }
+
+  /** 从企业微信同步通讯录（「同步通讯录」和跟上企业管理配置共用）：失败时记下原因，名单不动 */
+  private async syncOrgFromWecom(client: WecomLike, by: string): Promise<MmOrgSyncResult> {
+    const prev = this.s().org;
+    let next: { depts: MmDept[]; people: MmPerson[] };
+    try {
+      next = await client.fetchOrg();
+    } catch (e) {
+      const result: MmOrgSyncResult = { at: this.nowFn(), by, source: 'wecom', added: [], changed: [], left: [], error: userFacingError(e, i18nT('同步失败')) };
+      this.store.update((st) => { st.org.lastSync = result; });
+      this.changed('org');
+      return result;
+    }
+    next = this.keepIds(next);
+    const result: MmOrgSyncResult = { at: this.nowFn(), by, source: 'wecom', ...this.ext.diffOrg(prev, next) };
+    this.replaceOrg(next, 'wecom', result);
+    return result;
+  }
+
+  /** 取企业管理里导入 / 同步的通讯录换上（没有自建应用时用）；企业管理里没有名单 = null */
+  private async pullOrgFromCompany(by: string): Promise<MmOrgSyncResult | null> {
+    const r = await this.ext.orgAccess!.pullWecomDirectory!();
+    if (!r.ok) throw new Error(r.message || i18nT('读取企业管理里的通讯录失败'));
+    if (!r.meta || !r.people.length) return null;
+    const next = this.keepIds(companyDirToOrg(r));
+    const source = r.meta.source === 'wecom' ? 'wecom' as const : 'import' as const;
+    const result: MmOrgSyncResult = { at: this.nowFn(), by, source, ...this.ext.diffOrg(this.s().org, next) };
+    this.replaceOrg(next, source, result);
+    const ver = r.meta.ver;
+    this.store.update((st) => { st.cloudDirVer = ver; });
+    return result;
+  }
+
+  /** 给界面：企业微信是不是由企业管理统一配置（boot / setup.status 带上；null = 照旧本机配置） */
+  private wecomOrgView(): { managed: true; configured: boolean; hasWebhook: boolean; cardBaseUrl: string; dirSource: 'wecom' | 'import' | null; companyAdmin: boolean; following: boolean } | null {
+    const m = this.managedWecom();
+    if (!m) return null;
+    return {
+      managed: true, configured: m.configured, hasWebhook: m.hasWebhook, cardBaseUrl: m.cardBaseUrl, dirSource: m.dir?.source ?? null,
+      companyAdmin: isCompanyAdmin(this.orgAccount()?.companyRole), following: !!this.managedWecomRun,
+    };
   }
 
   /**
@@ -1275,6 +1471,8 @@ export class MeetingMgmtService {
       const people = this.carryContacts(st.org.people, next.people);
       const left = st.org.people.filter((x) => !nextIds.has(x.id)).map((x) => ({ ...x, left: true }));
       st.org = { depts: next.depts, people: [...people.map((x) => ({ ...x, left: undefined })), ...left], source, lastSync: result };
+      // 名单不是从企业管理取的了（取的时候由调用方再记上版本）
+      delete st.cloudDirVer;
     });
     this.changed('org');
     if (source !== 'demo') void this.uploadWecomDirectory().catch((e) => this.warn('wecom directory upload failed', { error: (e as Error)?.message }));
@@ -1521,6 +1719,8 @@ export class MeetingMgmtService {
         settings: s.settings,
         wecomConnected: this.wecomConfigured(),
         pushChannel: this.pushChannel(),
+        // 2.12.0：企业微信由企业管理统一配置（null = 照旧本机配置）
+        wecomOrg: this.wecomOrgView(),
         mobile: this.mobileStatus(),
         /** 发送失败的企微卡片条数（只给管理员看） */
         pushFailed: this.isAdmin(c.actorId || '') ? s.notices.filter((n) => n.wecom?.error).length : 0,
@@ -1547,6 +1747,7 @@ export class MeetingMgmtService {
           mentionable: active.filter((p) => { const m = this.mentionOf(p, p.name); return !!(m.mobile || m.userId); }).length,
         },
         push: { channel: this.pushChannel(), hasWebhook: !!s.settings.wecom.hasWebhook, webhookMasked: s.settings.wecom.webhookMasked || '', appConfigured: this.wecomConfigured() },
+        wecomOrg: this.wecomOrgView(),
         // 自建应用已填的内容：引导再打开时原样带出（Secret 只回「有没有」，要看原文走 wecom.secret.reveal）
         wecom: { corpId: s.settings.wecom.corpId, agentId: s.settings.wecom.agentId, hasSecret: !!s.settings.wecom.hasSecret && !!this.store.readSecret() },
         me: { id: me.id, name: me.name, deptName: T.deptName(s.org, me.deptId), mobile: me.mobile || '', voiceprint: s.voiceprints.some((v) => v.personId === me.id) },
@@ -3497,26 +3698,23 @@ export class MeetingMgmtService {
     // ── 组织与设置 ──
     'org.sync': async (c, p) => {
       const me = this.requireAdmin(c, i18nT('同步通讯录'));
+      // 2.12.0：企业微信由企业管理统一配置：有自建应用 → 用下发的配置从企业微信同步；没有 → 取企业管理里导入的通讯录
+      const managed = p.source === 'demo' ? null : this.managedWecom();
+      if (managed) {
+        await this.kickManagedWecom();
+        const mc = this.s().settings.wecom.managed ? this.wecomClient() : null;
+        if (mc) return { ...(await this.syncOrgFromWecom(mc, me.id)), needIdentity: this.needIdentityAfterSync(c) };
+        const pulled = managed.dir ? await this.pullOrgFromCompany(me.id) : null;
+        if (pulled) return { ...pulled, needIdentity: this.needIdentityAfterSync(c) };
+        throw new Error(i18nT('企业管理里还没有配置企业微信：请企业管理员到「企业管理 → 企业微信」配置自建应用，或导入通讯录表格'));
+      }
       const prev = this.s().org;
       const client = p.source === 'demo' ? null : this.wecomClient();
       // 2.10.0：在组织里会议里的人只用企业微信组织架构，不换成演示组织
       if (!client && this.orgAccount()) throw new Error(i18nT('在组织里只能用企业微信组织架构：先填企业微信自建应用（CorpID、AgentID、Secret）再同步，或导入企业微信导出的通讯录表格'));
-      let next: { depts: MmDept[]; people: MmPerson[] };
-      let source: 'wecom' | 'demo' = 'demo';
-      if (client) {
-        source = 'wecom';
-        try {
-          next = await client.fetchOrg();
-        } catch (e) {
-          const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: userFacingError(e, i18nT('同步失败')) };
-          this.store.update((st) => { st.org.lastSync = result; });
-          this.changed('org');
-          return result;
-        }
-      } else {
-        next = buildDemoOrg();
-      }
-      if (source === 'wecom') next = this.keepIds(next);
+      if (client) return { ...(await this.syncOrgFromWecom(client, me.id)), needIdentity: this.needIdentityAfterSync(c) };
+      const next = buildDemoOrg();
+      const source = 'demo' as const;
       const diff = this.ext.diffOrg(prev, next);
       const result: MmOrgSyncResult = { at: this.nowFn(), by: me.id, source, ...diff };
       this.replaceOrg(next, source, result);
@@ -3526,6 +3724,7 @@ export class MeetingMgmtService {
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     'org.import': (c, p) => {
       const me = this.requireAdmin(c, i18nT('导入通讯录'));
+      if (this.managedWecom()) throw new Error(managedWecomMessage());
       const path = String(p.path ?? '');
       if (!path || !existsSync(path) || !statSync(path).isFile()) throw new Error(i18nT('文件不存在'));
       const wb = openSpreadsheetFile(path);
@@ -3587,6 +3786,7 @@ export class MeetingMgmtService {
 
     'wecom.save': (c, p) => {
       this.requireAdmin(c, i18nT('配置企业微信'));
+      if (this.managedWecom()) throw new Error(managedWecomMessage());
       const corpId = str(p.corpId, 100);
       const agentId = str(p.agentId, 50);
       const secret = String(p.secret ?? '').trim();
@@ -3616,6 +3816,7 @@ export class MeetingMgmtService {
     /** 群机器人：p.url 为空 = 移除；只认 qyapi.weixin.qq.com 的 webhook 地址（或只贴 key） */
     'wecom.webhook.save': (c, p) => {
       this.requireAdmin(c, i18nT('配置企微群机器人'));
+      if (this.managedWecom()) throw new Error(managedWecomMessage());
       const raw = String(p.url ?? '').trim();
       if (!raw) {
         this.store.writeWebhook(null);
@@ -3733,6 +3934,8 @@ export class MeetingMgmtService {
     /** 管理员在本机查看已保存的企微 Secret（只在电脑端；手机页调不了） */
     'wecom.secret.reveal': (c) => {
       this.requireAdmin(c, i18nT('查看企微 Secret'));
+      // 2.12.0：企业管理下发的 Secret 谁都不能看
+      if (this.managedWecom() || this.s().settings.wecom.managed) throw new Error(managedWecomMessage());
       // 还没对应身份、只是本机没配过才放进来配置的普通成员：不给看以前存过的 Secret（重新填）
       if (c.origin === 'pc' && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error(i18nT('只有能进「设置」的同事可以查看已保存的 Secret，请重新填写'));
       const sealed = this.store.readSecret();

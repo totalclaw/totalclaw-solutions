@@ -71,6 +71,11 @@ export interface MmWecomConfig {
    */
   hasWebhook?: boolean;
   webhookMasked?: string;
+  /**
+   * 2.12.0：这份配置是「企业管理 → 企业微信」统一配置后下发到本机的（ver = 下发的版本）。
+   * 有它时会议里不能改企业微信配置（Secret / 群机器人地址也不能查看），企业管理里改了自动跟上。
+   */
+  managed?: { ver: string; at: number };
 }
 
 export interface MmSettings {

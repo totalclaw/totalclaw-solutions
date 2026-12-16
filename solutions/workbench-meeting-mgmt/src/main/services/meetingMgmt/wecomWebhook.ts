@@ -13,6 +13,7 @@
  * Webhook 地址里的 key 等于发消息的凭据：只存在本机（系统加密存储），不回显。
  */
 import { t as i18nT } from '@totalclaw/i18n';
+import { e2eWecomUrl } from './wecom';
 
 export const WEBHOOK_SEND_URL = 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send';
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -194,7 +195,7 @@ export class WecomWebhook {
     await this.takeSlot();
     let res: Response;
     try {
-      res = await this.fetchImpl(this.url, {
+      res = await this.fetchImpl(e2eWecomUrl(this.url), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json; charset=utf-8' },
         body: JSON.stringify(body),

@@ -29,6 +29,17 @@ import { userFacingError } from '../../utils/userFacingError';
 
 export const WECOM_API_BASE = 'https://qyapi.weixin.qq.com/cgi-bin';
 
+/**
+ * 端到端测试换成假的企业微信（和 llm.ts 的 TOTALCLAW_E2E_LLM_URL 同一个口子）：只在 TOTALCLAW_E2E=1 且地址是本机 127.0.0.1 时认，
+ * 别的情况一律原样（生产不受影响）。
+ */
+export function e2eWecomUrl(url: string): string {
+  if (process.env.TOTALCLAW_E2E !== '1') return url;
+  const base = String(process.env.TOTALCLAW_E2E_WECOM_ORIGIN || '').replace(/\/+$/, '');
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) return url;
+  return url.startsWith('https://qyapi.weixin.qq.com/') ? base + url.slice('https://qyapi.weixin.qq.com'.length) : url;
+}
+
 /** textcard 字段上限（官方文档：标题 128 字、描述 512 字、按钮 4 个字、链接 2048 字节） */
 export const TEXTCARD_LIMITS = { title: 128, description: 512, btntxt: 4, urlBytes: 2048 } as const;
 /** message/send 每次最多 1000 个接收人 */
@@ -466,7 +477,7 @@ export class WecomClient {
 
   private async requestVia<T extends WxBase>(route: WecomRoute, api: string, method: 'GET' | 'POST', query: Record<string, string>, body?: unknown): Promise<T> {
     const qs = new URLSearchParams(query).toString();
-    const url = `${WECOM_API_BASE}/${api}${qs ? `?${qs}` : ''}`;
+    const url = e2eWecomUrl(`${WECOM_API_BASE}/${api}${qs ? `?${qs}` : ''}`);
     const tag = <E extends WecomApiError>(e: E, notSent = false): E => { e.route = route; e.notSent = notSent; return e; };
     const init = {
       method,

@@ -13,7 +13,9 @@
       <i :class="testResult.ok ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>{{ testResult.ok ? (testResult.route === 'relay' ? $t('连接正常（经泰途转发服务器）') : $t('连接正常')) : errorText(testResult.error, $t('连接失败')) }}
     </p>
 
-    <section class="mm-sw__form">
+    <!-- 2.12.0：企业微信由企业管理统一配置：自建应用和群机器人在这里不能改 -->
+    <WecomManagedNote v-if="wecomOrg" :org="wecomOrg" />
+    <section v-if="!wecomOrg" class="mm-sw__form">
       <div class="ss-grid">
         <label class="ss-field"><span>CorpID</span><input v-model="form.corpId" type="text" autocomplete="off" spellcheck="false" data-test="mm-wecom-corp" /></label>
         <label class="ss-field"><span>AgentID</span><input v-model="form.agentId" type="text" autocomplete="off" spellcheck="false" data-test="mm-wecom-agent" /></label>
@@ -43,7 +45,7 @@
       </div>
     </section>
 
-    <section class="mm-sw__form" data-test="mm-webhook">
+    <section v-if="!wecomOrg" class="mm-sw__form" data-test="mm-webhook">
       <h4 class="mm-sw__h">{{ $t('企微群机器人') }} <small>{{ $t('没有自建应用时用：通知发到一个企微群里，并点名提醒要处理的人') }}</small> <button type="button" class="ss-link" data-test="mm-wecom-link-webhook-doc" @click="openExternalUrl(WECOM_URLS.webhookDoc)">{{ $t('查看企微官方说明') }} <i class="ri-external-link-line"></i></button></h4>
       <ol class="mm-sw__steps">
         <li>{{ $t('在企业微信里打开要接收通知的内部群，点右上角「…」') }}</li>
@@ -122,6 +124,7 @@ import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, errorSource, errorText, loadWecomRelayIp, mm, mmBoot, onMmEvent, openExternalUrl, refreshBoot, WECOM_URLS } from './shared';
 import { copyText } from './pagesLogic';
 import PushFailedList from './PushFailedList.vue';
+import WecomManagedNote from './WecomManagedNote.vue';
 
 const props = defineProps<{ settings: MmSettings }>();
 const emit = defineEmits<{ (e: 'saved', s?: MmSettings): void }>();
@@ -163,6 +166,7 @@ async function copyRelayIp(): Promise<void> {
 }
 
 const connected = computed(() => !!mmBoot.value?.wecomConnected);
+const wecomOrg = computed(() => mmBoot.value?.wecomOrg ?? null);
 const channel = computed(() => mmBoot.value?.pushChannel ?? (connected.value ? 'app' : null));
 const hook = ref('');
 const showSecret = ref(false);

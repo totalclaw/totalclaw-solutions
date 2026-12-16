@@ -374,6 +374,10 @@
       "from": "main/services/meetingMgmt/service.orgPages.test.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.wecomManaged.test.ts",
+      "from": "main/services/meetingMgmt/service.wecomManaged.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.reminders.test.ts",
       "from": "main/services/meetingMgmt/service.reminders.test.ts"
     },
@@ -488,6 +492,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/AccountBindDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/AccountBindDialog.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/WecomManagedNote.vue",
+      "from": "renderer/workbenches/meeting-mgmt/WecomManagedNote.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/AssistCard.vue",

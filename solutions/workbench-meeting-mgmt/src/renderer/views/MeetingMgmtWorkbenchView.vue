@@ -173,8 +173,11 @@
           <span v-else data-test="mm-bind-contact-admin">{{ $t('你登录的是 {name}，还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
         </template>
         <span v-else-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
+        <!-- 2.12.0：企业微信由企业管理统一配置：通讯录在企业管理里配，配好后这台电脑自动取 -->
+        <span v-else-if="boot.wecomOrg" data-test="mm-bind-managed">{{ boot.wecomOrg.following ? $t('正在取企业管理里的企业微信配置、同步通讯录…') : companyAdmin ? $t('这台电脑上还没有企业微信组织架构：到「企业管理 → 企业微信」配置自建应用（或导入通讯录表格），配好后全企业的电脑自动用上。') : $t('这台电脑上还没有企业微信组织架构：请企业管理员到「企业管理 → 企业微信」配置，配好后这台电脑自动用上。') }}</span>
         <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
-        <button v-if="(!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
+        <button v-if="!boot.binding?.orgReady && boot.wecomOrg && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-wecom" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
+        <button v-else-if="(!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure && !(boot.wecomOrg && !boot.binding?.orgReady)" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
         <button v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud' && !boot.binding?.wecomName && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-grants" @click="openWorkbenchGrants">{{ $t('去工作台权限') }}</button>
       </p>
       <p v-else-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
@@ -268,7 +271,7 @@ import MeetingAssistant from '../workbenches/meeting-mgmt/MeetingAssistant.vue';
 import { assistBus, useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
 import {
   avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackInline, mmBackLabel, mmBoot, mmHere, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
-  parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
+  openEnterpriseWecom, parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
 } from '../workbenches/meeting-mgmt/shared';
 import {
   clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, orgScopeLabels, orgScopeReason, rememberOperatorAdmin, type MmPeople,

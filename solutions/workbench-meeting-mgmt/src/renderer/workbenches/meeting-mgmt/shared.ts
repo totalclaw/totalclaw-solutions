@@ -100,6 +100,13 @@ export function openExternalUrl(url: string): void {
 /** 手机页服务状态：lanOnly = 发出去的链接只有公司内网能打开；publicBase = 设置里填的外网地址 */
 export interface MmMobileStatus { running: boolean; url?: string; lanOnly?: boolean; publicBase?: string }
 
+export interface MmWecomOrg { managed: true; configured: boolean; hasWebhook: boolean; cardBaseUrl: string; dirSource: 'wecom' | 'import' | null; companyAdmin: boolean; following: boolean }
+
+/** 2.12.0：打开 App 的「企业管理 → 企业微信」（App 用 hash 路由） */
+export function openEnterpriseWecom(): void {
+  window.location.hash = '#/enterprise?section=wecom';
+}
+
 export interface MmBoot {
   me: MmMe;
   org: { source: 'wecom' | 'demo' | 'import' | 'none'; deptCount: number; peopleCount: number; lastSync?: MmOrgSyncResult };
@@ -120,6 +127,12 @@ export interface MmBoot {
    */
   /** mode（2.11.0）：cloud = 对应由企业管理员在「企业管理 → 工作台权限」授权时选（会议里不弹选人窗口）；local = 老 App，本机弹窗对应。wecomName = 云端对应的企业微信成员 */
   binding?: { personId: string | null; orgReady: boolean; canConfigure: boolean; isAdmin: boolean; mode?: 'cloud' | 'local'; wecomName?: string };
+  /**
+   * 2.12.0：企业微信由「企业管理 → 企业微信」统一配置（App 2.0.38 起、在组织里）：配置自动下发到本机，会议里不能改。
+   * configured = 企业管理里配了自建应用；dirSource = 企业管理里的通讯录来源；companyAdmin = 登录账号是企业所有者 / 企业管理员（能去改）；
+   * following = 正在取配置 / 同步通讯录。没有这个字段 = 照旧本机配置。
+   */
+  wecomOrg?: MmWecomOrg | null;
   mobile: MmMobileStatus;
   /** 发送失败的企微卡片条数（只有管理员拿到非 0） */
   pushFailed?: number;

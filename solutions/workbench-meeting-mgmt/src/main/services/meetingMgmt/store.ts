@@ -61,6 +61,8 @@ export interface MmStoredState {
    * hash = 传的名单的指纹；名单没变就不再传（服务端也会判同，这里省掉每次启动的请求）。
    */
   wecomDirSent?: { hash: string; at: number };
+  /** 2.12.0：本机通讯录取自企业管理里导入的名单时，那份名单的版本（变了就重新取） */
+  cloudDirVer?: string;
 }
 
 export function newId(prefix: string): string {
@@ -118,6 +120,9 @@ export function normalizeState(raw: unknown): MmStoredState {
   if (Object.keys(deptAssignees).length) settings.deptAssignees = deptAssignees;
   settings.wecom.hasSecret = settings.wecom.hasSecret === true;
   if (settings.wecom.hasWebhook !== true) { delete settings.wecom.hasWebhook; delete settings.wecom.webhookMasked; }
+  const managed = obj(settings.wecom.managed);
+  if (typeof managed.ver === 'string' && managed.ver) settings.wecom.managed = { ver: managed.ver.slice(0, 200), at: num(managed.at, 0) };
+  else delete settings.wecom.managed;
   return {
     version: MM_STATE_VERSION,
     org: {
@@ -156,6 +161,7 @@ export function normalizeState(raw: unknown): MmStoredState {
     ...(typeof r.setupDoneAt === 'number' && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {}),
     ...(typeof obj(r.accountLink).userId === 'string' && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === 'string' && obj(r.accountLink).personId
       ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {}),
+    ...(typeof r.cloudDirVer === 'string' && r.cloudDirVer ? { cloudDirVer: r.cloudDirVer.slice(0, 100) } : {}),
     ...(typeof obj(r.wecomDirSent).hash === 'string' && obj(r.wecomDirSent).hash
       ? { wecomDirSent: { hash: String(obj(r.wecomDirSent).hash).slice(0, 100), at: num(obj(r.wecomDirSent).at, 0) } } : {}),
     ...(obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === 'string'

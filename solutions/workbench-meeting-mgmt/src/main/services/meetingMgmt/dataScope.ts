@@ -89,6 +89,25 @@ export interface MmOrgAccessHost {
   refresh(opts?: { force?: boolean }): Promise<void>;
   /** 2.11.0（App 2.0.37 起）：把企业微信组织架构传到组织；不抛错 */
   uploadWecomDirectory?(dir: { source?: 'wecom' | 'import'; people: { userId: string; name: string; dept?: string }[] }): Promise<{ ok: true; count: number; changed: boolean } | { ok: false; code: string; message: string }>;
+  /** 2.12.0（App 2.0.38 起）：企业管理里统一配置的企业微信（读快照，不联网）；null = 不在组织里 / 这个工作台不用 */
+  wecomApp?(): MmOrgWecomApp | null;
+  /** 2.12.0：取下发到本机的企业微信配置（含 Secret、群机器人地址；宿主按版本加密缓存）；不抛错 */
+  wecomConfig?(): Promise<({ ok: true } & MmOrgWecomConfig) | { ok: false; code: string; message: string }>;
+  /** 2.12.0：取企业管理里导入 / 同步的通讯录（没有自建应用时用）；不抛错 */
+  pullWecomDirectory?(): Promise<({ ok: true } & MmOrgWecomDirectory) | { ok: false; code: string; message: string }>;
+}
+
+/** 2.12.0：企业管理里的企业微信统一配置（supported = 组织服务支持；ver = 下发配置的版本，'' = 企业管理里什么都没配） */
+export interface MmOrgWecomApp {
+  supported: boolean; configured: boolean; corpId: string; agentId: string;
+  hasWebhook: boolean; webhookMasked: string; cardBaseUrl: string; ver: string;
+  dir: { ver: string; source: 'wecom' | 'import'; at: string; count: number } | null;
+}
+export interface MmOrgWecomConfig { ver: string; corpId: string; agentId: string; secret: string; webhook: string; cardBaseUrl: string }
+export interface MmOrgWecomDirectory {
+  meta: { ver: string; source: 'wecom' | 'import'; at: string; count: number } | null;
+  depts: { id: string; name: string; parentId?: string; leaderIds: string[] }[];
+  people: { id: string; name: string; dept: string; deptId?: string; title?: string; leaderId?: string }[];
 }
 
 // ─── 认人 ─────────────────────────────────────────────────────────────

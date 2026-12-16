@@ -187,6 +187,12 @@ function orgAccessFrom(ctx: unknown): MmOrgAccessHost | undefined {
     refresh: async (opts) => { if (typeof oa.refresh === 'function') await oa.refresh(opts); },
     // 2.11.0（App 2.0.37 起）：企业微信组织架构传到组织；老 App 没有就不给（服务里按没有处理）
     ...(typeof oa.uploadWecomDirectory === 'function' ? { uploadWecomDirectory: (dir: Parameters<NonNullable<MmOrgAccessHost['uploadWecomDirectory']>>[0]) => oa.uploadWecomDirectory(dir) } : {}),
+    // 2.12.0（App 2.0.38 起）：企业管理里统一配置的企业微信；三个都有才给（老 App 没有，照旧用本机配置）
+    ...(typeof oa.wecomApp === 'function' && typeof oa.wecomConfig === 'function' && typeof oa.pullWecomDirectory === 'function' ? {
+      wecomApp: () => oa.wecomApp() ?? null,
+      wecomConfig: () => oa.wecomConfig(),
+      pullWecomDirectory: () => oa.pullWecomDirectory(),
+    } : {}),
   };
 }
 

@@ -325,6 +325,9 @@ function normalizeState(raw) {
     delete settings.wecom.hasWebhook;
     delete settings.wecom.webhookMasked;
   }
+  const managed = obj(settings.wecom.managed);
+  if (typeof managed.ver === "string" && managed.ver) settings.wecom.managed = { ver: managed.ver.slice(0, 200), at: num(managed.at, 0) };
+  else delete settings.wecom.managed;
   return {
     version: MM_STATE_VERSION,
     org: {
@@ -373,6 +376,7 @@ function normalizeState(raw) {
     mobileOn: r.mobileOn === true,
     ...typeof r.setupDoneAt === "number" && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {},
     ...typeof obj(r.accountLink).userId === "string" && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === "string" && obj(r.accountLink).personId ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {},
+    ...typeof r.cloudDirVer === "string" && r.cloudDirVer ? { cloudDirVer: r.cloudDirVer.slice(0, 100) } : {},
     ...typeof obj(r.wecomDirSent).hash === "string" && obj(r.wecomDirSent).hash ? { wecomDirSent: { hash: String(obj(r.wecomDirSent).hash).slice(0, 100), at: num(obj(r.wecomDirSent).at, 0) } } : {},
     ...obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === "string" ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {},
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
@@ -13728,7 +13732,7 @@ async function answerOverall(i) {
 }
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
-var import_i18n16 = require("npm:@totalclaw/i18n");
+var import_i18n17 = require("npm:@totalclaw/i18n");
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
 var import_node_crypto2 = require("node:crypto");
@@ -14055,9 +14059,515 @@ function defaultSocket(url, Ctor = globalThis.WebSocket) {
 }
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+var import_i18n16 = require("npm:@totalclaw/i18n");
+
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+var import_node_crypto3 = require("node:crypto");
 var import_i18n15 = require("npm:@totalclaw/i18n");
-var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
+var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
+var WECOM_API_BASE = "https://qyapi.weixin.qq.com/cgi-bin";
+function e2eWecomUrl(url) {
+  if (process.env.TOTALCLAW_E2E !== "1") return url;
+  const base = String(process.env.TOTALCLAW_E2E_WECOM_ORIGIN || "").replace(/\/+$/, "");
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) return url;
+  return url.startsWith("https://qyapi.weixin.qq.com/") ? base + url.slice("https://qyapi.weixin.qq.com".length) : url;
+}
+var TEXTCARD_LIMITS = { title: 128, description: 512, btntxt: 4, urlBytes: 2048 };
+var MAX_TOUSER = 1e3;
 var REQUEST_TIMEOUT_MS = 15e3;
+var TOKEN_EARLY_MS = 5 * 60 * 1e3;
+var CONCURRENCY = 4;
+var TOKEN_INVALID_CODES = /* @__PURE__ */ new Set([40014, 42001]);
+var FALLBACK_CODES = /* @__PURE__ */ new Set([48009, 48005]);
+var SKIP_ONE_CODES = /* @__PURE__ */ new Set([60003, 60011, 60123, 60111, 40003, 60021, 60030, 92e3]);
+var WecomApiError = class extends Error {
+  constructor(message, errcode, errmsg, api) {
+    super(message);
+    this.errcode = errcode;
+    this.errmsg = errmsg;
+    this.api = api;
+    this.name = "WecomApiError";
+  }
+  /** 这次是从哪条路出去的 */
+  route = "direct";
+  /** 走转发时：通道还没建起来就失败了（请求肯定没到企微） */
+  notSent = false;
+  /** 走转发时通道给的原因类别（wecomRelay.ts 的 WecomRelayErrorCode） */
+  relayCode = "";
+};
+var IP_NOT_TRUSTED = 60020;
+var ipIn = (errmsg) => /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1] ?? "";
+function wecomErrorText(errcode, errmsg = "") {
+  const ip = ipIn(errmsg);
+  switch (errcode) {
+    case -1:
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+    case 40001:
+    case 40091:
+      return (0, import_i18n15.t)("Secret \u4E0D\u6B63\u786E\uFF1A\u8BF7\u786E\u8BA4\u586B\u7684\u662F\u8FD9\u4E2A\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF08\u6CA1\u6709\u88AB\u91CD\u7F6E\uFF09\uFF0C\u4E14\u5E94\u7528\u6CA1\u6709\u505C\u7528");
+    case 40013:
+      return (0, import_i18n15.t)("CorpID \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u6211\u7684\u4F01\u4E1A \u2192 \u4F01\u4E1A\u4FE1\u606F\u300D\u5E95\u90E8\u590D\u5236\u4F01\u4E1A ID");
+    case 41002:
+      return (0, import_i18n15.t)("\u6CA1\u6709\u586B\u5199 CorpID");
+    case 41004:
+      return (0, import_i18n15.t)("\u6CA1\u6709\u586B\u5199 Secret");
+    case 40014:
+    case 42001:
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8BBF\u95EE\u4EE4\u724C\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u8BD5");
+    case 40056:
+      return (0, import_i18n15.t)("AgentId \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B AgentId");
+    case 301002:
+      return (0, import_i18n15.t)("AgentId \u4E0E Secret \u4E0D\u5C5E\u4E8E\u540C\u4E00\u4E2A\u5E94\u7528\uFF1A\u8BF7\u6838\u5BF9\u4E24\u8005\u90FD\u53D6\u81EA\u540C\u4E00\u4E2A\u81EA\u5EFA\u5E94\u7528");
+    case 60020:
+      return ip ? (0, import_i18n15.t)("\u672C\u673A\u51FA\u53E3 IP\uFF08{p0}\uFF09\u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u5B83\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548", { p0: ip }) : (0, import_i18n15.t)("\u672C\u673A\u51FA\u53E3 IP \u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u672C\u673A\u7684\u51FA\u53E3 IP\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548");
+    case 48002:
+      return (0, import_i18n15.t)("\u5E94\u7528\u6CA1\u6709\u8C03\u7528\u8FD9\u4E2A\u63A5\u53E3\u7684\u6743\u9650\uFF1A\u8BF7\u68C0\u67E5\u5E94\u7528\u7684\u901A\u8BAF\u5F55\u8BFB\u53D6\u6743\u9650\u4E0E\u63A5\u53E3\u6743\u9650");
+    case 48008:
+      return (0, import_i18n15.t)("\u5F53\u524D Secret \u53EA\u6709\u901A\u8BAF\u5F55\u7F16\u8F91\u6388\u6743\uFF0C\u4E0D\u80FD\u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret");
+    case 48009:
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u4E0D\u518D\u5141\u8BB8\u300C\u901A\u8BAF\u5F55\u540C\u6B65\u300DSecret \u4ECE\u65B0 IP \u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF0C\u5E76\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
+    case 48001:
+      return (0, import_i18n15.t)("\u8FD9\u4E2A\u63A5\u53E3\u529F\u80FD\u672A\u6388\u6743");
+    case 48005:
+      return (0, import_i18n15.t)("\u8FD9\u4E2A\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5DF2\u505C\u7528");
+    case 48006:
+      return (0, import_i18n15.t)("\u5E94\u7528\u7684\u63A5\u53E3\u6743\u9650\u5DF2\u88AB\u6536\u56DE\uFF08\u5E94\u7528\u957F\u671F\u672A\u4F7F\u7528\uFF09\uFF1A\u8BF7\u7BA1\u7406\u5458\u5728\u540E\u53F0\u91CD\u65B0\u542F\u7528\u5E94\u7528");
+    case 50003:
+      return (0, import_i18n15.t)("\u5E94\u7528\u5DF2\u88AB\u7981\u7528\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u542F\u7528\u8BE5\u5E94\u7528");
+    case 60011:
+      return (0, import_i18n15.t)("\u6CA1\u6709\u901A\u8BAF\u5F55\u6743\u9650\uFF1A\u8981\u8BFB\u53D6\u7684\u90E8\u95E8\u6216\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF0C\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
+    case 60021:
+    case 60030:
+    case 92e3:
+      return (0, import_i18n15.t)("\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF1A\u8BF7\u6269\u5927\u5E94\u7528\u53EF\u89C1\u8303\u56F4");
+    case 60003:
+      return (0, import_i18n15.t)("\u90E8\u95E8\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u88AB\u5220\u9664\u6216\u4E0D\u5728\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
+    case 60111:
+      return (0, import_i18n15.t)("\u6210\u5458\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
+    case 40003:
+      return (0, import_i18n15.t)("\u6210\u5458 UserID \u65E0\u6548\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\u6216\u4E0D\u5728\u901A\u8BAF\u5F55\u4E2D\uFF09");
+    case 81013:
+      return (0, import_i18n15.t)("\u63A5\u6536\u4EBA\u5168\u90E8\u65E0\u6548\uFF1A\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185");
+    case 82001:
+      return (0, import_i18n15.t)("\u6CA1\u6709\u53EF\u53D1\u9001\u7684\u63A5\u6536\u4EBA");
+    case 45009:
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8C03\u7528\u6B21\u6570\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
+    case 45033:
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5E76\u53D1\u8C03\u7528\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
+    case 40058:
+      return (0, import_i18n15.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
+    default:
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
+  }
+}
+var tokenCache = /* @__PURE__ */ new Map();
+var tokenInflight = /* @__PURE__ */ new Map();
+var routeCache = /* @__PURE__ */ new Map();
+function wecomUntrustedText(relayIp, localIp, relayReason = "") {
+  if (!relayReason) {
+    return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7684\u300C\u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u8FD8\u6CA1\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A {p0}\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548\u3002\u5168\u516C\u53F8\u53EA\u7528\u52A0\u8FD9\u4E00\u6B21\uFF0C\u4EE5\u540E\u6362\u7535\u8111\u3001\u6362\u7F51\u7EDC\u3001\u65B0\u540C\u4E8B\u88C5\u673A\u90FD\u4E0D\u7528\u518D\u6539\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp });
+  }
+  return (0, import_i18n15.t)("\u4F01\u4E1A\u53EF\u4FE1 IP \u91CC\u8981\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP {p0}\uFF08\u5168\u516C\u53F8\u53EA\u7528\u52A0\u4E00\u6B21\uFF0C\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\uFF09\u3002\u8FD9\u4E00\u6B21\u672C\u673A\u76F4\u8FDE\u88AB\u4F01\u4E1A\u5FAE\u4FE1\u62D2\u7EDD\uFF08\u672C\u673A\u51FA\u53E3 IP {p1} \u4E0D\u5728\u53EF\u4FE1 IP \u91CC\uFF09\uFF0C\u6539\u4ECE\u8F6C\u53D1\u670D\u52A1\u5668\u51FA\u53BB\u4E5F\u6CA1\u6210\u529F\uFF1A{p2}\u3002\u8BF7\u7A0D\u540E\u91CD\u8BD5\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp, p1: localIp || "-", p2: relayReason });
+}
+var str = (v) => v === void 0 || v === null ? "" : String(v);
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+var WecomClient = class {
+  cfg;
+  fetchImpl;
+  cacheKey;
+  relay;
+  log;
+  constructor(cfg, fetchImpl, opts) {
+    this.cfg = { corpId: str(cfg?.corpId).trim(), agentId: str(cfg?.agentId).trim(), secret: str(cfg?.secret).trim() };
+    this.fetchImpl = fetchImpl ?? ((...a) => globalThis.fetch(...a));
+    this.cacheKey = (0, import_node_crypto3.createHash)("sha256").update(`${this.cfg.corpId}\0${this.cfg.secret}`).digest("hex");
+    this.relay = opts?.relay ?? null;
+    this.log = opts?.log ?? null;
+  }
+  /** 现在走的是哪条路（没走通过任何一条时是 direct） */
+  route() {
+    return routeCache.get(this.cacheKey) ?? "direct";
+  }
+  /** 校验配置：能取到令牌、AgentId 与 Secret 属于同一个应用、出口 IP 在可信 IP 里（直连或经转发服务器，有一条通就行） */
+  async test() {
+    try {
+      this.checkConfig(true);
+      const agent = await this.call(
+        "agent/get",
+        { query: { agentid: this.cfg.agentId } }
+      );
+      if (agent.close === 1) return { ok: false, error: wecomErrorText(50003), agentName: agent.name };
+      const visible = (agent.allow_userinfos?.user?.length ?? 0) + (agent.allow_partys?.partyid?.length ?? 0) + (agent.allow_tags?.tagid?.length ?? 0);
+      if (agent.allow_userinfos || agent.allow_partys || agent.allow_tags) {
+        if (visible === 0) return { ok: false, error: (0, import_i18n15.t)("\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u4E3A\u7A7A\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"), agentName: agent.name };
+      }
+      return { ok: true, agentName: agent.name, ...this.relay ? { route: this.route() } : {} };
+    } catch (e) {
+      return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n15.t)("\u8FDE\u63A5\u5931\u8D25")) };
+    }
+  }
+  /** 全量拉通讯录：部门（上级、负责人顺序）、成员（主部门、职务、直属上级）。失败抛中文错误 */
+  async fetchOrg() {
+    this.checkConfig(false);
+    const wxDepts = await this.fetchDepts();
+    if (!wxDepts.length) throw new Error((0, import_i18n15.t)("\u6CA1\u6709\u8BFB\u5230\u4EFB\u4F55\u90E8\u95E8\uFF1A\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"));
+    const users = await this.fetchUsers(wxDepts.map((d) => str(d.id)));
+    const depts = wxDepts.map((d) => {
+      const parent = str(d.parentid);
+      return {
+        id: str(d.id),
+        name: d.name ? String(d.name) : str(d.id),
+        ...parent && parent !== "0" ? { parentId: parent } : {},
+        leaderIds: Array.isArray(d.department_leader) ? d.department_leader.map(String).filter(Boolean) : []
+      };
+    });
+    const derived = /* @__PURE__ */ new Map();
+    for (const u of users) {
+      (u.department ?? []).forEach((dep, i) => {
+        if (u.is_leader_in_dept?.[i] !== 1) return;
+        const k = str(dep);
+        const list = derived.get(k) ?? [];
+        list.push({ id: u.userid, order: Number(u.order?.[i] ?? 0) || 0 });
+        derived.set(k, list);
+      });
+    }
+    for (const d of depts) {
+      if (d.leaderIds.length) continue;
+      const list = derived.get(d.id);
+      if (list?.length) d.leaderIds = list.sort((a, b) => b.order - a.order || a.id.localeCompare(b.id)).map((x) => x.id);
+    }
+    const deptIds = new Set(depts.map((d) => d.id));
+    const people = users.map((u) => {
+      const ownDepts = (u.department ?? []).map(str).filter(Boolean);
+      const main = str(u.main_department);
+      const deptId = (main && (deptIds.has(main) || !ownDepts.length) ? main : "") || ownDepts.find((x) => deptIds.has(x)) || ownDepts[0] || "";
+      const leader = Array.isArray(u.direct_leader) ? str(u.direct_leader[0]) : "";
+      const p = { id: u.userid, name: u.name ? String(u.name) : u.userid, deptId, wecomUserId: u.userid };
+      if (u.position) p.title = String(u.position);
+      if (leader) p.leaderId = leader;
+      return p;
+    });
+    return { depts, people };
+  }
+  /** 发 textcard 卡片。toUserIds 是企微 userid（'@all' = 应用可见范围内全员）。不抛错，失败在 error 里 */
+  async sendCard(toUserIds, card) {
+    try {
+      this.checkConfig(true);
+      const users = [...new Set(toUserIds.map((x) => str(x).trim()).filter(Boolean))];
+      if (!users.length) return { ok: false, error: wecomErrorText(82001) };
+      const url = str(card.url).trim();
+      if (!/^https?:\/\//i.test(url)) return { ok: false, error: (0, import_i18n15.t)("\u5361\u7247\u94FE\u63A5\u9700\u8981\u4EE5 http:// \u6216 https:// \u5F00\u5934\uFF08\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\u6216\u914D\u7F6E\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF09") };
+      if (Buffer.byteLength(url, "utf8") > TEXTCARD_LIMITS.urlBytes) return { ok: false, error: (0, import_i18n15.t)("\u5361\u7247\u94FE\u63A5\u592A\u957F\uFF08\u8D85\u8FC7 2048 \u5B57\u8282\uFF09") };
+      const textcard = {
+        title: clipChars(str(card.title).trim() || " ", TEXTCARD_LIMITS.title),
+        description: formatTextcardDescription(str(card.description)),
+        url,
+        btntxt: clipChars(str(card.btntxt).trim() || (0, import_i18n15.t)("\u8BE6\u60C5"), TEXTCARD_LIMITS.btntxt, "")
+      };
+      const chunks = users.includes("@all") ? [["@all"]] : [];
+      if (!chunks.length) for (let i = 0; i < users.length; i += MAX_TOUSER) chunks.push(users.slice(i, i + MAX_TOUSER));
+      const invalid = [];
+      for (const chunk of chunks) {
+        const r = await this.call("message/send", {
+          method: "POST",
+          body: { touser: chunk.join("|"), msgtype: "textcard", agentid: Number(this.cfg.agentId), textcard }
+        });
+        for (const s of [r.invaliduser, r.unlicenseduser]) if (s) invalid.push(...String(s).split("|").filter(Boolean));
+      }
+      return invalid.length ? { ok: true, invalidUsers: [...new Set(invalid)] } : { ok: true };
+    } catch (e) {
+      return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n15.t)("\u53D1\u9001\u5931\u8D25")) };
+    }
+  }
+  // ── 内部 ───────────────────────────────────────────
+  checkConfig(needAgent) {
+    if (!this.cfg.corpId) throw new Error(wecomErrorText(41002));
+    if (!this.cfg.secret) throw new Error(wecomErrorText(41004));
+    if (needAgent && !/^\d+$/.test(this.cfg.agentId)) throw new Error((0, import_i18n15.t)("AgentId \u5E94\u4E3A\u6570\u5B57\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B"));
+  }
+  async fetchDepts() {
+    try {
+      const r = await this.call("department/list");
+      return r.department ?? [];
+    } catch (e) {
+      if (!(e instanceof WecomApiError) || !FALLBACK_CODES.has(e.errcode)) throw e;
+    }
+    const ids = (await this.call("department/simplelist")).department_id ?? [];
+    return mapLimit(ids, CONCURRENCY, async (d) => {
+      try {
+        const one = (await this.call("department/get", { query: { id: str(d.id) } })).department;
+        return { ...d, ...one ?? {} };
+      } catch (err) {
+        if (err instanceof WecomApiError && SKIP_ONE_CODES.has(err.errcode)) return d;
+        throw err;
+      }
+    });
+  }
+  async fetchUsers(deptIds) {
+    const byId = /* @__PURE__ */ new Map();
+    const add = (u) => {
+      if (!u?.userid || u.status === 5) return;
+      if (!byId.has(u.userid)) byId.set(u.userid, u);
+    };
+    try {
+      const skipped = [];
+      const lists = await mapLimit(deptIds, CONCURRENCY, async (id) => {
+        try {
+          return (await this.call("user/list", { query: { department_id: id } })).userlist ?? [];
+        } catch (err) {
+          if (err instanceof WecomApiError && SKIP_ONE_CODES.has(err.errcode)) {
+            skipped.push(err);
+            return null;
+          }
+          throw err;
+        }
+      });
+      if (skipped.length && lists.every((l) => l === null)) throw skipped[0];
+      for (const list of lists) for (const u of list ?? []) add(u);
+      return [...byId.values()];
+    } catch (e) {
+      if (!(e instanceof WecomApiError) || !FALLBACK_CODES.has(e.errcode)) throw e;
+    }
+    const userIds = /* @__PURE__ */ new Set();
+    let cursor = "";
+    for (let page = 0; page < 1e3; page += 1) {
+      const r = await this.call("user/list_id", {
+        method: "POST",
+        body: cursor ? { cursor, limit: 1e4 } : { limit: 1e4 }
+      });
+      for (const du of r.dept_user ?? []) if (du?.userid) userIds.add(du.userid);
+      cursor = str(r.next_cursor);
+      if (!cursor) break;
+    }
+    const users = await mapLimit([...userIds], CONCURRENCY, async (userid) => {
+      try {
+        return await this.call("user/get", { query: { userid } });
+      } catch (err) {
+        if (err instanceof WecomApiError && SKIP_ONE_CODES.has(err.errcode)) return null;
+        throw err;
+      }
+    });
+    for (const u of users) if (u) add(u);
+    return [...byId.values()];
+  }
+  async token(force = false) {
+    const now = Date.now();
+    const hit = tokenCache.get(this.cacheKey);
+    if (!force && hit && hit.expiresAt > now) return hit.token;
+    const running = tokenInflight.get(this.cacheKey);
+    if (running) return running;
+    const p = (async () => {
+      const r = await this.request("gettoken", "GET", {
+        corpid: this.cfg.corpId,
+        corpsecret: this.cfg.secret
+      });
+      if (!r.access_token) throw new WecomApiError((0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6709\u8FD4\u56DE\u8BBF\u95EE\u4EE4\u724C"), -2, "", "gettoken");
+      const ttlMs = Math.max(6e4, (Number(r.expires_in) || 7200) * 1e3 - TOKEN_EARLY_MS);
+      tokenCache.set(this.cacheKey, { token: r.access_token, expiresAt: Date.now() + ttlMs });
+      return r.access_token;
+    })();
+    tokenInflight.set(this.cacheKey, p);
+    try {
+      return await p;
+    } finally {
+      tokenInflight.delete(this.cacheKey);
+    }
+  }
+  /** 带令牌调接口：令牌失效（42001 / 40014）时作废缓存、换新令牌重试一次 */
+  async call(api, o = {}) {
+    for (let attempt = 0; ; attempt += 1) {
+      const token = await this.token(attempt > 0);
+      try {
+        return await this.request(api, o.method ?? "GET", { ...o.query ?? {}, access_token: token }, o.body);
+      } catch (e) {
+        if (attempt === 0 && e instanceof WecomApiError && TOKEN_INVALID_CODES.has(e.errcode)) {
+          tokenCache.delete(this.cacheKey);
+          continue;
+        }
+        throw e;
+      }
+    }
+  }
+  /**
+   * 发一个请求：先走记住的那条路（没记住就直连）；这条路被企微以 IP 不可信拒绝、或转发通道没建起来时，
+   * 同一个请求换另一条路再发一次。换路只在「企微肯定没执行这个请求」时做，所以写接口不会被执行两遍。
+   */
+  async request(api, method, query, body) {
+    const relay = this.relay?.ready() ? this.relay : null;
+    const first = relay && routeCache.get(this.cacheKey) === "relay" ? "relay" : "direct";
+    try {
+      return await this.requestVia(first, api, method, query, body);
+    } catch (e1) {
+      if (!relay || !(e1 instanceof WecomApiError) || !canSwitch(e1, method)) throw e1;
+      const second = first === "direct" ? "relay" : "direct";
+      let out;
+      try {
+        out = await this.requestVia(second, api, method, query, body);
+      } catch (e2) {
+        if (e2 instanceof WecomApiError && e2.errcode !== IP_NOT_TRUSTED && e2.errcode !== -2) {
+          routeCache.set(this.cacheKey, second);
+          throw e2;
+        }
+        throw bothFailed(e1, e2, relay, api);
+      }
+      routeCache.set(this.cacheKey, second);
+      return out;
+    }
+  }
+  async requestVia(route, api, method, query, body) {
+    const qs = new URLSearchParams(query).toString();
+    const url = e2eWecomUrl(`${WECOM_API_BASE}/${api}${qs ? `?${qs}` : ""}`);
+    const tag = (e, notSent = false) => {
+      e.route = route;
+      e.notSent = notSent;
+      return e;
+    };
+    const init = {
+      method,
+      headers: body === void 0 ? void 0 : { "Content-Type": "application/json; charset=utf-8" },
+      body: body === void 0 ? void 0 : JSON.stringify(body),
+      signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : void 0
+    };
+    let res;
+    try {
+      res = route === "relay" && this.relay ? await this.relay.fetch(url, init) : await this.fetchImpl(url, init);
+    } catch (e) {
+      const reason = e?.name === "TimeoutError" ? (0, import_i18n15.t)("\u8BF7\u6C42\u8D85\u65F6") : str(e?.message) || "network";
+      if (route === "relay") {
+        const re = e;
+        try {
+          this.log?.("wecom relay request failed", { api, method, code: re.code, phase: re.phase, detail: re.detail || str(e?.message) });
+        } catch {
+        }
+        const sent = re.phase !== "connect";
+        const msg = sent && method === "POST" ? (0, import_i18n15.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u53D1\u9001\u65F6\u8FDE\u63A5\u65AD\u5F00\uFF0C\u8FD9\u6761\u6D88\u606F\u53EF\u80FD\u5DF2\u7ECF\u53D1\u51FA\uFF1A\u8BF7\u5148\u786E\u8BA4\u5BF9\u65B9\u6709\u6CA1\u6709\u6536\u5230\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u91CD\u53D1") : (0, import_i18n15.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason });
+        const err = tag(new WecomApiError(msg, -2, reason, api), !sent);
+        err.relayCode = str(re.code);
+        throw err;
+      }
+      throw tag(new WecomApiError((0, import_i18n15.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api));
+    }
+    if (!res.ok) throw tag(new WecomApiError((0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }), -2, `HTTP ${res.status}`, api));
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw tag(new WecomApiError((0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790"), -2, "bad json", api));
+    }
+    const code = Number(data?.errcode ?? 0);
+    if (code !== 0) throw tag(new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api));
+    return data;
+  }
+};
+function relayReasonText(e) {
+  switch (e.relayCode) {
+    case "signed-out":
+      return (0, import_i18n15.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7");
+    case "denied":
+      return (0, import_i18n15.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+    case "busy":
+      return (0, import_i18n15.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9");
+    case "tls":
+      return (0, import_i18n15.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765");
+    case "unreachable":
+      return (0, import_i18n15.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668");
+    default:
+      return (0, import_i18n15.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528");
+  }
+}
+function canSwitch(e, method) {
+  if (e.errcode === IP_NOT_TRUSTED) return true;
+  return e.route === "relay" && e.errcode === -2 && (e.notSent || method === "GET");
+}
+function bothFailed(e1, e2, relay, api) {
+  const pick = (r) => [e1, e2].find((e) => e instanceof WecomApiError && e.route === r) ?? null;
+  const viaRelay = pick("relay");
+  const direct = pick("direct");
+  if (!viaRelay || !direct) return e2;
+  const relayIp = (viaRelay.errcode === IP_NOT_TRUSTED ? ipIn(viaRelay.errmsg) : "") || relay.ips()[0] || "";
+  const localIp = direct.errcode === IP_NOT_TRUSTED ? ipIn(direct.errmsg) : "";
+  if (viaRelay.errcode === IP_NOT_TRUSTED && relayIp) {
+    const err = new WecomApiError(wecomUntrustedText(relayIp, localIp), IP_NOT_TRUSTED, viaRelay.errmsg, api);
+    err.route = "relay";
+    return err;
+  }
+  if (direct.errcode === IP_NOT_TRUSTED && relayIp) {
+    return new WecomApiError(wecomUntrustedText(relayIp, localIp, relayReasonText(viaRelay)), IP_NOT_TRUSTED, direct.errmsg, api);
+  }
+  return direct;
+}
+var HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+var escapeCardText = (s) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
+function clipChars(s, max, ellipsis = "\u2026") {
+  const cps = Array.from(s);
+  if (cps.length <= max) return s;
+  const keep = Math.max(0, max - Array.from(ellipsis).length);
+  return cps.slice(0, keep).join("") + ellipsis;
+}
+var isCardMarkup = (s) => /<div\b[^>]*>|<br\s*\/?>/i.test(s);
+function formatTextcardDescription(raw) {
+  const max = TEXTCARD_LIMITS.description;
+  const len = (s2) => Array.from(s2).length;
+  const fromPlain = (plain) => plain.split("\n").map((l) => l.trim()).filter(Boolean).map(escapeCardText).join("<br>");
+  const fitPlain = (plain) => {
+    const whole = fromPlain(plain);
+    if (len(whole) <= max) return whole || " ";
+    const cps = Array.from(plain);
+    let lo = 0;
+    let hi = cps.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (len(fromPlain(cps.slice(0, mid).join(""))) + 1 <= max) lo = mid;
+      else hi = mid - 1;
+    }
+    return `${fromPlain(cps.slice(0, lo).join(""))}\u2026`;
+  };
+  if (!isCardMarkup(raw)) return fitPlain(raw.replace(/\r\n?/g, "\n"));
+  const s = raw.trim();
+  if (len(s) <= max) return s;
+  const blockRe = /<div\b[^>]*>[\s\S]*?<\/div>/gi;
+  const blocks = s.match(blockRe) ?? [];
+  if (blocks.length && !s.replace(blockRe, "").trim()) {
+    const kept = [...blocks];
+    while (kept.length > 1 && len(kept.join("")) > max) kept.pop();
+    if (len(kept.join("")) <= max) return kept.join("");
+  }
+  const unescaped = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/div>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot);/g, (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[k] ?? "");
+  return fitPlain(unescaped);
+}
+function diffOrg(prev, next) {
+  const before = new Map((prev?.people ?? []).map((p) => [p.id, p]));
+  const after = new Map((next?.people ?? []).map((p) => [p.id, p]));
+  const added = [];
+  const changed = [];
+  const left = [];
+  const norm3 = (v) => (v ?? "").trim();
+  for (const [id, p] of after) {
+    const old = before.get(id);
+    if (!old || old.left) {
+      added.push(id);
+      continue;
+    }
+    if (norm3(old.name) !== norm3(p.name) || norm3(old.deptId) !== norm3(p.deptId) || norm3(old.title) !== norm3(p.title) || norm3(old.leaderId) !== norm3(p.leaderId) || norm3(old.wecomUserId) !== norm3(p.wecomUserId)) changed.push(id);
+  }
+  for (const [id, p] of before) if (!p.left && !after.has(id)) left.push(id);
+  return { added, changed, left };
+}
+
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
+var REQUEST_TIMEOUT_MS2 = 15e3;
 var WEBHOOK_MARKDOWN_MAX_BYTES = 4096;
 var WEBHOOK_TEXT_MAX_BYTES = 2048;
 var WEBHOOK_PER_MINUTE = 20;
@@ -14083,19 +14593,19 @@ function maskWebhookUrl(url) {
 function webhookErrorText(errcode, errmsg = "") {
   switch (errcode) {
     case 93e3:
-      return (0, import_i18n15.t)("\u7FA4\u673A\u5668\u4EBA\u5730\u5740\u65E0\u6548\uFF1A\u53EF\u80FD\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF0C\u6216 key \u5DF2\u91CD\u7F6E\u3002\u8BF7\u5728\u7FA4\u804A\u300C\u6D88\u606F\u63A8\u9001\u300D\u91CC\u91CD\u65B0\u590D\u5236\u5730\u5740");
+      return (0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u5730\u5740\u65E0\u6548\uFF1A\u53EF\u80FD\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF0C\u6216 key \u5DF2\u91CD\u7F6E\u3002\u8BF7\u5728\u7FA4\u804A\u300C\u6D88\u606F\u63A8\u9001\u300D\u91CC\u91CD\u65B0\u590D\u5236\u5730\u5740");
     case 45009:
-      return (0, import_i18n15.t)("\u7FA4\u673A\u5668\u4EBA\u53D1\u9001\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u673A\u5668\u4EBA\u6BCF\u5206\u949F\u6700\u591A 20 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
+      return (0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u53D1\u9001\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u673A\u5668\u4EBA\u6BCF\u5206\u949F\u6700\u591A 20 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
     case 93004:
-      return (0, import_i18n15.t)("\u7FA4\u673A\u5668\u4EBA\u6240\u5728\u7684\u7FA4\u5DF2\u89E3\u6563\u6216\u673A\u5668\u4EBA\u88AB\u505C\u7528");
+      return (0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u6240\u5728\u7684\u7FA4\u5DF2\u89E3\u6563\u6216\u673A\u5668\u4EBA\u88AB\u505C\u7528");
     case 93008:
-      return (0, import_i18n15.t)("\u4E0D\u5728\u7FA4\u91CC\uFF0C\u4E0D\u80FD\u53D1\u6D88\u606F\uFF08\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF09");
+      return (0, import_i18n16.t)("\u4E0D\u5728\u7FA4\u91CC\uFF0C\u4E0D\u80FD\u53D1\u6D88\u606F\uFF08\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF09");
     case 40058:
-      return (0, import_i18n15.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
+      return (0, import_i18n16.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
     case -1:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
     default:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
   }
 }
 var utf8Bytes2 = (s) => Buffer.byteLength(s, "utf8");
@@ -14114,7 +14624,7 @@ function escapeMarkdown(s) {
   return String(s ?? "").replace(/[*`[\]<>#]/g, (c) => MD_LOOKALIKE[c]).replace(/\s*\r?\n+\s*/g, " ").trim();
 }
 function lanLinkNote() {
-  return (0, import_i18n15.t)("\u516C\u53F8\u5185\u7F51\u94FE\u63A5\uFF1A\u624B\u673A\u8FDE\u516C\u53F8 Wi-Fi \u624D\u80FD\u6253\u5F00\uFF0C\u7528 4G \u6253\u4E0D\u5F00");
+  return (0, import_i18n16.t)("\u516C\u53F8\u5185\u7F51\u94FE\u63A5\uFF1A\u624B\u673A\u8FDE\u516C\u53F8 Wi-Fi \u624D\u80FD\u6253\u5F00\uFF0C\u7528 4G \u6253\u4E0D\u5F00");
 }
 function buildGroupMessage(i) {
   const real = i.mentions.filter((m) => m.mobile || m.userId);
@@ -14122,9 +14632,9 @@ function buildGroupMessage(i) {
   const plain = (s) => String(s ?? "").replace(/\s*\r?\n+\s*/g, " ").trim();
   const rest = i.mentions.filter((m) => !m.mobile && !m.userId).map((m) => `@${plain(m.name)}`);
   const tail = [
-    rest.length ? (0, import_i18n15.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n15.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
-    i.url ? (0, import_i18n15.t)("{p0}\uFF1A{p1}", { p0: plain(i.buttonText), p1: i.url }) : (0, import_i18n15.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
-    i.url && i.lanOnly ? (0, import_i18n15.t)("\uFF08{p0}\uFF09", { p0: lanLinkNote() }) : ""
+    rest.length ? (0, import_i18n16.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n16.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
+    i.url ? (0, import_i18n16.t)("{p0}\uFF1A{p1}", { p0: plain(i.buttonText), p1: i.url }) : (0, import_i18n16.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
+    i.url && i.lanOnly ? (0, import_i18n16.t)("\uFF08{p0}\uFF09", { p0: lanLinkNote() }) : ""
   ].filter(Boolean).join("\n");
   const head2 = `\u3010${plain(i.label)}\u3011${plain(i.title)}`;
   const room = WEBHOOK_TEXT_MAX_BYTES - utf8Bytes2(head2) - utf8Bytes2(tail) - 4;
@@ -14141,8 +14651,8 @@ function groupMessageMarkdown(i) {
   const who = i.mentions.map((m) => `@${escapeMarkdown(m.name)}`).join(" ");
   const head2 = `**\u3010${escapeMarkdown(i.label)}\u3011**${escapeMarkdown(i.title)}`;
   const tail = [
-    who ? (0, import_i18n15.t)("\u8BF7 {p0} \u5904\u7406", { p0: who }) : "",
-    i.url ? `[${escapeMarkdown(i.buttonText)}](${i.url})` : `<font color="comment">${(0, import_i18n15.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406")}</font>`,
+    who ? (0, import_i18n16.t)("\u8BF7 {p0} \u5904\u7406", { p0: who }) : "",
+    i.url ? `[${escapeMarkdown(i.buttonText)}](${i.url})` : `<font color="comment">${(0, import_i18n16.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406")}</font>`,
     i.url && i.lanOnly ? `<font color="comment">${lanLinkNote()}</font>` : ""
   ].filter(Boolean).join("\n");
   const room = WEBHOOK_MARKDOWN_MAX_BYTES - utf8Bytes2(head2) - utf8Bytes2(tail) - 8;
@@ -14196,35 +14706,35 @@ var WecomWebhook = class {
     await this.takeSlot();
     let res;
     try {
-      res = await this.fetchImpl(this.url, {
+      res = await this.fetchImpl(e2eWecomUrl(this.url), {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=utf-8" },
         body: JSON.stringify(body),
-        signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : void 0
+        signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS2) : void 0
       });
     } catch (e) {
-      const reason = e?.name === "TimeoutError" ? (0, import_i18n15.t)("\u8BF7\u6C42\u8D85\u65F6") : String(e?.message || "network");
-      return { ok: false, error: (0, import_i18n15.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }) };
+      const reason = e?.name === "TimeoutError" ? (0, import_i18n16.t)("\u8BF7\u6C42\u8D85\u65F6") : String(e?.message || "network");
+      return { ok: false, error: (0, import_i18n16.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }) };
     }
-    if (!res.ok) return { ok: false, error: (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }) };
+    if (!res.ok) return { ok: false, error: (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }) };
     let data;
     try {
       data = await res.json();
     } catch {
-      return { ok: false, error: (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790") };
+      return { ok: false, error: (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790") };
     }
     const code = Number(data?.errcode ?? 0);
     return code === 0 ? { ok: true } : { ok: false, errcode: code, error: webhookErrorText(code, String(data?.errmsg ?? "")) };
   }
   /** 设置页「测试发送」 */
   test() {
-    return this.sendMarkdown(`**${(0, import_i18n15.t)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406")}**
-${(0, import_i18n15.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u8BAE\u7EAA\u8981\u786E\u8BA4\u3001\u4EFB\u52A1\u6D3E\u53D1\u3001\u8FDB\u5EA6\u63D0\u9192\u7B49\u901A\u77E5\u4F1A\u53D1\u5230\u8FD9\u4E2A\u7FA4\u91CC\u3002")}`);
+    return this.sendMarkdown(`**${(0, import_i18n16.t)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406")}**
+${(0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u8BAE\u7EAA\u8981\u786E\u8BA4\u3001\u4EFB\u52A1\u6D3E\u53D1\u3001\u8FDB\u5EA6\u63D0\u9192\u7B49\u901A\u77E5\u4F1A\u53D1\u5230\u8FD9\u4E2A\u7FA4\u91CC\u3002")}`);
   }
 };
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
-var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
+var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var BOT_LIST_TTL_MS = 30 * 6e4;
 var BOT_PENDING_TTL_MS = 10 * 6e4;
 var PICK_TTL_MS = 10 * 6e4;
@@ -14391,7 +14901,7 @@ var WecomBotBridge = class {
         return;
       case "auth_failed":
       case "kicked":
-        this.status("error", err || (0, import_i18n16.t)("\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u8FDE\u4E0D\u4E0A\uFF0C\u8BF7\u68C0\u67E5 Bot ID \u548C Secret"));
+        this.status("error", err || (0, import_i18n17.t)("\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u8FDE\u4E0D\u4E0A\uFF0C\u8BF7\u68C0\u67E5 Bot ID \u548C Secret"));
         return;
       default:
         this.status("off");
@@ -14458,7 +14968,7 @@ var WecomBotBridge = class {
 ${m.userId}`;
       if (now - (this.groupHintAt.get(k) ?? -Infinity) < GROUP_HINT_MS) return null;
       this.groupHintAt.set(k, now);
-      return (0, import_i18n16.t)("\u4EFB\u52A1\u4FE1\u606F\u4E0D\u5728\u7FA4\u91CC\u516C\u5F00\u3002\u8981\u63A5\u4EFB\u52A1\u3001\u4EA4\u8FDB\u5C55\u3001\u95EE\u4EFB\u52A1\uFF0C\u8BF7\u5355\u72EC\u7ED9\u6211\u53D1\u6D88\u606F\uFF08\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u70B9\u5F00\u6211\uFF0C\u53D1\u79C1\u4FE1\uFF09\u3002");
+      return (0, import_i18n17.t)("\u4EFB\u52A1\u4FE1\u606F\u4E0D\u5728\u7FA4\u91CC\u516C\u5F00\u3002\u8981\u63A5\u4EFB\u52A1\u3001\u4EA4\u8FDB\u5C55\u3001\u95EE\u4EFB\u52A1\uFF0C\u8BF7\u5355\u72EC\u7ED9\u6211\u53D1\u6D88\u606F\uFF08\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u70B9\u5F00\u6211\uFF0C\u53D1\u79C1\u4FE1\uFF09\u3002");
     }
     let personId = null;
     try {
@@ -14469,10 +14979,10 @@ ${m.userId}`;
     if (!personId) {
       if (now - (this.unknownAt.get(m.userId) ?? -Infinity) < BOT_UNKNOWN_NOTE_MS) return null;
       this.unknownAt.set(m.userId, now);
-      return (0, import_i18n16.t)("\u4F60\u7684\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u8FD8\u6CA1\u548C\u4F1A\u8BAE\u7BA1\u7406\u7CFB\u7EDF\u91CC\u7684\u4EBA\u5BF9\u4E0A\uFF0C\u6682\u65F6\u4E0D\u80FD\u5728\u8FD9\u91CC\u529E\u4E8B\u3002\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u5728\u300C\u901A\u8BAF\u5F55\u300D\u91CC\u7ED9\u4F60\u586B\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u3002");
+      return (0, import_i18n17.t)("\u4F60\u7684\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u8FD8\u6CA1\u548C\u4F1A\u8BAE\u7BA1\u7406\u7CFB\u7EDF\u91CC\u7684\u4EBA\u5BF9\u4E0A\uFF0C\u6682\u65F6\u4E0D\u80FD\u5728\u8FD9\u91CC\u529E\u4E8B\u3002\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u5728\u300C\u901A\u8BAF\u5F55\u300D\u91CC\u7ED9\u4F60\u586B\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u3002");
     }
     const text = normalizeBotText(m.text);
-    if (!text) return `${(0, import_i18n16.t)("\u6682\u65F6\u53EA\u80FD\u770B\u61C2\u6587\u5B57\u6D88\u606F\u3002")}
+    if (!text) return `${(0, import_i18n17.t)("\u6682\u65F6\u53EA\u80FD\u770B\u61C2\u6587\u5B57\u6D88\u606F\u3002")}
 
 ${this.helpText()}`;
     try {
@@ -14480,7 +14990,7 @@ ${this.helpText()}`;
     } catch (e) {
       if (e instanceof BotReply) return e.message;
       this.log("wecom bot action failed", { error: e?.message });
-      return (0, import_userFacingError4.userFacingError)(e, (0, import_i18n16.t)("\u6CA1\u529E\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\uFF0C\u6216\u5230\u624B\u673A\u9875\u91CC\u64CD\u4F5C"));
+      return (0, import_userFacingError5.userFacingError)(e, (0, import_i18n17.t)("\u6CA1\u529E\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\uFF0C\u6216\u5230\u624B\u673A\u9875\u91CC\u64CD\u4F5C"));
     }
   }
   // ─── 会话状态 ───────────────────────────────────────────────────────
@@ -14518,17 +15028,17 @@ ${this.helpText()}`;
       s.pending = void 0;
       s.pick = void 0;
       if (!p) {
-        return expired ? (0, import_i18n16.t)("\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u7ECF\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002") : (0, import_i18n16.t)("\u73B0\u5728\u6CA1\u6709\u7B49\u4F60\u786E\u8BA4\u7684\u64CD\u4F5C\u3002\u56DE\u590D\u300C\u5E2E\u52A9\u300D\u770B\u6211\u80FD\u505A\u4EC0\u4E48\u3002");
+        return expired ? (0, import_i18n17.t)("\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u7ECF\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002") : (0, import_i18n17.t)("\u73B0\u5728\u6CA1\u6709\u7B49\u4F60\u786E\u8BA4\u7684\u64CD\u4F5C\u3002\u56DE\u590D\u300C\u5E2E\u52A9\u300D\u770B\u6211\u80FD\u505A\u4EC0\u4E48\u3002");
       }
       return this.execute(personId, p);
     }
     let prefix = "";
     if (s.pending) {
       s.pending = void 0;
-      prefix = `${(0, import_i18n16.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u4F5C\u5E9F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
+      prefix = `${(0, import_i18n17.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u4F5C\u5E9F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
 
 `;
-    } else if (expired) prefix = `${(0, import_i18n16.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
+    } else if (expired) prefix = `${(0, import_i18n17.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
 
 `;
     return prefix + await this.route(personId, s, text, bare);
@@ -14558,12 +15068,12 @@ ${this.helpText()}`;
   }
   helpText(unrecognized = false) {
     return [
-      unrecognized ? (0, import_i18n16.t)("\u6CA1\u770B\u61C2\u8FD9\u53E5\u8BDD\u3002\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A") : (0, import_i18n16.t)("\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A"),
-      (0, import_i18n16.t)("- \u300C\u6211\u7684\u4EFB\u52A1\u300D\uFF1A\u770B\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08\u5E26\u7F16\u53F7\uFF09"),
-      (0, import_i18n16.t)("- \u300C\u6536\u5230\u300D\u6216\u300C\u63A5\u6536 2\u300D\uFF1A\u63A5\u6536\u4EFB\u52A1"),
-      (0, import_i18n16.t)("- \u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u300C2 \u505A\u5B8C\u4E86\u300D\uFF1AAI \u5E2E\u4F60\u6574\u7406\u6210\u8FDB\u5C55"),
-      (0, import_i18n16.t)("- \u300C\u80CC\u666F 2\u300D\uFF1A\u770B\u4EFB\u52A1\u7684\u622A\u6B62\u65E5\u671F\u3001\u4EA4\u4ED8\u6807\u51C6\u548C\u8981\u6C42"),
-      (0, import_i18n16.t)("\u6539\u72B6\u6001\u7684\u64CD\u4F5C\u90FD\u4F1A\u5148\u7ED9\u4F60\u770B\u4E00\u773C\uFF0C\u56DE\u590D\u300C\u786E\u8BA4\u300D\u624D\u6267\u884C\u3002")
+      unrecognized ? (0, import_i18n17.t)("\u6CA1\u770B\u61C2\u8FD9\u53E5\u8BDD\u3002\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A") : (0, import_i18n17.t)("\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A"),
+      (0, import_i18n17.t)("- \u300C\u6211\u7684\u4EFB\u52A1\u300D\uFF1A\u770B\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08\u5E26\u7F16\u53F7\uFF09"),
+      (0, import_i18n17.t)("- \u300C\u6536\u5230\u300D\u6216\u300C\u63A5\u6536 2\u300D\uFF1A\u63A5\u6536\u4EFB\u52A1"),
+      (0, import_i18n17.t)("- \u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u300C2 \u505A\u5B8C\u4E86\u300D\uFF1AAI \u5E2E\u4F60\u6574\u7406\u6210\u8FDB\u5C55"),
+      (0, import_i18n17.t)("- \u300C\u80CC\u666F 2\u300D\uFF1A\u770B\u4EFB\u52A1\u7684\u622A\u6B62\u65E5\u671F\u3001\u4EA4\u4ED8\u6807\u51C6\u548C\u8981\u6C42"),
+      (0, import_i18n17.t)("\u6539\u72B6\u6001\u7684\u64CD\u4F5C\u90FD\u4F1A\u5148\u7ED9\u4F60\u770B\u4E00\u773C\uFF0C\u56DE\u590D\u300C\u786E\u8BA4\u300D\u624D\u6267\u884C\u3002")
     ].join("\n");
   }
   // ─── 动作 ───────────────────────────────────────────────────────────
@@ -14577,12 +15087,12 @@ ${this.helpText()}`;
   }
   taskLine(t) {
     const parts = [
-      (0, import_i18n16.t)("\u622A\u6B62 {p0}", { p0: t.due || "-" }),
+      (0, import_i18n17.t)("\u622A\u6B62 {p0}", { p0: t.due || "-" }),
       t.status === "in_progress" || t.status === "not_started" ? `${taskStatusLabel(t.status)} ${Number(t.percent) || 0}%` : taskStatusLabel(t.status)
     ];
-    if (t.overdue && t.overdueDays) parts.push((0, import_i18n16.t)("\u903E\u671F {n} \u5929", { n: t.overdueDays }));
-    if (hasObjection(t)) parts.push((0, import_i18n16.t)("\u5F02\u8BAE\u5904\u7406\u4E2D"));
-    if (t.pendingReview) parts.push((0, import_i18n16.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279"));
+    if (t.overdue && t.overdueDays) parts.push((0, import_i18n17.t)("\u903E\u671F {n} \u5929", { n: t.overdueDays }));
+    if (hasObjection(t)) parts.push((0, import_i18n17.t)("\u5F02\u8BAE\u5904\u7406\u4E2D"));
+    if (t.pendingReview) parts.push((0, import_i18n17.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279"));
     return `\u300C${oneLine(t.title)}\u300D \xB7 ${parts.join(" \xB7 ")}`;
   }
   /** 列出来并记住编号 */
@@ -14590,29 +15100,29 @@ ${this.helpText()}`;
     const shown = tasks.slice(0, LIST_MAX);
     s.list = { ids: shown.map((t) => t.id), at: this.now() };
     const lines = shown.map((t, i) => `${i + 1}. ${this.taskLine(t)}`);
-    if (tasks.length > shown.length) lines.push((0, import_i18n16.t)("\u2026\u8FD8\u6709 {n} \u9879\uFF0C\u5728\u624B\u673A\u9875\u300C\u4EFB\u52A1\u300D\u91CC\u770B\u5168\u90E8", { n: tasks.length - shown.length }));
+    if (tasks.length > shown.length) lines.push((0, import_i18n17.t)("\u2026\u8FD8\u6709 {n} \u9879\uFF0C\u5728\u624B\u673A\u9875\u300C\u4EFB\u52A1\u300D\u91CC\u770B\u5168\u90E8", { n: tasks.length - shown.length }));
     return lines.join("\n");
   }
   async listReply(personId, s) {
     const tasks = await this.openTasks(personId);
     if (!tasks.length) {
       s.list = void 0;
-      return (0, import_i18n16.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
+      return (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
     }
     return [
-      (0, import_i18n16.t)("\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08{n} \u9879\uFF09\uFF1A", { n: tasks.length }),
+      (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08{n} \u9879\uFF09\uFF1A", { n: tasks.length }),
       this.renderList(s, tasks),
       "",
-      (0, import_i18n16.t)("\u56DE\u590D\u300C\u6536\u5230 \u7F16\u53F7\u300D\u63A5\u6536\u4EFB\u52A1\uFF0C\u300C\u80CC\u666F \u7F16\u53F7\u300D\u770B\u8981\u6C42\uFF0C\u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF08\u5982\u300C2 \u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\uFF09\u4EA4\u8FDB\u5C55\u3002")
+      (0, import_i18n17.t)("\u56DE\u590D\u300C\u6536\u5230 \u7F16\u53F7\u300D\u63A5\u6536\u4EFB\u52A1\uFF0C\u300C\u80CC\u666F \u7F16\u53F7\u300D\u770B\u8981\u6C42\uFF0C\u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF08\u5982\u300C2 \u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\uFF09\u4EA4\u8FDB\u5C55\u3002")
     ].join("\n");
   }
   /** 按编号取任务：编号对的是最近一次给他看的列表 */
   byIndex(s, index, tasks) {
-    if (!s.list) throw new BotReply((0, import_i18n16.t)("\u7F16\u53F7\u5BF9\u4E0D\u4E0A\uFF08\u8FD8\u6CA1\u770B\u8FC7\u5217\u8868\uFF0C\u6216\u5217\u8868\u5DF2\u8D85\u8FC7 30 \u5206\u949F\uFF09\u3002\u8BF7\u5148\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002"));
+    if (!s.list) throw new BotReply((0, import_i18n17.t)("\u7F16\u53F7\u5BF9\u4E0D\u4E0A\uFF08\u8FD8\u6CA1\u770B\u8FC7\u5217\u8868\uFF0C\u6216\u5217\u8868\u5DF2\u8D85\u8FC7 30 \u5206\u949F\uFF09\u3002\u8BF7\u5148\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002"));
     const id = s.list.ids[index - 1];
-    if (!id) throw new BotReply((0, import_i18n16.t)("\u6CA1\u6709\u7B2C {n} \u9879\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002", { n: index }));
+    if (!id) throw new BotReply((0, import_i18n17.t)("\u6CA1\u6709\u7B2C {n} \u9879\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002", { n: index }));
     const t = tasks.find((x) => x.id === id);
-    if (!t) throw new BotReply((0, import_i18n16.t)("\u7B2C {n} \u9879\u5DF2\u7ECF\u4E0D\u5728\u4F60\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u91CC\u4E86\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u5217\u8868\u3002", { n: index }));
+    if (!t) throw new BotReply((0, import_i18n17.t)("\u7B2C {n} \u9879\u5DF2\u7ECF\u4E0D\u5728\u4F60\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u91CC\u4E86\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u5217\u8868\u3002", { n: index }));
     return t;
   }
   /** 没给编号又不止一项：列出来问是哪一项 */
@@ -14622,7 +15132,7 @@ ${this.helpText()}`;
     return `${question}
 ${list}
 
-${(0, import_i18n16.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u300C1\u300D\u3002")}`;
+${(0, import_i18n17.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u300C1\u300D\u3002")}`;
   }
   async acceptFlow(personId, s, index) {
     const tasks = await this.openTasks(personId);
@@ -14631,18 +15141,18 @@ ${(0, import_i18n16.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
       t = this.byIndex(s, index, tasks);
     } else {
       const cands = tasks.filter((x) => x.status === "to_accept" && !hasObjection(x));
-      if (!cands.length) return (0, import_i18n16.t)("\u4F60\u73B0\u5728\u6CA1\u6709\u7B49\u63A5\u6536\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
-      if (cands.length > 1) return this.askWhich(s, "accept", "", cands, (0, import_i18n16.t)("\u6709 {n} \u9879\u4EFB\u52A1\u7B49\u4F60\u63A5\u6536\uFF0C\u63A5\u6536\u54EA\u4E00\u9879\uFF1F", { n: cands.length }));
+      if (!cands.length) return (0, import_i18n17.t)("\u4F60\u73B0\u5728\u6CA1\u6709\u7B49\u63A5\u6536\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
+      if (cands.length > 1) return this.askWhich(s, "accept", "", cands, (0, import_i18n17.t)("\u6709 {n} \u9879\u4EFB\u52A1\u7B49\u4F60\u63A5\u6536\uFF0C\u63A5\u6536\u54EA\u4E00\u9879\uFF1F", { n: cands.length }));
       t = cands[0];
     }
-    if (t.status !== "to_accept") return (0, import_i18n16.t)("\u300C{p0}\u300D\u73B0\u5728\u662F\u300C{p1}\u300D\uFF0C\u4E0D\u7528\u518D\u63A5\u6536\u3002", { p0: oneLine(t.title), p1: taskStatusLabel(t.status) });
-    if (hasObjection(t)) return (0, import_i18n16.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u73B0\u5728\u4E0D\u80FD\u63A5\u6536\u3002", { p0: oneLine(t.title) });
+    if (t.status !== "to_accept") return (0, import_i18n17.t)("\u300C{p0}\u300D\u73B0\u5728\u662F\u300C{p1}\u300D\uFF0C\u4E0D\u7528\u518D\u63A5\u6536\u3002", { p0: oneLine(t.title), p1: taskStatusLabel(t.status) });
+    if (hasObjection(t)) return (0, import_i18n17.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u73B0\u5728\u4E0D\u80FD\u63A5\u6536\u3002", { p0: oneLine(t.title) });
     const fresh = (await this.call(personId, "task.get", { id: t.id }))?.task ?? t;
     s.pending = { kind: "accept", taskId: t.id, title: oneLine(t.title), stamp: taskStamp(fresh), at: this.now() };
     return [
-      (0, import_i18n16.t)("\u5C06\u63A5\u6536\u4EFB\u52A1\u300C{p0}\u300D\uFF08\u622A\u6B62 {p1}\uFF09\u3002\u63A5\u6536\u540E\u7531\u4F60\u6267\u884C\uFF0C\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\u3002", { p0: oneLine(t.title), p1: t.due || "-" }),
+      (0, import_i18n17.t)("\u5C06\u63A5\u6536\u4EFB\u52A1\u300C{p0}\u300D\uFF08\u622A\u6B62 {p1}\uFF09\u3002\u63A5\u6536\u540E\u7531\u4F60\u6267\u884C\uFF0C\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\u3002", { p0: oneLine(t.title), p1: t.due || "-" }),
       "",
-      (0, import_i18n16.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u6267\u884C\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F")
+      (0, import_i18n17.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u6267\u884C\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F")
     ].join("\n");
   }
   async backgroundFlow(personId, s, index) {
@@ -14651,8 +15161,8 @@ ${(0, import_i18n16.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
     if (index !== null) {
       t = this.byIndex(s, index, tasks);
     } else {
-      if (!tasks.length) return (0, import_i18n16.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
-      if (tasks.length > 1) return this.askWhich(s, "background", "", tasks, (0, import_i18n16.t)("\u60F3\u770B\u54EA\u4E00\u9879\u4EFB\u52A1\uFF1F"));
+      if (!tasks.length) return (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
+      if (tasks.length > 1) return this.askWhich(s, "background", "", tasks, (0, import_i18n17.t)("\u60F3\u770B\u54EA\u4E00\u9879\u4EFB\u52A1\uFF1F"));
       t = tasks[0];
     }
     const d = await this.call(personId, "task.get", { id: t.id });
@@ -14660,15 +15170,15 @@ ${(0, import_i18n16.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
     const support = String(task.support ?? "").trim();
     const head2 = [
       `\u300C${oneLine(task.title, 120)}\u300D`,
-      `${(0, import_i18n16.t)("\u622A\u6B62 {p0}", { p0: task.due || "-" })} \xB7 ${taskStatusLabel(task.status)} ${Number(task.percent) || 0}%`,
+      `${(0, import_i18n17.t)("\u622A\u6B62 {p0}", { p0: task.due || "-" })} \xB7 ${taskStatusLabel(task.status)} ${Number(task.percent) || 0}%`,
       "",
-      (0, import_i18n16.t)("\u4EA4\u4ED8\u6807\u51C6\uFF1A"),
+      (0, import_i18n17.t)("\u4EA4\u4ED8\u6807\u51C6\uFF1A"),
       safeBlock(String(task.standard ?? "").trim()) || "-"
     ].join("\n");
     if (!support) return head2;
     const tail = `
 
-${(0, import_i18n16.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
+${(0, import_i18n17.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
 `;
     const room = AIBOT_MARKDOWN_MAX_BYTES - utf8Bytes3(head2 + tail) - 16;
     return head2 + tail + (room > 0 ? clipBytes2(safeBlock(support), room) : "");
@@ -14681,26 +15191,26 @@ ${(0, import_i18n16.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003
     } else {
       const cands = tasks.filter(canProgress);
       if (!cands.length) {
-        return tasks.some((x) => x.status === "to_accept") ? (0, import_i18n16.t)("\u4F60\u7684\u4EFB\u52A1\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002") : (0, import_i18n16.t)("\u4F60\u624B\u4E0A\u6CA1\u6709\u80FD\u4EA4\u8FDB\u5C55\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
+        return tasks.some((x) => x.status === "to_accept") ? (0, import_i18n17.t)("\u4F60\u7684\u4EFB\u52A1\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002") : (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u6CA1\u6709\u80FD\u4EA4\u8FDB\u5C55\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
       }
-      if (cands.length > 1) return this.askWhich(s, "progress", text, cands, (0, import_i18n16.t)("\u8FD9\u662F\u54EA\u4E00\u9879\u4EFB\u52A1\u7684\u8FDB\u5C55\uFF1F"));
+      if (cands.length > 1) return this.askWhich(s, "progress", text, cands, (0, import_i18n17.t)("\u8FD9\u662F\u54EA\u4E00\u9879\u4EFB\u52A1\u7684\u8FDB\u5C55\uFF1F"));
       t = cands[0];
     }
     const title = oneLine(t.title);
     const d = await this.call(personId, "task.get", { id: t.id });
     const can = d?.can ?? {};
     if (!can.progress) {
-      if (t.status === "to_accept") return (0, import_i18n16.t)("\u300C{p0}\u300D\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002", { p0: title });
-      if (hasObjection(t)) return (0, import_i18n16.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u6682\u65F6\u4E0D\u80FD\u4EA4\u8FDB\u5C55\u3002", { p0: title });
-      return (0, import_i18n16.t)("\u300C{p0}\u300D\u73B0\u5728\u4E0D\u80FD\u4EA4\u8FDB\u5C55\uFF08{p1}\uFF09\u3002", { p0: title, p1: taskStatusLabel(t.status) });
+      if (t.status === "to_accept") return (0, import_i18n17.t)("\u300C{p0}\u300D\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002", { p0: title });
+      if (hasObjection(t)) return (0, import_i18n17.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u6682\u65F6\u4E0D\u80FD\u4EA4\u8FDB\u5C55\u3002", { p0: title });
+      return (0, import_i18n17.t)("\u300C{p0}\u300D\u73B0\u5728\u4E0D\u80FD\u4EA4\u8FDB\u5C55\uFF08{p1}\uFF09\u3002", { p0: title, p1: taskStatusLabel(t.status) });
     }
-    if (!text.trim()) return (0, import_i18n16.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\u662F\u4EC0\u4E48\uFF1F\u76F4\u63A5\u8BF4\u4E00\u53E5\u5C31\u884C\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: title });
+    if (!text.trim()) return (0, import_i18n17.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\u662F\u4EC0\u4E48\uFF1F\u76F4\u63A5\u8BF4\u4E00\u53E5\u5C31\u884C\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: title });
     let draft;
     try {
       draft = await this.call(personId, "assist.progress.draft", { taskId: t.id, text: text.slice(0, 500) });
     } catch (e) {
-      throw new BotReply(`${(0, import_userFacingError4.userFacingError)(e, (0, import_i18n16.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528"))}
-${(0, import_i18n16.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u52A1\u91CC\u76F4\u63A5\u586B\u8FDB\u5C55\u3002")}`);
+      throw new BotReply(`${(0, import_userFacingError5.userFacingError)(e, (0, import_i18n17.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528"))}
+${(0, import_i18n17.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u52A1\u91CC\u76F4\u63A5\u586B\u8FDB\u5C55\u3002")}`);
     }
     const wantComplete = !!draft?.complete;
     const complete = wantComplete && !!can.complete;
@@ -14711,18 +15221,18 @@ ${(0, import_i18n16.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
     const names = d?.names ?? {};
     const review = d?.review;
     const needReview = !!review?.needed;
-    const reviewers = needReview ? (review?.reviewerIds ?? []).map((id) => names[id]?.name || "").filter(Boolean).join((0, import_i18n16.t)("\u3001")) || (0, import_i18n16.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") : "";
+    const reviewers = needReview ? (review?.reviewerIds ?? []).map((id) => names[id]?.name || "").filter(Boolean).join((0, import_i18n17.t)("\u3001")) || (0, import_i18n17.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") : "";
     const pending = { kind: "progress", taskId: t.id, stamp: taskStamp(d?.task ?? t), title, complete, percent, note, reviewers, at: this.now() };
     s.pending = pending;
     const lines = [
-      (0, import_i18n16.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF08AI \u6574\u7406\uFF0C\u63D0\u4EA4\u524D\u8BF7\u6838\u5BF9\uFF09\uFF1A", { p0: title }),
-      complete ? (0, import_i18n16.t)("- \u63D0\u4EA4\u4E3A\uFF1A\u6807\u8BB0\u5B8C\u6210") : (0, import_i18n16.t)("- \u8FDB\u5EA6\uFF1A{n}%", { n: percent }),
-      (0, import_i18n16.t)("- \u8BF4\u660E\uFF1A{p0}", { p0: oneLine(note, 500) || (0, import_i18n16.t)("\uFF08\u65E0\uFF09") })
+      (0, import_i18n17.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF08AI \u6574\u7406\uFF0C\u63D0\u4EA4\u524D\u8BF7\u6838\u5BF9\uFF09\uFF1A", { p0: title }),
+      complete ? (0, import_i18n17.t)("- \u63D0\u4EA4\u4E3A\uFF1A\u6807\u8BB0\u5B8C\u6210") : (0, import_i18n17.t)("- \u8FDB\u5EA6\uFF1A{n}%", { n: percent }),
+      (0, import_i18n17.t)("- \u8BF4\u660E\uFF1A{p0}", { p0: oneLine(note, 500) || (0, import_i18n17.t)("\uFF08\u65E0\uFF09") })
     ];
-    if (wantComplete && !complete) lines.push((0, import_i18n16.t)("\uFF08\u4EFB\u52A1\u8FD8\u6CA1\u8BB0\u8FC7\u8FDB\u5EA6\uFF0C\u8981\u5148\u4EA4\u4E00\u6B21\u8FDB\u5EA6\u624D\u80FD\u6807\u8BB0\u5B8C\u6210\uFF1B\u8FD9\u6B21\u6309\u8FDB\u5EA6 {n}% \u63D0\u4EA4\uFF09", { n: percent }));
-    if (hints.length) lines.push("", (0, import_i18n16.t)("\u8FD8\u53EF\u4EE5\u8865\u5145\uFF1A"), ...hints.map((h) => `- ${h}`));
-    if (needReview) lines.push("", (0, import_i18n16.t)("\u63D0\u4EA4\u540E\u8981 {p0} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: reviewers }));
-    lines.push("", (0, import_i18n16.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u63D0\u4EA4\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F\uFF08\u60F3\u6539\u5C31\u76F4\u63A5\u91CD\u8BF4\u4E00\u904D\u8FDB\u5C55\uFF09"));
+    if (wantComplete && !complete) lines.push((0, import_i18n17.t)("\uFF08\u4EFB\u52A1\u8FD8\u6CA1\u8BB0\u8FC7\u8FDB\u5EA6\uFF0C\u8981\u5148\u4EA4\u4E00\u6B21\u8FDB\u5EA6\u624D\u80FD\u6807\u8BB0\u5B8C\u6210\uFF1B\u8FD9\u6B21\u6309\u8FDB\u5EA6 {n}% \u63D0\u4EA4\uFF09", { n: percent }));
+    if (hints.length) lines.push("", (0, import_i18n17.t)("\u8FD8\u53EF\u4EE5\u8865\u5145\uFF1A"), ...hints.map((h) => `- ${h}`));
+    if (needReview) lines.push("", (0, import_i18n17.t)("\u63D0\u4EA4\u540E\u8981 {p0} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: reviewers }));
+    lines.push("", (0, import_i18n17.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u63D0\u4EA4\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F\uFF08\u60F3\u6539\u5C31\u76F4\u63A5\u91CD\u8BF4\u4E00\u904D\u8FDB\u5C55\uFF09"));
     return lines.join("\n");
   }
   async execute(personId, p) {
@@ -14733,15 +15243,15 @@ ${(0, import_i18n16.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
       now = void 0;
     }
     if (!now || taskStamp(now) !== p.stamp) {
-      return (0, import_i18n16.t)("\u300C{p0}\u300D\u5728\u4F60\u786E\u8BA4\u524D\u6709\u4E86\u53D8\u5316\uFF08\u73B0\u5728\u662F\u300C{p1}\u300D\uFF09\uFF0C\u8FD9\u6B21\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002", { p0: p.title, p1: now ? taskStatusLabel(now.status) : (0, import_i18n16.t)("\u770B\u4E0D\u5230\u4E86") });
+      return (0, import_i18n17.t)("\u300C{p0}\u300D\u5728\u4F60\u786E\u8BA4\u524D\u6709\u4E86\u53D8\u5316\uFF08\u73B0\u5728\u662F\u300C{p1}\u300D\uFF09\uFF0C\u8FD9\u6B21\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002", { p0: p.title, p1: now ? taskStatusLabel(now.status) : (0, import_i18n17.t)("\u770B\u4E0D\u5230\u4E86") });
     }
     if (p.kind === "accept") {
       await this.call(personId, "task.accept", { id: p.taskId });
-      return (0, import_i18n16.t)("\u5DF2\u63A5\u6536\u300C{p0}\u300D\u3002\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 30%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: p.title });
+      return (0, import_i18n17.t)("\u5DF2\u63A5\u6536\u300C{p0}\u300D\u3002\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 30%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: p.title });
     }
     const r = p.complete ? await this.call(personId, "task.complete", { id: p.taskId, note: p.note }) : await this.call(personId, "task.progress", { id: p.taskId, percent: p.percent, note: p.note });
-    if (r?.pendingReview) return (0, import_i18n16.t)("\u5DF2\u63D0\u4EA4\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF0C\u7B49 {p1} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: p.title, p1: p.reviewers || (0, import_i18n16.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") });
-    return p.complete ? (0, import_i18n16.t)("\u5DF2\u628A\u300C{p0}\u300D\u6807\u8BB0\u5B8C\u6210\u3002", { p0: p.title }) : (0, import_i18n16.t)("\u5DF2\u628A\u300C{p0}\u300D\u7684\u8FDB\u5EA6\u66F4\u65B0\u5230 {n}%\u3002", { p0: p.title, n: r && Number.isFinite(Number(r.percent)) ? Number(r.percent) : p.percent });
+    if (r?.pendingReview) return (0, import_i18n17.t)("\u5DF2\u63D0\u4EA4\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF0C\u7B49 {p1} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: p.title, p1: p.reviewers || (0, import_i18n17.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") });
+    return p.complete ? (0, import_i18n17.t)("\u5DF2\u628A\u300C{p0}\u300D\u6807\u8BB0\u5B8C\u6210\u3002", { p0: p.title }) : (0, import_i18n17.t)("\u5DF2\u628A\u300C{p0}\u300D\u7684\u8FDB\u5EA6\u66F4\u65B0\u5230 {n}%\u3002", { p0: p.title, n: r && Number.isFinite(Number(r.percent)) ? Number(r.percent) : p.percent });
   }
 };
 
@@ -14749,7 +15259,7 @@ ${(0, import_i18n16.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
 var import_node_fs3 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path3 = require("node:path");
-var import_i18n17 = require("npm:@totalclaw/i18n");
+var import_i18n18 = require("npm:@totalclaw/i18n");
 var CLIP_PAD_SEC = 0.2;
 var CLIP_GAP_SEC = 0.5;
 var CLIP_MAX_SEGMENTS = 500;
@@ -14828,7 +15338,7 @@ function fileClock(sec) {
   const h = Math.floor(t / 3600);
   const m = Math.floor(t % 3600 / 60);
   const s = String(t % 60).padStart(2, "0");
-  return h > 0 ? (0, import_i18n17.t)("{h}\u65F6{m}\u5206{s}\u79D2", { h, m: String(m).padStart(2, "0"), s }) : (0, import_i18n17.t)("{m}\u5206{s}\u79D2", { m, s });
+  return h > 0 ? (0, import_i18n18.t)("{h}\u65F6{m}\u5206{s}\u79D2", { h, m: String(m).padStart(2, "0"), s }) : (0, import_i18n18.t)("{m}\u5206{s}\u79D2", { m, s });
 }
 function textClock(sec) {
   const t = Math.max(0, Math.floor(sec));
@@ -14838,19 +15348,19 @@ function textClock(sec) {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 function clipBaseName(meetingTitle, segs) {
-  const title = meetingTitle.trim() || (0, import_i18n17.t)("\u4F1A\u8BAE");
+  const title = meetingTitle.trim() || (0, import_i18n18.t)("\u4F1A\u8BAE");
   if (segs.length === 1) {
     const s = segs[0];
     return sanitizeFileName(`${title}_${s.speakerName}_${fileClock(s.start)}-${fileClock(s.end)}`);
   }
   const names = [...new Set(segs.map((s) => s.speakerName))];
-  const n = (0, import_i18n17.t)("\u6240\u9009{n}\u6BB5", { n: segs.length });
+  const n = (0, import_i18n18.t)("\u6240\u9009{n}\u6BB5", { n: segs.length });
   return sanitizeFileName(names.length === 1 ? `${title}_${names[0]}_${n}` : `${title}_${n}`);
 }
 function clipsText(o) {
-  const lines = [(0, import_i18n17.t)("\u4F1A\u8BAE\uFF1A{p0}", { p0: o.meetingTitle })];
-  if (o.meetingTime) lines.push((0, import_i18n17.t)("\u4F1A\u8BAE\u65F6\u95F4\uFF1A{p0}", { p0: o.meetingTime }));
-  lines.push((0, import_i18n17.t)("\u5BFC\u51FA {n} \u6BB5\u53D1\u8A00\uFF08\u6309\u65F6\u95F4\u987A\u5E8F\uFF0C\u5F55\u97F3\u91CC\u6BB5\u4E0E\u6BB5\u4E4B\u95F4\u6709\u7EA6 0.5 \u79D2\u9759\u97F3\uFF09", { n: o.segs.length }));
+  const lines = [(0, import_i18n18.t)("\u4F1A\u8BAE\uFF1A{p0}", { p0: o.meetingTitle })];
+  if (o.meetingTime) lines.push((0, import_i18n18.t)("\u4F1A\u8BAE\u65F6\u95F4\uFF1A{p0}", { p0: o.meetingTime }));
+  lines.push((0, import_i18n18.t)("\u5BFC\u51FA {n} \u6BB5\u53D1\u8A00\uFF08\u6309\u65F6\u95F4\u987A\u5E8F\uFF0C\u5F55\u97F3\u91CC\u6BB5\u4E0E\u6BB5\u4E4B\u95F4\u6709\u7EA6 0.5 \u79D2\u9759\u97F3\uFF09", { n: o.segs.length }));
   if (o.note) lines.push(o.note);
   lines.push("");
   for (const s of o.segs) {
@@ -14941,7 +15451,7 @@ function writeAll(fd, buf, pos) {
 }
 async function renderClips(o) {
   const { pieces, signal } = o;
-  if (!pieces.length) throw new Error((0, import_i18n17.t)("\u8BF7\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u53D1\u8A00"));
+  if (!pieces.length) throw new Error((0, import_i18n18.t)("\u8BF7\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u53D1\u8A00"));
   const useSrc = !!(o.ffmpeg && o.sources?.length);
   const probes = /* @__PURE__ */ new Map();
   if (useSrc) {
@@ -14997,8 +15507,8 @@ async function renderClips(o) {
       }
       pos = writeAll(fd, data, pos);
     }
-    if (missingCopy && !fromOriginal && !fromCopy) throw new Error((0, import_i18n17.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
-    if (missingCopy) throw new Error((0, import_i18n17.t)("\u6709\u51E0\u6BB5\u5728\u539F\u59CB\u5F55\u97F3\u91CC\u622A\u53D6\u5931\u8D25\uFF0C\u8F6C\u5199\u526F\u672C\u4E5F\u4E0D\u5728\u4E86\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
+    if (missingCopy && !fromOriginal && !fromCopy) throw new Error((0, import_i18n18.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
+    if (missingCopy) throw new Error((0, import_i18n18.t)("\u6709\u51E0\u6BB5\u5728\u539F\u59CB\u5F55\u97F3\u91CC\u622A\u53D6\u5931\u8D25\uFF0C\u8F6C\u5199\u526F\u672C\u4E5F\u4E0D\u5728\u4E86\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
     writeAll(fd, header(pos - 44, rate, channels), 0);
     (0, import_node_fs3.closeSync)(fd);
     fd = null;
@@ -15020,510 +15530,12 @@ async function renderClips(o) {
   }
   const info = readWavInfo(o.outPath);
   const from = fromCopy === 0 ? "original" : fromOriginal === 0 ? "transcode16k" : "mixed";
-  const note = from === "original" ? void 0 : !useSrc ? (0, import_i18n17.t)("\u539F\u59CB\u5F55\u97F3\u4E0D\u53EF\u7528\uFF08\u6216\u8FD9\u573A\u4F1A\u8BAE\u7684\u65F6\u95F4\u8F74\u5BF9\u4E0D\u4E0A\u539F\u59CB\u6587\u4EF6\uFF09\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C\u5BFC\u51FA\uFF0C\u97F3\u8D28\u4F1A\u5DEE\u4E00\u4E9B") : (0, import_i18n17.t)("\u6709 {n} \u6BB5\u6CA1\u80FD\u4ECE\u539F\u59CB\u5F55\u97F3\u622A\u53D6\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C", { n: fromCopy });
+  const note = from === "original" ? void 0 : !useSrc ? (0, import_i18n18.t)("\u539F\u59CB\u5F55\u97F3\u4E0D\u53EF\u7528\uFF08\u6216\u8FD9\u573A\u4F1A\u8BAE\u7684\u65F6\u95F4\u8F74\u5BF9\u4E0D\u4E0A\u539F\u59CB\u6587\u4EF6\uFF09\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C\u5BFC\u51FA\uFF0C\u97F3\u8D28\u4F1A\u5DEE\u4E00\u4E9B") : (0, import_i18n18.t)("\u6709 {n} \u6BB5\u6CA1\u80FD\u4ECE\u539F\u59CB\u5F55\u97F3\u622A\u53D6\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C", { n: fromCopy });
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 init_hotwordModel();
-
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
-var import_node_crypto3 = require("node:crypto");
-var import_i18n18 = require("npm:@totalclaw/i18n");
-var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
-var WECOM_API_BASE = "https://qyapi.weixin.qq.com/cgi-bin";
-var TEXTCARD_LIMITS = { title: 128, description: 512, btntxt: 4, urlBytes: 2048 };
-var MAX_TOUSER = 1e3;
-var REQUEST_TIMEOUT_MS2 = 15e3;
-var TOKEN_EARLY_MS = 5 * 60 * 1e3;
-var CONCURRENCY = 4;
-var TOKEN_INVALID_CODES = /* @__PURE__ */ new Set([40014, 42001]);
-var FALLBACK_CODES = /* @__PURE__ */ new Set([48009, 48005]);
-var SKIP_ONE_CODES = /* @__PURE__ */ new Set([60003, 60011, 60123, 60111, 40003, 60021, 60030, 92e3]);
-var WecomApiError = class extends Error {
-  constructor(message, errcode, errmsg, api) {
-    super(message);
-    this.errcode = errcode;
-    this.errmsg = errmsg;
-    this.api = api;
-    this.name = "WecomApiError";
-  }
-  /** 这次是从哪条路出去的 */
-  route = "direct";
-  /** 走转发时：通道还没建起来就失败了（请求肯定没到企微） */
-  notSent = false;
-  /** 走转发时通道给的原因类别（wecomRelay.ts 的 WecomRelayErrorCode） */
-  relayCode = "";
-};
-var IP_NOT_TRUSTED = 60020;
-var ipIn = (errmsg) => /from ip:\s*([0-9a-fA-F.:]+)/i.exec(errmsg)?.[1] ?? "";
-function wecomErrorText(errcode, errmsg = "") {
-  const ip = ipIn(errmsg);
-  switch (errcode) {
-    case -1:
-      return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
-    case 40001:
-    case 40091:
-      return (0, import_i18n18.t)("Secret \u4E0D\u6B63\u786E\uFF1A\u8BF7\u786E\u8BA4\u586B\u7684\u662F\u8FD9\u4E2A\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF08\u6CA1\u6709\u88AB\u91CD\u7F6E\uFF09\uFF0C\u4E14\u5E94\u7528\u6CA1\u6709\u505C\u7528");
-    case 40013:
-      return (0, import_i18n18.t)("CorpID \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u6211\u7684\u4F01\u4E1A \u2192 \u4F01\u4E1A\u4FE1\u606F\u300D\u5E95\u90E8\u590D\u5236\u4F01\u4E1A ID");
-    case 41002:
-      return (0, import_i18n18.t)("\u6CA1\u6709\u586B\u5199 CorpID");
-    case 41004:
-      return (0, import_i18n18.t)("\u6CA1\u6709\u586B\u5199 Secret");
-    case 40014:
-    case 42001:
-      return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8BBF\u95EE\u4EE4\u724C\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u8BD5");
-    case 40056:
-      return (0, import_i18n18.t)("AgentId \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B AgentId");
-    case 301002:
-      return (0, import_i18n18.t)("AgentId \u4E0E Secret \u4E0D\u5C5E\u4E8E\u540C\u4E00\u4E2A\u5E94\u7528\uFF1A\u8BF7\u6838\u5BF9\u4E24\u8005\u90FD\u53D6\u81EA\u540C\u4E00\u4E2A\u81EA\u5EFA\u5E94\u7528");
-    case 60020:
-      return ip ? (0, import_i18n18.t)("\u672C\u673A\u51FA\u53E3 IP\uFF08{p0}\uFF09\u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u5B83\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548", { p0: ip }) : (0, import_i18n18.t)("\u672C\u673A\u51FA\u53E3 IP \u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u672C\u673A\u7684\u51FA\u53E3 IP\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548");
-    case 48002:
-      return (0, import_i18n18.t)("\u5E94\u7528\u6CA1\u6709\u8C03\u7528\u8FD9\u4E2A\u63A5\u53E3\u7684\u6743\u9650\uFF1A\u8BF7\u68C0\u67E5\u5E94\u7528\u7684\u901A\u8BAF\u5F55\u8BFB\u53D6\u6743\u9650\u4E0E\u63A5\u53E3\u6743\u9650");
-    case 48008:
-      return (0, import_i18n18.t)("\u5F53\u524D Secret \u53EA\u6709\u901A\u8BAF\u5F55\u7F16\u8F91\u6388\u6743\uFF0C\u4E0D\u80FD\u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret");
-    case 48009:
-      return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u4E0D\u518D\u5141\u8BB8\u300C\u901A\u8BAF\u5F55\u540C\u6B65\u300DSecret \u4ECE\u65B0 IP \u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF0C\u5E76\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
-    case 48001:
-      return (0, import_i18n18.t)("\u8FD9\u4E2A\u63A5\u53E3\u529F\u80FD\u672A\u6388\u6743");
-    case 48005:
-      return (0, import_i18n18.t)("\u8FD9\u4E2A\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5DF2\u505C\u7528");
-    case 48006:
-      return (0, import_i18n18.t)("\u5E94\u7528\u7684\u63A5\u53E3\u6743\u9650\u5DF2\u88AB\u6536\u56DE\uFF08\u5E94\u7528\u957F\u671F\u672A\u4F7F\u7528\uFF09\uFF1A\u8BF7\u7BA1\u7406\u5458\u5728\u540E\u53F0\u91CD\u65B0\u542F\u7528\u5E94\u7528");
-    case 50003:
-      return (0, import_i18n18.t)("\u5E94\u7528\u5DF2\u88AB\u7981\u7528\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u542F\u7528\u8BE5\u5E94\u7528");
-    case 60011:
-      return (0, import_i18n18.t)("\u6CA1\u6709\u901A\u8BAF\u5F55\u6743\u9650\uFF1A\u8981\u8BFB\u53D6\u7684\u90E8\u95E8\u6216\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF0C\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
-    case 60021:
-    case 60030:
-    case 92e3:
-      return (0, import_i18n18.t)("\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF1A\u8BF7\u6269\u5927\u5E94\u7528\u53EF\u89C1\u8303\u56F4");
-    case 60003:
-      return (0, import_i18n18.t)("\u90E8\u95E8\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u88AB\u5220\u9664\u6216\u4E0D\u5728\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
-    case 60111:
-      return (0, import_i18n18.t)("\u6210\u5458\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
-    case 40003:
-      return (0, import_i18n18.t)("\u6210\u5458 UserID \u65E0\u6548\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\u6216\u4E0D\u5728\u901A\u8BAF\u5F55\u4E2D\uFF09");
-    case 81013:
-      return (0, import_i18n18.t)("\u63A5\u6536\u4EBA\u5168\u90E8\u65E0\u6548\uFF1A\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185");
-    case 82001:
-      return (0, import_i18n18.t)("\u6CA1\u6709\u53EF\u53D1\u9001\u7684\u63A5\u6536\u4EBA");
-    case 45009:
-      return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8C03\u7528\u6B21\u6570\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
-    case 45033:
-      return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5E76\u53D1\u8C03\u7528\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
-    case 40058:
-      return (0, import_i18n18.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
-    default:
-      return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
-  }
-}
-var tokenCache = /* @__PURE__ */ new Map();
-var tokenInflight = /* @__PURE__ */ new Map();
-var routeCache = /* @__PURE__ */ new Map();
-function wecomUntrustedText(relayIp, localIp, relayReason = "") {
-  if (!relayReason) {
-    return (0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7684\u300C\u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u8FD8\u6CA1\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A {p0}\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548\u3002\u5168\u516C\u53F8\u53EA\u7528\u52A0\u8FD9\u4E00\u6B21\uFF0C\u4EE5\u540E\u6362\u7535\u8111\u3001\u6362\u7F51\u7EDC\u3001\u65B0\u540C\u4E8B\u88C5\u673A\u90FD\u4E0D\u7528\u518D\u6539\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp });
-  }
-  return (0, import_i18n18.t)("\u4F01\u4E1A\u53EF\u4FE1 IP \u91CC\u8981\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP {p0}\uFF08\u5168\u516C\u53F8\u53EA\u7528\u52A0\u4E00\u6B21\uFF0C\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\uFF09\u3002\u8FD9\u4E00\u6B21\u672C\u673A\u76F4\u8FDE\u88AB\u4F01\u4E1A\u5FAE\u4FE1\u62D2\u7EDD\uFF08\u672C\u673A\u51FA\u53E3 IP {p1} \u4E0D\u5728\u53EF\u4FE1 IP \u91CC\uFF09\uFF0C\u6539\u4ECE\u8F6C\u53D1\u670D\u52A1\u5668\u51FA\u53BB\u4E5F\u6CA1\u6210\u529F\uFF1A{p2}\u3002\u8BF7\u7A0D\u540E\u91CD\u8BD5\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp, p1: localIp || "-", p2: relayReason });
-}
-var str = (v) => v === void 0 || v === null ? "" : String(v);
-async function mapLimit(items, limit, fn) {
-  const out = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
-}
-var WecomClient = class {
-  cfg;
-  fetchImpl;
-  cacheKey;
-  relay;
-  log;
-  constructor(cfg, fetchImpl, opts) {
-    this.cfg = { corpId: str(cfg?.corpId).trim(), agentId: str(cfg?.agentId).trim(), secret: str(cfg?.secret).trim() };
-    this.fetchImpl = fetchImpl ?? ((...a) => globalThis.fetch(...a));
-    this.cacheKey = (0, import_node_crypto3.createHash)("sha256").update(`${this.cfg.corpId}\0${this.cfg.secret}`).digest("hex");
-    this.relay = opts?.relay ?? null;
-    this.log = opts?.log ?? null;
-  }
-  /** 现在走的是哪条路（没走通过任何一条时是 direct） */
-  route() {
-    return routeCache.get(this.cacheKey) ?? "direct";
-  }
-  /** 校验配置：能取到令牌、AgentId 与 Secret 属于同一个应用、出口 IP 在可信 IP 里（直连或经转发服务器，有一条通就行） */
-  async test() {
-    try {
-      this.checkConfig(true);
-      const agent = await this.call(
-        "agent/get",
-        { query: { agentid: this.cfg.agentId } }
-      );
-      if (agent.close === 1) return { ok: false, error: wecomErrorText(50003), agentName: agent.name };
-      const visible = (agent.allow_userinfos?.user?.length ?? 0) + (agent.allow_partys?.partyid?.length ?? 0) + (agent.allow_tags?.tagid?.length ?? 0);
-      if (agent.allow_userinfos || agent.allow_partys || agent.allow_tags) {
-        if (visible === 0) return { ok: false, error: (0, import_i18n18.t)("\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u4E3A\u7A7A\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"), agentName: agent.name };
-      }
-      return { ok: true, agentName: agent.name, ...this.relay ? { route: this.route() } : {} };
-    } catch (e) {
-      return { ok: false, error: (0, import_userFacingError5.userFacingError)(e, (0, import_i18n18.t)("\u8FDE\u63A5\u5931\u8D25")) };
-    }
-  }
-  /** 全量拉通讯录：部门（上级、负责人顺序）、成员（主部门、职务、直属上级）。失败抛中文错误 */
-  async fetchOrg() {
-    this.checkConfig(false);
-    const wxDepts = await this.fetchDepts();
-    if (!wxDepts.length) throw new Error((0, import_i18n18.t)("\u6CA1\u6709\u8BFB\u5230\u4EFB\u4F55\u90E8\u95E8\uFF1A\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"));
-    const users = await this.fetchUsers(wxDepts.map((d) => str(d.id)));
-    const depts = wxDepts.map((d) => {
-      const parent = str(d.parentid);
-      return {
-        id: str(d.id),
-        name: d.name ? String(d.name) : str(d.id),
-        ...parent && parent !== "0" ? { parentId: parent } : {},
-        leaderIds: Array.isArray(d.department_leader) ? d.department_leader.map(String).filter(Boolean) : []
-      };
-    });
-    const derived = /* @__PURE__ */ new Map();
-    for (const u of users) {
-      (u.department ?? []).forEach((dep, i) => {
-        if (u.is_leader_in_dept?.[i] !== 1) return;
-        const k = str(dep);
-        const list = derived.get(k) ?? [];
-        list.push({ id: u.userid, order: Number(u.order?.[i] ?? 0) || 0 });
-        derived.set(k, list);
-      });
-    }
-    for (const d of depts) {
-      if (d.leaderIds.length) continue;
-      const list = derived.get(d.id);
-      if (list?.length) d.leaderIds = list.sort((a, b) => b.order - a.order || a.id.localeCompare(b.id)).map((x) => x.id);
-    }
-    const deptIds = new Set(depts.map((d) => d.id));
-    const people = users.map((u) => {
-      const ownDepts = (u.department ?? []).map(str).filter(Boolean);
-      const main = str(u.main_department);
-      const deptId = (main && (deptIds.has(main) || !ownDepts.length) ? main : "") || ownDepts.find((x) => deptIds.has(x)) || ownDepts[0] || "";
-      const leader = Array.isArray(u.direct_leader) ? str(u.direct_leader[0]) : "";
-      const p = { id: u.userid, name: u.name ? String(u.name) : u.userid, deptId, wecomUserId: u.userid };
-      if (u.position) p.title = String(u.position);
-      if (leader) p.leaderId = leader;
-      return p;
-    });
-    return { depts, people };
-  }
-  /** 发 textcard 卡片。toUserIds 是企微 userid（'@all' = 应用可见范围内全员）。不抛错，失败在 error 里 */
-  async sendCard(toUserIds, card) {
-    try {
-      this.checkConfig(true);
-      const users = [...new Set(toUserIds.map((x) => str(x).trim()).filter(Boolean))];
-      if (!users.length) return { ok: false, error: wecomErrorText(82001) };
-      const url = str(card.url).trim();
-      if (!/^https?:\/\//i.test(url)) return { ok: false, error: (0, import_i18n18.t)("\u5361\u7247\u94FE\u63A5\u9700\u8981\u4EE5 http:// \u6216 https:// \u5F00\u5934\uFF08\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\u6216\u914D\u7F6E\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF09") };
-      if (Buffer.byteLength(url, "utf8") > TEXTCARD_LIMITS.urlBytes) return { ok: false, error: (0, import_i18n18.t)("\u5361\u7247\u94FE\u63A5\u592A\u957F\uFF08\u8D85\u8FC7 2048 \u5B57\u8282\uFF09") };
-      const textcard = {
-        title: clipChars(str(card.title).trim() || " ", TEXTCARD_LIMITS.title),
-        description: formatTextcardDescription(str(card.description)),
-        url,
-        btntxt: clipChars(str(card.btntxt).trim() || (0, import_i18n18.t)("\u8BE6\u60C5"), TEXTCARD_LIMITS.btntxt, "")
-      };
-      const chunks = users.includes("@all") ? [["@all"]] : [];
-      if (!chunks.length) for (let i = 0; i < users.length; i += MAX_TOUSER) chunks.push(users.slice(i, i + MAX_TOUSER));
-      const invalid = [];
-      for (const chunk of chunks) {
-        const r = await this.call("message/send", {
-          method: "POST",
-          body: { touser: chunk.join("|"), msgtype: "textcard", agentid: Number(this.cfg.agentId), textcard }
-        });
-        for (const s of [r.invaliduser, r.unlicenseduser]) if (s) invalid.push(...String(s).split("|").filter(Boolean));
-      }
-      return invalid.length ? { ok: true, invalidUsers: [...new Set(invalid)] } : { ok: true };
-    } catch (e) {
-      return { ok: false, error: (0, import_userFacingError5.userFacingError)(e, (0, import_i18n18.t)("\u53D1\u9001\u5931\u8D25")) };
-    }
-  }
-  // ── 内部 ───────────────────────────────────────────
-  checkConfig(needAgent) {
-    if (!this.cfg.corpId) throw new Error(wecomErrorText(41002));
-    if (!this.cfg.secret) throw new Error(wecomErrorText(41004));
-    if (needAgent && !/^\d+$/.test(this.cfg.agentId)) throw new Error((0, import_i18n18.t)("AgentId \u5E94\u4E3A\u6570\u5B57\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B"));
-  }
-  async fetchDepts() {
-    try {
-      const r = await this.call("department/list");
-      return r.department ?? [];
-    } catch (e) {
-      if (!(e instanceof WecomApiError) || !FALLBACK_CODES.has(e.errcode)) throw e;
-    }
-    const ids = (await this.call("department/simplelist")).department_id ?? [];
-    return mapLimit(ids, CONCURRENCY, async (d) => {
-      try {
-        const one = (await this.call("department/get", { query: { id: str(d.id) } })).department;
-        return { ...d, ...one ?? {} };
-      } catch (err) {
-        if (err instanceof WecomApiError && SKIP_ONE_CODES.has(err.errcode)) return d;
-        throw err;
-      }
-    });
-  }
-  async fetchUsers(deptIds) {
-    const byId = /* @__PURE__ */ new Map();
-    const add = (u) => {
-      if (!u?.userid || u.status === 5) return;
-      if (!byId.has(u.userid)) byId.set(u.userid, u);
-    };
-    try {
-      const skipped = [];
-      const lists = await mapLimit(deptIds, CONCURRENCY, async (id) => {
-        try {
-          return (await this.call("user/list", { query: { department_id: id } })).userlist ?? [];
-        } catch (err) {
-          if (err instanceof WecomApiError && SKIP_ONE_CODES.has(err.errcode)) {
-            skipped.push(err);
-            return null;
-          }
-          throw err;
-        }
-      });
-      if (skipped.length && lists.every((l) => l === null)) throw skipped[0];
-      for (const list of lists) for (const u of list ?? []) add(u);
-      return [...byId.values()];
-    } catch (e) {
-      if (!(e instanceof WecomApiError) || !FALLBACK_CODES.has(e.errcode)) throw e;
-    }
-    const userIds = /* @__PURE__ */ new Set();
-    let cursor = "";
-    for (let page = 0; page < 1e3; page += 1) {
-      const r = await this.call("user/list_id", {
-        method: "POST",
-        body: cursor ? { cursor, limit: 1e4 } : { limit: 1e4 }
-      });
-      for (const du of r.dept_user ?? []) if (du?.userid) userIds.add(du.userid);
-      cursor = str(r.next_cursor);
-      if (!cursor) break;
-    }
-    const users = await mapLimit([...userIds], CONCURRENCY, async (userid) => {
-      try {
-        return await this.call("user/get", { query: { userid } });
-      } catch (err) {
-        if (err instanceof WecomApiError && SKIP_ONE_CODES.has(err.errcode)) return null;
-        throw err;
-      }
-    });
-    for (const u of users) if (u) add(u);
-    return [...byId.values()];
-  }
-  async token(force = false) {
-    const now = Date.now();
-    const hit = tokenCache.get(this.cacheKey);
-    if (!force && hit && hit.expiresAt > now) return hit.token;
-    const running = tokenInflight.get(this.cacheKey);
-    if (running) return running;
-    const p = (async () => {
-      const r = await this.request("gettoken", "GET", {
-        corpid: this.cfg.corpId,
-        corpsecret: this.cfg.secret
-      });
-      if (!r.access_token) throw new WecomApiError((0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6709\u8FD4\u56DE\u8BBF\u95EE\u4EE4\u724C"), -2, "", "gettoken");
-      const ttlMs = Math.max(6e4, (Number(r.expires_in) || 7200) * 1e3 - TOKEN_EARLY_MS);
-      tokenCache.set(this.cacheKey, { token: r.access_token, expiresAt: Date.now() + ttlMs });
-      return r.access_token;
-    })();
-    tokenInflight.set(this.cacheKey, p);
-    try {
-      return await p;
-    } finally {
-      tokenInflight.delete(this.cacheKey);
-    }
-  }
-  /** 带令牌调接口：令牌失效（42001 / 40014）时作废缓存、换新令牌重试一次 */
-  async call(api, o = {}) {
-    for (let attempt = 0; ; attempt += 1) {
-      const token = await this.token(attempt > 0);
-      try {
-        return await this.request(api, o.method ?? "GET", { ...o.query ?? {}, access_token: token }, o.body);
-      } catch (e) {
-        if (attempt === 0 && e instanceof WecomApiError && TOKEN_INVALID_CODES.has(e.errcode)) {
-          tokenCache.delete(this.cacheKey);
-          continue;
-        }
-        throw e;
-      }
-    }
-  }
-  /**
-   * 发一个请求：先走记住的那条路（没记住就直连）；这条路被企微以 IP 不可信拒绝、或转发通道没建起来时，
-   * 同一个请求换另一条路再发一次。换路只在「企微肯定没执行这个请求」时做，所以写接口不会被执行两遍。
-   */
-  async request(api, method, query, body) {
-    const relay = this.relay?.ready() ? this.relay : null;
-    const first = relay && routeCache.get(this.cacheKey) === "relay" ? "relay" : "direct";
-    try {
-      return await this.requestVia(first, api, method, query, body);
-    } catch (e1) {
-      if (!relay || !(e1 instanceof WecomApiError) || !canSwitch(e1, method)) throw e1;
-      const second = first === "direct" ? "relay" : "direct";
-      let out;
-      try {
-        out = await this.requestVia(second, api, method, query, body);
-      } catch (e2) {
-        if (e2 instanceof WecomApiError && e2.errcode !== IP_NOT_TRUSTED && e2.errcode !== -2) {
-          routeCache.set(this.cacheKey, second);
-          throw e2;
-        }
-        throw bothFailed(e1, e2, relay, api);
-      }
-      routeCache.set(this.cacheKey, second);
-      return out;
-    }
-  }
-  async requestVia(route, api, method, query, body) {
-    const qs = new URLSearchParams(query).toString();
-    const url = `${WECOM_API_BASE}/${api}${qs ? `?${qs}` : ""}`;
-    const tag = (e, notSent = false) => {
-      e.route = route;
-      e.notSent = notSent;
-      return e;
-    };
-    const init = {
-      method,
-      headers: body === void 0 ? void 0 : { "Content-Type": "application/json; charset=utf-8" },
-      body: body === void 0 ? void 0 : JSON.stringify(body),
-      signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS2) : void 0
-    };
-    let res;
-    try {
-      res = route === "relay" && this.relay ? await this.relay.fetch(url, init) : await this.fetchImpl(url, init);
-    } catch (e) {
-      const reason = e?.name === "TimeoutError" ? (0, import_i18n18.t)("\u8BF7\u6C42\u8D85\u65F6") : str(e?.message) || "network";
-      if (route === "relay") {
-        const re = e;
-        try {
-          this.log?.("wecom relay request failed", { api, method, code: re.code, phase: re.phase, detail: re.detail || str(e?.message) });
-        } catch {
-        }
-        const sent = re.phase !== "connect";
-        const msg = sent && method === "POST" ? (0, import_i18n18.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u53D1\u9001\u65F6\u8FDE\u63A5\u65AD\u5F00\uFF0C\u8FD9\u6761\u6D88\u606F\u53EF\u80FD\u5DF2\u7ECF\u53D1\u51FA\uFF1A\u8BF7\u5148\u786E\u8BA4\u5BF9\u65B9\u6709\u6CA1\u6709\u6536\u5230\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u91CD\u53D1") : (0, import_i18n18.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason });
-        const err = tag(new WecomApiError(msg, -2, reason, api), !sent);
-        err.relayCode = str(re.code);
-        throw err;
-      }
-      throw tag(new WecomApiError((0, import_i18n18.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api));
-    }
-    if (!res.ok) throw tag(new WecomApiError((0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }), -2, `HTTP ${res.status}`, api));
-    let data;
-    try {
-      data = await res.json();
-    } catch {
-      throw tag(new WecomApiError((0, import_i18n18.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790"), -2, "bad json", api));
-    }
-    const code = Number(data?.errcode ?? 0);
-    if (code !== 0) throw tag(new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api));
-    return data;
-  }
-};
-function relayReasonText(e) {
-  switch (e.relayCode) {
-    case "signed-out":
-      return (0, import_i18n18.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7");
-    case "denied":
-      return (0, import_i18n18.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
-    case "busy":
-      return (0, import_i18n18.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9");
-    case "tls":
-      return (0, import_i18n18.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765");
-    case "unreachable":
-      return (0, import_i18n18.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668");
-    default:
-      return (0, import_i18n18.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528");
-  }
-}
-function canSwitch(e, method) {
-  if (e.errcode === IP_NOT_TRUSTED) return true;
-  return e.route === "relay" && e.errcode === -2 && (e.notSent || method === "GET");
-}
-function bothFailed(e1, e2, relay, api) {
-  const pick = (r) => [e1, e2].find((e) => e instanceof WecomApiError && e.route === r) ?? null;
-  const viaRelay = pick("relay");
-  const direct = pick("direct");
-  if (!viaRelay || !direct) return e2;
-  const relayIp = (viaRelay.errcode === IP_NOT_TRUSTED ? ipIn(viaRelay.errmsg) : "") || relay.ips()[0] || "";
-  const localIp = direct.errcode === IP_NOT_TRUSTED ? ipIn(direct.errmsg) : "";
-  if (viaRelay.errcode === IP_NOT_TRUSTED && relayIp) {
-    const err = new WecomApiError(wecomUntrustedText(relayIp, localIp), IP_NOT_TRUSTED, viaRelay.errmsg, api);
-    err.route = "relay";
-    return err;
-  }
-  if (direct.errcode === IP_NOT_TRUSTED && relayIp) {
-    return new WecomApiError(wecomUntrustedText(relayIp, localIp, relayReasonText(viaRelay)), IP_NOT_TRUSTED, direct.errmsg, api);
-  }
-  return direct;
-}
-var HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-var escapeCardText = (s) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
-function clipChars(s, max, ellipsis = "\u2026") {
-  const cps = Array.from(s);
-  if (cps.length <= max) return s;
-  const keep = Math.max(0, max - Array.from(ellipsis).length);
-  return cps.slice(0, keep).join("") + ellipsis;
-}
-var isCardMarkup = (s) => /<div\b[^>]*>|<br\s*\/?>/i.test(s);
-function formatTextcardDescription(raw) {
-  const max = TEXTCARD_LIMITS.description;
-  const len = (s2) => Array.from(s2).length;
-  const fromPlain = (plain) => plain.split("\n").map((l) => l.trim()).filter(Boolean).map(escapeCardText).join("<br>");
-  const fitPlain = (plain) => {
-    const whole = fromPlain(plain);
-    if (len(whole) <= max) return whole || " ";
-    const cps = Array.from(plain);
-    let lo = 0;
-    let hi = cps.length;
-    while (lo < hi) {
-      const mid = Math.ceil((lo + hi) / 2);
-      if (len(fromPlain(cps.slice(0, mid).join(""))) + 1 <= max) lo = mid;
-      else hi = mid - 1;
-    }
-    return `${fromPlain(cps.slice(0, lo).join(""))}\u2026`;
-  };
-  if (!isCardMarkup(raw)) return fitPlain(raw.replace(/\r\n?/g, "\n"));
-  const s = raw.trim();
-  if (len(s) <= max) return s;
-  const blockRe = /<div\b[^>]*>[\s\S]*?<\/div>/gi;
-  const blocks = s.match(blockRe) ?? [];
-  if (blocks.length && !s.replace(blockRe, "").trim()) {
-    const kept = [...blocks];
-    while (kept.length > 1 && len(kept.join("")) > max) kept.pop();
-    if (len(kept.join("")) <= max) return kept.join("");
-  }
-  const unescaped = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/div>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot);/g, (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[k] ?? "");
-  return fitPlain(unescaped);
-}
-function diffOrg(prev, next) {
-  const before = new Map((prev?.people ?? []).map((p) => [p.id, p]));
-  const after = new Map((next?.people ?? []).map((p) => [p.id, p]));
-  const added = [];
-  const changed = [];
-  const left = [];
-  const norm3 = (v) => (v ?? "").trim();
-  for (const [id, p] of after) {
-    const old = before.get(id);
-    if (!old || old.left) {
-      added.push(id);
-      continue;
-    }
-    if (norm3(old.name) !== norm3(p.name) || norm3(old.deptId) !== norm3(p.deptId) || norm3(old.title) !== norm3(p.title) || norm3(old.leaderId) !== norm3(p.leaderId) || norm3(old.wecomUserId) !== norm3(p.wecomUserId)) changed.push(id);
-  }
-  for (const [id, p] of before) if (!p.left && !after.has(id)) left.push(id);
-  return { added, changed, left };
-}
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
 var import_i18n19 = require("npm:@totalclaw/i18n");
@@ -21312,6 +21324,30 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
 ]);
 var wecomIdOf = (p) => p.wecomUserId || p.id;
 var PRE_BIND_OK = /* @__PURE__ */ new Set(["boot", "setup.status", "people.list", "identity.bind", "org.sync", "org.import", "wecom.save", "wecom.secret.reveal", "wecom.test", "wecom.relay", "settings.get", "mobile.status"]);
+var MANAGED_SYNC_EVERY_MS = 12 * 36e5;
+var MANAGED_RETRY_MS = 10 * 6e4;
+var MANAGED_CFG_RETRY_MS = 6e4;
+var managedWecomMessage = () => (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7531\u4F01\u4E1A\u7BA1\u7406\u7EDF\u4E00\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FEE\u6539");
+function companyDirToOrg(d) {
+  const depts = d.depts.map((x) => ({ id: x.id, name: x.name, ...x.parentId ? { parentId: x.parentId } : {}, leaderIds: [...x.leaderIds || []] }));
+  const known = new Set(depts.map((x) => x.id));
+  const orphanId = "d_unassigned";
+  let orphan = false;
+  const people = d.people.map((p) => {
+    const deptId = p.deptId && known.has(p.deptId) ? p.deptId : orphanId;
+    if (deptId === orphanId) orphan = true;
+    return {
+      id: p.id,
+      name: p.name,
+      deptId,
+      ...p.title ? { title: p.title } : {},
+      ...p.leaderId ? { leaderId: p.leaderId } : {},
+      .../^p_[0-9a-f]{10}$/.test(p.id) ? {} : { wecomUserId: p.id }
+    };
+  });
+  if (orphan && !known.has(orphanId)) depts.push({ id: orphanId, name: (0, import_i18n23.t)("\u672A\u5206\u914D\u90E8\u95E8"), leaderIds: [] });
+  return { depts, people };
+}
 var PC_SELF = Symbol("pc-self");
 var PC_ONLY_IPC = /* @__PURE__ */ new Set(["meeting.pickFiles", "meeting.exportAudio", "meeting.exportClips", "file.open", "voiceprint.import", "org.importFile", "task.pickAttachments", "task.attachment.open", "task.attachment.preview"]);
 var MEETING_FILTER_PROCESSING = ["pending_upload", "processing", "failed", "pending_assign", "pending_confirm", "pending_review"];
@@ -21505,6 +21541,7 @@ var MeetingMgmtService = class {
     const p = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
     const wait = this.orgAccessFirstLoad();
     if (wait) await wait;
+    void this.kickManagedWecom();
     this.maybeAutoDemo();
     const actorId = actorIdIn === PC_SELF ? this.pcActorId() : actorIdIn;
     if (origin === "pc" && !actorId && !PRE_BIND_OK.has(name) && this.orgAccount()) throw new Error(this.unboundMessage());
@@ -21532,6 +21569,7 @@ var MeetingMgmtService = class {
           this.orgAccessLoadedRoot = root;
           this.orgAccessLoading = null;
         }
+        void this.kickManagedWecom();
         void this.uploadWecomDirectory().catch((e) => this.warn("wecom directory upload failed", { error: e?.message }));
       })();
     }
@@ -21657,7 +21695,12 @@ var MeetingMgmtService = class {
   }
   unboundMessage() {
     const acct = this.orgAccount();
-    if (!this.orgReadyForBinding()) return (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+    if (!this.orgReadyForBinding()) {
+      if (this.managedWecom()) {
+        return isCompanyAdmin(acct?.companyRole) ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF08\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C\uFF09\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A");
+      }
+      return (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+    }
     if (acct?.cloud) {
       if (acct.wecom) return (0, import_i18n23.t)("\u4F60\u5BF9\u5E94\u7684\u662F\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u300C{p0}\u300D\uFF0C\u8FD9\u53F0\u7535\u8111\u4E0A\u7684\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u6CA1\u6709\u8FD9\u4E2A\u4EBA\uFF1A\u5148\u540C\u6B65\u4F01\u4E1A\u5FAE\u4FE1\u901A\u8BAF\u5F55", { p0: acct.wecom.name });
       return isCompanyAdmin(acct.companyRole) ? (0, import_i18n23.t)("\u4F60\u662F\u4F01\u4E1A\u7BA1\u7406\u5458\uFF0C\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u81EA\u5DF1\u6388\u6743\u4F1A\u8BAE\uFF08\u5DF2\u7ECF\u6709\u6388\u6743\u7684\u70B9\u300C\u7F16\u8F91\u300D\uFF09\uFF0C\u6388\u6743\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01") : (0, import_i18n23.t)("\u4F60\u7684\u8D26\u53F7\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u8BF7\u8054\u7CFB\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u6388\u6743\u4F1A\u8BAE\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01");
@@ -21672,6 +21715,7 @@ var MeetingMgmtService = class {
     const oa = this.ext.orgAccess;
     if (!oa?.uploadWecomDirectory || !this.orgAccount()?.cloud) return;
     const s = this.s();
+    if (s.settings.wecom.managed || s.cloudDirVer) return;
     if (s.org.source !== "wecom" && s.org.source !== "import") return;
     const deptName2 = new Map(s.org.depts.map((d) => [d.id, d]));
     const pathOf = (id) => {
@@ -21691,6 +21735,169 @@ var MeetingMgmtService = class {
     this.store.update((st) => {
       st.wecomDirSent = { hash, at: this.nowFn() };
     });
+  }
+  // ─── 2.12.0：企业管理里统一配置的企业微信 ───────────────────────────────
+  /**
+   * 企业管理里统一配置的企业微信（App 2.0.38 起、组织服务支持时；2026-12-16 用户定「企业管理里配一次，下发 key，各电脑自己去企业微信取」）。
+   * null = 不在组织里 / 老 App / 组织服务还不支持：照旧用本机配置。
+   */
+  managedWecom() {
+    const oa = this.ext.orgAccess;
+    if (!oa?.wecomApp || !oa.wecomConfig || !oa.pullWecomDirectory) return null;
+    if (!this.orgAccount()?.cloud) return null;
+    try {
+      const a = oa.wecomApp();
+      return a?.supported ? a : null;
+    } catch (e) {
+      this.warn("org wecom read failed", { error: e?.message });
+      return null;
+    }
+  }
+  managedWecomRun = null;
+  /** 上次自动同步失败的时间（只有失败后才等 MANAGED_RETRY_MS 再试；版本变了 / 本机还没有企业微信通讯录立刻同步） */
+  managedSyncTriedAt = 0;
+  /** 上次取过的企业管理名单版本（取失败的同一版本等 MANAGED_RETRY_MS 再试，换了版本立刻取） */
+  managedDirTriedVer = "";
+  managedCfgFailedAt = 0;
+  /**
+   * 跟上企业管理里的企业微信（每次调用看一眼快照，只有版本变了 / 该同步了才联网；同一时间只跑一个）：
+   *   1. 配置版本变了 → 取下发的配置（Secret、群机器人地址、卡片跳转地址）加密存进本机，替换本机原来的配置；企业管理里清掉了 → 本机下发的也清掉；
+   *   2. 有自建应用 → 本机自己去企业微信同步通讯录（配置刚到、本机还不是企业微信通讯录、上次失败或超过 12 小时）；
+   *      没有自建应用、企业管理里导入了通讯录 → 名单版本变了就取下来换上。
+   */
+  kickManagedWecom() {
+    if (this.managedWecomRun) return this.managedWecomRun;
+    const m = this.managedWecom();
+    const s = this.s();
+    if (!m) {
+      if (s.settings.wecom.managed && !this.orgGoverned()) this.clearManagedWecom();
+      return null;
+    }
+    const now = this.nowFn();
+    const haveVer = s.settings.wecom.managed?.ver ?? "";
+    const cfgStale = haveVer !== m.ver && (!!m.ver || !!s.settings.wecom.managed) && now - this.managedCfgFailedAt > MANAGED_CFG_RETRY_MS;
+    const appReady = m.configured && !!s.settings.wecom.managed && this.wecomConfigured();
+    const retryOk = now - this.managedSyncTriedAt > MANAGED_RETRY_MS;
+    const dirStale = appReady ? this.appSyncDue(s, now) && (!s.org.lastSync?.error || retryOk) : !m.configured && !!m.dir && m.dir.ver !== (s.cloudDirVer ?? "") && (m.dir.ver !== this.managedDirTriedVer || retryOk);
+    if (!cfgStale && !dirStale) return null;
+    this.managedWecomRun = (async () => {
+      try {
+        let fresh = false;
+        if (cfgStale) {
+          if (!m.ver) this.clearManagedWecom();
+          else {
+            const r = await this.ext.orgAccess.wecomConfig();
+            if (!r.ok) {
+              this.managedCfgFailedAt = this.nowFn();
+              this.warn("org wecom config fetch failed", { code: r.code, message: r.message });
+              return;
+            }
+            this.applyManagedWecom(r);
+            fresh = true;
+          }
+        }
+        const by = this.boundPersonId() || "";
+        const s2 = this.s();
+        const client = s2.settings.wecom.managed ? this.wecomClient() : null;
+        if (client) {
+          if (fresh || this.appSyncDue(s2, this.nowFn()) && (!s2.org.lastSync?.error || this.nowFn() - this.managedSyncTriedAt > MANAGED_RETRY_MS)) {
+            this.managedSyncTriedAt = this.nowFn();
+            await this.syncOrgFromWecom(client, by);
+          }
+        } else if (m.dir && m.dir.ver !== (s2.cloudDirVer ?? "")) {
+          this.managedSyncTriedAt = this.nowFn();
+          this.managedDirTriedVer = m.dir.ver;
+          await this.pullOrgFromCompany(by);
+        }
+      } catch (e) {
+        this.warn("org wecom follow failed", { error: e?.message });
+      } finally {
+        this.managedWecomRun = null;
+      }
+    })();
+    return this.managedWecomRun;
+  }
+  /** 有自建应用时该不该自动同步：本机还不是企业微信通讯录、没同步过、上次失败、或超过 12 小时 */
+  appSyncDue(s, now) {
+    return s.org.source !== "wecom" || !s.org.lastSync || !!s.org.lastSync.error || now - s.org.lastSync.at > MANAGED_SYNC_EVERY_MS;
+  }
+  /** 企业管理下发的配置存进本机：Secret、群机器人地址用系统钥匙串加密（本机不能加密时不存，只用企业管理里导入的通讯录） */
+  applyManagedWecom(c) {
+    const canSeal = this.ext.seal.can();
+    if (!canSeal && (c.secret || c.webhook)) this.warn("managed wecom config not stored: cannot seal", {});
+    const secret = canSeal && c.secret ? this.ext.seal.seal(c.secret) : null;
+    const hook = canSeal && c.webhook ? this.ext.seal.seal(c.webhook) : null;
+    this.store.writeSecret(secret);
+    this.store.writeWebhook(hook);
+    this.store.update((st) => {
+      st.settings.wecom = {
+        corpId: secret ? c.corpId : "",
+        agentId: secret ? c.agentId : "",
+        hasSecret: !!secret,
+        ...c.cardBaseUrl ? { cardBaseUrl: c.cardBaseUrl } : {},
+        ...hook ? { hasWebhook: true, webhookMasked: maskWebhookUrl(c.webhook) } : {},
+        managed: { ver: c.ver, at: this.nowFn() }
+      };
+    });
+    this.changed("settings");
+  }
+  /** 企业管理里清掉了 / 离开了组织：本机上企业管理下发的配置一并清掉（通讯录留着） */
+  clearManagedWecom() {
+    if (!this.s().settings.wecom.managed) return;
+    this.store.writeSecret(null);
+    this.store.writeWebhook(null);
+    this.store.update((st) => {
+      st.settings.wecom = { corpId: "", agentId: "", hasSecret: false };
+    });
+    this.changed("settings");
+  }
+  /** 从企业微信同步通讯录（「同步通讯录」和跟上企业管理配置共用）：失败时记下原因，名单不动 */
+  async syncOrgFromWecom(client, by) {
+    const prev = this.s().org;
+    let next;
+    try {
+      next = await client.fetchOrg();
+    } catch (e) {
+      const result2 = { at: this.nowFn(), by, source: "wecom", added: [], changed: [], left: [], error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u540C\u6B65\u5931\u8D25")) };
+      this.store.update((st) => {
+        st.org.lastSync = result2;
+      });
+      this.changed("org");
+      return result2;
+    }
+    next = this.keepIds(next);
+    const result = { at: this.nowFn(), by, source: "wecom", ...this.ext.diffOrg(prev, next) };
+    this.replaceOrg(next, "wecom", result);
+    return result;
+  }
+  /** 取企业管理里导入 / 同步的通讯录换上（没有自建应用时用）；企业管理里没有名单 = null */
+  async pullOrgFromCompany(by) {
+    const r = await this.ext.orgAccess.pullWecomDirectory();
+    if (!r.ok) throw new Error(r.message || (0, import_i18n23.t)("\u8BFB\u53D6\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u901A\u8BAF\u5F55\u5931\u8D25"));
+    if (!r.meta || !r.people.length) return null;
+    const next = this.keepIds(companyDirToOrg(r));
+    const source = r.meta.source === "wecom" ? "wecom" : "import";
+    const result = { at: this.nowFn(), by, source, ...this.ext.diffOrg(this.s().org, next) };
+    this.replaceOrg(next, source, result);
+    const ver = r.meta.ver;
+    this.store.update((st) => {
+      st.cloudDirVer = ver;
+    });
+    return result;
+  }
+  /** 给界面：企业微信是不是由企业管理统一配置（boot / setup.status 带上；null = 照旧本机配置） */
+  wecomOrgView() {
+    const m = this.managedWecom();
+    if (!m) return null;
+    return {
+      managed: true,
+      configured: m.configured,
+      hasWebhook: m.hasWebhook,
+      cardBaseUrl: m.cardBaseUrl,
+      dirSource: m.dir?.source ?? null,
+      companyAdmin: isCompanyAdmin(this.orgAccount()?.companyRole),
+      following: !!this.managedWecomRun
+    };
   }
   /**
    * 坐在电脑前的人的身份：本机操作人是登录账号且在组织里是管理员时就是操作人（切成别人代办后还能切回来），
@@ -22208,6 +22415,7 @@ var MeetingMgmtService = class {
       const people = this.carryContacts(st.org.people, next.people);
       const left = st.org.people.filter((x) => !nextIds.has(x.id)).map((x) => ({ ...x, left: true }));
       st.org = { depts: next.depts, people: [...people.map((x) => ({ ...x, left: void 0 })), ...left], source, lastSync: result };
+      delete st.cloudDirVer;
     });
     this.changed("org");
     if (source !== "demo") void this.uploadWecomDirectory().catch((e) => this.warn("wecom directory upload failed", { error: e?.message }));
@@ -22467,6 +22675,8 @@ var MeetingMgmtService = class {
         settings: s.settings,
         wecomConnected: this.wecomConfigured(),
         pushChannel: this.pushChannel(),
+        // 2.12.0：企业微信由企业管理统一配置（null = 照旧本机配置）
+        wecomOrg: this.wecomOrgView(),
         mobile: this.mobileStatus(),
         /** 发送失败的企微卡片条数（只给管理员看） */
         pushFailed: this.isAdmin(c.actorId || "") ? s.notices.filter((n) => n.wecom?.error).length : 0,
@@ -22503,6 +22713,7 @@ var MeetingMgmtService = class {
           }).length
         },
         push: { channel: this.pushChannel(), hasWebhook: !!s.settings.wecom.hasWebhook, webhookMasked: s.settings.wecom.webhookMasked || "", appConfigured: this.wecomConfigured() },
+        wecomOrg: this.wecomOrgView(),
         // 自建应用已填的内容：引导再打开时原样带出（Secret 只回「有没有」，要看原文走 wecom.secret.reveal）
         wecom: { corpId: s.settings.wecom.corpId, agentId: s.settings.wecom.agentId, hasSecret: !!s.settings.wecom.hasSecret && !!this.store.readSecret() },
         me: { id: me.id, name: me.name, deptName: deptName(s.org, me.deptId), mobile: me.mobile || "", voiceprint: s.voiceprints.some((v) => v.personId === me.id) },
@@ -24527,27 +24738,21 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     // ── 组织与设置 ──
     "org.sync": async (c, p) => {
       const me = this.requireAdmin(c, (0, import_i18n23.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
+      const managed = p.source === "demo" ? null : this.managedWecom();
+      if (managed) {
+        await this.kickManagedWecom();
+        const mc = this.s().settings.wecom.managed ? this.wecomClient() : null;
+        if (mc) return { ...await this.syncOrgFromWecom(mc, me.id), needIdentity: this.needIdentityAfterSync(c) };
+        const pulled = managed.dir ? await this.pullOrgFromCompany(me.id) : null;
+        if (pulled) return { ...pulled, needIdentity: this.needIdentityAfterSync(c) };
+        throw new Error((0, import_i18n23.t)("\u4F01\u4E1A\u7BA1\u7406\u91CC\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF0C\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C"));
+      }
       const prev = this.s().org;
       const client = p.source === "demo" ? null : this.wecomClient();
       if (!client && this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF1A\u5148\u586B\u4F01\u4E1A\u5FAE\u4FE1\u81EA\u5EFA\u5E94\u7528\uFF08CorpID\u3001AgentID\u3001Secret\uFF09\u518D\u540C\u6B65\uFF0C\u6216\u5BFC\u5165\u4F01\u4E1A\u5FAE\u4FE1\u5BFC\u51FA\u7684\u901A\u8BAF\u5F55\u8868\u683C"));
-      let next;
-      let source = "demo";
-      if (client) {
-        source = "wecom";
-        try {
-          next = await client.fetchOrg();
-        } catch (e) {
-          const result2 = { at: this.nowFn(), by: me.id, source, added: [], changed: [], left: [], error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u540C\u6B65\u5931\u8D25")) };
-          this.store.update((st) => {
-            st.org.lastSync = result2;
-          });
-          this.changed("org");
-          return result2;
-        }
-      } else {
-        next = buildDemoOrg();
-      }
-      if (source === "wecom") next = this.keepIds(next);
+      if (client) return { ...await this.syncOrgFromWecom(client, me.id), needIdentity: this.needIdentityAfterSync(c) };
+      const next = buildDemoOrg();
+      const source = "demo";
       const diff = this.ext.diffOrg(prev, next);
       const result = { at: this.nowFn(), by: me.id, source, ...diff };
       this.replaceOrg(next, source, result);
@@ -24556,6 +24761,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     "org.import": (c, p) => {
       const me = this.requireAdmin(c, (0, import_i18n23.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
+      if (this.managedWecom()) throw new Error(managedWecomMessage());
       const path = String(p.path ?? "");
       if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const wb = (0, import_spreadsheetRead.openSpreadsheetFile)(path);
@@ -24622,6 +24828,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     "wecom.save": (c, p) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1"));
+      if (this.managedWecom()) throw new Error(managedWecomMessage());
       const corpId = str2(p.corpId, 100);
       const agentId = str2(p.agentId, 50);
       const secret = String(p.secret ?? "").trim();
@@ -24652,6 +24859,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 群机器人：p.url 为空 = 移除；只认 qyapi.weixin.qq.com 的 webhook 地址（或只贴 key） */
     "wecom.webhook.save": (c, p) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
+      if (this.managedWecom()) throw new Error(managedWecomMessage());
       const raw = String(p.url ?? "").trim();
       if (!raw) {
         this.store.writeWebhook(null);
@@ -24784,6 +24992,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 管理员在本机查看已保存的企微 Secret（只在电脑端；手机页调不了） */
     "wecom.secret.reveal": (c) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
+      if (this.managedWecom() || this.s().settings.wecom.managed) throw new Error(managedWecomMessage());
       if (c.origin === "pc" && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B\u53EF\u4EE5\u67E5\u770B\u5DF2\u4FDD\u5B58\u7684 Secret\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       const sealed = this.store.readSecret();
       if (!sealed) return { secret: "" };
@@ -26907,7 +27116,13 @@ function orgAccessFrom(ctx) {
       if (typeof oa.refresh === "function") await oa.refresh(opts);
     },
     // 2.11.0（App 2.0.37 起）：企业微信组织架构传到组织；老 App 没有就不给（服务里按没有处理）
-    ...typeof oa.uploadWecomDirectory === "function" ? { uploadWecomDirectory: (dir) => oa.uploadWecomDirectory(dir) } : {}
+    ...typeof oa.uploadWecomDirectory === "function" ? { uploadWecomDirectory: (dir) => oa.uploadWecomDirectory(dir) } : {},
+    // 2.12.0（App 2.0.38 起）：企业管理里统一配置的企业微信；三个都有才给（老 App 没有，照旧用本机配置）
+    ...typeof oa.wecomApp === "function" && typeof oa.wecomConfig === "function" && typeof oa.pullWecomDirectory === "function" ? {
+      wecomApp: () => oa.wecomApp() ?? null,
+      wecomConfig: () => oa.wecomConfig(),
+      pullWecomDirectory: () => oa.pullWecomDirectory()
+    } : {}
   };
 }
 function registerMeetingMgmtHandlers(deps, ctx) {

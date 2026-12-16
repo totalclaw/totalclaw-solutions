@@ -104,13 +104,20 @@
               <h3>{{ $t('组织架构') }}</h3>
               <p class="ss-muted">{{ $t('任务按部门派给部门负责人，发言人只在本场参会人里认，都要先有组织架构。') }}</p>
               <p class="ss-note info" data-test="mm-setup-org-now"><i class="ri-team-line"></i>{{ $t('现在：{src} · {n} 人 · {d} 个部门', { src: orgSourceText, n: st.org.people, d: st.org.depts }) }}</p>
+              <!-- 2.12.0：企业微信由企业管理统一配置：通讯录自动跟上，这里不导入、不填自建应用 -->
+              <template v-if="wecomOrg">
+                <WecomManagedNote :org="wecomOrg" />
+                <div class="mm-sw2__row">
+                  <button type="button" class="ss-btn sm" :disabled="busy || wecomOrg.following" data-test="mm-setup-org-sync" @click="syncManaged"><i :class="acting === 'sync' ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('立即同步') }}</button>
+                </div>
+              </template>
               <template v-if="preBind && cloudBind">
                 <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选，会议里不选人 -->
-                <p v-if="!mmBoot?.binding?.orgReady" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格）。同步后企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
+                <p v-if="!mmBoot?.binding?.orgReady && !wecomOrg" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格）。同步后企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
                 <p v-else class="ss-note ok" data-test="mm-setup-prebind-synced"><i class="ri-checkbox-circle-line"></i>{{ mmBoot?.binding?.wecomName ? $t('企业微信组织架构已同步，但里面没有你对应的「{p0}」：再同步一次企业微信通讯录，或请企业管理员确认对应。', { p0: mmBoot.binding.wecomName }) : $t('企业微信组织架构已同步。请企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
               </template>
               <p v-else-if="preBind" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再选出你自己完成对应。其他步骤对应好之后再配。') }}</p>
-              <div class="mm-sw2__opts">
+              <div v-if="!wecomOrg" class="mm-sw2__opts">
                 <article v-if="!orgMode">
                   <strong>{{ $t('先用演示组织') }}</strong>
                   <small>{{ $t('20 人、6 个部门，和原型同名，适合演示和培训。右上角「当前身份」能切到任意人推进流程。') }}</small>
@@ -180,7 +187,8 @@
                 <i :class="st.push.channel ? 'ri-checkbox-circle-line' : 'ri-information-line'"></i>
                 {{ st.push.channel === 'app' ? $t('已连接企业微信自建应用：通知按人发卡片') : st.push.channel === 'webhook' ? $t('已连接企微群机器人：通知发到群里') : $t('还没配置：通知只进消息中心') }}
               </p>
-              <article class="mm-sw2__box">
+              <WecomManagedNote v-if="wecomOrg" :org="wecomOrg" />
+              <article v-else class="mm-sw2__box">
                 <div class="mm-sw2__boxhead">
                   <strong>{{ $t('企微群机器人（推荐，最省事）') }}</strong>
                   <button type="button" class="ss-link" data-test="mm-setup-link-webhook-doc" @click="openExternalUrl(WECOM_URLS.webhookDoc)">{{ $t('查看企微官方说明') }} <i class="ri-external-link-line"></i></button>
@@ -273,7 +281,8 @@
       <footer class="mm-sw2__foot">
         <button type="button" class="ss-btn" :disabled="idx <= 0" data-test="mm-setup-prev" @click="go(ALL[idx - 1]!)">{{ $t('上一步') }}</button>
         <span class="mm-grow"></span>
-        <button v-if="cur !== 'finish' && stepState(cur) !== 'done'" type="button" class="ss-link" data-test="mm-setup-skip" @click="skip">{{ $t('先跳过') }}</button>
+        <!-- 还没对应身份时只能留在「组织架构」（go 会拒绝去别的步骤），「先跳过」点了没反应 —— 这时不给，离开用右上角「稍后再说」（2.11.2） -->
+        <button v-if="cur !== 'finish' && stepState(cur) !== 'done' && !preBind" type="button" class="ss-link" data-test="mm-setup-skip" @click="skip">{{ $t('先跳过') }}</button>
         <button v-if="cur !== 'finish' && !preBind" type="button" class="ss-btn primary" data-test="mm-setup-next" @click="go(ALL[idx + 1]!)">{{ $t('下一步') }}</button>
         <button v-else type="button" class="ss-btn primary" :disabled="busy" data-test="mm-setup-done" @click="finish">{{ $t('完成') }}</button>
       </footer>
@@ -297,6 +306,7 @@ import { clearPeopleCache } from './meetingUi';
 import MobileAccessCard from './MobileAccessCard.vue';
 import AsrModelPicker from './AsrModelPicker.vue';
 import VoiceRecorder from './VoiceRecorder.vue';
+import WecomManagedNote from './WecomManagedNote.vue';
 
 type StepKey = 'models' | 'org' | 'push' | 'mobile' | 'voice' | 'ai';
 const STEPS: Array<{ key: StepKey; title: string }> = [
@@ -334,6 +344,8 @@ const orgMode = computed(() => !!mmBoot.value?.account);
 const preBind = computed(() => !!mmBoot.value?.binding && !mmBoot.value.binding.personId);
 /** 2.11.0：对应在云端（企业管理员授权时选），会议里不选人 */
 const cloudBind = computed(() => mmBoot.value?.binding?.mode === 'cloud');
+/** 2.12.0：企业微信由企业管理统一配置（null = 照旧在会议里配） */
+const wecomOrg = computed(() => mmBoot.value?.wecomOrg ?? null);
 const idx = computed(() => ALL.indexOf(cur.value));
 const skipped = reactive(new Set<StepKey>());
 const loadError = ref('');
@@ -619,6 +631,15 @@ function importOrg(): Promise<void> {
     else await load();
   });
 }
+/** 2.12.0：企业管理统一配置时马上同步一次（有自建应用从企业微信取，没有取企业管理里的名单） */
+function syncManaged(): Promise<void> {
+  return run('sync', async () => {
+    const r = await mm<MmOrgSyncResult & { needIdentity?: boolean }>('org.sync');
+    if (r?.error) throw new Error(r.error);
+    await refreshBoot().catch(() => null);
+    await load();
+  });
+}
 function saveApp(): Promise<void> {
   return run('app', async () => {
     const payload: Record<string, string> = { corpId: app.corpId.trim(), agentId: app.agentId.trim() };
@@ -709,6 +730,8 @@ onMounted(() => {
   void load();
   void loadWecomRelayIp().then((ip) => { relayIp.value = ip; });
   unsubMm = onMmEvent((ev) => {
+    // 2.12.0：后台跟上企业管理里的企业微信配置 / 同步好通讯录后刷新（不打断正在做的操作）
+    if (ev.type === 'changed' && (ev.scope === 'org' || ev.scope === 'settings' || ev.scope === 'all')) { if (!busy.value) void load(); return; }
     if (ev.type !== 'model_download') return;
     const prev = installing.value;
     applySpeakerDownload(ev.status);

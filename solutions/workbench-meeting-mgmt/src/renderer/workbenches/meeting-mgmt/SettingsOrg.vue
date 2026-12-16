@@ -7,11 +7,13 @@
         <p>{{ $t('没有企微自建应用时，可以导入企微管理后台导出的通讯录表格（通讯录 → 批量导入/导出 → 导出成员）。群消息按手机号或企微账号提醒本人，表里没有的可以在下面逐个填。') }} <button type="button" class="ss-link" data-test="mm-org-link-contacts" @click="openExternalUrl(WECOM_URLS.contacts)">{{ $t('去企微后台导出') }} <i class="ri-external-link-line"></i></button></p>
       </div>
       <div class="ss-actions">
-        <button type="button" class="ss-btn" :disabled="busy" data-test="mm-org-import" @click="importFile"><i class="ri-file-excel-2-line"></i>{{ $t('导入通讯录表格') }}</button>
+        <button v-if="!wecomOrg" type="button" class="ss-btn" :disabled="busy" data-test="mm-org-import" @click="importFile"><i class="ri-file-excel-2-line"></i>{{ $t('导入通讯录表格') }}</button>
         <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-org-sync" @click="sync"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('立即同步') }}</button>
       </div>
     </header>
-    <p v-if="!wecomConnected && mmBoot?.account" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：在组织里会议只用企业微信组织架构 —— 到「消息推送」里填好 CorpID / AgentID / Secret 后再同步，或导入企业微信导出的通讯录表格。') }}</p>
+    <!-- 2.12.0：企业微信由企业管理统一配置：通讯录自动跟上，「立即同步」= 马上同步一次（有自建应用从企业微信取，没有取企业管理里的名单） -->
+    <WecomManagedNote v-if="wecomOrg" :org="wecomOrg" />
+    <p v-else-if="!wecomConnected && mmBoot?.account" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：在组织里会议只用企业微信组织架构 —— 到「消息推送」里填好 CorpID / AgentID / Secret 后再同步，或导入企业微信导出的通讯录表格。') }}</p>
     <p v-else-if="!wecomConnected" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('未连接企微：「立即同步」会载入演示组织。到「消息推送」里填好 CorpID / AgentID / Secret 后再同步，就是真实通讯录。') }}</p>
     <!-- 2.10.0：在组织里，登录账号对应企业微信组织架构里的哪一位（进入时弹窗对应；选错了管理员在这里改） -->
     <section v-if="mmBoot?.account && mmBoot.binding?.personId" class="mm-so__bind" data-test="mm-org-binding">
@@ -93,6 +95,7 @@ import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import PersonChip from './PersonChip.vue';
 import AccountBindDialog from './AccountBindDialog.vue';
+import WecomManagedNote from './WecomManagedNote.vue';
 import { errorMessage, errorText, mm, mmBoot, openExternalUrl, refreshBoot, resetMmSession, WECOM_URLS } from './shared';
 import { fmtMs } from './pagesLogic';
 
@@ -114,6 +117,7 @@ const openDiff = ref<'' | DiffKey>('');
 const deptId = ref('');
 
 const wecomConnected = computed(() => !!mmBoot.value?.wecomConnected);
+const wecomOrg = computed(() => mmBoot.value?.wecomOrg ?? null);
 const bindOpen = ref(false);
 async function onRebound(name: string): Promise<void> {
   bindOpen.value = false;
