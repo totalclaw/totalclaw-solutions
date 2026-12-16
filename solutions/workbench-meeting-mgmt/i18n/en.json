@@ -2273,5 +2273,8 @@
   "在组织里由企业管理员在「企业管理 → 工作台权限」给你对应企业微信里的人，会议里不能选": "In an organization, an enterprise admin links you to a person in WeCom in \"Enterprise Admin → Workbench Permissions\". You can't pick it in the meeting workbench",
   "更改对应": "Change link",
   "确认对应": "Confirm link",
-  "要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应": "To change it, ask an enterprise admin: they can pick again when editing your grant in \"Enterprise Admin → Workbench Permissions\", or unlink you in \"Enterprise Admin → Members\""
+  "要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应": "To change it, ask an enterprise admin: they can pick again when editing your grant in \"Enterprise Admin → Workbench Permissions\", or unlink you in \"Enterprise Admin → Members\"",
+  "你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁": "You're an enterprise admin and aren't linked to anyone in WeCom yet: go to \"Enterprise Admin → Workbench Permissions\", grant yourself the meeting workbench (click \"Edit\" if you already have a grant) and pick who you are in WeCom",
+  "你登录的是 {name}（企业管理员），还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。": "You're signed in as {name} (enterprise admin) and aren't linked to anyone in WeCom yet: go to \"Enterprise Admin → Workbench Permissions\", grant yourself the meeting workbench (click \"Edit\" if you already have a grant) and pick who you are in WeCom.",
+  "去工作台权限": "Go to Workbench Permissions"
 }

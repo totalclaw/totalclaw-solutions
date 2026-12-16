@@ -2273,5 +2273,8 @@
   "在组织里由企业管理员在「企业管理 → 工作台权限」给你对应企业微信里的人，会议里不能选": "Dalam organisasi, pentadbir perusahaan memautkan anda dengan seseorang dalam WeCom di \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\". Anda tidak boleh memilihnya dalam mesyuarat",
   "更改对应": "Tukar pautan",
   "确认对应": "Sahkan pautan",
-  "要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应": "Untuk menukarnya, hubungi pentadbir perusahaan: mereka boleh memilih semula semasa mengedit kebenaran anda di \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\", atau menyahpaut anda di \"Pengurusan Perusahaan → Ahli\""
+  "要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应": "Untuk menukarnya, hubungi pentadbir perusahaan: mereka boleh memilih semula semasa mengedit kebenaran anda di \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\", atau menyahpaut anda di \"Pengurusan Perusahaan → Ahli\"",
+  "你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁": "Anda pentadbir perusahaan dan belum dipautkan dengan sesiapa dalam WeCom: pergi ke \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\", beri diri anda kebenaran mesyuarat (klik \"Sunting\" jika sudah ada kebenaran) dan pilih siapa anda dalam WeCom",
+  "你登录的是 {name}（企业管理员），还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。": "Anda log masuk sebagai {name} (pentadbir perusahaan) dan belum dipautkan dengan sesiapa dalam WeCom: pergi ke \"Pengurusan Perusahaan → Kebenaran Ruang Kerja\", beri diri anda kebenaran mesyuarat (klik \"Sunting\" jika sudah ada kebenaran) dan pilih siapa anda dalam WeCom.",
+  "去工作台权限": "Pergi ke Kebenaran Ruang Kerja"
 }

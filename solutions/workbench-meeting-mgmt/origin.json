@@ -944,6 +944,10 @@
     {
       "path": "src/shared/meetingMgmt/types.ts",
       "from": "shared/meetingMgmt/types.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts"
     }
   ],
   "sdkFiles": []

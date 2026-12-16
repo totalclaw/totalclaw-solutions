@@ -168,11 +168,14 @@
         <template v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud'">
           <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选；会议里不弹选人窗口，只告诉他找谁 -->
           <span v-if="boot.binding?.wecomName" data-test="mm-bind-missing">{{ $t('你登录的是 {name}，对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录。', { name: boot.account?.name || '-', p0: boot.binding.wecomName }) }}</span>
+          <!-- 2.11.1：所有者 / 企业管理员自己就是管理员，在 App 里给自己授权时选 -->
+          <span v-else-if="companyAdmin" data-test="mm-bind-self-grant">{{ $t('你登录的是 {name}（企业管理员），还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
           <span v-else data-test="mm-bind-contact-admin">{{ $t('你登录的是 {name}，还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
         </template>
         <span v-else-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
         <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
         <button v-if="(!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
+        <button v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud' && !boot.binding?.wecomName && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-grants" @click="openWorkbenchGrants">{{ $t('去工作台权限') }}</button>
       </p>
       <p v-else-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
         <i class="ri-team-line"></i>
@@ -599,6 +602,12 @@ watch([active, () => me.value?.isAdmin, () => me.value?.canSeeBoard, () => me.va
 // 点了「转写完成 / 失败」的系统通知：主进程把窗口导航到 ?mmOpen=meeting:<id>，这里打开会议详情，再把参数去掉（刷新不重复打开）
 const route = useRoute();
 const router = useRouter();
+/** 2.11.1：组织里的企业所有者 / 企业管理员 —— 没对应企业微信时自己去「工作台权限」给自己授权 */
+const companyAdmin = computed(() => ['owner', 'admin'].includes(String(boot.value?.account?.companyRole || '')));
+/** 打开 App 的「企业管理 → 工作台权限」并选中本工作台（组织里的工作台 id 是 wb-meeting） */
+function openWorkbenchGrants(): void {
+  void router.push({ path: '/enterprise', query: { section: 'workbenches', wb: 'wb-meeting' } });
+}
 /**
  * 每次进工作台都从首页开始（用户 2026-12-06）：不记上次停在哪个页签，离开工作台（去了别的页面）时把页签收回首页、
  * 连同上次打开的对象一起清掉。只是地址栏参数变了不算离开 —— 通知入口去掉 ?mmOpen 后宿主按完整地址整页重挂一次，

@@ -64,6 +64,9 @@ import { buildGroupUrl, buildMobileUrl, buildVoiceprintUrl, isLanOnlyUrl, startM
 import { canSealSecret, sealSecret, unsealSecret } from '../sealedSecret';
 import { userFacingError } from '../../utils/userFacingError';
 
+/** 组织里的企业所有者 / 企业管理员（宿主 orgAccess.mine().companyRole）：能进「企业管理 → 工作台权限」给自己授权 */
+const isCompanyAdmin = (role: string | undefined): boolean => role === 'owner' || role === 'admin';
+
 // ─── 外部模块（B 流水线 / C 企微、提醒、手机页）的接口：按文档 3.1 的签名；单测可整体替换 ─────
 
 export interface PipelineInputLike {
@@ -689,8 +692,10 @@ export class MeetingMgmtService {
     const acct = this.orgAccount();
     if (!this.orgReadyForBinding()) return i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
     if (acct?.cloud) {
-      return acct.wecom
-        ? i18nT('你对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录', { p0: acct.wecom.name })
+      if (acct.wecom) return i18nT('你对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录', { p0: acct.wecom.name });
+      // 2.11.1：所有者 / 企业管理员自己就是「企业管理员」，在 App 里给自己授权时选（不找别人、不走泰途后管）
+      return isCompanyAdmin(acct.companyRole)
+        ? i18nT('你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁')
         : i18nT('你的账号还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁');
     }
     return i18nT('先对应你在企业微信组织架构里是哪一位，对应好之后才能操作');

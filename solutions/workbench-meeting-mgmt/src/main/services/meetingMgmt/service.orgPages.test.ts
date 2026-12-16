@@ -362,6 +362,23 @@ describe('2.11.0：对应在云端（企业管理员在「工作台权限」授�
     expect(up.calls).toEqual([]);
   });
 
+  it('2.11.1 所有者 / 企业管理员自己没对应：提示到「工作台权限」给自己授权（不叫他找企业管理员）；成员照旧找企业管理员', async () => {
+    for (const [i, role] of (['owner', 'admin'] as const).entries()) {
+      const t = make(`cloud-self-${role}`, { mine: mine(whole(OWNER), { name: '小刘', companyRole: role, wecom: null }), table: table([]), upload: uploader().fn });
+      await t.pc('org.import', { path: csv(`s${i}.csv`, [ZS, LS]) });
+      expect(await t.pc('boot')).toMatchObject({ account: { companyRole: role }, binding: { personId: null, orgReady: true, mode: 'cloud', wecomName: '' } });
+      const err = await t.pc('home.get').then(() => '', (e: Error) => e.message);
+      expect(err).toContain('你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」）');
+      expect(err).not.toContain('请联系企业管理员');
+      await expect(t.pc('identity.bind', { personId: 'LiSi' })).rejects.toThrow('会议里不能选');
+    }
+    const m = make('cloud-self-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: null }), table: table([]), upload: uploader().fn });
+    await m.pc('org.import', { path: csv('s9.csv', [ZS, LS]) });
+    const err = await m.pc('home.get').then(() => '', (e: Error) => e.message);
+    expect(err).toContain('请联系企业管理员');
+    expect(err).not.toContain('给自己授权');
+  });
+
   it('云端对应的人不在这台电脑的通讯录里：提示先同步（带名字）；离职了也一样', async () => {
     const t = make('cloud-missing', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: { userId: 'WangWu', name: '王五' } }), table: table([]), upload: uploader().fn });
     await t.pc('org.import', { path: csv('c2.csv', [ZS, LS]) });

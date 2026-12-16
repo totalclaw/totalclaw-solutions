@@ -2273,5 +2273,8 @@
   "在组织里由企业管理员在「企业管理 → 工作台权限」给你对应企业微信里的人，会议里不能选": "Trong tổ chức, quản trị viên doanh nghiệp liên kết bạn với một người trong WeCom tại \"Quản lý doanh nghiệp → Quyền bàn làm việc\", không chọn được trong cuộc họp",
   "更改对应": "Đổi liên kết",
   "确认对应": "Xác nhận liên kết",
-  "要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应": "Muốn đổi, hãy liên hệ quản trị viên doanh nghiệp: chọn lại khi sửa quyền của bạn tại \"Quản lý doanh nghiệp → Quyền bàn làm việc\", hoặc hủy liên kết tại \"Quản lý doanh nghiệp → Thành viên\""
+  "要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应": "Muốn đổi, hãy liên hệ quản trị viên doanh nghiệp: chọn lại khi sửa quyền của bạn tại \"Quản lý doanh nghiệp → Quyền bàn làm việc\", hoặc hủy liên kết tại \"Quản lý doanh nghiệp → Thành viên\"",
+  "你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁": "Bạn là quản trị viên doanh nghiệp và chưa được liên kết với ai trong WeCom: vào \"Quản lý doanh nghiệp → Quyền bàn làm việc\", tự cấp quyền cuộc họp cho mình (nếu đã có quyền thì nhấn \"Chỉnh sửa\") và chọn bạn là ai trong WeCom",
+  "你登录的是 {name}（企业管理员），还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。": "Bạn đăng nhập với tên {name} (quản trị viên doanh nghiệp) và chưa được liên kết với ai trong WeCom: vào \"Quản lý doanh nghiệp → Quyền bàn làm việc\", tự cấp quyền cuộc họp cho mình (nếu đã có quyền thì nhấn \"Chỉnh sửa\") và chọn bạn là ai trong WeCom.",
+  "去工作台权限": "Đến Quyền bàn làm việc"
 }
