@@ -48,9 +48,9 @@ const member = (id: string, pc: MmOrgAccessSide, mobile: MmOrgAccessSide = pc): 
 const table = (members: MmOrgAccessMember[], o: Partial<MmOrgAccessMembers> = {}): MmOrgAccessMembers => ({ configured: true, expired: false, issuedAt: ISSUED, members, ...o });
 const mine = (pc: MmOrgAccessSide, o: Partial<MmOrgAccessMine> = {}): MmOrgAccessMine => ({ userId: 'u-linxiao', configured: true, expired: false, issuedAt: ISSUED, pc, mobile: pc, ...o });
 
-function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgAccessMembers | null } | null) {
+function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgAccessMembers | null; upload?: MmOrgAccessHost['uploadWecomDirectory'] } | null) {
   const state = { mine: init?.mine ?? null, table: init?.table ?? null };
-  const host: MmOrgAccessHost = { mine: () => state.mine, members: () => state.table, refresh: async () => {} };
+  const host: MmOrgAccessHost = { mine: () => state.mine, members: () => state.table, refresh: async () => {}, ...(init?.upload ? { uploadWecomDirectory: init.upload } : {}) };
   const store = new MeetingMgmtStore(() => join(tmp, dir));
   const ext: Partial<MmExternals> = {
     startScheduler: vi.fn(() => () => {}),
@@ -316,5 +316,109 @@ describe('2.10.0：登录账号对应企业微信组织架构里的人（没对�
     expect(b.binding).toBeUndefined();
     expect(b.canSwitchIdentity).toBe(true);
     await expect(plain.pc('identity.bind', { personId: 'linxiao' })).rejects.toThrow('不在组织里');
+  });
+});
+
+describe('2.11.0：对应在云端（企业管理员在「工作台权限」授权时选，会议里谁都不选人）', () => {
+  const csv = (name: string, rows: string[]): string => {
+    const p = join(tmp, name);
+    writeFileSync(p, `\ufeff姓名,帐号,部门,职务,手机,是否部门负责人\n${rows.join('\n')}\n`);
+    return p;
+  };
+  const ZS = '张三,ZhangSan,速腾/研发部,研发经理,13900000001,是';
+  const LS = '李四,LiSi,速腾/研发部,工程师,,否';
+  const uploader = (reply: () => { ok: true; count: number; changed: boolean } | { ok: false; code: string; message: string } = () => ({ ok: true, count: 2, changed: true })) => {
+    const calls: unknown[] = [];
+    const fn = vi.fn(async (d: unknown) => { calls.push(d); return reply(); });
+    return { calls, fn };
+  };
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('没对应的人：没有企业微信组织架构时先配置；同步后传到组织、不弹选人（needIdentity=false）、什么都不能做、只提示找企业管理员；会议里不能自己对应', async () => {
+    const up = uploader();
+    const t = make('cloud-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: null }), table: table([]), upload: up.fn });
+    expect(await t.pc('boot')).toMatchObject({ setupPending: true, binding: { personId: null, orgReady: false, canConfigure: true, mode: 'cloud', wecomName: '' } });
+    await expect(t.pc('home.get')).rejects.toThrow('企业微信组织架构还没配置');
+    expect(await t.pc('org.import', { path: csv('c1.csv', [ZS, LS]) })).toMatchObject({ needIdentity: false });
+    await flush();
+    expect(up.calls).toEqual([{ source: 'import', people: [{ userId: 'ZhangSan', name: '张三', dept: '研发部' }, { userId: 'LiSi', name: '李四', dept: '研发部' }] }]);
+    expect(await t.pc('boot')).toMatchObject({ setupPending: false, binding: { personId: null, orgReady: true, canConfigure: false, mode: 'cloud', wecomName: '' } });
+    await expect(t.pc('home.get')).rejects.toThrow('请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁');
+    await expect(t.pc('identity.bind', { personId: 'LiSi' })).rejects.toThrow('会议里不能选');
+    expect(t.store.read().accountLink).toBeUndefined();
+    // 企业管理员授权时选好了（宿主快照里带上）：不分大小写对上本机通讯录里的人，直接能用
+    t.state.mine = mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: { userId: 'lisi', name: '李四' } });
+    expect(await t.pc('boot')).toMatchObject({ me: { person: { id: 'LiSi' } }, binding: { personId: 'LiSi', mode: 'cloud' } });
+    expect(t.svc.pcActorId()).toBe('LiSi');
+    expect((await t.pc('home.get')).followups).toBeDefined();
+    // 还是不能在会议里改对应
+    await expect(t.pc('identity.bind', { personId: 'ZhangSan' })).rejects.toThrow('会议里不能选');
+    // 同一份通讯录再导入：名单没变，不重传
+    await t.pc('identity.bind', { personId: 'LiSi' }).catch(() => null);
+    up.calls.length = 0;
+    t.state.mine = mine(whole(OWNER), { name: '用户0409', companyRole: 'admin', wecom: { userId: 'LiSi', name: '李四' } });
+    await t.pc('org.import', { path: csv('c1.csv', [ZS, LS]) });
+    await flush();
+    expect(up.calls).toEqual([]);
+  });
+
+  it('云端对应的人不在这台电脑的通讯录里：提示先同步（带名字）；离职了也一样', async () => {
+    const t = make('cloud-missing', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: { userId: 'WangWu', name: '王五' } }), table: table([]), upload: uploader().fn });
+    await t.pc('org.import', { path: csv('c2.csv', [ZS, LS]) });
+    expect(await t.pc('boot')).toMatchObject({ binding: { personId: null, orgReady: true, canConfigure: true, mode: 'cloud', wecomName: '王五' } });
+    await expect(t.pc('home.get')).rejects.toThrow('你对应的是企业微信里的「王五」，这台电脑上的企业微信组织架构里没有这个人');
+    // 管理员（能进设置）没对应时也能再同步 / 导入
+    await t.pc('org.import', { path: csv('c3.csv', [ZS, LS, '王五,WangWu,速腾/市场部,,,否']) });
+    expect((await t.pc('boot')).binding).toMatchObject({ personId: 'WangWu' });
+    await t.pc('org.import', { path: csv('c4.csv', [ZS, LS]) });
+    expect((await t.pc('boot')).binding).toMatchObject({ personId: null, wecomName: '王五' });
+  });
+
+  it('上传：服务端明确不收（没权限换名单）记下来不再问；断网 / 组织服务还不支持下次再传；升级前就同步过的，知道在组织里后补传一次', async () => {
+    let reply: any = { ok: false, code: 'FORBIDDEN', message: '只有企业管理员…' };
+    const up = uploader(() => reply);
+    const t = make('cloud-upload', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: null }), table: table([]), upload: up.fn });
+    await t.pc('org.import', { path: csv('u1.csv', [ZS, LS]) });
+    await flush();
+    expect(up.calls).toHaveLength(1);
+    expect(t.store.read().wecomDirSent?.hash).toBeTruthy();
+    await t.pc('org.import', { path: csv('u1.csv', [ZS, LS]) });
+    await flush();
+    expect(up.calls).toHaveLength(1);
+    // 断网：不记，下次再传
+    reply = { ok: false, code: 'OFFLINE', message: '连不上服务器' };
+    await t.pc('org.import', { path: csv('u2.csv', [ZS]) });
+    await flush();
+    expect(up.calls).toHaveLength(2);
+    const sent = t.store.read().wecomDirSent?.hash;
+    // 组织服务还不支持（官网没更新）/ 不认识这条命令：同样不记，官网更新后再传
+    for (const code of ['UNSUPPORTED', 'UNKNOWN_COMMAND']) {
+      reply = { ok: false, code, message: '…' };
+      await t.pc('org.import', { path: csv('u2.csv', [ZS]) });
+      await flush();
+      expect(t.store.read().wecomDirSent?.hash).toBe(sent);
+    }
+    expect(up.calls).toHaveLength(4);
+    reply = { ok: true, count: 1, changed: true };
+    await t.pc('org.import', { path: csv('u2.csv', [ZS]) });
+    await flush();
+    expect(up.calls).toHaveLength(5);
+    expect(t.store.read().wecomDirSent?.hash).not.toBe(sent);
+    // 升级前就同步过（没传过）：新开一个服务（换账号 / 重启），第一次核对完组织权限就补传
+    const up2 = uploader();
+    const t2 = make('cloud-upload', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: null }), table: table([]), upload: up2.fn });
+    t2.store.update((s) => { delete s.wecomDirSent; });
+    await t2.pc('boot');
+    await flush();
+    expect(up2.calls).toHaveLength(1);
+  });
+
+  it('老 App（宿主没有 wecom 字段 / 没有上传能力）：照旧本机弹窗对应，不传名单', async () => {
+    const up = uploader();
+    const t = make('cloud-old', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member' }), table: table([]) });
+    expect(await t.pc('org.import', { path: csv('o1.csv', [ZS, LS]) })).toMatchObject({ needIdentity: true });
+    expect((await t.pc('boot')).binding).toMatchObject({ mode: 'local' });
+    expect(await t.pc('identity.bind', { personId: 'LiSi' })).toMatchObject({ person: { id: 'LiSi' } });
+    expect(up.calls).toEqual([]);
   });
 });

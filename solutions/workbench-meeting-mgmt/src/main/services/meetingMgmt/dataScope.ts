@@ -51,6 +51,11 @@ export interface MmOrgAccessMine {
   name?: string;
   companyRole?: string;
   roleNames?: string[];
+  /**
+   * 2.11.0（App 2.0.37 起）：登录账号对应的企业微信成员 —— 企业管理员在「工作台权限」授权时选的，存在组织成员资料里，换电脑照样认。
+   * null = 还没对应；没有这个字段 = 老版本 App（按本机对应 accountLink）。
+   */
+  wecom?: { userId: string; name: string } | null;
   configured: boolean;
   /** 超过 7 天没和服务端核对上 */
   expired: boolean;
@@ -82,6 +87,8 @@ export interface MmOrgAccessHost {
   members(): MmOrgAccessMembers | null;
   /** 向服务端核对一次；不抛错 */
   refresh(opts?: { force?: boolean }): Promise<void>;
+  /** 2.11.0（App 2.0.37 起）：把企业微信组织架构传到组织；不抛错 */
+  uploadWecomDirectory?(dir: { source?: 'wecom' | 'import'; people: { userId: string; name: string; dept?: string }[] }): Promise<{ ok: true; count: number; changed: boolean } | { ok: false; code: string; message: string }>;
 }
 
 // ─── 认人 ─────────────────────────────────────────────────────────────

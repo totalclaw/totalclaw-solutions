@@ -165,9 +165,14 @@
       <!-- 2.10.0：在组织里还没对应身份 —— 什么都不能做：先配置企业微信组织架构（能进「设置」的人），再对应 -->
       <p v-if="bindNeeded" class="ss-note warn mm-setup" data-test="mm-bind-needed">
         <i class="ri-user-shared-line"></i>
-        <span v-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
+        <template v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud'">
+          <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选；会议里不弹选人窗口，只告诉他找谁 -->
+          <span v-if="boot.binding?.wecomName" data-test="mm-bind-missing">{{ $t('你登录的是 {name}，对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录。', { name: boot.account?.name || '-', p0: boot.binding.wecomName }) }}</span>
+          <span v-else data-test="mm-bind-contact-admin">{{ $t('你登录的是 {name}，还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
+        </template>
+        <span v-else-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
         <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
-        <button v-if="!boot.binding?.orgReady && boot.binding?.canConfigure" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
+        <button v-if="(!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
       </p>
       <p v-else-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
         <i class="ri-team-line"></i>
@@ -308,7 +313,8 @@ const canSwitch = computed(() => !!boot.value && !boot.value.account && (boot.va
 /** 2.10.0：在组织里还没对应企业微信组织架构里的人（什么都不能做） */
 const bindNeeded = computed(() => !!boot.value?.binding && !boot.value.binding.personId);
 /** 对应身份的弹窗：有企业微信组织架构了就弹（配置引导开着时先让引导走完，引导里同步完通讯录也会让选） */
-const bindDialogOpen = computed(() => bindNeeded.value && !!boot.value?.binding?.orgReady && !setupOpen.value);
+// 2.11.0：对应在云端时会议里不弹选人窗口（企业管理员授权时选）；老 App 照旧本机弹窗对应
+const bindDialogOpen = computed(() => bindNeeded.value && !!boot.value?.binding?.orgReady && boot.value?.binding?.mode !== 'cloud' && !setupOpen.value);
 /** 右上角的角色：企业所有者 / 管理员按企业角色，其余按企业管理在这个工作台上给的角色（没给 = 成员） */
 const accountRole = computed(() => {
   const a = boot.value?.account;
@@ -681,8 +687,17 @@ onMounted(() => {
   });
   document.addEventListener('mousedown', onDocDown);
   document.addEventListener('keydown', onDocKey);
+  window.addEventListener('focus', onWinFocus);
+  document.addEventListener('visibilitychange', onWinFocus);
 });
+/** 2.11.0：还没对应（等企业管理员在「工作台权限」里选）时，回到窗口就再看一眼，管理员选好了直接能用 */
+function onWinFocus(): void {
+  if (document.visibilityState === 'hidden' || !bindNeeded.value || boot.value?.binding?.mode !== 'cloud') return;
+  scheduleRefresh();
+}
 onBeforeUnmount(() => {
+  window.removeEventListener('focus', onWinFocus);
+  document.removeEventListener('visibilitychange', onWinFocus);
   off?.();
   tabsRo?.disconnect();
   tabsRo = null;

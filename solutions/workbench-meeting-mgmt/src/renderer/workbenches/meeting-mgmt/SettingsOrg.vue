@@ -17,7 +17,9 @@
     <section v-if="mmBoot?.account && mmBoot.binding?.personId" class="mm-so__bind" data-test="mm-org-binding">
       <i class="ri-user-shared-line" aria-hidden="true"></i>
       <span>{{ $t('登录账号 {name} 对应企业微信里的 {person}', { name: mmBoot.account.name || '-', person: personName(mmBoot.binding.personId) }) }}</span>
-      <button type="button" class="ss-link" :disabled="busy" data-test="mm-org-binding-change" @click="bindOpen = true">{{ $t('更改对应') }}</button>
+      <!-- 2.11.0：对应在云端，只有企业管理员能换（企业管理 → 工作台权限 / 成员）；会议里只看 -->
+      <span v-if="mmBoot.binding.mode === 'cloud'" class="ss-muted" data-test="mm-org-binding-hint">{{ $t('要改请找企业管理员：在「企业管理 → 工作台权限」编辑你的授权时重新选，或在「企业管理 → 成员」里解除对应') }}</span>
+      <button v-else type="button" class="ss-link" :disabled="busy" data-test="mm-org-binding-change" @click="bindOpen = true">{{ $t('更改对应') }}</button>
     </section>
     <AccountBindDialog v-if="bindOpen && mmBoot?.binding?.personId" :account-name="mmBoot.account?.name || ''" :current="mmBoot.binding.personId" @close="bindOpen = false" @done="onRebound" />
     <div v-if="last?.warnings?.length" class="ss-note warn" data-test="mm-org-warnings"><i class="ri-alert-line"></i><div><p v-for="(w, i) in last.warnings" :key="i">{{ w }}</p></div></div>

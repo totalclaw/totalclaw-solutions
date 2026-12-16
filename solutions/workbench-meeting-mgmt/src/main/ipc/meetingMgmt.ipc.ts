@@ -185,6 +185,8 @@ function orgAccessFrom(ctx: unknown): MmOrgAccessHost | undefined {
     mine: () => oa.mine() ?? null,
     members: () => oa.members() ?? null,
     refresh: async (opts) => { if (typeof oa.refresh === 'function') await oa.refresh(opts); },
+    // 2.11.0（App 2.0.37 起）：企业微信组织架构传到组织；老 App 没有就不给（服务里按没有处理）
+    ...(typeof oa.uploadWecomDirectory === 'function' ? { uploadWecomDirectory: (dir: Parameters<NonNullable<MmOrgAccessHost['uploadWecomDirectory']>>[0]) => oa.uploadWecomDirectory(dir) } : {}),
   };
 }
 

@@ -13,7 +13,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { copyFileSync, existsSync, promises as fsp, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { t as i18nT } from '@totalclaw/i18n';
 import type {
   MmEvent, MmLink, MmMe, MmMeeting, MmMeetingFile, MmMeetingSource, MmModelDownloadState, MmNotice, MmOrg, MmOrgSyncResult, MmPerson,
@@ -295,6 +295,9 @@ const MOBILE_BLOCKED = new Set([
  * 2.10.0：在组织里，登录账号还没对应企业微信组织架构里的人时，电脑端只能做这些（用户 2026-12-16「没对应的话就要限制所有操作，直到对应为止」）：
  * 看工作台框架、配置并同步企业微信组织架构（工作台管理员）、对应身份。
  */
+/** 这个人在企业微信里的账号：企微同步 / 带账号列的导入表是企业微信 userid；导入表没有账号列时是按姓名 + 手机号生成的 id（同一张表在别的电脑上导入也一样） */
+const wecomIdOf = (p: Pick<MmPerson, 'id' | 'wecomUserId'>): string => p.wecomUserId || p.id;
+
 const PRE_BIND_OK = new Set(['boot', 'setup.status', 'people.list', 'identity.bind', 'org.sync', 'org.import', 'wecom.save', 'wecom.secret.reveal', 'wecom.test', 'wecom.relay', 'settings.get', 'mobile.status']);
 /** dispatch 的「电脑端当前身份」：等组织权限核对完再按登录账号的对应关系算（不然第一次调用会按没有组织算） */
 const PC_SELF = Symbol('pc-self');
@@ -541,6 +544,8 @@ export class MeetingMgmtService {
           this.orgAccessLoadedRoot = root;
           this.orgAccessLoading = null;
         }
+        // 2.11.0：升级前就同步过通讯录的，组织里还没有名单：知道在不在组织里之后补传一次（名单没变不重传）
+        void this.uploadWecomDirectory().catch((e) => this.warn('wecom directory upload failed', { error: (e as Error)?.message }));
       })();
     }
     return this.orgAccessLoading;
@@ -635,14 +640,17 @@ export class MeetingMgmtService {
    * 2.10.0：在组织里（企业管理管这个工作台），电脑端的身份和权限按登录账号 —— 名字、企业角色、在这个工作台上的角色都来自企业管理；
    * 会议里的人用企业微信组织架构，登录账号要先对应到其中一位（accountLink）。不在组织里返回 null（照旧）。
    */
-  private orgAccount(): { userId: string; name: string; companyRole: string; roleNames: string[]; pages: OP.MmOrgPagesRole } | null {
+  private orgAccount(): { userId: string; name: string; companyRole: string; roleNames: string[]; pages: OP.MmOrgPagesRole; cloud: boolean; wecom: { userId: string; name: string } | null } | null {
     if (!this.orgGoverned()) return null;
     const d = this.orgAccessData();
     const mine = d?.mine;
     if (!mine?.userId) return null;
     const name = (typeof mine.name === 'string' && mine.name) || d?.table?.members.find((m) => m.userId === mine.userId)?.name || '';
     const roleNames = Array.isArray(mine.roleNames) ? [...new Set(mine.roleNames.filter((x): x is string => typeof x === 'string' && !!x))] : [];
-    return { userId: mine.userId, name, companyRole: typeof mine.companyRole === 'string' ? mine.companyRole : '', roleNames, pages: OP.accountPages(mine) };
+    // 2.11.0：宿主给了 wecom 字段（App 2.0.37 起）= 对应在云端，由企业管理员在「工作台权限」授权时选；没有 = 老 App，按本机对应
+    const cloud = mine.wecom !== undefined;
+    const w = cloud && mine.wecom && typeof mine.wecom.userId === 'string' && mine.wecom.userId ? { userId: mine.wecom.userId, name: typeof mine.wecom.name === 'string' && mine.wecom.name ? mine.wecom.name : mine.wecom.userId } : null;
+    return { userId: mine.userId, name, companyRole: typeof mine.companyRole === 'string' ? mine.companyRole : '', roleNames, pages: OP.accountPages(mine), cloud, wecom: w };
   }
 
   /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
@@ -652,8 +660,14 @@ export class MeetingMgmtService {
 
   /** 登录账号对应的人（在职、通讯录不是演示组织）；没对应 / 对应的人离职了 = null */
   private boundPersonId(acct = this.orgAccount(), s: MmStoredState = this.s()): string | null {
+    if (!acct || !this.orgReadyForBinding(s)) return null;
+    if (acct.cloud) {
+      // 云端对应：按企业微信账号找这台电脑通讯录里的人（不分大小写；导入的表没有企业微信账号时按「帐号」列生成的 id）
+      const uid = acct.wecom?.userId.toLowerCase();
+      return uid ? s.org.people.find((p) => !p.left && wecomIdOf(p).toLowerCase() === uid)?.id ?? null : null;
+    }
     const link = s.accountLink;
-    if (!acct || !link || link.userId !== acct.userId || !this.orgReadyForBinding(s)) return null;
+    if (!link || link.userId !== acct.userId) return null;
     return R.activePerson(s.org, link.personId)?.id ?? null;
   }
 
@@ -666,14 +680,49 @@ export class MeetingMgmtService {
   /** 通讯录换了之后要不要（重新）选「你是谁」：在组织里看登录账号对应的人还在不在；不在组织里看当前身份 */
   private needIdentityAfterSync(c: Ctx): boolean {
     const acct = c.origin === 'pc' ? this.orgAccount() : null;
-    if (acct) return !this.boundPersonId(acct);
+    // 云端对应（2.11.0）：会议里谁都不选人，没对应的找企业管理员
+    if (acct) return !acct.cloud && !this.boundPersonId(acct);
     return !R.activePerson(this.s().org, c.actorId);
   }
 
   private unboundMessage(): string {
-    return this.orgReadyForBinding()
-      ? i18nT('先对应你在企业微信组织架构里是哪一位，对应好之后才能操作')
-      : i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
+    const acct = this.orgAccount();
+    if (!this.orgReadyForBinding()) return i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
+    if (acct?.cloud) {
+      return acct.wecom
+        ? i18nT('你对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录', { p0: acct.wecom.name })
+        : i18nT('你的账号还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁');
+    }
+    return i18nT('先对应你在企业微信组织架构里是哪一位，对应好之后才能操作');
+  }
+
+  /**
+   * 2.11.0：把企业微信组织架构传到组织（宿主 App 2.0.37 起），企业管理员在「工作台权限」授权时从里面选人。
+   * 只在组织里、通讯录来自企业微信同步 / 表格导入时传；名单没变不重传。传不上（没权限换、断网）只记日志，不影响会议。
+   */
+  private async uploadWecomDirectory(): Promise<void> {
+    const oa = this.ext.orgAccess;
+    if (!oa?.uploadWecomDirectory || !this.orgAccount()?.cloud) return;
+    const s = this.s();
+    if (s.org.source !== 'wecom' && s.org.source !== 'import') return;
+    const deptName = new Map(s.org.depts.map((d) => [d.id, d] as const));
+    const pathOf = (id: string) => {
+      const names: string[] = [];
+      for (let d = deptName.get(id), n = 0; d && n < 12; d = d.parentId ? deptName.get(d.parentId) : undefined, n += 1) names.unshift(d.name);
+      // 第一级是公司（企微根部门），路径里不带
+      return (names.length > 1 ? names.slice(1) : names).join(' / ');
+    };
+    const people = s.org.people.filter((p) => !p.left).map((p) => ({ userId: wecomIdOf(p), name: p.name, dept: pathOf(p.deptId) }));
+    if (!people.length) return;
+    const hash = createHash('sha256').update(JSON.stringify([s.org.source, [...people].sort((a, b) => (a.userId < b.userId ? -1 : 1))])).digest('hex').slice(0, 32);
+    if (s.wecomDirSent?.hash === hash) return;
+    const r = await oa.uploadWecomDirectory({ source: s.org.source, people });
+    if (!r.ok) {
+      this.warn('wecom directory upload refused', { code: r.code, message: r.message });
+      // 只有服务端明确不收（没权限换名单）才记下来、名单不变不再问；断网 / 出错 / 组织服务还不支持（官网没更新）都下次再传
+      if (r.code !== 'FORBIDDEN') return;
+    }
+    this.store.update((st) => { st.wecomDirSent = { hash, at: this.nowFn() }; });
   }
 
   /**
@@ -1223,6 +1272,7 @@ export class MeetingMgmtService {
       st.org = { depts: next.depts, people: [...people.map((x) => ({ ...x, left: undefined })), ...left], source, lastSync: result };
     });
     this.changed('org');
+    if (source !== 'demo') void this.uploadWecomDirectory().catch((e) => this.warn('wecom directory upload failed', { error: (e as Error)?.message }));
   }
 
   /**
@@ -1453,7 +1503,11 @@ export class MeetingMgmtService {
         // 2.10.0：在组织里右上角只显示登录账号（名字 + 企业角色 / 在这个工作台上的角色）；会议里的人要先对应
         ...(acct ? {
           account: { name: acct.name, companyRole: acct.companyRole, roleNames: acct.roleNames },
-          binding: { personId: this.boundPersonId(acct, s), orgReady: this.orgReadyForBinding(s), canConfigure: !c.actorId && this.canConfigureBeforeBind(), isAdmin: acct.pages.admin },
+          binding: {
+            personId: this.boundPersonId(acct, s), orgReady: this.orgReadyForBinding(s), canConfigure: !c.actorId && this.canConfigureBeforeBind(), isAdmin: acct.pages.admin,
+            // 2.11.0：cloud = 对应由企业管理员在「工作台权限」授权时选（会议里不弹选人窗口）；wecomName = 云端对应的企业微信成员（本机通讯录里没有时提示同步）
+            mode: acct.cloud ? 'cloud' : 'local', wecomName: acct.wecom?.name || '',
+          },
         } : {}),
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
@@ -1546,6 +1600,7 @@ export class MeetingMgmtService {
       if (c.origin !== 'pc') throw new Error(i18nT('这个操作只能在电脑端使用'));
       const acct = this.orgAccount();
       if (!acct) throw new Error(i18nT('不在组织里，不需要对应身份'));
+      if (acct.cloud) throw new Error(i18nT('在组织里由企业管理员在「企业管理 → 工作台权限」给你对应企业微信里的人，会议里不能选'));
       const s = this.s();
       if (!this.orgReadyForBinding(s)) throw new Error(this.unboundMessage());
       const target = R.requireActivePerson(s.org, str(p.personId), i18nT('企业微信组织架构里的人'));

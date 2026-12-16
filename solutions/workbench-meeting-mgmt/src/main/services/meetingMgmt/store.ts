@@ -56,6 +56,11 @@ export interface MmStoredState {
    * 登录账号的身份和权限由企业管理决定，会议里的人用企业微信组织架构；对应好之后电脑端按这个人办理。
    */
   accountLink?: { userId: string; personId: string; at: number };
+  /**
+   * 2.11.0：最近一次把企业微信组织架构传到组织（App 2.0.37 起企业管理员在「工作台权限」授权时从里面选人）。
+   * hash = 传的名单的指纹；名单没变就不再传（服务端也会判同，这里省掉每次启动的请求）。
+   */
+  wecomDirSent?: { hash: string; at: number };
 }
 
 export function newId(prefix: string): string {
@@ -151,6 +156,8 @@ export function normalizeState(raw: unknown): MmStoredState {
     ...(typeof r.setupDoneAt === 'number' && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {}),
     ...(typeof obj(r.accountLink).userId === 'string' && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === 'string' && obj(r.accountLink).personId
       ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {}),
+    ...(typeof obj(r.wecomDirSent).hash === 'string' && obj(r.wecomDirSent).hash
+      ? { wecomDirSent: { hash: String(obj(r.wecomDirSent).hash).slice(0, 100), at: num(obj(r.wecomDirSent).at, 0) } } : {}),
     ...(obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === 'string'
       ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {}),
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {

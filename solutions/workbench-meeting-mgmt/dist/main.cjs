@@ -373,6 +373,7 @@ function normalizeState(raw) {
     mobileOn: r.mobileOn === true,
     ...typeof r.setupDoneAt === "number" && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {},
     ...typeof obj(r.accountLink).userId === "string" && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === "string" && obj(r.accountLink).personId ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {},
+    ...typeof obj(r.wecomDirSent).hash === "string" && obj(r.wecomDirSent).hash ? { wecomDirSent: { hash: String(obj(r.wecomDirSent).hash).slice(0, 100), at: num(obj(r.wecomDirSent).at, 0) } } : {},
     ...obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === "string" ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {},
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
       const x = obj(v);
@@ -21308,6 +21309,7 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "assist.chat",
   "assist.transcript.apply"
 ]);
+var wecomIdOf = (p) => p.wecomUserId || p.id;
 var PRE_BIND_OK = /* @__PURE__ */ new Set(["boot", "setup.status", "people.list", "identity.bind", "org.sync", "org.import", "wecom.save", "wecom.secret.reveal", "wecom.test", "wecom.relay", "settings.get", "mobile.status"]);
 var PC_SELF = Symbol("pc-self");
 var PC_ONLY_IPC = /* @__PURE__ */ new Set(["meeting.pickFiles", "meeting.exportAudio", "meeting.exportClips", "file.open", "voiceprint.import", "org.importFile", "task.pickAttachments", "task.attachment.open", "task.attachment.preview"]);
@@ -21529,6 +21531,7 @@ var MeetingMgmtService = class {
           this.orgAccessLoadedRoot = root;
           this.orgAccessLoading = null;
         }
+        void this.uploadWecomDirectory().catch((e) => this.warn("wecom directory upload failed", { error: e?.message }));
       })();
     }
     return this.orgAccessLoading;
@@ -21621,7 +21624,9 @@ var MeetingMgmtService = class {
     if (!mine?.userId) return null;
     const name = typeof mine.name === "string" && mine.name || d?.table?.members.find((m) => m.userId === mine.userId)?.name || "";
     const roleNames = Array.isArray(mine.roleNames) ? [...new Set(mine.roleNames.filter((x) => typeof x === "string" && !!x))] : [];
-    return { userId: mine.userId, name, companyRole: typeof mine.companyRole === "string" ? mine.companyRole : "", roleNames, pages: accountPages(mine) };
+    const cloud = mine.wecom !== void 0;
+    const w = cloud && mine.wecom && typeof mine.wecom.userId === "string" && mine.wecom.userId ? { userId: mine.wecom.userId, name: typeof mine.wecom.name === "string" && mine.wecom.name ? mine.wecom.name : mine.wecom.userId } : null;
+    return { userId: mine.userId, name, companyRole: typeof mine.companyRole === "string" ? mine.companyRole : "", roleNames, pages: accountPages(mine), cloud, wecom: w };
   }
   /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
   orgReadyForBinding(s = this.s()) {
@@ -21629,8 +21634,13 @@ var MeetingMgmtService = class {
   }
   /** 登录账号对应的人（在职、通讯录不是演示组织）；没对应 / 对应的人离职了 = null */
   boundPersonId(acct = this.orgAccount(), s = this.s()) {
+    if (!acct || !this.orgReadyForBinding(s)) return null;
+    if (acct.cloud) {
+      const uid = acct.wecom?.userId.toLowerCase();
+      return uid ? s.org.people.find((p) => !p.left && wecomIdOf(p).toLowerCase() === uid)?.id ?? null : null;
+    }
     const link = s.accountLink;
-    if (!acct || !link || link.userId !== acct.userId || !this.orgReadyForBinding(s)) return null;
+    if (!link || link.userId !== acct.userId) return null;
     return activePerson(s.org, link.personId)?.id ?? null;
   }
   /** 还没对应身份时能不能配置企业微信组织架构：能进「设置」的人；本机还没有企业微信组织架构时谁都能 */
@@ -21641,11 +21651,44 @@ var MeetingMgmtService = class {
   /** 通讯录换了之后要不要（重新）选「你是谁」：在组织里看登录账号对应的人还在不在；不在组织里看当前身份 */
   needIdentityAfterSync(c) {
     const acct = c.origin === "pc" ? this.orgAccount() : null;
-    if (acct) return !this.boundPersonId(acct);
+    if (acct) return !acct.cloud && !this.boundPersonId(acct);
     return !activePerson(this.s().org, c.actorId);
   }
   unboundMessage() {
-    return this.orgReadyForBinding() ? (0, import_i18n23.t)("\u5148\u5BF9\u5E94\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u662F\u54EA\u4E00\u4F4D\uFF0C\u5BF9\u5E94\u597D\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+    const acct = this.orgAccount();
+    if (!this.orgReadyForBinding()) return (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+    if (acct?.cloud) {
+      return acct.wecom ? (0, import_i18n23.t)("\u4F60\u5BF9\u5E94\u7684\u662F\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u300C{p0}\u300D\uFF0C\u8FD9\u53F0\u7535\u8111\u4E0A\u7684\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u6CA1\u6709\u8FD9\u4E2A\u4EBA\uFF1A\u5148\u540C\u6B65\u4F01\u4E1A\u5FAE\u4FE1\u901A\u8BAF\u5F55", { p0: acct.wecom.name }) : (0, import_i18n23.t)("\u4F60\u7684\u8D26\u53F7\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u8BF7\u8054\u7CFB\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u6388\u6743\u4F1A\u8BAE\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01");
+    }
+    return (0, import_i18n23.t)("\u5148\u5BF9\u5E94\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u662F\u54EA\u4E00\u4F4D\uFF0C\u5BF9\u5E94\u597D\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+  }
+  /**
+   * 2.11.0：把企业微信组织架构传到组织（宿主 App 2.0.37 起），企业管理员在「工作台权限」授权时从里面选人。
+   * 只在组织里、通讯录来自企业微信同步 / 表格导入时传；名单没变不重传。传不上（没权限换、断网）只记日志，不影响会议。
+   */
+  async uploadWecomDirectory() {
+    const oa = this.ext.orgAccess;
+    if (!oa?.uploadWecomDirectory || !this.orgAccount()?.cloud) return;
+    const s = this.s();
+    if (s.org.source !== "wecom" && s.org.source !== "import") return;
+    const deptName2 = new Map(s.org.depts.map((d) => [d.id, d]));
+    const pathOf = (id) => {
+      const names = [];
+      for (let d = deptName2.get(id), n = 0; d && n < 12; d = d.parentId ? deptName2.get(d.parentId) : void 0, n += 1) names.unshift(d.name);
+      return (names.length > 1 ? names.slice(1) : names).join(" / ");
+    };
+    const people = s.org.people.filter((p) => !p.left).map((p) => ({ userId: wecomIdOf(p), name: p.name, dept: pathOf(p.deptId) }));
+    if (!people.length) return;
+    const hash = (0, import_node_crypto7.createHash)("sha256").update(JSON.stringify([s.org.source, [...people].sort((a, b) => a.userId < b.userId ? -1 : 1)])).digest("hex").slice(0, 32);
+    if (s.wecomDirSent?.hash === hash) return;
+    const r = await oa.uploadWecomDirectory({ source: s.org.source, people });
+    if (!r.ok) {
+      this.warn("wecom directory upload refused", { code: r.code, message: r.message });
+      if (r.code !== "FORBIDDEN") return;
+    }
+    this.store.update((st) => {
+      st.wecomDirSent = { hash, at: this.nowFn() };
+    });
   }
   /**
    * 坐在电脑前的人的身份：本机操作人是登录账号且在组织里是管理员时就是操作人（切成别人代办后还能切回来），
@@ -22165,6 +22208,7 @@ var MeetingMgmtService = class {
       st.org = { depts: next.depts, people: [...people.map((x) => ({ ...x, left: void 0 })), ...left], source, lastSync: result };
     });
     this.changed("org");
+    if (source !== "demo") void this.uploadWecomDirectory().catch((e) => this.warn("wecom directory upload failed", { error: e?.message }));
   }
   /**
    * 群机器人：同一事件同一对象的几条通知合成一条群消息（@ 每位接收人），按钮是不带令牌的群链接。
@@ -22404,7 +22448,15 @@ var MeetingMgmtService = class {
         // 2.10.0：在组织里右上角只显示登录账号（名字 + 企业角色 / 在这个工作台上的角色）；会议里的人要先对应
         ...acct ? {
           account: { name: acct.name, companyRole: acct.companyRole, roleNames: acct.roleNames },
-          binding: { personId: this.boundPersonId(acct, s), orgReady: this.orgReadyForBinding(s), canConfigure: !c.actorId && this.canConfigureBeforeBind(), isAdmin: acct.pages.admin }
+          binding: {
+            personId: this.boundPersonId(acct, s),
+            orgReady: this.orgReadyForBinding(s),
+            canConfigure: !c.actorId && this.canConfigureBeforeBind(),
+            isAdmin: acct.pages.admin,
+            // 2.11.0：cloud = 对应由企业管理员在「工作台权限」授权时选（会议里不弹选人窗口）；wecomName = 云端对应的企业微信成员（本机通讯录里没有时提示同步）
+            mode: acct.cloud ? "cloud" : "local",
+            wecomName: acct.wecom?.name || ""
+          }
         } : {},
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
@@ -22514,6 +22566,7 @@ var MeetingMgmtService = class {
       if (c.origin !== "pc") throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
       const acct = this.orgAccount();
       if (!acct) throw new Error((0, import_i18n23.t)("\u4E0D\u5728\u7EC4\u7EC7\u91CC\uFF0C\u4E0D\u9700\u8981\u5BF9\u5E94\u8EAB\u4EFD"));
+      if (acct.cloud) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u7531\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u80FD\u9009"));
       const s = this.s();
       if (!this.orgReadyForBinding(s)) throw new Error(this.unboundMessage());
       const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u7684\u4EBA"));
@@ -26850,7 +26903,9 @@ function orgAccessFrom(ctx) {
     members: () => oa.members() ?? null,
     refresh: async (opts) => {
       if (typeof oa.refresh === "function") await oa.refresh(opts);
-    }
+    },
+    // 2.11.0（App 2.0.37 起）：企业微信组织架构传到组织；老 App 没有就不给（服务里按没有处理）
+    ...typeof oa.uploadWecomDirectory === "function" ? { uploadWecomDirectory: (dir) => oa.uploadWecomDirectory(dir) } : {}
   };
 }
 function registerMeetingMgmtHandlers(deps, ctx) {

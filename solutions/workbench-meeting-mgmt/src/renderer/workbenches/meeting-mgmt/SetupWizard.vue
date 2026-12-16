@@ -104,7 +104,12 @@
               <h3>{{ $t('组织架构') }}</h3>
               <p class="ss-muted">{{ $t('任务按部门派给部门负责人，发言人只在本场参会人里认，都要先有组织架构。') }}</p>
               <p class="ss-note info" data-test="mm-setup-org-now"><i class="ri-team-line"></i>{{ $t('现在：{src} · {n} 人 · {d} 个部门', { src: orgSourceText, n: st.org.people, d: st.org.depts }) }}</p>
-              <p v-if="preBind" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再选出你自己完成对应。其他步骤对应好之后再配。') }}</p>
+              <template v-if="preBind && cloudBind">
+                <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选，会议里不选人 -->
+                <p v-if="!mmBoot?.binding?.orgReady" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格）。同步后企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
+                <p v-else class="ss-note ok" data-test="mm-setup-prebind-synced"><i class="ri-checkbox-circle-line"></i>{{ mmBoot?.binding?.wecomName ? $t('企业微信组织架构已同步，但里面没有你对应的「{p0}」：再同步一次企业微信通讯录，或请企业管理员确认对应。', { p0: mmBoot.binding.wecomName }) : $t('企业微信组织架构已同步。请企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
+              </template>
+              <p v-else-if="preBind" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再选出你自己完成对应。其他步骤对应好之后再配。') }}</p>
               <div class="mm-sw2__opts">
                 <article v-if="!orgMode">
                   <strong>{{ $t('先用演示组织') }}</strong>
@@ -327,6 +332,8 @@ const cur = ref<StepKey | 'finish'>('models');
 const orgMode = computed(() => !!mmBoot.value?.account);
 /** 在组织里还没对应身份：只能配组织架构，同步好后选出自己完成对应，其他步骤对应好之后再配 */
 const preBind = computed(() => !!mmBoot.value?.binding && !mmBoot.value.binding.personId);
+/** 2.11.0：对应在云端（企业管理员授权时选），会议里不选人 */
+const cloudBind = computed(() => mmBoot.value?.binding?.mode === 'cloud');
 const idx = computed(() => ALL.indexOf(cur.value));
 const skipped = reactive(new Set<StepKey>());
 const loadError = ref('');
@@ -697,7 +704,7 @@ onMounted(() => {
   // 2.10.0：在组织里还没对应身份 —— 直接到「组织架构」；已经有企业微信组织架构了就直接让选「你是谁」
   if (preBind.value) {
     cur.value = 'org';
-    if (mmBoot.value?.binding?.orgReady) void askIdentity();
+    if (mmBoot.value?.binding?.orgReady && !cloudBind.value) void askIdentity();
   }
   void load();
   void loadWecomRelayIp().then((ip) => { relayIp.value = ip; });

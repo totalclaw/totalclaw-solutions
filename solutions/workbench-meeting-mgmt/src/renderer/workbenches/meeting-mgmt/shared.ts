@@ -118,7 +118,8 @@ export interface MmBoot {
    * orgReady=false = 本机还没有企业微信组织架构（这时谁都能配置）；canConfigure = 还没对应时能不能配置企业微信组织架构；
    * isAdmin = 登录账号能进「设置」（对应好以后只有这些人能改组织架构、改对应）。
    */
-  binding?: { personId: string | null; orgReady: boolean; canConfigure: boolean; isAdmin: boolean };
+  /** mode（2.11.0）：cloud = 对应由企业管理员在「企业管理 → 工作台权限」授权时选（会议里不弹选人窗口）；local = 老 App，本机弹窗对应。wecomName = 云端对应的企业微信成员 */
+  binding?: { personId: string | null; orgReady: boolean; canConfigure: boolean; isAdmin: boolean; mode?: 'cloud' | 'local'; wecomName?: string };
   mobile: MmMobileStatus;
   /** 发送失败的企微卡片条数（只有管理员拿到非 0） */
   pushFailed?: number;
