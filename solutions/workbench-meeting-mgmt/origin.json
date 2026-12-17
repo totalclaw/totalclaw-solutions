@@ -154,6 +154,14 @@
       "from": "main/services/meetingMgmt/pipeline/assist.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/assistActions.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/assistActions.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/assistActions.ts",
+      "from": "main/services/meetingMgmt/pipeline/assistActions.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/assistChat.ts",
       "from": "main/services/meetingMgmt/pipeline/assistChat.ts"
     },
@@ -362,6 +370,10 @@
       "from": "main/services/meetingMgmt/service.assist25.test.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.assist26.test.ts",
+      "from": "main/services/meetingMgmt/service.assist26.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
@@ -504,6 +516,14 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/AssistCard.vue",
       "from": "renderer/workbenches/meeting-mgmt/AssistCard.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/AssistCreateCard.vue",
+      "from": "renderer/workbenches/meeting-mgmt/AssistCreateCard.vue"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/AssistObjectCard.vue",
+      "from": "renderer/workbenches/meeting-mgmt/AssistObjectCard.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/BoardCharts.vue",
@@ -838,6 +858,10 @@
       "from": "renderer/workbenches/meeting-mgmt/WorkbenchShell.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/assistActions.ts",
+      "from": "renderer/workbenches/meeting-mgmt/assistActions.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/assistBus.ts",
       "from": "renderer/workbenches/meeting-mgmt/assistBus.ts"
     },
@@ -848,6 +872,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/assistant25.ui.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/assistant25.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/assistant26.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/assistant26.ui.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts",

@@ -726,7 +726,8 @@ describe('面板本身', () => {
     const h = setup({ 'assist.chat': () => ({ kind: 'text', text: '好的' }) });
     const asst = mountIt(MeetingAssistant);
     expect($(asst, 'mm-assistant-focus').text()).toBe('可以问会议、任务、项目的任何事');
-    expect(asst.findAll('.mm-mchat__ex').map((x) => x.text())).toEqual(['我这周要做哪些事？', '哪些任务逾期了？', '有哪些事在等别人处理？']);
+    // 2.13.0：第一条是建任务的说法（出确认卡，点了才建）
+    expect(asst.findAll('.mm-mchat__ex').map((x) => x.text())).toEqual(['新建任务：周五前整理本周报表', '我这周要做哪些事？', '哪些任务逾期了？', '有哪些事在等别人处理？']);
     const Reporter = { props: ['f'], setup(p: any) { useAssistFocus(() => p.f); return () => null; } };
     mountIt(Reporter, { f: { tab: 'meetings', meetingId: 'm1', label: '会议「A」' } });
     mountIt(Reporter, { f: { taskId: 't1', label: '任务「B」' } });
@@ -754,13 +755,14 @@ describe('面板本身', () => {
     const Reporter = { props: ['f'], setup(p: any) { useAssistFocus(() => p.f); return () => null; } };
     const r = mountIt(Reporter, { f: { tab: 'board', label: '看板 · 全部项目' } });
     await flushPromises();
-    expect(exs()).toEqual(['哪个部门逾期的任务最多？', '各部门任务完成得怎么样？', '哪些任务逾期最久？']);
+    // 2.13.0：页签上第一条是建东西的说法（看板 / 任务 / 首页建任务，会议页建会议，项目页建项目）
+    expect(exs()).toEqual(['新建任务：周五前整理本周报表', '哪个部门逾期的任务最多？', '各部门任务完成得怎么样？', '哪些任务逾期最久？']);
     // 2.6.0：占位是一行放得下的短句（建议已经列在上方，不再拿第一条当例子 —— 项目页上太长折成两行）
     expect(($(asst, 'mm-assistant-input').element as HTMLTextAreaElement).placeholder).toBe('直接问，或点上面的说法');
     await r.setProps({ f: { tab: 'tasks' } });
-    expect(exs()).toEqual(['哪些任务逾期了？', '这周有哪些任务到期？', '我负责的任务进度怎么样？']);
+    expect(exs()).toEqual(['新建任务：周五前整理本周报表', '哪些任务逾期了？', '这周有哪些任务到期？', '我负责的任务进度怎么样？']);
     await r.setProps({ f: { tab: 'projects' } });
-    expect(exs()[0]).toBe('哪个项目进度最慢？');
+    expect(exs().slice(0, 2)).toEqual(['新建一个项目', '哪个项目进度最慢？']);
     await r.setProps({ f: { tab: 'projects', projectId: 'p1', label: '项目「A2 量产导入」' } });
     expect(exs()).toEqual(['项目「A2 量产导入」还有哪些任务没完成？', '项目「A2 量产导入」有哪些任务逾期了？', '项目「A2 量产导入」最近开了哪些会、定了什么？']);
     await r.setProps({ f: { tab: 'tasks', taskId: 't1', label: '任务「夹具到位」' } });

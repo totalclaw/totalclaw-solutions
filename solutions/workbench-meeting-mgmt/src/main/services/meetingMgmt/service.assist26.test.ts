@@ -1,0 +1,350 @@
+/**
+ * 会议智能管理 2.13.0「会议助手能办事」服务层用例：真的服务 + 真的规则 + 真落盘（临时目录），演示组织 + 「刘延泽」，假模型（按提示词第一行分流）。
+ *
+ * 用户 2026-12-16：看板页上说「创建一个新任务给刘延泽去吃饭」，助手回「我不能创建任务……」——「但是应该是能做的，你改一下」。
+ *   - 建任务 / 会议 / 项目：哪个页签都能用；出确认卡（每一项能改），点了走原来的 task.create / meeting.create / project.create
+ *   - 按名字办这个人能处理的任务 / 会议 / 项目（不必正在看）：指派、接收、进度、开始日期、申请变更、删会、重试、成员、结项、报告
+ *   - 签核类仍只对正在看的；复核 / 裁决异议时可以「删除该任务」
+ *   - 做不了的说清楚为什么（看板统计、直接改截止日、删项目…），不交给问答让模型写「我无法…」
+ *   - assist.chat 一律只读；执行走原来的动作，权限和手动操作一样
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+vi.mock('../accountScope', () => ({ accountPath: (...sub: string[]) => join(tmpdir(), 'mm-a26-unused', ...sub) }));
+vi.mock('../sealedSecret', () => ({ canSealSecret: () => true, sealSecret: (s: string) => `S:${s}`, unsealSecret: (s: string) => s.slice(2) }));
+
+import { MeetingMgmtStore } from './store';
+import { MeetingMgmtService } from './service';
+import type { MmLlm } from './llm';
+import { routeAssist } from './pipeline/assistChat';
+
+const NOW = new Date(2026, 10, 16, 10, 0, 0).getTime(); // 周一
+const IN_A_WEEK = '2026-11-23';
+let tmp = '';
+beforeAll(() => { tmp = mkdtempSync(join(tmpdir(), 'mm-a26-')); });
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+const REVIEW = 'mt_a2_review'; // 待确认 · 主持人陈立峰 · A2 试产问题复盘会
+const CAPACITY = 'mt_east_capacity'; // 待指认 · 主持人吴刚
+
+type Replies = Record<string, (prompt: string) => unknown>;
+function fakeLlm(over: Replies = {}): { llm: MmLlm; prompts: string[]; set: (r: Replies) => void } {
+  const prompts: string[] = [];
+  let replies: Replies = { route: () => ({ tool: 'ask_overall', args: {} }), 'overall-ask': () => ({ answer: '有任务在办。', refs: [], noAnswer: false }), ...over };
+  const llm: MmLlm = async (prompt) => {
+    prompts.push(prompt);
+    const kind = /^【会议助手:([a-z-]+)】/.exec(prompt)?.[1] ?? '';
+    const fn = replies[kind];
+    return fn ? JSON.stringify(fn(prompt)) : null;
+  };
+  return { llm, prompts, set: (r) => { replies = { ...replies, ...r }; } };
+}
+const routeTo = (tool: string, args: Record<string, unknown> = {}) => () => ({ tool, args });
+
+async function make(dir: string, llm: MmLlm) {
+  const store = new MeetingMgmtStore(() => join(tmp, dir));
+  const svc = new MeetingMgmtService({
+    store, llm, emit: () => {}, now: () => NOW, logger: { warn: vi.fn(), info: vi.fn() },
+    ext: { startScheduler: vi.fn(() => () => {}), seal: { can: () => true, seal: (s: string) => `S:${s}`, unseal: (s: string) => s.slice(2) }, createWecomBot: () => ({ start: () => {}, stop: async () => {} }) },
+  });
+  const call = <R = any>(actor: string, action: string, payload: unknown = {}, origin: 'pc' | 'mobile' = 'pc'): Promise<R> => svc.dispatch(actor, action, payload, origin) as Promise<R>;
+  const file = (): string => readFileSync(store.statePath(), 'utf8');
+  await call('linxiao', 'boot');
+  // 用户截图里的人：企业微信账号 XiaoLiu，运营中心
+  store.update((st) => { st.org.people.push({ id: 'XiaoLiu', name: '刘延泽', deptId: 'd_ops', wecomUserId: 'XiaoLiu' }); });
+  return { svc, store, call, file };
+}
+
+function routedTools(prompts: string[]): string[] {
+  const p = [...prompts].reverse().find((x) => x.startsWith('【会议助手:route】'));
+  if (!p) return [];
+  return [...p.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]!).filter((x) => x !== 'none');
+}
+const said = (prompts: string[], kind: string): boolean => prompts.some((p) => p.startsWith(`【会议助手:${kind}】`));
+
+describe('用户原话：看板页上「创建一个新任务给刘延泽去吃饭」', () => {
+  it('模型按原话给参数 → 建任务确认卡：下发给刘延泽、部门跟着他、没说截止日按一周后并写明；点了走 task.create', async () => {
+    const f = fakeLlm({ route: routeTo('create_task', { title: '去吃饭', assignee: '刘延泽', due: '', dept: '', project: '', standard: '' }) });
+    const t = await make('origin', f.llm);
+    const before = t.file();
+    const r = await t.call<any>('XiaoLiu', 'assist.chat', { message: '创建一个新任务给刘延泽去吃饭', focus: { tab: 'board' } });
+    expect(routedTools(f.prompts)).toEqual(expect.arrayContaining(['ask_overall', 'create_task', 'create_meeting', 'create_project']));
+    expect(t.file()).toBe(before);
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'create_task', draft: { title: '去吃饭', assigneeId: 'XiaoLiu', deptId: 'd_ops', due: IN_A_WEEK, ownerIds: ['XiaoLiu'], projectId: '', meetingId: '' } } });
+    expect(r.action.names.XiaoLiu).toBe('刘延泽');
+    expect(r.action.hints.join('\n')).toContain('一周后');
+    // 点了：照卡片上的走原来的建任务
+    const d = r.action.draft;
+    const task = await t.call<any>('XiaoLiu', 'task.create', { title: d.title, standard: d.standard, due: d.due, deptId: d.deptId, assigneeId: d.assigneeId, ownerIds: d.ownerIds, projectId: d.projectId, meetingId: d.meetingId });
+    const list = await t.call<any[]>('XiaoLiu', 'task.list', {});
+    expect(list.find((x) => x.id === task.id)).toMatchObject({ title: '去吃饭', assigneeId: 'XiaoLiu', status: 'to_accept', due: IN_A_WEEK });
+  });
+
+  it('模型不可用 → 关键词兜底也出建任务卡：任务名按原话拆出「吃饭」，人对上刘延泽', async () => {
+    const f = fakeLlm({ route: () => null });
+    const t = await make('origin-down', f.llm);
+    const r = await t.call<any>('linxiao', 'assist.chat', { message: '创建一个新任务给刘延泽去吃饭', focus: { tab: 'board' } });
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'create_task', draft: { title: '吃饭', assigneeId: 'XiaoLiu', deptId: 'd_ops', due: IN_A_WEEK, ownerIds: ['linxiao'] } } });
+    expect(said(f.prompts, 'overall-ask')).toBe(false);
+  });
+
+  it('模型挑了问答（原来的「我无法创建任务」就是这么来的）→ 改成建任务，不交给问答', async () => {
+    const f = fakeLlm({ route: routeTo('ask_overall') });
+    const t = await make('origin-ask', f.llm);
+    const r = await t.call<any>('linxiao', 'assist.chat', { message: '创建一个新任务给刘延泽去吃饭', focus: { tab: 'board' } });
+    expect(r.kind).toBe('action');
+    expect(r.action).toMatchObject({ type: 'create_task', draft: { title: '吃饭', assigneeId: 'XiaoLiu' } });
+    expect(said(f.prompts, 'overall-ask')).toBe(false);
+  });
+
+  it('只剩一样本事时：要办事的话不再落到问答（原来的一键捷径）', async () => {
+    const down: MmLlm = async () => null;
+    expect((await routeAssist({ message: '创建一个新任务给刘延泽去吃饭', history: '', context: '', tools: ['ask_overall'], llm: down })).tool).toBe('none');
+    expect((await routeAssist({ message: '我手上有几个任务？', history: '', context: '', tools: ['ask_overall'], llm: down })).tool).toBe('ask_overall');
+    // 能建东西、这一页只能问全部、话是在问：不问路由模型
+    const f = fakeLlm();
+    const r = await routeAssist({ message: '哪些任务逾期了？', history: '', context: '', tools: ['ask_overall', 'create_task', 'create_meeting', 'create_project'], llm: f.llm });
+    expect(r).toEqual({ tool: 'ask_overall', args: {}, viaModel: false });
+    expect(f.prompts).toHaveLength(0);
+  });
+});
+
+describe('建任务：人、部门、日期、项目', () => {
+  it('人名：同名的 / 对不上的写明原话让人选；企业微信账号也认；「我」是自己；说了日期按说的', async () => {
+    const f = fakeLlm();
+    const t = await make('names', f.llm);
+    const ask = async (args: Record<string, unknown>, message = '建个任务') => {
+      f.set({ route: routeTo('create_task', args) });
+      return (await t.call<any>('linxiao', 'assist.chat', { message, focus: {} })).action;
+    };
+    const a1 = await ask({ title: '整理报表', assignee: '小刘' });
+    expect(a1.draft.assigneeId).toBe('');
+    expect(a1.unresolved.person).toBe('小刘');
+    expect(a1.hints.join('\n')).toContain('不止一位');
+    const a2 = await ask({ title: '整理报表', assignee: '王五' });
+    expect(a2.unresolved.person).toBe('王五');
+    expect(a2.hints.join('\n')).toContain('没找到「王五」');
+    const a3 = await ask({ title: '整理报表', assignee: 'xiaoliu' });
+    expect(a3.draft.assigneeId).toBe('XiaoLiu');
+    const a4 = await ask({ title: '整理报表', assignee: '我', due: '周五前' });
+    expect(a4.draft).toMatchObject({ assigneeId: 'linxiao', deptId: 'd_ops', due: '2026-11-20' });
+    expect(a4.hints.join('\n')).not.toContain('一周后');
+    // 只说部门：部门对上、下发给留空（由部门默认负责人接，卡上写出是谁）
+    const a5 = await ask({ title: '核对来料', dept: '采购' });
+    expect(a5.draft).toMatchObject({ deptId: 'd_pur', assigneeId: '' });
+    expect(a5.names.zhouting).toBe('周婷');
+    // 模型编的数字不进任务名
+    const a6 = await ask({ title: '整理 3 份报表' }, '建个任务整理报表');
+    expect(a6.draft.title).not.toContain('3');
+  });
+
+  it('正在看的项目 / 会议预先填上（能关联才填）；说了项目名按说的', async () => {
+    const f = fakeLlm({ route: routeTo('create_task', { title: '补充测试数据', assignee: '赵磊' }) });
+    const t = await make('inside', f.llm);
+    const r = await t.call<any>('chenlifeng', 'assist.chat', { message: '建个任务给赵磊补充测试数据', focus: { meetingId: REVIEW } });
+    expect(r.action.draft).toMatchObject({ projectId: 'pj_a2', meetingId: REVIEW, assigneeId: 'zhaolei', deptId: 'd_rd' });
+    expect(r.action.options.projects.map((x: any) => x.id)).toContain('pj_a2');
+    expect(r.action.options.meetings.map((x: any) => x.id)).toContain(REVIEW);
+    f.set({ route: routeTo('create_task', { title: '补充测试数据', assignee: '赵磊', project: '数字化工厂' }) });
+    const r2 = await t.call<any>('linxiao', 'assist.chat', { message: '在数字化工厂项目里建个任务', focus: { tab: 'tasks' } });
+    expect(r2.action.draft.projectId).toBe('pj_dfactory');
+    // 看不到的项目不填（刘洋不在 A2 项目里也不在那场会里）
+    f.set({ route: routeTo('create_task', { title: '补充测试数据', assignee: '赵磊' }) });
+    const r3 = await t.call<any>('liuyang', 'assist.chat', { message: '建个任务给赵磊', focus: { meetingId: REVIEW, projectId: 'pj_a2' } });
+    expect(r3.action.draft).toMatchObject({ projectId: '', meetingId: '' });
+  });
+});
+
+describe('建会议 / 建项目', () => {
+  it('建会议：模型不可用也按原话认时间和参会人；正在看的项目预先填上', async () => {
+    const f = fakeLlm({ route: () => null });
+    const t = await make('meeting', f.llm);
+    const r = await t.call<any>('wugang', 'assist.chat', { message: '明天下午3点开个会讨论扩产，叫上赵磊', focus: { projectId: 'pj_east' } });
+    expect(r.action.type).toBe('create_meeting');
+    expect(r.action.draft).toMatchObject({ hostId: 'wugang', attendeeIds: ['zhaolei'], projectIds: ['pj_east'], time: new Date(2026, 10, 17, 15, 0).getTime() });
+  });
+
+  it('建项目：名称、成员按原话；对不上的成员写明', async () => {
+    const f = fakeLlm({ route: () => null });
+    const t = await make('project', f.llm);
+    const before = t.file();
+    const r = await t.call<any>('linxiao', 'assist.chat', { message: '新建项目「华南仓储升级」，成员有赵磊和周婷', focus: {} });
+    expect(t.file()).toBe(before);
+    expect(r.action).toMatchObject({ type: 'create_project', draft: { name: '华南仓储升级', ownerId: 'linxiao', memberIds: ['zhaolei', 'zhouting'] } });
+    f.set({ route: routeTo('create_project', { name: '华南仓储升级', owner: '', members: ['赵磊', '王五'] }) });
+    const r2 = await t.call<any>('linxiao', 'assist.chat', { message: '新建项目华南仓储升级', focus: {} });
+    expect(r2.action.draft.memberIds).toEqual(['zhaolei']);
+    expect(r2.action.unresolved.people).toEqual(['王五']);
+    const p = await t.call<any>('linxiao', 'project.create', r2.action.draft);
+    expect(p).toMatchObject({ name: '华南仓储升级', ownerId: 'linxiao' });
+  });
+});
+
+describe('按名字办事（不必正在看）', () => {
+  async function withTask(dir: string, f: ReturnType<typeof fakeLlm>) {
+    const t = await make(dir, f.llm);
+    const id = (await t.call<any>('liuyang', 'task.create', { title: '核对来料检验记录', due: '2026-12-10', deptId: 'd_pur' })).id as string;
+    return { ...t, id };
+  }
+
+  it('接收 → 指派 → 进度 → 申请变更 → 开始日期：每一步卡片都对、点了走原来的动作', async () => {
+    const f = fakeLlm();
+    const t = await withTask('by-name', f);
+    const say = async (actor: string, message: string, route: () => unknown) => {
+      f.set({ route });
+      const before = t.file();
+      const r = await t.call<any>(actor, 'assist.chat', { message, focus: { tab: 'home' } });
+      expect(t.file()).toBe(before);
+      return r;
+    };
+    // 接收（周婷是采购部负责人，任务下发给了她）
+    const a = await say('zhouting', '帮我接收核对来料检验记录', routeTo('accept_task'));
+    expect(routedTools(f.prompts)).toContain('accept_task');
+    expect(a.action).toMatchObject({ type: 'accept_task', taskId: t.id, due: '2026-12-10', ownerNames: ['刘洋'] });
+    await t.call('zhouting', 'task.accept', { id: t.id });
+    // 指派：部门负责人转给员工（executor）；模型给的名字
+    const b = await say('zhouting', '把核对来料检验记录转给何静', routeTo('assign_task', { to: '何静' }));
+    expect(b.action).toMatchObject({ type: 'assign_task', taskId: t.id, toId: 'hejing', toName: '何静', fromName: '周婷', mode: 'executor' });
+    await t.call('zhouting', 'task.assign', { id: t.id, assigneeId: b.action.toId });
+    // 转给已经在手上的人：直接说
+    const b2 = await say('zhouting', '把核对来料检验记录转给何静', routeTo('assign_task', { to: '何静' }));
+    expect(b2.kind).toBe('text');
+    await t.call('hejing', 'task.accept', { id: t.id });
+    // 进度：说了百分比；员工交的要审批
+    const c = await say('hejing', '核对来料检验记录进度 50%', routeTo('update_progress'));
+    expect(c.action).toMatchObject({ type: 'update_progress', taskId: t.id, kind: 'progress', percent: 50, needsReview: true, current: 0 });
+    // 申请变更：推迟一周 + 原因（模型不可用时也认）
+    const d = await say('hejing', '核对来料检验记录推迟一周，因为供应商放假', () => null);
+    expect(d.action).toMatchObject({ type: 'request_change', taskId: t.id, kind: 'change', target: 'time', due: '2026-12-10', suggestedDue: '2026-12-17', reason: '供应商放假' });
+    await t.call('hejing', 'task.objection.raise', { id: t.id, target: d.action.target, reason: d.action.reason, suggestion: '', suggestedDue: d.action.suggestedDue });
+    expect(t.store.read().tasks.find((x) => x.id === t.id)!.objection).toMatchObject({ stage: 'review', suggestedDue: '2026-12-17' });
+    // 开始日期：任务负责人（刘洋）
+    const e = await say('liuyang', '核对来料检验记录开始日期改成12月1日', routeTo('set_task_start', { start: '12月1日' }));
+    expect(e.action).toMatchObject({ type: 'set_task_start', taskId: t.id, before: '', start: '2026-12-01', due: '2026-12-10' });
+  });
+
+  it('说不清是哪个：列出能办的让人说；一个也没有：说明为什么', async () => {
+    const f = fakeLlm({ route: routeTo('accept_task') });
+    const t = await withTask('which', f);
+    await t.call('liuyang', 'task.create', { title: '更新供应商名录', due: '2026-12-12', deptId: 'd_pur' });
+    const r = await t.call<any>('zhouting', 'assist.chat', { message: '接收任务', focus: {} });
+    expect(r.kind).toBe('text');
+    expect(r.text).toContain('核对来料检验记录');
+    expect(r.text).toContain('更新供应商名录');
+    // 要申请变更、但他不是执行人（任务负责人想直接改截止日）：说明要走异议 / 变更
+    f.set({ route: routeTo('none') });
+    const r2 = await t.call<any>('liuyang', 'assist.chat', { message: '把核对来料检验记录的截止日期改到12月20日', focus: {} });
+    expect(r2.kind).toBe('text');
+    expect(r2.text).toContain('异议');
+    expect(r2.text).toContain('这个我做不了');
+  });
+
+  it('删除会议：只有能删的人有这个本事；卡片写明连带删掉什么；点了走原来的删除', async () => {
+    const f = fakeLlm({ route: routeTo('delete_meeting') });
+    const t = await make('delete', f.llm);
+    const before = t.file();
+    const r = await t.call<any>('chenlifeng', 'assist.chat', { message: '删除A2 试产问题复盘会', focus: {} });
+    expect(t.file()).toBe(before);
+    expect(r.action).toMatchObject({ type: 'delete_meeting', meetingId: REVIEW, meetingTitle: 'A2 试产问题复盘会' });
+    expect(typeof r.action.taskCount).toBe('number');
+    // 发言人（不是主持人）：没有这个本事，回「做不了」（不出卡）
+    const r2 = await t.call<any>('sunhao', 'assist.chat', { message: '删除A2 试产问题复盘会', focus: {} });
+    expect(routedTools(f.prompts)).not.toContain('delete_meeting');
+    expect(r2.kind).toBe('text');
+    expect(r2.text).toContain('这个我做不了');
+    // 绕过卡片直接调：原来的权限照样拦
+    await expect(t.call('sunhao', 'meeting.delete', { id: REVIEW })).rejects.toThrow(/只有主持人/);
+    await t.call('chenlifeng', 'meeting.delete', { id: r.action.meetingId });
+    expect(t.store.read().meetings.some((m) => m.id === REVIEW)).toBe(false);
+  });
+
+  it('重新处理失败的会议：只有主持人、只对处理失败的', async () => {
+    const f = fakeLlm({ route: routeTo('retry_meeting') });
+    const t = await make('retry', f.llm);
+    t.store.update((st) => {
+      const m = st.meetings.find((x) => x.id === CAPACITY)!;
+      m.status = 'failed';
+      m.process = { stage: 'transcribe', progress: 30, error: '转写模型没有下载完', log: [] } as any;
+      if (!m.files.length) m.files = [{ id: 'f1', name: 'a.wav', path: '', size: 1, kind: 'audio', uploadedAt: NOW }];
+    });
+    const r = await t.call<any>('wugang', 'assist.chat', { message: '重新处理一下产能测算讨论会', focus: {} });
+    expect(r.action).toMatchObject({ type: 'retry_meeting', meetingId: CAPACITY, error: '转写模型没有下载完' });
+    await t.call('zhaolei', 'assist.chat', { message: '重新处理一下', focus: {} });
+    expect(routedTools(f.prompts)).not.toContain('retry_meeting');
+  });
+
+  it('项目：改成员（有没完成事项的不能移出）、结项、汇总报告', async () => {
+    const f = fakeLlm({ route: routeTo('edit_project_members') });
+    const t = await make('project-own', f.llm);
+    const r = await t.call<any>('wugang', 'assist.chat', { message: '把宋佳加进华东生产基地扩产', focus: {} });
+    expect(r.action).toMatchObject({ type: 'edit_project_members', projectId: 'pj_east', ownerId: 'wugang' });
+    expect(r.action.memberIds).toContain('songjia');
+    expect(r.action.beforeIds).not.toContain('songjia');
+    await t.call('wugang', 'project.members', { id: 'pj_east', memberIds: r.action.memberIds });
+    expect(t.store.read().projects.find((p) => p.id === 'pj_east')!.memberIds).toContain('songjia');
+    // 有没完成事项的人：留着并写明
+    const { memberOpenItems } = await import('./rules');
+    const st = t.store.read();
+    const east = st.projects.find((p) => p.id === 'pj_east')!;
+    const busyId = east.memberIds.find((id) => id !== east.ownerId && memberOpenItems(id, east, st.meetings, st.tasks).length)!;
+    const busyName = st.org.people.find((p) => p.id === busyId)!.name;
+    f.set({ route: routeTo('edit_project_members', { remove: [busyName] }) });
+    const r2 = await t.call<any>('wugang', 'assist.chat', { message: `把${busyName}移出华东生产基地扩产`, focus: {} });
+    expect(r2.action.memberIds).toContain(busyId);
+    expect(r2.action.hints.join('\n')).toContain('不能移出');
+    f.set({ route: routeTo('close_project') });
+    const r3 = await t.call<any>('wugang', 'assist.chat', { message: '华东生产基地扩产结项', focus: {} });
+    expect(r3.action).toMatchObject({ type: 'close_project', projectId: 'pj_east' });
+    expect(r3.action.openItems).toBeGreaterThan(0);
+    f.set({ route: routeTo('generate_report') });
+    const r4 = await t.call<any>('wugang', 'assist.chat', { message: '生成华东生产基地扩产的进度汇总报告', focus: {} });
+    expect(r4.action).toMatchObject({ type: 'generate_report', projectId: 'pj_east' });
+    // 不是负责人：没有这几样
+    await t.call('songjia', 'assist.chat', { message: '华东生产基地扩产结项', focus: {} });
+    expect(routedTools(f.prompts)).not.toContain('close_project');
+  });
+
+  it('签核仍只对正在看的：复核 / 裁决异议时可以「删除该任务」', async () => {
+    const f = fakeLlm({ route: routeTo('handle_objection') });
+    const t = await make('cancel', f.llm);
+    const st = t.store.read();
+    const chip = st.tasks.find((x) => x.objection?.id === 'ob_chip')!;
+    const arbiter = st.projects.find((p) => p.id === chip.projectId)!.ownerId;
+    // 没在看这个任务：没有处理异议这个本事
+    await t.call<any>(arbiter, 'assist.chat', { message: '删除这个任务', focus: {} });
+    expect(routedTools(f.prompts)).not.toContain('handle_objection');
+    const r = await t.call<any>(arbiter, 'assist.chat', { message: '删除这个任务', focus: { taskId: chip.id } });
+    expect(f.prompts.at(-1)).toContain('cancel = delete the task');
+    expect(r.action).toMatchObject({ type: 'handle_objection', stage: 'arbitration', decision: 'cancel' });
+    await t.call(arbiter, 'task.objection.arbitrate', { id: chip.id, decision: 'adjust', note: '删除该任务', changes: { cancel: true } });
+    expect(t.store.read().tasks.find((x) => x.id === chip.id)!.status).toBe('cancelled');
+  });
+});
+
+describe('做不了的说清楚', () => {
+  it('看板统计不能直接改：说为什么，不交给问答；模型挑了问答也一样', async () => {
+    const f = fakeLlm({ route: routeTo('none') });
+    const t = await make('unsupported', f.llm);
+    const r = await t.call<any>('linxiao', 'assist.chat', { message: '把看板完成率改成100%', focus: { tab: 'board' } });
+    expect(r.kind).toBe('text');
+    expect(r.text).toContain('看板上的数字是按任务算出来的');
+    expect(r.text).toContain('建任务并下发');
+    f.set({ route: routeTo('ask_overall') });
+    const r2 = await t.call<any>('linxiao', 'assist.chat', { message: '把看板完成率改成100%', focus: { tab: 'board' } });
+    expect(r2.kind).toBe('text');
+    expect(said(f.prompts, 'overall-ask')).toBe(false);
+    // 删项目：没有这个操作，说结项
+    f.set({ route: routeTo('none') });
+    const r3 = await t.call<any>('linxiao', 'assist.chat', { message: '删除数字化工厂一期项目', focus: {} });
+    expect(r3.text).toContain('结项');
+  });
+
+  it('手机页不能用（办事卡也一样）', async () => {
+    const f = fakeLlm({ route: routeTo('create_task', { title: '吃饭', assignee: '刘延泽' }) });
+    const t = await make('mobile', f.llm);
+    await expect(t.call('linxiao', 'assist.chat', { message: '创建一个新任务给刘延泽去吃饭', focus: {} }, 'mobile')).rejects.toThrow();
+  });
+});

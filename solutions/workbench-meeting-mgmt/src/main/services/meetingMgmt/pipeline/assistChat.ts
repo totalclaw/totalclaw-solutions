@@ -13,6 +13,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import type { MmAssistOverallAnswer, MmAssistTool } from '../../../../shared/meetingMgmt/types';
 import { allowedNumbers, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, truncate } from './util';
 import { assistRoutePrompt, overallAskPrompt, transcriptRevisePrompt } from './prompts';
+import { heuristicActionTool, isWriteRequest } from './assistActions';
 import type { AssistSeg } from './assist';
 import type { MmLlm } from './types';
 
@@ -60,7 +61,40 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
   review_progress: { name: 'review_progress', use: 'approve or reject the progress update waiting for review on the task the user is looking at.', args: '{ "decision": "approve" | "reject", "reason": <why, when rejecting; "" if the user did not say> }' },
   handle_objection: { name: 'handle_objection', use: 'handle the open objection on the task the user is looking at (see the objection in the context).', args: '{ "decision": <one of the decisions listed for the objection in the context>, "note": <the user\'s comment or reason; "" if none> }' },
   link_task: { name: 'link_task', use: 'change which project or meeting the task the user is looking at belongs to.', args: '{ "project": <project ref P1 …, "" = no project, omit = keep>, "meeting": <meeting ref M1 …, "" = no meeting, omit = keep> }' },
+  // 2.13.0：建任务 / 会议 / 项目（哪个页签都能用）；按名字办这个人能处理的任务 / 会议 / 项目。参数只要原话里的词，换算和对人由代码做
+  create_task: {
+    name: 'create_task',
+    use: 'create a new task and send it to someone (any page; the user does not need to be looking at anything).',
+    args: '{ "title": <what to do, in the user\'s own words, without the person and the date>, "assignee": <who should do it, the name exactly as the user said it; "" if not said>, "due": <the due-date words exactly as said, e.g. "by Friday"; "" if not said>, "dept": <department name as said; "" if not said>, "project": <project name as said; "" if not said>, "standard": <deliverable / acceptance criteria as said; "" if not said> }',
+  },
+  create_meeting: { name: 'create_meeting', use: 'create (schedule) a new meeting.' },
+  create_project: {
+    name: 'create_project',
+    use: 'create a new project.',
+    args: '{ "name": <project name as said>, "owner": <owner name as said; "" = the user>, "members": [<member names as said>], "desc": <description as said; ""> }',
+  },
+  assign_task: { name: 'assign_task', use: 'hand an existing task over to another person (reassign it).', args: '{ "task": <task ref TK1 …>, "to": <the person\'s name exactly as the user said it>, "note": <a note for the person, as said; ""> }' },
+  accept_task: { name: 'accept_task', use: 'accept a task that was sent to the user.', args: '{ "task": <task ref TK1 …> }' },
+  update_progress: { name: 'update_progress', use: 'report progress on, or mark complete, a task the user is doing.', args: '{ "task": <task ref TK1 …> }' },
+  set_task_start: { name: 'set_task_start', use: 'change the start date of a task the user owns.', args: '{ "task": <task ref TK1 …>, "start": <the date words as said; "" = clear it> }' },
+  request_change: {
+    name: 'request_change',
+    use: 'as the person doing a task, ask its owner to change the due date or the content (raise an objection / change request; the owner decides).',
+    args: '{ "task": <task ref TK1 …>, "due": <the new due-date words as said; "">, "reason": <why, in the user\'s words; ""> }',
+  },
+  delete_meeting: { name: 'delete_meeting', use: 'delete a meeting together with its files, minutes and tasks.', args: '{ "meeting": <meeting ref MG1 …> }' },
+  retry_meeting: { name: 'retry_meeting', use: 'process again a meeting whose processing failed.', args: '{ "meeting": <meeting ref MG1 …> }' },
+  edit_project_members: { name: 'edit_project_members', use: 'add or remove members of a project the user owns.', args: '{ "project": <project ref PJ1 …>, "add": [<names as said>], "remove": [<names as said>] }' },
+  close_project: { name: 'close_project', use: 'start closing (wrapping up) a project the user owns.', args: '{ "project": <project ref PJ1 …> }' },
+  generate_report: { name: 'generate_report', use: 'generate the progress summary report of a project.', args: '{ "project": <project ref PJ1 …> }' },
 };
+
+/** 不看「正在看什么」也能用的本事（建东西、按名字办事）：路由时不算进「这一页能用的」 */
+export const ANYWHERE_TOOLS: ReadonlySet<MmAssistTool> = new Set<MmAssistTool>([
+  'create_task', 'create_meeting', 'create_project', 'assign_task', 'accept_task', 'update_progress', 'set_task_start', 'request_change',
+  'delete_meeting', 'retry_meeting', 'edit_project_members', 'close_project', 'generate_report',
+]);
+const ASK_TOOLS: ReadonlySet<MmAssistTool> = new Set<MmAssistTool>(['ask_meeting', 'ask_overall']);
 
 const Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
 const Q_END = /[?？]\s*$|(吗|呢|没有|么)[。.]?\s*$/;
@@ -78,17 +112,21 @@ const EDIT_VERB = /(改|换成|替换|合并|拆成|拆分|删|去掉|加上|加
 export function heuristicTool(message: string, available: readonly MmAssistTool[]): MmAssistTool | null {
   const t = String(message || '').trim();
   const has = (x: MmAssistTool): boolean => available.includes(x);
-  const question = looksLikeQuestion(t);
+  // 「能不能帮我建个任务？」这种客气的请求不算提问（2.13.0）
+  const question = looksLikeQuestion(t) && !isWriteRequest(t);
   if (!question) {
     if (has('nudge') && /(催|提醒一下|\bnudge\b|\bchase\b|\bremind\b)/i.test(t)) return 'nudge';
     if (has('dispatch_plan') && /(下发|派发|确认方案|\bdispatch\b|send (the )?tasks)/i.test(t)) return 'dispatch_plan';
     if (has('confirm_speech') && /(确认|没问题|无误|\bconfirm)/i.test(t) && /(发言|我说的|我的话|\bspeech|\bwhat i said)/i.test(t)) return 'confirm_speech';
     if (has('approve_minutes') && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return 'approve_minutes';
-    if (has('handle_objection') && /(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t)) return 'handle_objection';
+    if (has('handle_objection') && /(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|删除|删掉|删了|作废|\bobjection|\badopt|\barbitrat|\bescalate|\bdelete\b)/i.test(t)) return 'handle_objection';
     if (has('review_progress') && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return 'review_progress';
     if (has('plan_support') && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return 'plan_support';
     if (has('link_meeting_projects') && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return 'link_meeting_projects';
     if (has('link_task') && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return 'link_task';
+    // 2.13.0：建任务 / 会议 / 项目、按名字办事
+    const act = heuristicActionTool(t, available);
+    if (act) return act;
     if (EDIT_VERB.test(t)) {
       if (has('revise_transcript') && /(发言|原话|原文|转写|识别|错字|听错|\btranscript\b|\bwording\b|\btypo)/i.test(t)) return 'revise_transcript';
       if (has('revise_minutes') && /(摘要|议题|纪要|\bsummary\b|\btopics?\b|\bminutes\b)/i.test(t)) return 'revise_minutes';
@@ -99,6 +137,8 @@ export function heuristicTool(message: string, available: readonly MmAssistTool[
       if (has('revise_transcript') && literalReplacePair(t)) return 'revise_transcript';
     }
   }
+  // 2.13.0：要办事、但没有能办这件事的本事 → 不交给问答（原来交给「问全部」，模型照着事实写一句「我无法创建任务」）
+  if (isWriteRequest(t)) return null;
   // 问会议还是问全部：说到任务进度、逾期、我的待办、项目、部门，且没指明这场会议 → 问全部（审查发现：会议页上问「哪些任务逾期了」只按这场会的原话答）
   if (has('ask_overall') && OVERALL_WORDS.test(t) && !THIS_MEETING_WORDS.test(t)) return 'ask_overall';
   if (has('ask_meeting')) return 'ask_meeting';
@@ -120,8 +160,14 @@ export async function routeAssist(i: {
     ({ tool: heuristicTool(i.message, tools) ?? 'none', args: {}, viaModel: false });
   if (!tools.length) return { tool: 'none', args: {}, viaModel: false };
   // 只有一样能用时不问模型；能问这场会议也能问全部时交给模型分（一句话说不清是问哪个；模型不可用时关键词兜底也会分）
+  // 2.13.0：要办事、但兜底挑不出能办的 → none（原来一律落到唯一的问答，模型写一句「我做不到」）
   if (tools.length === 1) {
-    return { tool: heuristicTool(i.message, tools) ?? tools[0]!, args: {}, viaModel: false };
+    return { tool: heuristicTool(i.message, tools) ?? (isWriteRequest(i.message) ? 'none' : tools[0]!), args: {}, viaModel: false };
+  }
+  // 2.13.0：这一页只能问一种（建东西 / 按名字办事的本事到处都在，不算），话是在提问、不是要办事 → 不问模型，直接问
+  const here = tools.filter((x) => !ANYWHERE_TOOLS.has(x));
+  if (here.length === 1 && ASK_TOOLS.has(here[0]!) && !isWriteRequest(i.message) && looksLikeQuestion(i.message)) {
+    return { tool: here[0]!, args: {}, viaModel: false };
   }
   const j = await askJson(i.llm, assistRoutePrompt({
     tools: tools.map((x) => TOOL_SPECS[x]), context: i.context, history: i.history, message: String(i.message || '').slice(0, 500),
@@ -130,6 +176,11 @@ export async function routeAssist(i: {
   const tool = String(j.tool ?? '').trim();
   const args = j.args && typeof j.args === 'object' && !Array.isArray(j.args) ? j.args as Record<string, unknown> : {};
   if (tool === 'none') return { tool: 'none', args: {}, viaModel: true };
+  // 2.13.0：明明是「建一个任务 / 会议 / 项目」，模型却挑了问答（回一句「我做不到」就是这么来的）→ 按关键词改成建东西（参数按原话拆）
+  if (ASK_TOOLS.has(tool as MmAssistTool) && isWriteRequest(i.message)) {
+    const act = heuristicActionTool(i.message, tools);
+    if (act?.startsWith('create_')) return { tool: act, args: {}, viaModel: false };
+  }
   if ((tools as string[]).includes(tool)) return { tool: tool as MmAssistTool, args, viaModel: true };
   return fallback();
 }
@@ -150,7 +201,9 @@ export function progressDecision(message: string, args: Record<string, unknown>)
 }
 
 export type ObjectionStage = 'review' | 'dept_reply' | 'arbitration';
-export type ObjectionDecision = 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust';
+export type ObjectionDecision = 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust' | 'cancel';
+/** 复核 / 裁决时「删除该任务」（2.13.0）：任务变成「已取消」，和异议面板的同一个动作；回应驳回的执行人不能删 */
+const CANCEL_TASK = /(删除|删掉|删了|作废|取消(该|这个|此)?任务|\bdelete\b|\bcancel (the |this )?task)/i;
 /** 每个环节能选的两种处理 */
 export const OBJECTION_DECISIONS: Record<ObjectionStage, readonly [ObjectionDecision, ObjectionDecision]> = {
   review: ['adopt', 'reject'], dept_reply: ['accept', 'escalate'], arbitration: ['keep', 'adjust'],
@@ -161,7 +214,9 @@ export function objectionDecision(message: string, stage: ObjectionStage, args: 
   const allowed = OBJECTION_DECISIONS[stage];
   const d = String(args.decision ?? '').trim().toLowerCase() as ObjectionDecision;
   if (allowed.includes(d)) return d;
+  if (d === 'cancel' && stage !== 'dept_reply') return 'cancel';
   const t = String(message || '');
+  if (stage !== 'dept_reply' && CANCEL_TASK.test(t)) return 'cancel';
   if (stage === 'review') {
     if (REJECT_WORDS.test(t)) return 'reject';
     if (/(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i.test(t)) return 'adopt';

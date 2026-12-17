@@ -3,10 +3,11 @@
  * 组件在 MeetingAssistant.vue；后台入口 assist.chat（main/services/meetingMgmt/service.ts）。
  */
 import type {
-  MmAssistAction, MmAssistChatReply, MmAssistMinutesRevision, MmAssistSummaryRevision,
+  MmAssistAction, MmAssistChatReply, MmAssistMinutesRevision, MmAssistSummaryRevision, MmLink,
 } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import type { MinutesPreview } from './pagesLogic';
+import type { AssistForm } from './assistActions';
 
 /**
  * 一条会话：
@@ -33,6 +34,10 @@ export interface AssistMsg {
   off?: string[];
   /** 这句话是对着哪个对象说的（会议 / 项目 / 任务）：带给后台的对话记录只取同一个对象的，别把 A 会议的问答带到 B 会议 */
   ctx?: string;
+  /** 2.13.0 办事卡：卡片上能改的表单（建任务 / 会议 / 项目、指派、进度…） */
+  form?: AssistForm;
+  /** 执行完能点开的对象（新建的任务 / 会议 / 项目，办的那个任务…） */
+  link?: MmLink;
 }
 
 /** 带给后台的对话记录：用户原话 + 助手回复的要点（最近 8 条） */
@@ -76,9 +81,23 @@ export function actionTitle(a: MmAssistAction): string {
     case 'confirm_speech': return i18nT('确认你在「{title}」的发言', { title: a.meetingTitle });
     case 'approve_minutes': return i18nT('终审「{title}」的纪要', { title: a.meetingTitle });
     case 'review_progress': return i18nT('审核「{title}」的进展', { title: a.taskTitle });
-    case 'handle_objection': return a.stage === 'review' ? i18nT('复核「{title}」的异议', { title: a.taskTitle })
-      : a.stage === 'dept_reply' ? i18nT('回应「{title}」异议的驳回', { title: a.taskTitle })
-        : i18nT('裁决「{title}」的异议', { title: a.taskTitle });
+    case 'handle_objection': return a.decision === 'cancel' ? i18nT('删除任务「{title}」', { title: a.taskTitle })
+      : a.stage === 'review' ? i18nT('复核「{title}」的异议', { title: a.taskTitle })
+        : a.stage === 'dept_reply' ? i18nT('回应「{title}」异议的驳回', { title: a.taskTitle })
+          : i18nT('裁决「{title}」的异议', { title: a.taskTitle });
+    case 'create_task': return i18nT('新建任务');
+    case 'create_meeting': return i18nT('新建会议');
+    case 'create_project': return i18nT('新建项目');
+    case 'assign_task': return i18nT('指派任务「{title}」', { title: a.taskTitle });
+    case 'accept_task': return i18nT('接收任务「{title}」', { title: a.taskTitle });
+    case 'update_progress': return i18nT('更新「{title}」的进度', { title: a.taskTitle });
+    case 'set_task_start': return i18nT('修改「{title}」的开始日期', { title: a.taskTitle });
+    case 'request_change': return a.kind === 'objection' ? i18nT('对「{title}」提出异议', { title: a.taskTitle }) : i18nT('申请变更「{title}」', { title: a.taskTitle });
+    case 'delete_meeting': return i18nT('删除会议「{title}」', { title: a.meetingTitle });
+    case 'retry_meeting': return i18nT('重新处理会议「{title}」', { title: a.meetingTitle });
+    case 'edit_project_members': return i18nT('修改项目「{name}」的成员', { name: a.projectName });
+    case 'close_project': return i18nT('项目「{name}」发起结项', { name: a.projectName });
+    case 'generate_report': return i18nT('生成项目「{name}」的进度汇总报告', { name: a.projectName });
   }
   return '';
 }

@@ -17,7 +17,7 @@
     <div ref="listEl" class="mm-mchat__list" aria-live="polite" data-test="mm-assistant-list">
       <div v-if="!msgs.length" class="mm-mchat__intro">
         <!-- 2.5.2（用户截图「删除篮筐内容」）：原来这里一大段能力介绍去掉；「可以这样说」挪到输入框正上方 -->
-        <p class="mm-asst__limit"><i class="ri-shield-check-line" aria-hidden="true"></i>{{ $t('改动先给你看；确认发言、终审、审核进度、处理异议这类操作，你点了确认才执行。') }}</p>
+        <p class="mm-asst__limit"><i class="ri-shield-check-line" aria-hidden="true"></i>{{ $t('建任务、建会议、指派、更新进度、删除这类操作先给你一张确认卡，你点了才执行；改动先给你看。') }}</p>
       </div>
 
       <template v-for="(msg, i) in msgs" :key="msg.id">
@@ -168,8 +168,26 @@
               <template v-else-if="msg.reply.action.type === 'handle_objection'">
                 <p class="mm-asst__meta">{{ $t('异议：{text}', { text: msg.reply.action.reason || '-' }) }}</p>
                 <p v-if="msg.reply.action.suggestion" class="mm-asst__meta">{{ $t('建议：{text}', { text: msg.reply.action.suggestion }) }}</p>
-                <p class="mm-asst__meta" data-test="mm-assistant-objection-effect">{{ objectionEffect(msg.reply.action) }}</p>
+                <p class="mm-asst__meta" :class="{ danger: msg.reply.action.decision === 'cancel' }" data-test="mm-assistant-objection-effect">{{ objectionEffect(msg.reply.action) }}</p>
+                <label v-if="msg.reply.action.decision === 'cancel' && msg.form && (msg.status === 'proposed' || msg.status === 'running')" class="mm-asst__ack">
+                  <input v-model="msg.form.ack" type="checkbox" :disabled="msg.status === 'running'" data-test="mm-asst-cancel-ack" />{{ $t('我知道删除后不能恢复') }}
+                </label>
               </template>
+              <!-- 2.13.0：建任务 / 会议 / 项目（卡片上每一项能改）、按名字办事 -->
+              <AssistCreateCard
+                v-else-if="isCreateAction(msg.reply.action) && msg.form"
+                :action="msg.reply.action"
+                :form="msg.form"
+                :readonly="msg.status !== 'proposed' && msg.status !== 'running'"
+                :busy="msg.status === 'running'"
+              />
+              <AssistObjectCard
+                v-else-if="isObjectAction(msg.reply.action)"
+                :action="msg.reply.action"
+                :form="msg.form ?? {}"
+                :editable="msg.status === 'proposed' || msg.status === 'running'"
+                :busy="msg.status === 'running'"
+              />
               <template v-else-if="msg.reply.action.type === 'link_task'">
                 <p v-if="msg.reply.action.projectId !== undefined" class="mm-asst__meta">{{ $t('所属项目改为：{name}', { name: msg.reply.action.projectName || '-' }) }}</p>
                 <p v-if="msg.reply.action.meetingId !== undefined" class="mm-asst__meta">{{ $t('来源会议改为：{name}', { name: msg.reply.action.meetingTitle || '-' }) }}</p>
@@ -186,13 +204,17 @@
                 :disabled="msg.status === 'running'"
                 data-test="mm-assistant-action-note"
               ></textarea>
+              <p v-if="msg.status === 'proposed' && formHint(msg)" class="mm-asst__meta" data-test="mm-assistant-action-need">{{ formHint(msg) }}</p>
               <div v-if="msg.status === 'proposed' || msg.status === 'running'" class="mm-asst__ops">
                 <button type="button" class="ss-btn sm" :disabled="msg.status === 'running'" data-test="mm-assistant-action-cancel" @click="cancelAction(msg)">{{ $t('取消') }}</button>
-                <button type="button" class="ss-btn sm primary" :disabled="msg.status === 'running' || (msg.reply.action.type === 'nudge' && !msg.note?.trim()) || (msg.reply.action.type === 'review_progress' && msg.reply.action.decision === 'reject' && !msg.note?.trim())" data-test="mm-assistant-action-run" @click="runAction(msg)">
+                <button type="button" class="ss-btn sm primary" :class="{ danger: isDanger(msg.reply.action) }" :disabled="msg.status === 'running' || (msg.reply.action.type === 'nudge' && !msg.note?.trim()) || (msg.reply.action.type === 'review_progress' && msg.reply.action.decision === 'reject' && !msg.note?.trim()) || !!formHint(msg)" data-test="mm-assistant-action-run" @click="runAction(msg)">
                   <i :class="msg.status === 'running' ? 'ri-loader-4-line spin' : ACTION_ICON[msg.reply.action.type]" aria-hidden="true"></i>{{ actionButton(msg.reply.action) }}
                 </button>
               </div>
               <span v-else class="mm-mchat__state" :class="msg.status === 'done' ? 'applied' : 'discarded'" data-test="mm-assistant-state">{{ msg.status === 'done' ? (msg.result || $t('已执行')) : $t('取消了') }}</span>
+              <div v-if="msg.status === 'done' && msg.link" class="mm-asst__ops">
+                <button type="button" class="ss-link" data-test="mm-assistant-action-open" @click="openLink(msg.link)"><i :class="LINK_ICON[msg.link.kind] || 'ri-external-link-line'" aria-hidden="true"></i>{{ openText(msg.link) }}</button>
+              </div>
               <p v-if="msg.actionError" class="mm-mchat__err" role="alert" data-test="mm-assistant-action-error"><i class="ri-error-warning-line" aria-hidden="true"></i>{{ msg.actionError }}</p>
             </div>
           </template>
@@ -262,11 +284,15 @@
  * 页面换了对象（另一场会议、另一个项目）或者已保存的内容被别处改了：没应用的草稿作废并说一句。
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import type { MmAssistAction, MmAssistCitation, MmAssistTool, MmAssistTranscriptEdit, MmAssistChatReply } from '../../../shared/meetingMgmt/types';
+import type { MmAssistAction, MmAssistCitation, MmAssistTool, MmAssistTranscriptEdit, MmAssistChatReply, MmLink } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, fmtClock, mm, openLink } from './shared';
-import { gateSignOff } from './orgGate';
+import { gateDelete, gateSignOff } from './orgGate';
+import AssistCreateCard from './AssistCreateCard.vue';
+import AssistObjectCard from './AssistObjectCard.vue';
+import { formProblem, initialForm, isCreateAction, isObjectAction, resultLink, resultText, runSpec } from './assistActions';
+import { loadPeople } from './meetingUi';
 import { revisionChangeNotes, type MinutesPreview } from './pagesLogic';
 import { planKey } from './planDraft';
 import { assistBus as bus, assistFocus, assistTargets } from './assistBus';
@@ -280,6 +306,9 @@ const LINK_ICON: Record<string, string> = { meeting: 'ri-calendar-event-line', t
 const ACTION_ICON: Record<MmAssistAction['type'], string> = {
   nudge: 'ri-notification-3-line', dispatch_plan: 'ri-send-plane-line', plan_support: 'ri-lightbulb-flash-line', link_meeting_projects: 'ri-links-line', link_task: 'ri-links-line',
   confirm_speech: 'ri-check-double-line', approve_minutes: 'ri-shield-check-line', review_progress: 'ri-checkbox-circle-line', handle_objection: 'ri-scales-3-line',
+  create_task: 'ri-send-plane-line', create_meeting: 'ri-calendar-event-line', create_project: 'ri-folder-add-line', assign_task: 'ri-user-shared-line',
+  accept_task: 'ri-checkbox-circle-line', update_progress: 'ri-progress-5-line', set_task_start: 'ri-calendar-2-line', request_change: 'ri-question-answer-line',
+  delete_meeting: 'ri-delete-bin-6-line', retry_meeting: 'ri-refresh-line', edit_project_members: 'ri-team-line', close_project: 'ri-flag-2-line', generate_report: 'ri-file-chart-line',
 };
 
 const msgs = ref<AssistMsg[]>([]);
@@ -306,6 +335,8 @@ const examples = computed(() => {
   const out: Array<{ text: string; icon: string; tool?: MmAssistTool }> = [];
   const ask = (text: string, tool: MmAssistTool = 'ask_overall') => out.push({ text, icon: 'ri-question-line', tool });
   const edit = (text: string, tool: MmAssistTool, icon = 'ri-edit-2-line') => out.push({ text, icon, tool });
+  // 2.13.0：建任务 / 会议 / 项目在哪个页签都能说（出确认卡，点了才建）
+  const create = (text: string, tool: MmAssistTool) => out.push({ text, icon: 'ri-add-circle-line', tool });
   const name = (label: string | undefined) => (label ?? '').replace(/^[^「]*「(.*)」$/, '$1');
   if (f.taskId) {
     const t = name(f.label);
@@ -327,22 +358,27 @@ const examples = computed(() => {
     ask(p ? i18nT('项目「{p}」有哪些任务逾期了？', { p }) : i18nT('这个项目有哪些任务逾期了？'));
     ask(p ? i18nT('项目「{p}」最近开了哪些会、定了什么？', { p }) : i18nT('这个项目最近开了哪些会、定了什么？'));
   } else if (f.tab === 'board') {
+    create(i18nT('新建任务：周五前整理本周报表'), 'create_task');
     ask(i18nT('哪个部门逾期的任务最多？'));
     ask(i18nT('各部门任务完成得怎么样？'));
     ask(i18nT('哪些任务逾期最久？'));
   } else if (f.tab === 'tasks') {
+    create(i18nT('新建任务：周五前整理本周报表'), 'create_task');
     ask(i18nT('哪些任务逾期了？'));
     ask(i18nT('这周有哪些任务到期？'));
     ask(i18nT('我负责的任务进度怎么样？'));
   } else if (f.tab === 'projects') {
+    create(i18nT('新建一个项目'), 'create_project');
     ask(i18nT('哪个项目进度最慢？'));
     ask(i18nT('哪些项目有逾期任务？'));
     ask(i18nT('各项目任务完成了多少？'));
   } else if (f.tab === 'meetings') {
+    create(i18nT('明天下午3点开个会'), 'create_meeting');
     ask(i18nT('最近开了哪些会、定了什么？'));
     ask(i18nT('哪些会议还没定稿？'));
     ask(i18nT('哪些会议在等我处理？'));
   } else {
+    create(i18nT('新建任务：周五前整理本周报表'), 'create_task');
     ask(i18nT('我这周要做哪些事？'));
     ask(i18nT('哪些任务逾期了？'));
     ask(i18nT('有哪些事在等别人处理？'));
@@ -490,8 +526,18 @@ function actionButton(a: MmAssistAction): string {
     case 'approve_minutes': return a.stale ? i18nT('仍然审核通过') : i18nT('审核通过');
     case 'review_progress': return a.decision === 'approve' ? i18nT('通过') : i18nT('驳回');
     case 'handle_objection': return ({
-      adopt: i18nT('采纳'), reject: i18nT('驳回'), accept: i18nT('接受驳回'), escalate: i18nT('提交裁决'), keep: i18nT('维持原方案'), adjust: i18nT('按异议调整'),
+      adopt: i18nT('采纳'), reject: i18nT('驳回'), accept: i18nT('接受驳回'), escalate: i18nT('提交裁决'), keep: i18nT('维持原方案'), adjust: i18nT('按异议调整'), cancel: i18nT('删除任务'),
     } as const)[a.decision];
+    case 'create_task': return i18nT('建好并下发');
+    case 'create_meeting': case 'create_project': return i18nT('创建');
+    case 'assign_task': return i18nT('指派');
+    case 'accept_task': return i18nT('接收');
+    case 'update_progress': return i18nT('提交');
+    case 'request_change': return i18nT('提交');
+    case 'delete_meeting': return i18nT('删除');
+    case 'retry_meeting': return i18nT('重新处理');
+    case 'close_project': return i18nT('发起结项');
+    case 'generate_report': return i18nT('生成');
     default: return i18nT('确认修改');
   }
 }
@@ -505,8 +551,25 @@ function objectionEffect(a: Extract<MmAssistAction, { type: 'handle_objection' }
     case 'escalate': return i18nT('提交后由项目负责人裁决，裁决结果为最终结果。');
     case 'keep': return i18nT('维持原方案，截止日仍是 {a}。', { a: a.due });
     case 'adjust': return i18nT('按异议调整：截止日 {a} → {b}，任务继续执行。', { a: a.due, b: a.suggestedDue || a.due });
+    case 'cancel': return i18nT('删除后任务变为「已取消」（终态，结项时视同完成），并通知相关负责人，无法恢复。');
   }
   return '';
+}
+
+// ── 2.13.0 办事卡 ──
+function todayYmd(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+/** 还差什么才能执行（'' = 可以点） */
+function formHint(msg: AssistMsg): string {
+  return msg.reply?.kind === 'action' ? formProblem(msg.reply.action, msg.form, todayYmd()) : '';
+}
+function isDanger(a: MmAssistAction): boolean {
+  return a.type === 'delete_meeting' || (a.type === 'handle_objection' && a.decision === 'cancel');
+}
+function openText(l: MmLink): string {
+  return l.kind === 'task' ? i18nT('打开任务') : l.kind === 'meeting' || l.kind === 'meeting_plan' ? i18nT('打开会议') : i18nT('打开项目');
 }
 
 function scrollToEnd(): void {
@@ -663,9 +726,14 @@ function receive(r: MmAssistChatReply, planSent: { id: string; key: string } | n
       push({ role: 'ai', reply: r });
       return;
     }
-    case 'action':
-      push({ role: 'ai', reply: r, status: 'proposed', ...(r.action.type === 'nudge' ? { note: r.action.message } : r.action.type === 'review_progress' ? { note: r.action.reason } : r.action.type === 'handle_objection' ? { note: r.action.note } : {}) });
+    case 'action': {
+      const form = initialForm(r.action);
+      push({
+        role: 'ai', reply: r, status: 'proposed', ...(form ? { form } : {}),
+        ...(r.action.type === 'nudge' ? { note: r.action.message } : r.action.type === 'review_progress' ? { note: r.action.reason } : r.action.type === 'handle_objection' ? { note: r.action.note } : {}),
+      });
       return;
+    }
     default:
       push({ role: 'ai', reply: r });
   }
@@ -775,9 +843,27 @@ async function runAction(msg: AssistMsg): Promise<void> {
   // 签核类动作（纪要定稿、进展审核、异议复核 / 裁决）：按钮是人点的，和页面上的签核按钮一样先过统一权限
   const signOff = signOffTitle(a);
   if (signOff && !(await gateSignOff(signOff))) return;
+  // 删除（会议 / 异议复核裁决时删任务）：卡片上勾了「我知道删除后不能恢复」就是工作台自己的确认，再过统一权限（和页面上的删除按钮同一个）
+  const problem = formProblem(a, msg.form, todayYmd());
+  if (problem) { msg.actionError = problem; return; }
+  if (a.type === 'delete_meeting' && !(await gateDelete(i18nT('删除会议'), async () => true))) return;
+  if (a.type === 'handle_objection' && a.decision === 'cancel' && !(await gateDelete(i18nT('删除任务'), async () => true))) return;
   msg.status = 'running';
   msg.actionError = '';
   try {
+    const spec = runSpec(a, msg.form);
+    if (spec) {
+      const res = await mm<unknown>(spec.channel, spec.payload);
+      const names: Record<string, string> = { ...(('names' in a ? a.names : {}) as Record<string, string>) };
+      const r0 = (res && typeof res === 'object' ? res : {}) as { assigneeId?: string; assigneeName?: string };
+      if (r0.assigneeId && r0.assigneeName) names[r0.assigneeId] = r0.assigneeName;
+      if (a.type === 'assign_task' && a.toId && a.toName) names[a.toId] = a.toName;
+      const ppl = await loadPeople().catch(() => null);
+      msg.result = resultText(a, msg.form ?? {}, res, (id) => names[id] || ppl?.people.find((p) => p.id === id)?.name || '');
+      msg.link = resultLink(a, res) ?? undefined;
+      msg.status = 'done';
+      return;
+    }
     switch (a.type) {
       case 'nudge': {
         const noteText = String(msg.note ?? '').trim();
@@ -826,6 +912,14 @@ async function runAction(msg: AssistMsg): Promise<void> {
       }
       case 'handle_objection': {
         const n = String(msg.note ?? '').trim();
+        if (a.decision === 'cancel') {
+          // 和异议面板的「删除该任务」同一个动作：复核 = 采纳并删除；裁决 = 按异议调整并删除
+          const note = n || i18nT('删除该任务');
+          if (a.stage === 'review') await mm('task.objection.review', { id: a.taskId, decision: 'adopt', note, changes: { cancel: true } });
+          else await mm('task.objection.arbitrate', { id: a.taskId, decision: 'adjust', note, changes: { cancel: true } });
+          msg.result = i18nT('任务已删除');
+          break;
+        }
         const changes = (a.decision === 'adopt' || a.decision === 'adjust') && a.suggestedDue ? { due: a.suggestedDue } : undefined;
         if (a.stage === 'review') await mm('task.objection.review', { id: a.taskId, decision: a.decision, note: n, ...(changes ? { changes } : {}) });
         else if (a.stage === 'dept_reply') await mm('task.objection.reply', { id: a.taskId, decision: a.decision });
@@ -930,6 +1024,9 @@ defineExpose({ send, focusInput: () => inputEl.value?.focus() });
 .mm-asst__act > b { font-size: 13px; }
 .mm-asst__meta { font-size: 12.5px; color: var(--color-text-secondary); }
 .mm-asst__meta.warn { color: var(--color-warning, #b7791f); }
+.mm-asst__meta.danger { color: var(--color-danger); }
+.mm-asst__ack { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.mm-asst__ops .ss-btn.primary.danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-on-accent, #fff); }
 .mm-asst__quote { padding: 6px 10px; border-inline-start: 3px solid color-mix(in srgb, var(--color-brand) 40%, transparent); background: var(--color-bg-card); font-size: 12.5px; }
 .mm-asst__notein {
   width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; padding: 8px 10px; border-radius: var(--radius-4);

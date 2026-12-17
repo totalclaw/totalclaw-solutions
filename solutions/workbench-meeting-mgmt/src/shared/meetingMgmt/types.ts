@@ -1155,7 +1155,12 @@ export type MmAssistTool =
   | 'revise_minutes' | 'revise_transcript' | 'revise_plan' | 'revise_summary'
   | 'nudge' | 'dispatch_plan' | 'plan_support' | 'link_meeting_projects' | 'link_task'
   /** 2.6.0：只对正在看的会议 / 任务，出确认卡、点了才执行 */
-  | 'confirm_speech' | 'approve_minutes' | 'review_progress' | 'handle_objection';
+  | 'confirm_speech' | 'approve_minutes' | 'review_progress' | 'handle_objection'
+  /** 2.13.0：建任务 / 会议 / 项目（在哪个页签都能用） */
+  | 'create_task' | 'create_meeting' | 'create_project'
+  /** 2.13.0：按名字对这个人能处理的任务 / 会议 / 项目（不必正在看），出确认卡、点了才执行；签核类仍只对正在看的 */
+  | 'assign_task' | 'accept_task' | 'update_progress' | 'set_task_start' | 'request_change'
+  | 'delete_meeting' | 'retry_meeting' | 'edit_project_members' | 'close_project' | 'generate_report';
 
 /** 页面上现在能预览 / 套用草稿的地方（对应的组件在场才有）：会议纪要、会议发言、执行方案、总结报告 */
 export type MmAssistTarget = 'minutes' | 'transcript' | 'plan' | 'summary';
@@ -1207,7 +1212,78 @@ export type MmAssistAction =
   | { type: 'review_progress'; taskId: string; taskTitle: string; decision: 'approve' | 'reject'; byName: string; kind: 'progress' | 'complete'; percent: number; note: string; reason: string }
   /** 处理异议（2.6.0）：复核 adopt/reject、回应驳回 accept/escalate、裁决 keep/adjust；采纳 / 按异议调整只按异议建议的新截止日改 */
   | { type: 'handle_objection'; taskId: string; taskTitle: string; stage: 'review' | 'dept_reply' | 'arbitration';
-    decision: 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust'; reason: string; suggestion: string; due: string; suggestedDue?: string; note: string };
+    /** cancel（2.13.0）= 删除该任务（采纳 / 裁决时把任务改成「已取消」，和异议面板的「删除该任务」同一个动作） */
+    decision: 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust' | 'cancel'; reason: string; suggestion: string; due: string; suggestedDue?: string; note: string }
+  /** 建任务（2.13.0）：走 task.create；卡片上能改每一项，hints 写明哪些是按默认填的 / 没认出来的 */
+  | { type: 'create_task'; draft: MmAssistTaskDraft; names: MmAssistNames; options: MmAssistOptions; hints: string[]; unresolved: MmAssistUnresolved }
+  /** 建会议（2.13.0）：走 meeting.create；time 认不出来时为 null（卡片上必须选） */
+  | { type: 'create_meeting'; draft: MmAssistMeetingCreateDraft; names: MmAssistNames; options: MmAssistOptions; hints: string[]; unresolved: MmAssistUnresolved }
+  /** 建项目（2.13.0）：走 project.create */
+  | { type: 'create_project'; draft: MmAssistProjectDraft; names: MmAssistNames; hints: string[]; unresolved: MmAssistUnresolved }
+  /** 指派 / 改派（2.13.0）：走 task.assign。mode：executor = 部门负责人转给员工；lead = 任务负责人换一位部门负责人 */
+  | { type: 'assign_task'; taskId: string; taskTitle: string; fromName: string; toId: string; toName: string; mode: 'executor' | 'lead'; note: string; hints: string[]; unresolved: MmAssistUnresolved }
+  /** 接收任务（2.13.0）：走 task.accept */
+  | { type: 'accept_task'; taskId: string; taskTitle: string; due: string; ownerNames: string[] }
+  /** 更新进度 / 标记完成（2.13.0）：走 task.progress / task.complete；needsReview = 交了要部门负责人审批 */
+  | { type: 'update_progress'; taskId: string; taskTitle: string; kind: 'progress' | 'complete'; canComplete: boolean; current: number; percent: number; note: string; needsReview: boolean; hints: string[] }
+  /** 改开始日期（2.13.0）：走 task.start.set；start '' = 清掉 */
+  | { type: 'set_task_start'; taskId: string; taskTitle: string; before: string; start: string; due: string; hints: string[] }
+  /** 提异议 / 申请变更（2.13.0，执行人）：走 task.objection.raise；改截止日、内容都要由任务负责人复核 */
+  | { type: 'request_change'; taskId: string; taskTitle: string; kind: 'objection' | 'change'; target: 'content' | 'time' | 'requirement'; due: string; suggestedDue: string; reason: string; suggestion: string; hints: string[] }
+  /** 删除会议（2.13.0）：走 meeting.delete；连同会议里的任务、文件、通知一起删，无法恢复 */
+  | { type: 'delete_meeting'; meetingId: string; meetingTitle: string; date: string; taskCount: number; fileCount: number }
+  /** 重新处理失败的会议（2.13.0）：走 meeting.retry */
+  | { type: 'retry_meeting'; meetingId: string; meetingTitle: string; error: string }
+  /** 改项目成员（2.13.0）：走 project.members；memberIds 是改完后的整组（负责人总在里面） */
+  | { type: 'edit_project_members'; projectId: string; projectName: string; ownerId: string; beforeIds: string[]; memberIds: string[]; names: Record<string, string>; hints: string[]; unresolved: MmAssistUnresolved }
+  /** 发起结项（2.13.0）：走 project.close；openItems = 现在还没完成的事项数（有就过不了检查） */
+  | { type: 'close_project'; projectId: string; projectName: string; openItems: number }
+  /** 生成进度汇总报告（2.13.0）：走 project.report.generate */
+  | { type: 'generate_report'; projectId: string; projectName: string };
+
+/** 建任务的草稿（字段和 task.create 一致） */
+export interface MmAssistTaskDraft {
+  title: string;
+  standard: string;
+  /** YYYY-MM-DD；'' = 按下发那天 */
+  start: string;
+  due: string;
+  deptId: string;
+  /** 下发给（部门负责人）；'' = 按责任部门的默认负责人 */
+  assigneeId: string;
+  /** 任务负责人（建任务的人总在里面） */
+  ownerIds: string[];
+  projectId: string;
+  meetingId: string;
+}
+export interface MmAssistMeetingCreateDraft {
+  title: string;
+  /** 本地时间毫秒；null = 没说清楚，卡片上必须选 */
+  time: number | null;
+  hostId: string;
+  attendeeIds: string[];
+  projectIds: string[];
+}
+export interface MmAssistProjectDraft {
+  name: string;
+  desc: string;
+  ownerId: string;
+  memberIds: string[];
+}
+/** 卡片上显示用的名字（人 / 部门 / 项目 / 会议 id → 名字） */
+export type MmAssistNames = Record<string, string>;
+/** 卡片上能选的项目 / 会议（这个人能关联的，和新建对话框一致） */
+export interface MmAssistOptions {
+  projects: Array<{ id: string; name: string }>;
+  meetings: Array<{ id: string; title: string }>;
+}
+/** 话里说了、但没对上人的名字（卡片上按拼音再试一次，还对不上就让人自己选） */
+export interface MmAssistUnresolved {
+  /** 单选的人（下发给 / 主持人 / 负责人 / 指派给） */
+  person?: string;
+  /** 多选的人（参会人 / 成员）里没对上的 */
+  people?: string[];
+}
 
 /** 问全部（不针对一场会议）的回答：链接指向答案依据的会议 / 任务 / 项目 */
 export interface MmAssistOverallAnswer {
