@@ -152,7 +152,7 @@ import DateInput from './DateInput.vue';
 import TermTip from './TermTip.vue';
 import ObjectionBriefAssist from './ObjectionBriefAssist.vue';
 import { OBJECTION_TARGET_LABEL, avatarOf, errorMessage, fmtDue, mm } from './shared';
-import { gateDelete, gateSignOff } from './orgGate';
+import { gateDelete, gateSignOff, mmObject } from './orgGate';
 import {
   buildChanges, changeLog, eventText, fmtMdHm, hasOpenObjection, initialChanges, nameOf, outcomeLabel,
   type NameMap, type TaskCan,
@@ -262,7 +262,7 @@ async function submit(): Promise<void> {
   const n = note.value.trim();
   const ch = buildChanges(changes, props.task);
   const title = mode.value.startsWith('arb_') ? i18nT('任务异议裁决') : i18nT('任务异议复核');
-  if (mode.value && !(await gateSignOff(title))) return;
+  if (mode.value && !(await gateSignOff(title, undefined, mmObject('task', id)))) return;
   switch (mode.value) {
     case 'review_adopt':
       await run('task.objection.review', { id, decision: 'adopt', note: n, changes: ch }, i18nT('已采纳，任务回到待接收，等待部门负责人重新确认'));
@@ -296,8 +296,8 @@ async function removeTask(by: 'review' | 'arbitrate'): Promise<void> {
     confirmLabel: i18nT('删除任务'),
   });
   if (reason === null) return;
-  if (!(await gateSignOff(by === 'review' ? i18nT('任务异议复核') : i18nT('任务异议裁决')))) return;
-  if (!(await gateDelete(i18nT('删除任务')))) return;
+  if (!(await gateSignOff(by === 'review' ? i18nT('任务异议复核') : i18nT('任务异议裁决'), undefined, mmObject('task', props.task.id)))) return;
+  if (!(await gateDelete(i18nT('删除任务'), undefined, mmObject('task', props.task.id)))) return;
   const n = reason.trim() || i18nT('删除该任务');
   if (by === 'review') await run('task.objection.review', { id: props.task.id, decision: 'adopt', note: n, changes: { cancel: true } }, i18nT('任务已删除'));
   else await run('task.objection.arbitrate', { id: props.task.id, decision: 'adjust', note: n, changes: { cancel: true } }, i18nT('任务已删除'));

@@ -1261,9 +1261,14 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
       // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）、AI 支持建议
       ...(typeof it?.projectId === 'string' ? { projectId: it.projectId } : {}),
       ...(typeof it?.support === 'string' && it.support.trim() ? { support: it.support.trim().slice(0, MM_SUPPORT_MAX_CHARS) } : {}),
+      // 2.14.0 行动计划（任务清单最后一列）
+      ...(typeof it?.actions === 'string' && it.actions.trim() ? { actions: it.actions.trim().slice(0, MM_ACTIONS_MAX_CHARS) } : {}),
     };
   });
 }
+
+/** 行动计划的长度上限（字） */
+export const MM_ACTIONS_MAX_CHARS = 2000;
 
 /** AI「任务理解与支持」建议的长度上限（字） */
 export const MM_SUPPORT_MAX_CHARS = 6000;
@@ -1330,6 +1335,7 @@ export function confirmPlan(m: MmMeeting, actor: string, projects: MmProject[], 
       status: 'to_accept', percent: 0, createdAt: now, objectionHistory: [], progressLog: [],
       events: [{ at: now, by: actor, action: 'created' }], reminders: {},
       ...(it.support?.trim() ? { support: it.support.trim() } : {}),
+      ...(it.actions?.trim() ? { actions: it.actions.trim() } : {}),
     };
   });
   plan.confirmedAt = now;

@@ -156,6 +156,11 @@
           <p class="pre">{{ task.standard || '—' }}</p>
           <SubmissionCheckAssist v-if="canAcceptCheck" :task-id="taskId" data-test="mm-td-accept-check" />
         </section>
+        <!-- 2.14.0 行动计划：从执行方案带过来（一行一步） -->
+        <section v-if="task.actions?.trim()" class="mm-td__sec" data-test="mm-td-actionplan">
+          <h4>{{ $t('行动计划') }}</h4>
+          <p class="pre">{{ task.actions }}</p>
+        </section>
         <TaskSupportBlock :text="task.support" />
 
         <!-- ③ 现在要处理的：待审批的进展、立着的驳回、处理中的异议、正在填的表单（按钮都在底部操作条里） -->
@@ -353,7 +358,7 @@ import SubmissionCheckAssist from './SubmissionCheckAssist.vue';
 import { loadPeople, type MmPeople } from './meetingUi';
 import { useAssistFocus } from './assistBus';
 import { OBJECTION_TARGET_LABEL, TASK_STATUS_LABEL, errorMessage, mm, mmBack, mmBackLabel, mmBoot, openLink } from './shared';
-import { gateSignOff } from './orgGate';
+import { gateSignOff, mmObject } from './orgGate';
 import {
   eventText, fmtMdHm, fmtMs, hasOpenObjection, nameOf, pct, taskDays, taskLongStatus, taskOwnerIds, taskStartYmd, taskRole, taskTimeline, taskTone, todayIso,
   type NameMap, type TaskCan, type TaskTimelineItem, type TaskTimelineKind,
@@ -736,7 +741,7 @@ function submitComplete(): Promise<void> {
     needsReview.value ? i18nT('已提交完成申请，等待审批') : i18nT('已标记完成，已通知任务负责人'));
 }
 async function review(decision: 'approve' | 'reject'): Promise<void> {
-  if (!(await gateSignOff(decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回')))) return;
+  if (!(await gateSignOff(decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回'), undefined, mmObject('task', props.taskId)))) return;
   return run('task.progress.review', { id: props.taskId, decision, ...(decision === 'reject' ? { reason: rejectReason.value.trim() } : {}) },
     decision === 'approve' ? i18nT('已通过，进展已生效') : i18nT('已驳回，对方会收到原因')).then(() => {
     if (!error.value) { rejecting.value = false; rejectReason.value = ''; }

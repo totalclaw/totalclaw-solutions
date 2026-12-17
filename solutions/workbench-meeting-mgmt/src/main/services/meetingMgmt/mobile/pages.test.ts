@@ -75,7 +75,15 @@ const PEOPLE = {
   people: [ME, { id: 'p2', name: '李娜', deptId: 'd1' }],
 };
 
+/**
+ * 上一次挂上的页面脚本在 window / document 上注册的监听（hashchange、visibilitychange…）：换页面前摘掉。
+ * 不摘的话，下一次 mount 改地址时前面所有页面都会跟着按新地址重画（画到已经脱离文档的旧节点上，
+ * 方案页用 document.getElementById 找元素，会碰到新页面还没画出来的时刻）——真机上一个页面只有一份脚本，没有这回事。
+ */
+let staleListeners: Array<[EventTarget, string, EventListenerOrEventListenerObject, unknown]> = [];
 function mount(pageJs: string, url: string, responder: Responder): Mounted {
+  for (const [t, type, fn, opt] of staleListeners) t.removeEventListener(type, fn, opt as any);
+  staleListeners = [];
   document.body.innerHTML = '<div id="app"></div>';
   history.replaceState(null, '', url);
   const calls: Mounted['calls'] = [];
@@ -90,8 +98,20 @@ function mount(pageJs: string, url: string, responder: Responder): Mounted {
     const status = r.status ?? 200;
     return { status, ok: status >= 200 && status < 300, json: async () => r.body };
   });
-  // eslint-disable-next-line no-new-func
-  new Function(buildPageScript(pageJs))();
+  const restore = [window, document].map((t) => {
+    const orig = t.addEventListener;
+    t.addEventListener = function (this: EventTarget, type: string, fn: any, opt?: any) {
+      staleListeners.push([t, type, fn, opt]);
+      return orig.call(this, type, fn, opt);
+    } as typeof t.addEventListener;
+    return () => { t.addEventListener = orig; };
+  });
+  try {
+    // eslint-disable-next-line no-new-func
+    new Function(buildPageScript(pageJs))();
+  } finally {
+    restore.forEach((r) => r());
+  }
   return { calls };
 }
 
@@ -282,6 +302,45 @@ describe('手机页（H5）', () => {
     ((document.querySelector('.sheet-f [data-i="1"]')) as HTMLElement).click();
     await waitFor(() => m.calls.find((c) => c.action === 'meeting.plan.owner'));
     expect(m.calls.find((c) => c.action === 'meeting.plan.owner')!.payload).toEqual({ id: 'm1', ownerIds: ['p1', 'p2'] });
+  });
+
+  it('行动计划（2.14.0，手机）：方案里能看能改，保存带上；任务详情里有「行动计划」', async () => {
+    const base = {
+      id: 'm1', projectId: 'pr1', title: '周例会', time: Date.now(), source: 'offline', hostId: 'p1', attendeeIds: ['p1', 'p2'],
+      files: [], taskIds: [], topics: [], decisions: [], summaryLines: [], speakers: [], segments: [], confirmations: [],
+    };
+    const plan = { generatedAt: 1, summary: 's', items: [
+      { id: 'i1', deptId: 'd1', title: '设备到货', standard: '验收单', due: '2026-12-01', actions: '1. 催供应商\n2. 安排验收' },
+      { id: 'i2', deptId: 'd1', title: '安装调试', standard: '', due: '2026-12-05' },
+    ], ownerId: 'p1', ownerIds: ['p1'] };
+    const detail = { meeting: { ...base, status: 'plan_confirm', plan }, projectName: 'A2', projectStatus: 'active', names: {}, my: { isHost: false, isSpeaker: false, isPlanOwner: true, myLabels: [] }, confirm: { done: 0, total: 0 }, tasks: [] };
+    const m = mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? detail : null));
+    const acts = await waitFor(() => { const l = document.querySelectorAll('textarea.pi-act'); return l.length === 2 ? [...l] as HTMLTextAreaElement[] : null; });
+    expect(acts[0]!.value).toBe('1. 催供应商\n2. 安排验收');
+    expect(acts[1]!.value).toBe('');
+    expect(document.body.textContent).toContain('行动计划');
+    acts[1]!.value = '1. 进场\n2. 调试';
+    ($('[data-act="planSave"]') as HTMLElement).click();
+    await waitFor(() => m.calls.find((c) => c.action === 'meeting.plan.save'));
+    const sent = m.calls.find((c) => c.action === 'meeting.plan.save')!.payload;
+    expect(sent.items.map((x: any) => x.actions)).toEqual(['1. 催供应商\n2. 安排验收', '1. 进场\n2. 调试']);
+    // 保存后页面自己会重新载入：等它载完再换下一页（不然旧页面的重载画到新页面上）
+    await waitFor(() => !acts[1]!.isConnected && document.querySelectorAll('textarea.pi-act').length === 2);
+
+    // 只读（不是任务负责人）：方案卡片里显示行动计划
+    mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? { ...detail, my: { ...detail.my, isPlanOwner: false } } : null));
+    await waitFor(() => document.body.textContent?.includes('2. 安排验收'));
+    expect(document.querySelectorAll('textarea.pi-act').length).toBe(0);
+
+    // 任务详情：「行动计划」一块
+    const task = {
+      id: 't1', title: '设备到货', status: 'not_started', percent: 0, due: '2026-12-01', overdue: false, overdueDays: 0, deptName: '研发部', assigneeName: '赵磊',
+      ownerName: '刘洋', ownerId: 'p3', assigneeId: 'p1', standard: '验收单', actions: '1. 催供应商\n2. 安排验收', progressLog: [], events: [], objectionHistory: [],
+    };
+    mount(MM_APP_JS, '/m?t=tok#/task/t1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'task.get' ? { task, names: {}, can: {} } : null));
+    const box = await waitFor(() => $('#task-actions'));
+    expect(box.textContent).toContain('行动计划');
+    expect(box.textContent).toContain('1. 催供应商\n2. 安排验收');
   });
 
   it('令牌失效（接口 401）→ 整页显示「链接已失效，请在企微里重新打开」', async () => {

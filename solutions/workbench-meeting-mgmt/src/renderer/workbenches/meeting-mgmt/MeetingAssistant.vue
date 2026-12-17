@@ -188,6 +188,11 @@
                 :editable="msg.status === 'proposed' || msg.status === 'running'"
                 :busy="msg.status === 'running'"
               />
+              <!-- 2.14.0：点页面上的按钮（点了 = 页面上那个按钮，页面自己的确认框照常弹） -->
+              <template v-else-if="msg.reply.action.type === 'page_action'">
+                <p v-if="msg.reply.action.desc" class="mm-asst__meta" data-test="mm-assistant-page-desc">{{ msg.reply.action.desc }}</p>
+                <ul v-if="msg.reply.action.hints.length" class="mm-asst__skipped"><li v-for="x in msg.reply.action.hints" :key="x">{{ x }}</li></ul>
+              </template>
               <template v-else-if="msg.reply.action.type === 'link_task'">
                 <p v-if="msg.reply.action.projectId !== undefined" class="mm-asst__meta">{{ $t('所属项目改为：{name}', { name: msg.reply.action.projectName || '-' }) }}</p>
                 <p v-if="msg.reply.action.meetingId !== undefined" class="mm-asst__meta">{{ $t('来源会议改为：{name}', { name: msg.reply.action.meetingTitle || '-' }) }}</p>
@@ -291,14 +296,14 @@ import type { MmAssistAction, MmAssistCitation, MmAssistTool, MmAssistTranscript
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, fmtClock, mm, openLink } from './shared';
-import { gateDelete, gateSignOff } from './orgGate';
+import { gateDelete, gateSignOff, mmObject } from './orgGate';
 import AssistCreateCard from './AssistCreateCard.vue';
 import AssistObjectCard from './AssistObjectCard.vue';
 import { formProblem, initialForm, isCreateAction, isObjectAction, notDoneItems, resultLink, resultText, runSpec } from './assistActions';
 import { loadPeople } from './meetingUi';
 import { revisionChangeNotes, type MinutesPreview } from './pagesLogic';
 import { planKey } from './planDraft';
-import { assistBus as bus, assistFocus, assistTargets } from './assistBus';
+import { assistBus as bus, assistFocus, assistPageOps, assistTargets, findPageOp } from './assistBus';
 import { actionTitle, clipDiff, historyOf, mergeMinutes, minutesChanged, minutesKey, normalizeSummary, textDiff, type AssistMsg } from './assistChatLogic';
 
 defineProps<{ /** 窄窗口：浮在内容上 */ overlay?: boolean }>();
@@ -312,6 +317,7 @@ const ACTION_ICON: Record<MmAssistAction['type'], string> = {
   create_task: 'ri-send-plane-line', create_meeting: 'ri-calendar-event-line', create_project: 'ri-folder-add-line', assign_task: 'ri-user-shared-line',
   accept_task: 'ri-checkbox-circle-line', update_progress: 'ri-progress-5-line', set_task_start: 'ri-calendar-2-line', request_change: 'ri-question-answer-line',
   delete_meeting: 'ri-delete-bin-6-line', retry_meeting: 'ri-refresh-line', edit_project_members: 'ri-team-line', close_project: 'ri-flag-2-line', generate_report: 'ri-file-chart-line',
+  page_action: 'ri-cursor-line',
 };
 
 const msgs = ref<AssistMsg[]>([]);
@@ -347,6 +353,8 @@ const examples = computed(() => {
     ask(t ? i18nT('任务「{t}」是哪场会议定的？', { t }) : i18nT('这个任务是哪场会议定的？'));
     ask(i18nT('还有哪些任务和它一样逾期了？'));
   } else if (f.meetingId) {
+    // 2.14.0：页面上这一步的按钮（不用选人的）放在最前面：说出来就是点它
+    for (const op of assistPageOps.value.filter((x) => !x.people).slice(0, 2)) out.push({ text: op.label, icon: 'ri-cursor-line', tool: 'page_action' });
     if (bus.plan) {
       edit(i18nT('把第一项拆成两项'), 'revise_plan');
       edit(i18nT('生成AI分析建议'), 'plan_support', 'ri-lightbulb-flash-line');
@@ -541,6 +549,8 @@ function actionButton(a: MmAssistAction): string {
     case 'retry_meeting': return i18nT('重新处理');
     case 'close_project': return i18nT('发起结项');
     case 'generate_report': return i18nT('生成');
+    // 和页面上那个按钮同一个字
+    case 'page_action': return a.button;
     default: return i18nT('确认修改');
   }
 }
@@ -651,7 +661,9 @@ async function send(raw?: string, tool?: MmAssistTool): Promise<void> {
   applyError.value = '';
   scrollToEnd();
   try {
-    const r = await mm<MmAssistChatReply>('assist.chat', { message: q, focus, history, targets: assistTargets.value, drafts, ...(tool ? { tool } : {}) });
+    // 2.14.0：页面上现在能替人点的按钮（只带说明，点的时候再按 id 找页面上的那个按钮）
+    const pageOps = assistPageOps.value.map(({ id, label, button, desc, say, people }) => ({ id, label, button, desc, say, people }));
+    const r = await mm<MmAssistChatReply>('assist.chat', { message: q, focus, history, targets: assistTargets.value, drafts, pageOps, ...(tool ? { tool } : {}) });
     if (my !== seq) return;
     receive(r, planSent, sent, ctx);
   } catch (e) {
@@ -851,10 +863,10 @@ async function runAction(msg: AssistMsg): Promise<void> {
   try {
     // 签核类动作（纪要定稿、进展审核、异议复核 / 裁决）：按钮是人点的，和页面上的签核按钮一样先过统一权限
     const signOff = signOffTitle(a);
-    if (signOff && !(await gateSignOff(signOff))) { msg.status = 'proposed'; return; }
+    if (signOff && !(await gateSignOff(signOff, undefined, 'taskId' in a ? mmObject('task', a.taskId) : 'meetingId' in a ? mmObject('meeting', a.meetingId) : undefined))) { msg.status = 'proposed'; return; }
     // 删除（会议 / 异议复核裁决时删任务）：卡片上勾了「我知道删除后不能恢复」就是工作台自己的确认，再过统一权限（和页面上的删除按钮同一个）
-    if (a.type === 'delete_meeting' && !(await gateDelete(i18nT('删除会议'), async () => true))) { msg.status = 'proposed'; return; }
-    if (a.type === 'handle_objection' && a.decision === 'cancel' && !(await gateDelete(i18nT('删除任务'), async () => true))) { msg.status = 'proposed'; return; }
+    if (a.type === 'delete_meeting' && !(await gateDelete(i18nT('删除会议'), async () => true, mmObject('meeting', a.meetingId)))) { msg.status = 'proposed'; return; }
+    if (a.type === 'handle_objection' && a.decision === 'cancel' && !(await gateDelete(i18nT('删除任务'), async () => true, mmObject('task', a.taskId)))) { msg.status = 'proposed'; return; }
     const spec = runSpec(a, msg.form);
     if (spec) {
       const res = await mm<unknown>(spec.channel, spec.payload);
@@ -933,6 +945,16 @@ async function runAction(msg: AssistMsg): Promise<void> {
           adopt: i18nT('已采纳，任务回到待接收，等待部门负责人重新确认'), reject: i18nT('已驳回，等待部门负责人回应'),
           accept: i18nT('已接受驳回'), escalate: i18nT('已提交项目负责人裁决'), keep: i18nT('已裁决：维持原方案'), adjust: i18nT('已裁决：按异议调整'),
         } as const)[a.decision];
+        break;
+      }
+      case 'page_action': {
+        // 点了以后再找页面上的按钮：会议已经往下走了、离开了这个页面，按钮就不在了（不悄悄做别的）
+        const op = findPageOp(a.opId);
+        if (!op) throw new Error(i18nT('页面上现在没有「{label}」这个按钮了（会议可能已经往下一步走了，或者你离开了这个页面），刷新后再说一遍', { label: a.button }));
+        if (!(await op.run({ personIds: a.personIds }))) { msg.status = 'proposed'; return; }
+        msg.result = a.personNames.length
+          ? i18nT('已点「{label}」：{names}', { label: a.button, names: a.personNames.join(i18nT('、')) })
+          : i18nT('已点「{label}」', { label: a.button });
         break;
       }
       case 'link_task':

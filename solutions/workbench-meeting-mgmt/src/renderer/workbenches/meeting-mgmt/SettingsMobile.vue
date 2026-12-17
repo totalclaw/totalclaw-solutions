@@ -76,7 +76,7 @@ import { useDialog } from '../../composables/useDialog';
 import { useNotificationStore } from '../../stores/notification';
 import PersonChip from './PersonChip.vue';
 import { errorMessage, goTab, mm, mmBoot, onMmEvent } from './shared';
-import { gateShareLink } from './orgGate';
+import { gateShareLink, mmObject } from './orgGate';
 import { copyText, matchPerson, paginate, pickUrl } from './pagesLogic';
 
 const props = defineProps<{ people: MmPerson[]; depts: MmDept[] }>();
@@ -112,7 +112,7 @@ async function makeQr(id: string): Promise<void> {
 }
 
 async function makeLink(p: MmPerson): Promise<void> {
-  if (!(await gateShareLink(i18nT('生成 {name} 的手机页专属链接', { name: p.name })))) return;
+  if (!(await gateShareLink(i18nT('生成 {name} 的手机页专属链接', { name: p.name }), mmObject('person', p.id)))) return;
   rowBusy.value = p.id;
   error.value = '';
   try {

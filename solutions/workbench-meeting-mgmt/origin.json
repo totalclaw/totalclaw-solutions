@@ -166,6 +166,14 @@
       "from": "main/services/meetingMgmt/pipeline/assistChat.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/pipeline/assistFlow.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/assistFlow.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/assistFlow.ts",
+      "from": "main/services/meetingMgmt/pipeline/assistFlow.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/pipeline/audio.robust.test.ts",
       "from": "main/services/meetingMgmt/pipeline/audio.robust.test.ts"
     },
@@ -236,6 +244,10 @@
     {
       "path": "src/main/services/meetingMgmt/pipeline/plan.ts",
       "from": "main/services/meetingMgmt/pipeline/plan.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/pipeline/planActions.test.ts",
+      "from": "main/services/meetingMgmt/pipeline/planActions.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/pipeline/prompts.ts",
@@ -374,6 +386,10 @@
       "from": "main/services/meetingMgmt/service.assist26.test.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.assist27.test.ts",
+      "from": "main/services/meetingMgmt/service.assist27.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
@@ -392,6 +408,10 @@
     {
       "path": "src/main/services/meetingMgmt/service.orgPages.test.ts",
       "from": "main/services/meetingMgmt/service.orgPages.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.planActions.test.ts",
+      "from": "main/services/meetingMgmt/service.planActions.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/service.reminders.test.ts",

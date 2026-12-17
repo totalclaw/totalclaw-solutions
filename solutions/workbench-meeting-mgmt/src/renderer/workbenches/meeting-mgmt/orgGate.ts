@@ -12,25 +12,32 @@ import { t as i18nT } from '../../i18n';
 
 type OwnConfirm = () => Promise<boolean>;
 
+/**
+ * 动作作用的对象（会议、任务、项目、人）：App 记下本人在这个对象上做过什么，
+ * 企业的职责分离（PL-06）按它判断「同一对象上的互斥动作」（平台给会议声明了互斥动作才会起作用）。
+ * 旧版 App 不认这个字段，照旧判定。
+ */
+export const mmObject = (kind: 'meeting' | 'task' | 'project' | 'person', id: string | undefined | null): string | undefined => (id ? `${kind}:${id}` : undefined);
+
 /** 导出会议录音 / 片段到本机 */
-export function gateExportAudio(title: string): Promise<boolean> {
-  return gateInOrg('wb-meeting', 'export', title, { sensitiveFields: [i18nT('会议录音')], target: i18nT('本机文件') });
+export function gateExportAudio(title: string, objectId?: string): Promise<boolean> {
+  return gateInOrg('wb-meeting', 'export', title, { sensitiveFields: [i18nT('会议录音')], target: i18nT('本机文件'), objectId });
 }
 
 /** 删除会议 / 任务、清空数据（不可恢复）；ownConfirm = 工作台自己的确认框 */
-export function gateDelete(title: string, ownConfirm?: OwnConfirm): Promise<boolean> {
-  return gateInOrg('wb-meeting', 'delete', title, { ownConfirm });
+export function gateDelete(title: string, ownConfirm?: OwnConfirm, objectId?: string): Promise<boolean> {
+  return gateInOrg('wb-meeting', 'delete', title, { ownConfirm, objectId });
 }
 
 /** 生成 / 复制给某个人的手机页专属链接（拿到链接的人能在手机上看到并处理会议事项） */
-export function gateShareLink(title: string): Promise<boolean> {
-  return gateInOrg('wb-meeting', 'share', title, { target: i18nT('手机页专属链接') });
+export function gateShareLink(title: string, objectId?: string): Promise<boolean> {
+  return gateInOrg('wb-meeting', 'share', title, { target: i18nT('手机页专属链接'), objectId });
 }
 
 /**
  * 会议流程里的签核：纪要定稿、退回发言、进展审核、异议复核 / 裁决、项目归档。
  * 按钮是人点的，按本人签核判定（不是智能体代做：智能体不能执行审批）。
  */
-export function gateSignOff(title: string, ownConfirm?: OwnConfirm): Promise<boolean> {
-  return gateInOrg('wb-meeting', 'approve', title, { viaAgent: false, ownConfirm });
+export function gateSignOff(title: string, ownConfirm?: OwnConfirm, objectId?: string): Promise<boolean> {
+  return gateInOrg('wb-meeting', 'approve', title, { viaAgent: false, ownConfirm, objectId });
 }

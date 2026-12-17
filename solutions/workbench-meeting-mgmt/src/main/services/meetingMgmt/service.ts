@@ -21,7 +21,7 @@ import type {
   MmDept, MmFileKind, MmFollowup, MmHomeView, MmMeetingCard, MmMeetingDetail, MmPeople, MmAttachment, MmProgressSubmission,
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
   MmAssistNudgeDraft, MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmWecomBotState,
-  MmAssistAction, MmAssistChatReply, MmAssistPlanRevision, MmAssistTool, MmAssistNames, MmAssistOptions, MmAssistUnresolved,
+  MmAssistAction, MmAssistChatReply, MmAssistPageOp, MmAssistPlanRevision, MmAssistTool, MmAssistNames, MmAssistOptions, MmAssistUnresolved,
   MmAssistCloseItem, MmCloseCheckItem,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
@@ -40,6 +40,7 @@ import type { MmBoardScope } from '../../../shared/meetingMgmt/board';
 import * as A from './pipeline/assist';
 import * as AC from './pipeline/assistChat';
 import * as AA from './pipeline/assistActions';
+import * as AF from './pipeline/assistFlow';
 import { WecomBotBridge, type WecomBotBridgeDeps } from './wecomBotBridge';
 // 一句话改方案是纯计算 + 模型调用，直接引用（测试里 pipeline/index 整个被替换，这个不跟着换）
 import { decisionMaterial, revisePlan } from './pipeline/plan';
@@ -402,7 +403,11 @@ const ASSIST_CANDIDATES = 20;
 /** 助手要用到的任务权限（taskCan 的一部分） */
 interface AssistTaskCan { accept: boolean; object: boolean; progress: boolean; complete: boolean; change: boolean; assign: boolean; setStart: boolean }
 /** 用户正在看的东西（看不到的当没有） */
-interface AssistFocusObjs { meeting: MmMeeting | null; task: MmTask | null; project: MmProject | null }
+interface AssistFocusObjs {
+  meeting: MmMeeting | null; task: MmTask | null; project: MmProject | null;
+  /** 2.14.0：页面上现在能替人点的按钮（界面带来的，已清洗；编号 B1 … 按这个顺序） */
+  pageOps?: MmAssistPageOp[];
+}
 /** 助手能按名字办的事：本事、给路由模型的上下文、候选对象（编号 TK / MG / PJ） */
 interface AssistActionScope {
   tools: MmAssistTool[];
@@ -2961,6 +2966,8 @@ export class MeetingMgmtService {
           // 2.1.0：所属项目和 AI 支持建议也要带上（改方案时不能把它们丢掉）
           ...(typeof x?.projectId === 'string' ? { projectId: x.projectId } : {}),
           ...(typeof x?.support === 'string' && x.support ? { support: str(x.support, R.MM_SUPPORT_MAX_CHARS) } : {}),
+          // 2.14.0：行动计划也带上（不然助手改一次方案，草稿里的行动计划就没了）
+          ...(typeof x?.actions === 'string' && x.actions.trim() ? { actions: str(x.actions, R.MM_ACTIONS_MAX_CHARS) } : {}),
         }))
         : m.plan!.items;
       const history = Array.isArray(p.history)
@@ -3614,6 +3621,9 @@ export class MeetingMgmtService {
       // 2.13.0：建任务 / 会议 / 项目（哪个页签都能用）；按名字办这个人能处理的任务 / 会议 / 项目（不必正在看）
       const ax = this.assistActionScope(me.id, message, { meeting, task, project }, c.now);
       tools.push(...ax.tools);
+      // 2.14.0：页面上现在能替人点的按钮（「生成任务」「指定任务负责人」…）；点卡片 = 点页面上那个按钮，权限照页面
+      const pageOps = AF.pageOpsFrom(p.pageOps);
+      if (pageOps.length) tools.push('page_action');
 
       // 给路由模型的上下文 + 编号
       const fRefs = new Map<string, MmFollowup>();
@@ -3646,7 +3656,31 @@ export class MeetingMgmtService {
         ...(tools.includes('link_meeting_projects') || tools.includes('link_task') ? ['Projects (ref | name):', ...[...pRefs].map(([r, x]) => `${r} | ${x.name}`)] : []),
         ...(mRefs.size ? ['Meetings (ref | title | date):', ...[...mRefs].map(([r, m]) => `${r} | ${m.title} | ${R.ymd(m.time)}`)] : []),
         ...ax.context,
+        // 2.14.0：流程走到哪了、页面上能点什么（让路由懂流程：在「方案」这一步说「生成任务」不是问会议原话）
+        ...(meeting ? [AF.flowContextEn(meeting.status)] : []),
+        ...(pageOps.length ? ['Buttons on the page (ref | button | what it does):', ...pageOps.map((o, k) => `B${k + 1} | ${o.label}${o.people ? ' (needs people)' : ''} | ${o.desc || '-'}`)] : []),
       ].join('\n');
+
+      // 2.14.0 懂流程：问「到哪一步了 / 在等谁 / 我该做什么」直接按流程答；说了流程里的一步、但现在做不了（过了 / 没到 / 该别人）就说清楚
+      if (meeting) {
+        const facts = this.flowFacts(meeting, me.id);
+        const toolLabel: Partial<Record<MmAssistTool, string>> = { confirm_speech: i18nT('确认你的发言'), approve_minutes: i18nT('终审纪要'), dispatch_plan: i18nT('确认方案并下发'), plan_support: i18nT('生成任务的AI分析建议') };
+        const canDoHere = [...pageOps.map((o) => `「${o.label}」`), ...tools.map((x) => toolLabel[x]).filter((x): x is string => !!x)];
+        if (AF.asksFlow(message) && !AA.mentionsAction(message)) return { kind: 'text', text: AF.flowReplyText(facts, canDoHere) };
+        const said = AF.flowStepSaid(message);
+        // 2.14.0：改任务清单里的内容（「方案都下发给张晶晶」）不是流程里的「确认并下发」这一步
+        if (said && !AA.heuristicActionTool(message, ax.tools) && !(tools.includes('revise_plan') && AC.saysPlanEdit(message))) {
+          const stepTool: Partial<Record<AF.FlowStep, MmAssistTool>> = { confirm: 'confirm_speech', review: 'approve_minutes', plan_confirm: 'dispatch_plan', process: 'retry_meeting' };
+          const handled = !!AF.pageOpSaid(message, pageOps) || (!!stepTool[said] && tools.includes(stepTool[said]!));
+          // 问句只在问「能不能 / 为什么不能」时说流程（「会上说要生成任务了吗」照常答会议原话）
+          const canAsk = /(能不能|能否|可不可以|可以|为什么不能|为啥不能|怎么不能|没法|无法|不让|不能)/.test(message);
+          const mine = this.flowStepMine(said, meeting, me.id);
+          // 轮到自己、又有专门本事的一步（确认发言 / 终审 / 下发 / 重新处理）却不能做：照原来的路走（会说具体原因，比如有段落被标成「不是我」不能终审）
+          if (!handled && !(mine && stepTool[said]) && (!AA.isQuestion(message) || canAsk)) {
+            return { kind: 'text', text: AF.flowNotNowText(said, facts, { mine }) };
+          }
+        }
+      }
 
       const hint = str(p.tool, 40) as MmAssistTool;
       // 要按编号挑对象的本事不认界面带来的 tool（没有编号）；建东西的可以（按原话拆）
@@ -3654,7 +3688,7 @@ export class MeetingMgmtService {
         && (!AC.ANYWHERE_TOOLS.has(hint) || hint.startsWith('create_'))
         ? { tool: hint, args: {} as Record<string, unknown>, viaModel: false }
         : await AC.routeAssist({
-          message, context, tools, llm: this.llm,
+          message, context, tools, llm: this.llm, pageOps: pageOps.map((o, k) => ({ ref: `B${k + 1}`, label: o.label, button: o.button, say: o.say })),
           history: history.slice(-6).map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.text}`).join('\n'),
         });
       const can_do = (): string => {
@@ -3668,6 +3702,7 @@ export class MeetingMgmtService {
           assign_task: i18nT('指派任务'), accept_task: i18nT('接收任务'), update_progress: i18nT('更新任务进度、标记完成'), set_task_start: i18nT('改任务的开始日期'),
           request_change: i18nT('对自己手上的任务提异议 / 申请变更'), delete_meeting: i18nT('删除会议'), retry_meeting: i18nT('重新处理失败的会议'),
           edit_project_members: i18nT('改项目成员'), close_project: i18nT('发起项目结项'), generate_report: i18nT('生成项目进度汇总报告'),
+          page_action: i18nT('点页面上的{list}', { list: pageOps.map((o) => `「${o.label}」`).join('') }),
         };
         return tools.map((x) => labels[x]).filter(Boolean).join(i18nT('、'));
       };
@@ -3683,7 +3718,7 @@ export class MeetingMgmtService {
 
       // none 只对毫不含糊的祈使句（routeAssist 把问题一律交给问答）：问题不回「做不了」
       if (tool === 'none') return cannot();
-      const done = await this.assistActionReply(c, me, tool, args, route.viaModel, message, ax, { meeting, task, project });
+      const done = await this.assistActionReply(c, me, tool, args, route.viaModel, message, ax, { meeting, task, project, pageOps });
       if (done) return done;
       switch (tool) {
         case 'ask_meeting': {
@@ -5029,8 +5064,56 @@ export class MeetingMgmtService {
         }
         return act({ type: 'generate_report', projectId: r.hit.p.id, projectName: r.hit.p.name });
       }
+
+      // 2.14.0：点页面上的按钮。出卡写明点的是哪个、会怎样；要选人的（指定任务负责人）把说的人对上通讯录
+      case 'page_action': {
+        const ops = focus.pageOps ?? [];
+        const ref = /^B(\d+)$/i.exec(str(args.button, 10));
+        const op = (ref ? ops[Number(ref[1]) - 1] : undefined) ?? AF.pageOpSaid(message, ops) ?? (ops.length === 1 ? ops[0] : undefined);
+        if (!op) return text(ops.length ? i18nT('页面上现在能点的有：{list}。要点哪一个？', { list: quoteList(ops.map((x) => x.label)) }) : i18nT('页面上现在没有能替你点的按钮。'));
+        const hints: string[] = [];
+        let personIds: string[] = [];
+        if (op.people) {
+          // 「指定刘延泽为任务负责人」「让刘延泽和罗军当负责人」：先去掉「指定 / 让」和「为 / 当 … 负责人」，不然「刘延泽为」会被当成一个名字
+          const namesPart = message.replace(/(作为|担任|来当|来做|为|当|做)?\s*(任务|方案)?负责人/g, ' ').replace(/(指定|让)/g, ' ');
+          const found = AA.peopleSaidDetail(namesPart, people);
+          const said = viaModel && words(args.people).length ? words(args.people) : [...found.hits.map((x) => x.name), ...found.near.map((x) => x.said)];
+          // 「指定我为任务负责人」「我来当负责人」
+          const selfSaid = /(我自己|指定我|让我|^我来|我(来)?(当|做|作为|为))/.test(message);
+          if (!said.length && !selfSaid) return text(i18nT('「{label}」要选人：把名字说出来就行（可以说几个人），比如「{label}：张三、李四」。', { label: op.label }));
+          const mp = said.length ? peopleOf(said, people, hints, op.label) : { ids: [], missing: [] };
+          personIds = [...new Set([...(selfSaid ? [me.id] : []), ...mp.ids])];
+          if (!personIds.length) return text(hints.join(' ') || i18nT('没对上通讯录里的人，请说全名。'));
+        }
+        return act({
+          type: 'page_action', opId: op.id, label: op.label, button: op.button || op.label, desc: op.desc,
+          personIds, personNames: personIds.map((id) => this.nameOf(id) || id), hints,
+        });
+      }
     }
     return null;
+  }
+
+  /** 流程上这场会现在的情况（2.14.0 会议助手懂流程） */
+  private flowFacts(m: MmMeeting, meId: string): AF.FlowFacts {
+    const owners = R.planOwners(m.plan);
+    const conf = m.confirmations || [];
+    return {
+      status: m.status, isHost: m.hostId === meId, hostName: this.nameOf(m.hostId) || '',
+      ownerNames: owners.map((id) => this.nameOf(id)).filter(Boolean), isPlanOwner: owners.includes(meId),
+      confirmDone: conf.filter((x) => x.status === 'confirmed').length, confirmTotal: conf.length,
+      myConfirmPending: conf.some((x) => x.personId === meId && x.status !== 'confirmed'),
+      myConfirmed: conf.some((x) => x.personId === meId && x.status === 'confirmed'),
+    };
+  }
+
+  /** 说的这一步是不是现在就轮到这个人（是的话只是页面上没打开那个环节） */
+  private flowStepMine(said: AF.FlowStep, m: MmMeeting, meId: string): boolean {
+    if (AF.flowStep(m.status) !== said && !(said === 'process' && m.status === 'failed')) return false;
+    if (said === 'confirm') return (m.confirmations || []).some((x) => x.personId === meId && x.status !== 'confirmed');
+    if (said === 'plan_confirm') return R.planOwners(m.plan).includes(meId);
+    if (said === 'dispatched' || said === 'ended') return false;
+    return m.hostId === meId;
   }
 
   /** 结项检查没过的事项 + 该谁处理（会议：主持人；任务 / 异议：执行人）；同一任务既未完成又有异议只留异议那条（和项目页一样） */

@@ -8,7 +8,7 @@
  * 宿主卸载或换了对象，助手把没应用的草稿作废并说一句（草稿是按那份内容写的）。
  */
 import { computed, getCurrentInstance, markRaw, onBeforeUnmount, reactive, watch } from 'vue';
-import type { MmAssistFocus, MmAssistTarget, MmPlanItem } from '../../../shared/meetingMgmt/types';
+import type { MmAssistFocus, MmAssistPageOp, MmAssistTarget, MmPlanItem } from '../../../shared/meetingMgmt/types';
 import type { MinutesPreview } from './pagesLogic';
 
 /** 会议详情：纪要（摘要 / 议题）和发言 */
@@ -54,12 +54,24 @@ export interface AssistSummaryHost {
   disabledText(): string;
 }
 
+/**
+ * 页面上现在能替人点的按钮（2.14.0，用户 2026-12-17「加上操作页面的能力」）。
+ * run = 页面上那个按钮的处理函数（同一个函数：权限、确认框、提示都和人点一样）；
+ * 返回 true = 做了，false = 人在页面的确认框里取消了；出错抛错（助手卡片上显示）。
+ */
+export interface AssistPageOp extends MmAssistPageOp {
+  run(args: { personIds: string[] }): Promise<boolean>;
+}
+
 interface FocusEntry { id: number; get: () => AssistFocusPart }
+interface PageOpsEntry { id: number; get: () => AssistPageOp[] }
 export type AssistFocusPart = MmAssistFocus & { label?: string };
 
 let seq = 0;
 const state = reactive({
   focus: [] as FocusEntry[],
+  /** 各组件登记的、页面上现在能点的按钮 */
+  pageOps: [] as PageOpsEntry[],
   meeting: null as AssistMeetingHost | null,
   plan: null as AssistPlanHost | null,
   summary: null as AssistSummaryHost | null,
@@ -88,6 +100,25 @@ export const assistTargets = computed<MmAssistTarget[]>(() => [
   ...(state.plan ? (['plan'] as const) : []),
   ...(state.summary ? (['summary'] as const) : []),
 ]);
+
+/** 页面上现在能替人点的按钮（各组件登记的合在一起，同 id 的只留第一个） */
+export const assistPageOps = computed<AssistPageOp[]>(() => {
+  const out: AssistPageOp[] = [];
+  for (const e of state.pageOps) for (const op of e.get()) if (!out.some((x) => x.id === op.id)) out.push(op);
+  return out;
+});
+/** 按 id 找页面上现在的按钮（卡片点了以后再找：会议往下走了、离开了页面，按钮就不在了） */
+export function findPageOp(id: string): AssistPageOp | null {
+  return assistPageOps.value.find((x) => x.id === id) ?? null;
+}
+/** 组件挂着时登记页面上能点的按钮（get 是响应式的：按钮出现 / 消失跟着变）；卸载时撤掉 */
+export function useAssistPageOps(get: () => AssistPageOp[]): void {
+  const entry: PageOpsEntry = { id: ++seq, get: () => markRawAll(get()) };
+  state.pageOps.push(entry);
+  const drop = (): void => { const i = state.pageOps.findIndex((x) => x.id === entry.id); if (i >= 0) state.pageOps.splice(i, 1); };
+  if (getCurrentInstance()) onBeforeUnmount(drop);
+}
+const markRawAll = (ops: AssistPageOp[]): AssistPageOp[] => ops.map((x) => markRaw(x));
 
 /** 组件挂着时报「正在看什么」（get 是响应式的，跟着变）；卸载时撤掉 */
 export function useAssistFocus(get: () => AssistFocusPart): void {
@@ -119,6 +150,7 @@ export function useAssistHost<K extends HostKind>(kind: K, get: () => HostOf<K> 
 /** 只给测试用：清空 */
 export function resetAssistBus(): void {
   state.focus.splice(0);
+  state.pageOps.splice(0);
   state.meeting = null;
   state.plan = null;
   state.summary = null;

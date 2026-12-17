@@ -204,6 +204,11 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
     const j = parseLlmJson<any>(raw);
     if (j && Array.isArray(j.items)) {
       const seen = new Set<string>();
+      // 行动计划里的数字只认决议、会议材料里有的（同概述）
+      const actionNums = new Set([
+        ...allowedNumbers([decisions.map((d) => d.text).join('\n'), decisionMaterial({ decisions, segments: meeting.segments }), `${meeting.title} ${projectLabel}`]),
+        ...allowedNumbers(today, { strict: true }),
+      ]);
       for (const it of j.items) {
         const title = typeof it?.title === 'string' ? truncate(it.title.replace(/\s+/g, ' '), 120) : '';
         if (title.length < 2) continue;
@@ -230,11 +235,12 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
           const raw = String(it.project).trim();
           projectId = raw === '' ? '' : projects.find((p) => p.id === raw || p.name === raw)?.id;
         }
+        const actions = normActions(it?.actions ?? it?.steps, new Set([...actionNums, ...allowedNumbers(`${title} ${standard} ${due}`)]));
         for (const deptId of ids) {
           const key = `${deptId}|${title}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          items.push({ id: '', deptId, title, standard, due, decisionId: dec?.id, ...(projectId !== undefined ? { projectId } : {}) });
+          items.push({ id: '', deptId, title, standard, due, decisionId: dec?.id, ...(projectId !== undefined ? { projectId } : {}), ...(actions ? { actions } : {}) });
         }
       }
       if (items.length && typeof j.summary === 'string' && j.summary.trim()) {
@@ -254,6 +260,25 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
   items = items.map((x, k) => ({ ...x, id: `pi_${k + 1}` }));
   if (!summary) summary = fallbackSummary(meeting, decisions, items, org);
   return { generatedAt: Date.now(), summary, items };
+}
+
+/**
+ * 行动计划（2.14.0）：一行一步、统一编号「1. 」；最多 8 步、每步 160 字。模型给数组或带编号的多行都认；
+ * 一步里有材料里没有的数字，这一步去掉（同概述的数字核对）。
+ */
+export function normActions(v: unknown, allowed: Set<string>): string {
+  const raw = Array.isArray(v) ? v.map((x) => String(x ?? '')).join('\n') : typeof v === 'string' ? v : '';
+  const steps = raw.split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-*+•·]|[（(]?\d{1,2}[.)）、．]|[一二三四五六七八九十]+[、.．])\s*/, '').replace(/\s+/g, ' ').trim())
+    .filter((l) => l.length >= 2)
+    .slice(0, 8)
+    .map((l) => guardNumbers(truncate(l, 160), allowed).text.trim())
+    .filter((l) => l.length >= 2);
+  return steps.map((l, k) => `${k + 1}. ${l}`).join('\n');
+}
+/** 给模型看的一格：多行压成一行（「1. … / 2. …」），太长截断 */
+function actionsInline(a?: string): string {
+  return a?.trim() ? truncate(a.trim().replace(/\n+/g, ' / '), 240) : '""';
 }
 
 // ─── 一句话改方案（2026-12-05） ───────────────────────────────────────
@@ -308,6 +333,34 @@ export interface PlanReviseResult {
   skipped: string[];
 }
 
+// i18n-ignore：「（把）销售部（的任务）都下发给张晶晶」「所有任务都交给…」「市场部和销售部的任务统一由…负责」（和用户原话比对）
+const BULK_ASSIGN = /^(?:请|麻烦|帮我|帮忙)?\s*(?:把|将)?\s*(.+?)\s*(?:都|全部|全都|统一|一律)\s*(?:下发给|交给|派给|分给|由)\s*([^，,。；;！!？?\s]{1,24}?)\s*(?:来?\s*负责|吧)?\s*[。.!！]?$/;
+const ALL_SCOPE = /^(?:清单里|方案里|这里|上面)?\s*的?\s*(?:所有|全部|全|这些|每一?项|各项)?\s*的?\s*(?:任务|事项)?$/;
+/**
+ * 整组改「下发给」：范围是所有任务，或者一个 / 几个部门（名字和通讯录里的部门一字不差）；认不准返回 null（交给模型）。
+ * 返回逐项的 update（人名照原话，后面按通讯录认人、重名按任务所在部门认，认不出的列在「没照办」里）。
+ */
+export function bulkAssignOps(instruction: string, items: MmPlanItem[], org: MmOrg): Array<{ op: 'update'; no: number; assignee: string }> | null {
+  const m = BULK_ASSIGN.exec(String(instruction || '').trim());
+  if (!m) return null;
+  const scope = m[1]!.replace(/\s*的?\s*(任务|事项)\s*$/, '').replace(/\s*的\s*$/, '').trim();
+  let pick: (x: MmPlanItem) => boolean;
+  if (!scope || ALL_SCOPE.test(scope) || ALL_SCOPE.test(m[1]!.trim())) pick = () => true;
+  else {
+    const ids: string[] = [];
+    for (const part of scope.split(/\s*[、,，/和及]\s*/).filter(Boolean)) {
+      const d = org.depts.filter((x) => x.name.trim() === part);
+      if (d.length !== 1) return null;
+      ids.push(d[0]!.id);
+    }
+    pick = (x) => ids.includes(x.deptId);
+  }
+  const who = m[2]!.trim();
+  if (!who || DEFAULT_ASSIGNEE.test(who)) return null;
+  const ops = items.map((x, k) => (pick(x) ? { op: 'update' as const, no: k + 1, assignee: who } : null)).filter((x): x is { op: 'update'; no: number; assignee: string } => !!x);
+  return ops.length ? ops : null;
+}
+
 const DEFAULT_ASSIGNEE = /^(默认|\(默认\)|（默认）|部门负责人|部门默认|default)$/i;
 /** 「名字@部门」「名字·部门」「名字（部门）」：重名时模型用来指明是哪位 */
 const NAME_WITH_DEPT = /^(.+?)\s*(?:[@·•|｜]\s*(.+)|[（(]\s*(.+?)\s*[）)])$/;
@@ -326,23 +379,27 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || '';
   const active = org.people.filter((p) => !p.left);
   const personName = (id?: string): string => (id ? org.people.find((p) => p.id === id)?.name || '' : '');
-  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.start || '""'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'} | ${(x.decisionId && i.decisionNo?.[x.decisionId]) || '-'}`);
+  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.start || '""'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'} | ${actionsInline(x.actions)} | ${(x.decisionId && i.decisionNo?.[x.decisionId]) || '-'}`);
   const history = (i.history || []).slice(-6).map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${String(h.text || '').slice(0, 300)}`).join('\n');
-  let raw: string | null = null;
-  try {
-    raw = await i.llm(planRevisePrompt({
-      calendar: calendarHint(today),
-      depts: org.depts.map((d) => d.name).join('\n'),
-      people: active.slice(0, 400).map((p) => `${p.name} · ${deptName(p.deptId) || '-'}`).join('\n'),
-      defaults: i.defaults ? [...new Set(i.items.map((x) => x.deptId))].filter((d) => deptName(d)).map((d) => `${deptName(d)}: ${i.defaults![d] || '(none)'}`).join('\n') : undefined,
-      items: lines.join('\n') || '(none)',
-      summary: i.summary || '',
-      instruction,
-      history: history || undefined,
-      material: i.material?.trim() || undefined,
-    }), { json: true, timeoutMs: 120_000 });
-  } catch {
-    raw = null;
+  // 2.14.0「销售部的任务都下发给张晶晶」「所有任务都交给…」：整组改下发给谁不经过模型（模型逐项列 update 时会漏项）；认不准的照常交给模型
+  const fast = bulkAssignOps(instruction, i.items, org);
+  let raw: string | null = fast ? JSON.stringify({ ops: fast, reply: '' }) : null;
+  if (!fast) {
+    try {
+      raw = await i.llm(planRevisePrompt({
+        calendar: calendarHint(today),
+        depts: org.depts.map((d) => d.name).join('\n'),
+        people: active.slice(0, 400).map((p) => `${p.name} · ${deptName(p.deptId) || '-'}`).join('\n'),
+        defaults: i.defaults ? [...new Set(i.items.map((x) => x.deptId))].filter((d) => deptName(d)).map((d) => `${deptName(d)}: ${i.defaults![d] || '(none)'}`).join('\n') : undefined,
+        items: lines.join('\n') || '(none)',
+        summary: i.summary || '',
+        instruction,
+        history: history || undefined,
+        material: i.material?.trim() || undefined,
+      }), { json: true, timeoutMs: 120_000 });
+    } catch {
+      raw = null;
+    }
   }
   if (!raw) return fail(i18nT('没有连上大模型，这次没法按对话改任务；可以直接在任务清单里改'));
   const j = parseLlmJson<any>(raw);
@@ -353,6 +410,10 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   const modelReply = typeof j.reply === 'string' ? truncate(j.reply.trim(), 200) : '';
 
   interface Row { item: MmPlanItem; no?: number; deleted?: boolean; after?: number }
+  const reviseNums = new Set([
+    ...allowedNumbers([instruction, i.material || '', ...i.items.map((x) => `${x.title} ${x.standard} ${x.start || ''} ${x.due} ${x.actions || ''}`)]),
+    ...allowedNumbers(today, { strict: true }),
+  ]);
   const rows: Row[] = i.items.map((x, k) => ({ item: { ...x }, no: k + 1 }));
   const byNo = (n: number): Row | undefined => rows.find((r) => r.no === n && !r.deleted);
   const skipped: string[] = [];
@@ -425,6 +486,14 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
     }
 
     if (typeof op?.standard === 'string') item.standard = truncate(op.standard.trim(), 2000);
+
+    // 2.14.0 行动计划：'' = 清掉；数字只认这句话、会议材料、清单里有的
+    if (typeof op?.actions === 'string' || Array.isArray(op?.actions)) {
+      const a = normActions(op.actions, new Set([...reviseNums, ...allowedNumbers(`${item.title} ${item.standard} ${item.start || ''} ${item.due}`)]));
+      if (a) item.actions = a;
+      else if (typeof op.actions === 'string' && !op.actions.trim()) delete item.actions;
+      else skipped.push(i18nT('{p0}：行动计划没写出可用的步骤，没改', { p0: label }));
+    }
 
     if (typeof op?.assignee === 'string') {
       if (op.assignee.trim() !== personName(item.assigneeId) || deptChanged) {
@@ -547,6 +616,7 @@ function diffPlan(before: MmPlanItem[], after: MmPlanItem[], org: MmOrg): { line
     if (o.deptId !== x.deptId) parts.push(i18nT('责任部门 {p0} → {p1}', { p0: deptName(o.deptId), p1: deptName(x.deptId) }));
     if (o.title !== x.title) parts.push(i18nT('执行事项改为「{p0}」', { p0: truncate(x.title, 40) }));
     if ((o.standard || '') !== (x.standard || '')) parts.push(i18nT('交付标准改了'));
+    if ((o.actions || '') !== (x.actions || '')) parts.push(!o.actions ? i18nT('补上了行动计划') : !x.actions ? i18nT('清掉了行动计划') : i18nT('行动计划改了'));
     if ((o.start || '') !== (x.start || '')) parts.push(i18nT('开始日期 {p0} → {p1}', { p0: o.start || i18nT('下发当天'), p1: x.start || i18nT('下发当天') }));
     if (o.due !== x.due) parts.push(i18nT('完成时间 {p0} → {p1}', { p0: o.due || '-', p1: x.due }));
     if ((o.assigneeId || '') !== (x.assigneeId || '')) parts.push(i18nT('下发给 {p0} → {p1}', { p0: who(o.assigneeId), p1: who(x.assigneeId) }));

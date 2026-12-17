@@ -442,6 +442,9 @@ export const MM_MOBILE_TEXT = {
     itemTitle: '执行事项',
     standard: '交付标准',
     standardLine: '交付标准：{text}',
+    // 2.14.0 行动计划（任务清单最后一列）
+    actions: '行动计划',
+    actionsHint: '一行一步',
     due: '完成时间',
     addItem: '添加一项任务',
     removeItem: '删除这一项',
@@ -532,6 +535,7 @@ export const MM_MOBILE_TEXT = {
     reassign: '改派',
     replyAskNoProject: '任务负责人驳回了你的异议。这个任务没有挂项目，没有裁决环节；接受驳回后任务回到异议前的状态。',
     standard: '交付标准',
+    actions: '行动计划',
     progress: '进度',
     progressLog: '进度记录',
     events: '变更记录',

@@ -127,6 +127,8 @@ describe('和会议详情一起：问会议、改纪要（预览在会议纪要�
     expect(lastReq(h)).toEqual({
       message: '接口文档谁负责？', focus: { meetingId: 'm1' }, history: [], targets: ['minutes', 'transcript'],
       drafts: { minutes: { summaryLines: ['定了接口文档时间'], topics: [{ title: '进度', segmentIds: ['a', 'b'] }, { title: '预算', segmentIds: ['c'] }] } },
+      // 2.14.0：页面上现在能替人点的按钮（这里会议页报的环节按钮）
+      pageOps: expect.any(Array),
     });
     expect($(asst, 'mm-assistant-answer').text()).toBe('赵磊负责，周五前给');
     expect($(asst, 'mm-assistant-cite-b').text()).toContain('赵磊');

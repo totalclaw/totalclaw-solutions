@@ -132,7 +132,7 @@ describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
     const w = await mountIt();
     const t = roTable(w);
     expect(t.exists()).toBe(true);
-    expect(t.findAll('thead th').map((x) => x.text())).toEqual(['#', '执行事项', '责任部门', '下发给', '开始 / 完成', '交付标准']);
+    expect(t.findAll('thead th').map((x) => x.text())).toEqual(['#', '执行事项', '责任部门', '下发给', '开始 / 完成', '交付标准', '行动计划']);
     expect(w.findAll('[data-test="mm-plan"] tbody input').length).toBe(0);
     expect(w.findAll('[data-test="mm-plan"] tbody select').length).toBe(0);
     expect(w.find('[data-test="mm-plan-add"]').exists()).toBe(false);
@@ -174,6 +174,43 @@ describe('执行方案 · 任务清单默认只读表格（2.1.1）', () => {
       expect(roTable(w).exists()).toBe(true);
       expect(w.find('[data-test="mm-plan-edit-toggle"]').exists()).toBe(false);
     }
+  });
+});
+
+describe('执行方案 · 行动计划列（2.14.0）', () => {
+  // 用户 2026-12-17：「默认在任务清单的最后一列增加行动计划」
+  const withActs: MmPlanItem[] = [{ ...saved[0]!, actions: '1. 列出设备\n2. 标注通用件' }, saved[1]!];
+  it('只读表格：最后一列是行动计划，一行一步照原样显示；没有的显示「-」', async () => {
+    const w = await mountIt(detail({ items: withActs }));
+    expect(roTable(w).findAll('thead th').at(-1)!.text()).toBe('行动计划');
+    const cell0 = w.find('[data-test="mm-plan-actcell-0"]');
+    expect(cell0.text()).toBe('1. 列出设备\n2. 标注通用件');
+    expect(cell0.find('.mm-plan__acts').exists()).toBe(true);
+    expect(w.find('[data-test="mm-plan-actcell-1"]').text()).toBe('-');
+    // 每一行的最后一格就是它
+    expect(roTable(w).findAll('tbody tr').map((r) => r.findAll('td').at(-1)!.attributes('data-test'))).toEqual(['mm-plan-actcell-0', 'mm-plan-actcell-1']);
+  });
+  it('手动编辑：在交付标准后面有行动计划输入框，改了算没保存的修改，保存带上', async () => {
+    const w = await mountIt(detail({ items: withActs }));
+    await manual(w);
+    const heads = w.findAll('.mm-plan__dcard thead th').map((x) => x.text());
+    expect(heads.slice(0, 6)).toEqual(['#', '执行事项', '下发给', '开始 / 完成', '交付标准', '行动计划']);
+    const ta = w.find('[data-test="mm-plan-act-1"]');
+    expect(ta.element.tagName).toBe('TEXTAREA');
+    await ta.setValue('1. 询价\n2. 编预算');
+    expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
+    await w.find('[data-test="mm-plan-save"]').trigger('click');
+    await flushPromises();
+    const sent = invoke.mock.calls.find((c) => c[0] === 'meeting.plan.save')![1];
+    expect(sent.items.map((x: MmPlanItem) => x.actions)).toEqual(['1. 列出设备\n2. 标注通用件', '1. 询价\n2. 编预算']);
+  });
+  it('会议助手回填的行动计划显示在最后一列（不保存，等人看过再保存）', async () => {
+    const w = await mountIt();
+    await aiApply(w, saved.map((x) => ({ ...x, actions: `1. ${x.title}先摸底` })), ['pi_1', 'pi_2']);
+    expect(w.find('[data-test="mm-plan-actcell-0"]').text()).toBe('1. 设备清单先摸底');
+    expect(w.find('[data-test="mm-plan-actcell-1"]').text()).toBe('1. 采购预算先摸底');
+    expect(w.find('[data-test="mm-plan-unsaved"]').exists()).toBe(true);
+    expect(invoke.mock.calls.some((c) => c[0] === 'meeting.plan.save')).toBe(false);
   });
 });
 

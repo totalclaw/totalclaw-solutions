@@ -394,12 +394,12 @@ import UploadPanel from './UploadPanel.vue';
 import SpeakerAssignDialog from './SpeakerAssignDialog.vue';
 import MinutesDraftSide from './MinutesDraftSide.vue';
 import MinutesPanel from './MinutesPanel.vue';
-import { useAssistFocus, useAssistHost, assistBus, type AssistMeetingHost } from './assistBus';
+import { useAssistFocus, useAssistHost, useAssistPageOps, assistBus, type AssistMeetingHost } from './assistBus';
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
 import PlanPanel from './PlanPanel.vue';
 import NudgeDialog from './NudgeDialog.vue';
 import { askApproveStale, askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
-import { gateExportAudio, gateSignOff } from './orgGate';
+import { gateExportAudio, gateSignOff, mmObject } from './orgGate';
 
 /** upload = 「上传处理」、review = 「终审定稿」（2.6.0 起上传和处理、终审和定稿各是一格） */
 type StageKey = 'upload' | 'confirm' | 'review' | 'plan' | 'dispatched';
@@ -1047,7 +1047,7 @@ function scheduleRefresh(): void {
 
 async function exportAudio(fileId?: string): Promise<void> {
   if (!d.value || busy.value) return;
-  if (!(await gateExportAudio(i18nT('导出会议录音')))) return;
+  if (!(await gateExportAudio(i18nT('导出会议录音'), mmObject('meeting', d.value.meeting.id)))) return;
   busy.value = 'exportAudio';
   error.value = '';
   try {
@@ -1079,32 +1079,39 @@ async function reorganizeBeforeApprove(id: string): Promise<void> {
   }
 }
 
-async function runAction(key: ActionKey): Promise<void> {
-  if (key === 'goPlan') { pickStage('plan'); return; }
-  if (key === 'openSpeakers') { speakersOpen.value = true; return; }
-  if (key === 'goConfirm') { pickStage('confirm'); return; }
-  if (key === 'goReview') { pickStage('review'); return; }
-  if (!d.value || busy.value) return;
+/**
+ * 环节上的按钮（提示条 / 底部操作条 / 「上传文件」）。返回 true = 做了；false = 没做（取消了确认框、正在忙、出错 —— 错误在 error 里）。
+ * 会议助手替人点按钮（2.14.0）也走这里：和人点同一个函数，权限、确认框、提示一样。
+ */
+async function runAction(key: ActionKey): Promise<boolean> {
+  if (key === 'goPlan') { pickStage('plan'); return true; }
+  if (key === 'openSpeakers') { speakersOpen.value = true; return true; }
+  if (key === 'goConfirm') { pickStage('confirm'); return true; }
+  if (key === 'goReview') { pickStage('review'); return true; }
+  if (!d.value || busy.value) return false;
   const id = d.value.meeting.id;
   const rev = d.value.my.confirmRev;
   if (key === 'approve') {
     // 纪要还标着「需要重新整理」：一个框里选「先 AI 重新整理」还是「仍然审核通过」（2026-12-05 整合，原来是两个框）
     if (d.value.meeting.minutesStale) {
       const pick = await askApproveStale();
-      if (pick === null) return;
-      if (pick === 'reorganize') { await reorganizeBeforeApprove(id); return; }
-      if (!(await gateSignOff(i18nT('纪要审核通过（定稿）')))) return;
-    } else if (!(await gateSignOff(i18nT('纪要审核通过（定稿）'), () => mmConfirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？'))))) return;
+      if (pick === null) return false;
+      if (pick === 'reorganize') { await reorganizeBeforeApprove(id); return true; }
+      if (!(await gateSignOff(i18nT('纪要审核通过（定稿）'), undefined, mmObject('meeting', id)))) return false;
+    } else if (!(await gateSignOff(i18nT('纪要审核通过（定稿）'), () => mmConfirm(i18nT('审核通过后纪要锁定，不能再改，并通知全部参会人。确定通过？')), mmObject('meeting', id)))) return false;
   }
-  if (key === 'none' && !(await mmConfirm(i18nT('确定无需生成任务？会议将直接结束。')))) return;
-  if (key === 'cancel' && !(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;
+  if (key === 'none' && !(await mmConfirm(i18nT('确定无需生成任务？会议将直接结束。')))) return false;
+  if (key === 'cancel' && !(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return false;
   const wasCurrent = stage.value === curStage.value;
   busy.value = key;
   error.value = '';
+  /** 选文件的对话框取消了 = 没做 */
+  let picked = true;
   try {
     if (key === 'pick') {
       const r = await mm<unknown>('meeting.pickFiles', { id });
       if (r) notif.success(i18nT('文件已上传，开始处理'));
+      else picked = false;
     } else if (key === 'retry') {
       await mm('meeting.retry', { id });
     } else if (key === 'cancel') {
@@ -1127,15 +1134,68 @@ async function runAction(key: ActionKey): Promise<void> {
     if (key === 'generate') pickStage('plan');
     else followCurrent(wasCurrent);
     emit('changed');
+    return picked;
   } catch (e) {
     error.value = errorMessage(e);
     notif.error(errorMessage(e));
     // 主持人刚改过我的发言（版本对不上）：直接刷新，让人看到最新内容再确认（刷新会清掉错误提示，刷完再放回去）
     if (key === 'confirm') { const msg = errorMessage(e); void refresh().then(() => { error.value = msg; }); }
+    return false;
   } finally {
     busy.value = '';
   }
 }
+
+// ── 会议助手（2.14.0，用户 2026-12-17「助手里生成任务不给生，点页面上的按钮却能生成，这俩表现要一致」「加上操作页面的能力」）──
+// 页面上这一步的按钮登记给助手：助手出一张卡，点了就是调同一个 runAction（权限、确认框、提示都和人点一样）。
+/** 已经有专门本事的（确认发言 / 审核通过 / 重试）助手照原来的确认卡走，不重复登记 */
+const ASSIST_SKIP = new Set<ActionKey>(['confirm', 'approve', 'retry']);
+/** 用户可能怎么说（和原话比对，最长的优先：「不需要生成任务」不会认成「生成任务」）—— 比对模式，不是界面文案 */
+const ASSIST_SAY: Partial<Record<ActionKey, string[]>> = {
+  pick: ['上传文件', '上传会议文件', '重新上传', '换文件', '换个文件', '选文件', '传文件', 'upload'],
+  cancel: ['取消处理', '停止处理', '别处理了', 'cancel processing', 'stop processing'],
+  generate: ['生成任务', '拆任务', '拆成任务', '生成执行方案', '生成方案', 'generate tasks', 'generate the plan'],
+  none: ['无需生成任务', '不需要生成任务', '不用生成任务', '不生成任务', '不要生成任务', 'no tasks', 'no need for tasks'],
+  openSpeakers: ['指认发言人', '更正发言人', '认发言人', '改发言人', 'identify speakers'],
+  goConfirm: ['确认进度', '查看确认进度'],
+  goReview: ['去终审'],
+  goPlan: ['去方案', '看方案'],
+};
+function assistDesc(key: ActionKey): string {
+  switch (key) {
+    case 'pick': return i18nT('打开选文件的窗口，选好后上传并开始转写整理');
+    case 'cancel': return i18nT('取消这场会议的处理（页面会再问一次）');
+    case 'generate': return i18nT('由 AI 按决议事项拆成执行方案和任务清单，下一步由主持人指定任务负责人');
+    case 'none': return i18nT('不生成任务，会议直接结束（页面会再问一次）');
+    case 'openSpeakers': return i18nT('打开指认发言人的面板');
+    case 'goConfirm': return i18nT('切到「发言确认」看谁还没确认');
+    case 'goReview': return i18nT('切到「终审定稿」');
+    case 'goPlan': return i18nT('切到「方案」');
+    default: return '';
+  }
+}
+useAssistPageOps(() => {
+  const dt = d.value;
+  if (!dt) return [];
+  const id = dt.meeting.id;
+  const acts = [...(banner.value?.actions ?? [])];
+  // 「上传的文件」旁边的「上传文件」（会议还没上传 / 处理失败时，主持人）
+  if (dt.my.isHost && dt.projectStatus === 'active' && (dt.meeting.status === 'pending_upload' || dt.meeting.status === 'failed') && !acts.some((a) => a.key === 'pick')) {
+    acts.push({ key: 'pick', label: i18nT('上传文件'), kind: 'plain' });
+  }
+  return acts.filter((a) => !ASSIST_SKIP.has(a.key)).map((a) => ({
+    id: `meeting:${id}:${a.key}`,
+    label: a.label,
+    desc: assistDesc(a.key) || banner.value?.title || '',
+    say: ASSIST_SAY[a.key] ?? [],
+    run: async (): Promise<boolean> => {
+      if (busy.value) throw new Error(i18nT('页面上正在处理别的操作，稍等再点'));
+      const ok = await runAction(a.key);
+      if (!ok && error.value) throw new Error(error.value);
+      return ok;
+    },
+  }));
+});
 
 /** 主持人替已离职的发言人代为确认 / 跳过 */
 async function proxy(personId: string, mode: 'confirm' | 'skip'): Promise<void> {

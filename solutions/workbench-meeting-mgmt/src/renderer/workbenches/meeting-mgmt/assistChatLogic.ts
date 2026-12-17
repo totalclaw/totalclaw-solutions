@@ -100,6 +100,9 @@ export function actionTitle(a: MmAssistAction): string {
     case 'edit_project_members': return i18nT('修改项目「{name}」的成员', { name: a.projectName });
     case 'close_project': return i18nT('项目「{name}」发起结项', { name: a.projectName });
     case 'generate_report': return i18nT('生成项目「{name}」的进度汇总报告', { name: a.projectName });
+    case 'page_action': return a.personNames.length
+      ? i18nT('{label}：{names}', { label: a.label, names: a.personNames.join(i18nT('、')) })
+      : i18nT('点页面上的「{label}」', { label: a.label });
   }
   return '';
 }

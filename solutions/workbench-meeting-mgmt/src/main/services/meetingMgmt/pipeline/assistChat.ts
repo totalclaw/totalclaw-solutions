@@ -15,6 +15,7 @@ import { allowedNumbers, fmtClock, guardNumbers, numberAllowed, numberTokens, pa
 import { assistRoutePrompt, overallAskPrompt, transcriptRevisePrompt } from './prompts';
 import { CREATE_LEAD, heuristicActionTool, isQuestion, isWriteRequest, mentionsAction, saysCancelTask, unsupportedReason } from './assistActions';
 import type { AssistSeg } from './assist';
+import { pageOpSaid } from './assistFlow';
 import type { MmLlm } from './types';
 
 const ROUTE_TIMEOUT_MS = 30_000;
@@ -50,11 +51,11 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
   ask_overall: { name: 'ask_overall', use: 'answer a question about the user\'s meetings, tasks and projects in general (progress, who does what, what is overdue, what to do next).' },
   revise_minutes: { name: 'revise_minutes', use: 'change the summary or the topic grouping of the meeting minutes the user is looking at.' },
   revise_transcript: { name: 'revise_transcript', use: 'fix the wording of what people said in the meeting transcript (wrong words, typos, missing words).' },
-  revise_plan: { name: 'revise_plan', use: 'change the task list of the execution plan the user is looking at (add, remove, merge or split tasks, change departments, people, due dates, deliverables).' },
+  revise_plan: { name: 'revise_plan', use: 'change the contents of the task list (任务清单) of the execution plan the user is looking at: add, remove, merge or split tasks; change departments, who a task is sent to (下发给 / 交给 someone, also for all tasks of a department or all tasks at once), start / due dates, deliverables, and the action plan column (行动计划 / 行动建议: write, fill in or change the steps). Any change to what is in the list, for one task or many, is this tool, not assign_task (tasks already sent out) and not dispatch_plan (sends the whole list out).' },
   plan_support: { name: 'plan_support', use: 'generate the AI analysis suggestions for the tasks in the execution plan.' },
   revise_summary: { name: 'revise_summary', use: 'change the project summary report the user is looking at.' },
   nudge: { name: 'nudge', use: 'remind (chase) people who have not yet done something the user is waiting for (see the follow-up list in the context).', args: '{ "item": <follow-up ref F1, F2 …> }' },
-  dispatch_plan: { name: 'dispatch_plan', use: 'confirm the execution plan and send the tasks out to the people.' },
+  dispatch_plan: { name: 'dispatch_plan', use: 'confirm the execution plan and send the tasks out to the people now (「确认方案并下发」). Saying who a task should go to (「下发给 / 交给 某人」) is revise_plan, not this.' },
   link_meeting_projects: { name: 'link_meeting_projects', use: 'change which projects the meeting the user is looking at belongs to.', args: '{ "projects": [<project refs P1, P2 … the meeting should belong to after the change; [] = none>] }' },
   confirm_speech: { name: 'confirm_speech', use: 'confirm the user\'s own speech in the meeting the user is looking at (the user says it is correct / confirms it).' },
   approve_minutes: { name: 'approve_minutes', use: 'approve (final review) the minutes of the meeting the user is looking at, which locks and finalizes them.' },
@@ -87,6 +88,12 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
   edit_project_members: { name: 'edit_project_members', use: 'add or remove members of a project the user owns.', args: '{ "project": <project ref PJ1 …>, "add": [<names as said>], "remove": [<names as said>] }' },
   close_project: { name: 'close_project', use: 'start closing (wrapping up) a project the user owns.', args: '{ "project": <project ref PJ1 …> }' },
   generate_report: { name: 'generate_report', use: 'generate the progress summary report of a project.', args: '{ "project": <project ref PJ1 …> }' },
+  // 2.14.0：点页面上现在有的按钮（和人点一样）
+  page_action: {
+    name: 'page_action',
+    use: 'press one of the buttons on the page the user is looking at (listed under "Buttons on the page" in the context), exactly as if the user clicked it. Use it whenever the user asks to do what one of those buttons does, even in very few words (e.g. just the button name).',
+    args: '{ "button": <button ref B1 …>, "people": [<the names exactly as the user said them; only for a button that needs people; [] if none were said>] }',
+  },
 };
 
 /** 不看「正在看什么」也能用的本事（建东西、按名字办事）：路由时不算进「这一页能用的」 */
@@ -108,6 +115,32 @@ const EDIT_VERB = /(改|换成|替换|合并|拆成|拆分|删|去掉|加上|加
 /** 执行方案里的某一项（「第二项」「新增一项」「加一项」）：方案页上这类话是改方案，不是按名字办已有的任务 */
 // i18n-ignore：和用户原话比对
 const PLAN_ITEM = /(第\s*[\d一二三四五六七八九十两]+\s*(项|条)|(新增|添加|增加|再加|加|补|添)\s*(一|1)\s*(项|条)|(方案|清单|计划)里)/;
+
+/**
+ * 2.14.0 改任务清单里的内容（用户截图：「销售部的任务都下发给张晶晶」「再增加一列行动建议」被回「这个我做不了」——
+ * 模型没把这两句当改方案；关键词兜底还把「下发给某人」当成确认整份方案下发、把「交给某人」当成改派已经下发的任务）。
+ * 认法：说到清单里的一样东西（下发给谁 / 开始完成时间 / 交付标准 / 执行事项 / 责任部门），又说了是哪些任务（某部门的、所有、都、每项、第几项、清单里）；
+ * 说到「行动计划 / 行动建议」或「一列」本身就是清单里的东西。只在方案能改（有 revise_plan）时用；问句、「确认方案并下发」不算。
+ */
+// i18n-ignore：和用户原话比对
+const PLAN_FIELD = /((?<!一)下发给|交给|派给|分给|转给|改派给?|指派给|由\s*[^，,。；;\s]{1,10}?\s*来?\s*负责(?!人)|完成时间|截止|开始(日期|时间)|交付标准|执行事项|责任部门|推迟|延后|提前|往后(推|挪)|拆(成|细|分)|合并|\bassign(ee)?\b|\bdue\b|\bdeadline\b|\bpostpone\b)/i;
+// i18n-ignore：说的是哪些任务
+const PLAN_SCOPE = /(任务|事项|清单|方案|这几项|这些|所有|全部|都|每\s*一?\s*(项|条)|各项|第\s*[\d一二三四五六七八九十两]+\s*(项|条)|\b(all|every|each)\b|\btasks?\b|\bitems?\b)/i;
+// i18n-ignore：清单里的一列（「行动计划」「行动建议」「再加一列…」）
+const PLAN_COLUMN = /(行动\s*(计划|建议|方案|步骤)|[一新]\s*列|这一列|那一列|最后一列|\baction (plan|steps)\b|\bcolumn\b)/i;
+// i18n-ignore：「确认方案并下发」「下发吧」「把方案下发出去」——整份方案发出去；「下发给某人」不是
+const DISPATCH_ALL = /(确认\s*(方案|并下发|下发)|^(请|那就|就|直接)?\s*(把)?\s*(方案|清单|任务)?\s*(都|全部)?\s*(下发|派发)\s*(吧|出去|下去|了吧)?\s*[。.!！]?$)/;
+export function saysPlanEdit(text: string): boolean {
+  const t = String(text || '').trim();
+  if (!t || looksLikeQuestion(t) || isQuestion(t)) return false;
+  // 明说「新建 / 创建…」的是建一个单独的任务（「新建任务：把纪要改一下发给大家」），不是改清单
+  if (CREATE_LEAD.test(t)) return false;
+  if (DISPATCH_ALL.test(t) && !/(下发给|交给|派给|分给)/.test(t)) return false;
+  // 「指定刘延泽为任务负责人」是方案负责人（页面按钮），「催一下」是催办
+  if (/负责人/.test(t) && !/(下发给|交给|派给|分给)/.test(t)) return false;
+  if (/(催|提醒一下|\bnudge\b|\bchase\b)/i.test(t)) return false;
+  return PLAN_COLUMN.test(t) || (PLAN_FIELD.test(t) && PLAN_SCOPE.test(t));
+}
 
 /** 明确说了改哪样东西（发言 / 纪要 / 方案 / 报告）的修改：在「按名字办事」之前认（「纪要里把延期改成推迟」是改纪要，不是申请延期） */
 function explicitEditor(t: string, has: (x: MmAssistTool) => boolean): MmAssistTool | null {
@@ -131,6 +164,8 @@ export function heuristicTool(message: string, available: readonly MmAssistTool[
   const request = isWriteRequest(t);
   if (!question) {
     if (has('nudge') && /(催|提醒一下|\bnudge\b|\bchase\b|\bremind\b)/i.test(t)) return 'nudge';
+    // 2.14.0：改任务清单里的内容（「销售部的任务都下发给张晶晶」不是确认下发，也不是改派已经下发的任务）
+    if (has('revise_plan') && saysPlanEdit(t)) return 'revise_plan';
     if (has('dispatch_plan') && /(下发|派发|确认方案|\bdispatch\b|send (the )?tasks)/i.test(t)) return 'dispatch_plan';
     if (has('confirm_speech') && /(确认|没问题|无误|\bconfirm)/i.test(t) && /(发言|我说的|我的话|\bspeech|\bwhat i said)/i.test(t)) return 'confirm_speech';
     if (has('approve_minutes') && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return 'approve_minutes';
@@ -174,16 +209,33 @@ const THIS_MEETING_WORDS = /(会上|这场|本场|这次会|本次会|会议上|
  */
 export async function routeAssist(i: {
   message: string; history: string; context: string; tools: MmAssistTool[]; llm: MmLlm;
+  /** 2.14.0：页面上的按钮（ref = 给模型看的编号 B1 …）；话里说了哪个按钮就点哪个，不问模型 */
+  pageOps?: Array<{ ref: string; label: string; button?: string; say?: string[] }>;
 }): Promise<{ tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean }> {
   const tools = uniq(i.tools);
   const msg = String(i.message || '');
   const request = isWriteRequest(msg);
+  /**
+   * 话里说的是页面上的哪个按钮（「生成任务」「指定刘延泽为任务负责人」）：问句不算（「怎么生成任务？」照常答），
+   * 方案页上说「第二项…」是改方案，不是点按钮
+   */
+  const button = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } | null => {
+    if (!tools.includes('page_action') || !i.pageOps?.length || looksLikeQuestion(msg) || isQuestion(msg)) return null;
+    if (tools.includes('revise_plan') && (PLAN_ITEM.test(msg) || saysPlanEdit(msg))) return null;
+    const hit = pageOpSaid(msg, i.pageOps);
+    return hit ? { tool: 'page_action', args: { button: hit.ref }, viaModel: false } : null;
+  };
   const fallback = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } =>
-    ({ tool: heuristicTool(msg, tools) ?? 'none', args: {}, viaModel: false });
+    button() ?? ({ tool: heuristicTool(msg, tools) ?? 'none', args: {}, viaModel: false });
   /** 交给问答（问会议还是问全部按关键词分） */
   const ask = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } =>
     ({ tool: heuristicTool(msg, tools.filter((x) => ASK_TOOLS.has(x))) ?? tools.find((x) => ASK_TOOLS.has(x)) ?? 'none', args: {}, viaModel: false });
   if (!tools.length) return { tool: 'none', args: {}, viaModel: false };
+  // 2.14.0：方案能改时，说的是任务清单里的内容（下发给谁、时间、交付标准、行动计划、加一列…）→ 改方案，不问模型（和人在清单里改一样，不因模型挑错回「做不了」）
+  if (tools.includes('revise_plan') && saysPlanEdit(msg)) return { tool: 'revise_plan', args: {}, viaModel: false };
+  // 话里就是页面上某个按钮的说法：直接点（和人点一样，不必等模型；用户截图「生成任务」被当成问会议原话）
+  const pressed = button();
+  if (pressed) return pressed;
   // 只有一样能用时不问模型；能问这场会议也能问全部时交给模型分（一句话说不清是问哪个；模型不可用时关键词兜底也会分）
   // 2.13.0：要办事、但兜底挑不出能办的 → none（原来一律落到唯一的问答，模型写一句「我做不到」）
   if (tools.length === 1) {
@@ -208,6 +260,8 @@ export async function routeAssist(i: {
     // 系统里本来就没有的操作（改看板数字…）改成 none（说为什么）；其余照模型的问
     if (request) {
       if (tools.includes('revise_plan') && PLAN_ITEM.test(msg)) return { tool: 'revise_plan', args: {}, viaModel: false };
+      const pb = button();
+      if (pb) return pb;
       const act = heuristicActionTool(msg, tools);
       if (act?.startsWith('create_')) return { tool: act, args: {}, viaModel: false };
       if (!act && unsupportedReason(msg)) return { tool: 'none', args: {}, viaModel: false };

@@ -77,11 +77,11 @@
       <div v-if="!editing && items.length" class="ss-table-wrap" data-test="mm-plan-table">
         <table class="ss-table mm-plan__table ro">
           <colgroup>
-            <col class="c-no" /><col /><col class="c-dept" /><col class="c-to" /><col class="c-due" /><col />
+            <col class="c-no" /><col /><col class="c-dept" /><col class="c-to" /><col class="c-due" /><col /><col class="c-act" />
           </colgroup>
           <thead>
             <tr>
-              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th>
+              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('行动计划') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -118,6 +118,11 @@
                 <span class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
               </td>
               <td class="wrap c-std">{{ r.x.standard || '-' }}</td>
+              <!-- 2.14.0 行动计划（用户「默认在任务清单的最后一列增加行动计划」）：生成方案时 AI 默认写好，一行一步 -->
+              <td class="wrap c-act" :data-test="`mm-plan-actcell-${r.i}`">
+                <span v-if="r.x.actions?.trim()" class="mm-plan__acts">{{ r.x.actions }}</span>
+                <span v-else class="ss-muted">-</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -136,11 +141,11 @@
         <div class="ss-table-wrap">
           <table class="ss-table mm-plan__table" :class="{ edit: editing }">
             <colgroup>
-              <col class="c-no" /><col /><col class="c-to" /><col class="c-due" /><col /><col v-if="editing" class="c-ops" />
+              <col class="c-no" /><col /><col class="c-to" /><col class="c-due" /><col /><col class="c-act" /><col v-if="editing" class="c-ops" />
             </colgroup>
             <thead>
               <tr>
-                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th v-if="editing"></th>
+                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('行动计划') }}</th><th v-if="editing"></th>
               </tr>
             </thead>
             <tbody>
@@ -207,6 +212,20 @@
                 <td class="wrap c-std">
                   <input v-if="editing" v-model="r.x.standard" type="text" class="wide" :placeholder="$t('交付标准')" @input="dirty = true" />
                   <span v-else>{{ r.x.standard || '-' }}</span>
+                </td>
+                <td class="wrap c-act">
+                  <textarea
+                    v-if="editing"
+                    v-model="r.x.actions"
+                    rows="3"
+                    class="mm-plan__actin"
+                    :placeholder="$t('行动计划（一行一步）')"
+                    :aria-label="$t('行动计划')"
+                    :data-test="`mm-plan-act-${r.i}`"
+                    @input="dirty = true"
+                  ></textarea>
+                  <span v-else-if="r.x.actions?.trim()" class="mm-plan__acts">{{ r.x.actions }}</span>
+                  <span v-else class="ss-muted">-</span>
                 </td>
                 <td v-if="editing" class="mm-plan__ops">
                   <!-- 换部门：这一项会挪到对应部门的卡片里 -->
@@ -289,7 +308,7 @@ import PlanItemSupport from './PlanItemSupport.vue';
 import { dropPlanDraft, getPlanDraft, planKey, setPlanDraft, type PlanRevision } from './planDraft';
 import { scrollParent } from './usePaneFit';
 import { mmConfirm } from './mmConfirm';
-import { useAssistHost, type AssistPlanHost } from './assistBus';
+import { useAssistHost, useAssistPageOps, type AssistPlanHost } from './assistBus';
 
 /** stickyTop：会议详情里吸顶的部分（会议头）一共多高 —— 把改过的行滚出来时别停在它下面 */
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; stickyTop?: number }>(), { stickyTop: 0 });
@@ -660,6 +679,26 @@ useAssistHost('plan', () => {
   return assistHost;
 });
 
+// 会议助手（2.14.0）：「指定任务负责人」登记给助手（用户截图「指定刘延泽为任务负责人」被当成问会议原话）。
+// 点卡片 = 在选人框里选好这些人、点「指定」（同一个 assignOwner）
+useAssistPageOps(() => (canAssign.value ? [{
+  id: `plan:${m.value.id}:owner`,
+  label: i18nT('指定任务负责人'),
+  button: i18nT('指定'),
+  desc: i18nT('任务负责人负责确认方案，其中任何一位确认即可；确认后自动按部门下发给各部门负责人'),
+  // 比对模式，不是界面文案
+  say: ['任务负责人', '方案负责人', '指定负责人', '当负责人', '做负责人', '为负责人', '作为负责人', 'task owner', 'plan owner'],
+  people: true,
+  run: async ({ personIds }: { personIds: string[] }): Promise<boolean> => {
+    if (busy.value) throw new Error(i18nT('页面上正在处理别的操作，稍等再点'));
+    if (!personIds.length) throw new Error(i18nT('先说要指定谁'));
+    ownerPicks.value = [...new Set(personIds)].slice(0, 10);
+    await assignOwner();
+    if (error.value) throw new Error(error.value);
+    return true;
+  },
+}] : []));
+
 function add(deptId = ''): void {
   items.value.push({ id: `new-${Date.now().toString(36)}-${items.value.length}`, deptId, title: '', standard: '', due: '' });
   dirty.value = true;
@@ -770,12 +809,12 @@ onMounted(async () => {
 /* 按钮栏只在清单这一栏：靠对话栏的一侧少伸一点，靠卡片边的一侧撑到边（用逻辑方向，阿拉伯语从右到左时两栏对调也对） */
 /*
   清单栏不够宽放六列的表时（多数窗口都不够）：每项任务排成两行——
-  第一行 序号 / 执行事项 / 下发给 / 完成时间，第二行 交付标准 / 换部门 + 删除。表头不要了（格子里有占位提示）。
+  第一行 序号 / 执行事项 / 下发给 / 完成时间，第二行 交付标准，第三行 行动计划 / 换部门 + 删除。表头不要了（格子里有占位提示）。
 */
 .mm-plan__main.compact .mm-plan__table.edit, .mm-plan__main.compact .mm-plan__table.edit tbody { display: block; }
 .mm-plan__main.compact .mm-plan__table.edit colgroup, .mm-plan__main.compact .mm-plan__table.edit thead { display: none; }
 .mm-plan__main.compact .mm-plan__table.edit tr {
-  display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 190px) 136px; grid-template-areas: "no title to due" "no std std ops";
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 190px) 136px; grid-template-areas: "no title to due" "no std std std" "no act act ops";
   gap: 6px 8px; padding: 10px 12px; border-bottom: 1px solid var(--color-border);
 }
 .mm-plan__main.compact .mm-plan__table.edit tr:last-child { border-bottom: none; }
@@ -785,6 +824,7 @@ onMounted(async () => {
 .mm-plan__main.compact .mm-plan__table.edit td.mm-plan__to { grid-area: to; }
 .mm-plan__main.compact .mm-plan__table.edit td.c-due { grid-area: due; }
 .mm-plan__main.compact .mm-plan__table.edit td.c-std { grid-area: std; }
+.mm-plan__main.compact .mm-plan__table.edit td.c-act { grid-area: act; }
 .mm-plan__main.compact .mm-plan__table.edit td.mm-plan__ops { grid-area: ops; display: flex; }
 /*
   底部停靠栏：粘在滚动区域底边（会议详情自己滚，见 MeetingsTab 的 --mm-pane-h），左右撑到卡片边（详情卡片左右内边距 26px）。
@@ -855,11 +895,19 @@ onMounted(async () => {
 .mm-plan__table col.c-due { width: 148px; }
 .mm-plan__table col.c-to { width: 240px; }
 .mm-plan__table col.c-ops { width: 168px; }
+/* 2.14.0 行动计划：最后一列，和交付标准一样吃剩下的宽度（不定宽），一行一步照原样换行 */
+.mm-plan__acts { display: block; white-space: pre-wrap; font-size: 12.5px; line-height: 1.6; color: var(--color-text-secondary); }
+.mm-plan__actin { width: 100%; box-sizing: border-box; min-width: 0; padding: 6px 8px; border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 12.5px; line-height: 1.55; resize: vertical; }
 /* 只读时时间 / 下发给都是短文字，多让些宽度给执行事项和交付标准 */
 .mm-plan__table:not(.edit) col.c-due { width: 118px; }
 .mm-plan__start { display: block; font-size: 11.5px; color: var(--color-text-muted); }
 .mm-plan__startin { margin-bottom: 4px; }
 .mm-plan__table.ro col.c-dept { width: 120px; }
+/*
+  2.14.0 加了「行动计划」一列后，只读表格有三列吃剩下的宽度：会议列表展开、方案栏很窄时三列会被挤成一个字宽（竖着排）。
+  给表格一个最小宽度，窄了在表格框里左右滚，不再挤字（框本身 overflow-x: auto）
+*/
+.mm-plan__table.ro { min-width: 780px; }
 .mm-plan__table:not(.edit) col.c-to { width: 120px; }
 .mm-plan__title { font-weight: 700; }
 .mm-plan__due.late { color: var(--color-danger); font-weight: 600; }

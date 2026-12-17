@@ -277,10 +277,16 @@ describe('路由', () => {
     const f = fakeLlm({ route: () => ({ tool: 'none', args: {} }) });
     const t = make('route2', f.llm);
     await t.call('linxiao', 'boot');
+    // 2.14.0 懂流程：说的是流程里还没到的一步（发言人还在确认就要终审）→ 按流程说清楚，不再只回「做不了」
     const r = await t.call<any>('chenlifeng', 'assist.chat', { message: '帮我把纪要终审通过', focus: { meetingId: REVIEW }, targets: ['minutes'] });
     expect(r.kind).toBe('text');
-    expect(r.text).toContain('这个我做不了');
+    expect(r.text).toMatch(/^还没到「主持人终审」这一步。这场会议现在在「发言人确认」这一步/);
     expect(r.text).not.toContain('要你自己来');
+    // 不是流程里的事：照旧回一句现在能做什么
+    const r2 = await t.call<any>('chenlifeng', 'assist.chat', { message: '把这场会议改成明天开', focus: { meetingId: REVIEW }, targets: ['minutes'] });
+    expect(r2.kind).toBe('text');
+    expect(r2.text).toContain('这个我做不了');
+    expect(r2.text).not.toContain('要你自己来');
   });
 
   it('只能问答、话也不像要改 / 要做事：不问路由模型', async () => {
@@ -372,9 +378,11 @@ describe('2.6.0 确认发言 / 终审 / 审核进度 / 处理异议', () => {
     // 点了之后走 meeting.confirm（带版本）
     await t.call('sunhao', 'meeting.confirm', { id: REVIEW, rev: r.action.rev });
     expect(t.meeting(REVIEW).confirmations.find((x) => x.personId === 'sunhao')!.status).toBe('confirmed');
-    // 主持人已确认过：没有这个本事
-    await t.call<any>('chenlifeng', 'assist.chat', { message: '确认我的发言', focus: { meetingId: REVIEW } });
-    expect(routedTools(f.prompts)).not.toContain('confirm_speech');
+    // 主持人已确认过：没有这个本事（2.14.0 起直接按流程说「已经确认过了」，不再去问路由）
+    const n = f.prompts.length;
+    const again = await t.call<any>('chenlifeng', 'assist.chat', { message: '确认我的发言', focus: { meetingId: REVIEW } });
+    expect(routedTools(f.prompts.slice(n))).not.toContain('confirm_speech');
+    expect(again).toMatchObject({ kind: 'text', text: expect.stringMatching(/^你已经确认过自己的发言了。/) });
   });
 
   it('终审：只有待终审会议的主持人有；还不能终审时直接说原因，不出卡', async () => {
@@ -389,8 +397,11 @@ describe('2.6.0 确认发言 / 终审 / 审核进度 / 处理异议', () => {
     expect(t.snap().file).toBe(before);
     expect(r).toMatchObject({ kind: 'action', action: { type: 'approve_minutes', meetingId: WEEKLY } });
     expect(t.meeting(WEEKLY).status).toBe('pending_review');
-    await t.call<any>(other, 'assist.chat', { message: '终审通过', focus: { meetingId: WEEKLY } });
-    expect(routedTools(f.prompts)).not.toContain('approve_minutes');
+    const n = f.prompts.length;
+    const ro = await t.call<any>(other, 'assist.chat', { message: '终审通过', focus: { meetingId: WEEKLY } });
+    expect(routedTools(f.prompts.slice(n))).not.toContain('approve_minutes');
+    // 2.14.0：不是主持人 → 按流程说这一步该主持人做
+    expect(ro).toMatchObject({ kind: 'text', text: expect.stringMatching(/^「主持人终审」这一步不是由你来做。/) });
     // 有一段被标成「不是我」：照规则不能终审 → 回原因
     t.store.update((st) => {
       const m = st.meetings.find((x) => x.id === WEEKLY)!;

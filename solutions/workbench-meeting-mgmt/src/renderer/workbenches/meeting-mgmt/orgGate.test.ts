@@ -17,7 +17,7 @@ vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: h.d
 
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import { gateDelete, gateExportAudio, gateShareLink, gateSignOff } from './orgGate';
+import { gateDelete, gateExportAudio, gateShareLink, gateSignOff, mmObject } from './orgGate';
 import MeetingsTab from './MeetingsTab.vue';
 import { mmBoot, resetMmSession } from './shared';
 
@@ -55,6 +55,16 @@ describe('orgGate：判定参数', () => {
     expect(calls[3][3].ownConfirm).toBe(own);
     // 只有签核按本人；导出 / 删除 / 分享走默认（工作台以触发人身份运行）
     for (const c of calls.slice(0, 3)) expect(c[3].viaAgent).toBeUndefined();
+  });
+
+  it('2.14.0：带上动作作用的对象（职责分离按「同一对象」判断）；没给对象就不带', async () => {
+    await gateSignOff('任务进展审核：通过', undefined, mmObject('task', 't1'));
+    await gateDelete('删除会议', undefined, mmObject('meeting', 'm1'));
+    await gateExportAudio('导出会议录音', mmObject('meeting', 'm1'));
+    await gateShareLink('生成链接', mmObject('person', 'p1'));
+    await gateSignOff('项目结项审核通过并归档', undefined, mmObject('project', ''));
+    const calls = h.gateInOrg.mock.calls;
+    expect(calls.map((c) => c[3].objectId)).toEqual(['task:t1', 'meeting:m1', 'meeting:m1', 'person:p1', undefined]);
   });
 });
 

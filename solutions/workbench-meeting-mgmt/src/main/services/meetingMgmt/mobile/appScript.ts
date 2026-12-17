@@ -1150,7 +1150,7 @@ PAGES.plan = async function (r, seq) {
   html += bottomBar(bar);
   render(html);
 
-  var fresh = (plan.items || []).map(function (x) { return { id: x.id, deptId: x.deptId, title: x.title, standard: x.standard, due: x.due, decisionId: x.decisionId, assigneeId: x.assigneeId || '' }; });
+  var fresh = (plan.items || []).map(function (x) { return { id: x.id, deptId: x.deptId, title: x.title, standard: x.standard, due: x.due, decisionId: x.decisionId, assigneeId: x.assigneeId || '', actions: x.actions || '' }; });
   // Default assignee of the department: the main process resolves it (first listed head, else the person last picked for
   // this department) in d.deptLeaders; older main processes don't send it, then fall back to the first listed head
   var leaderOf = function (did) {
@@ -1183,6 +1183,7 @@ PAGES.plan = async function (r, seq) {
       it.deptId = val(n, '.pi-dept');
       it.title = val(n, '.pi-title').trim();
       it.standard = val(n, '.pi-std').trim();
+      it.actions = val(n, '.pi-act').trim();
       it.due = val(n, '.pi-due');
     }
     return draft;
@@ -1193,6 +1194,7 @@ PAGES.plan = async function (r, seq) {
       if (!editable) {
         return '<div class="card"><div class="row">' + tag(deptName(it.deptId)) + '<span class="muted small" style="margin-left:auto">' + esc(tx('task.due', { d: it.due || '-' })) + '</span></div>' +
           '<div style="font-weight:600;margin-top:6px">' + esc(it.title) + '</div>' + (it.standard ? '<div class="muted small" style="margin-top:2px">' + esc(tx('plan.standardLine', { text: it.standard })) + '</div>' : '') +
+          (it.actions ? '<div class="small" style="margin-top:4px"><b>' + esc(tx('plan.actions')) + '</b><div class="ink2" style="white-space:pre-wrap">' + esc(it.actions) + '</div></div>' : '') +
           (toText(it) ? '<div class="muted small" style="margin-top:2px">' + esc(tx('plan.toLine', { name: toText(it) })) + '</div>' : (it.deptId ? '<div class="small bad" style="margin-top:2px">' + esc(tx('plan.toNoLeader')) + '</div>' : '')) + '</div>';
       }
       // Default recipient of this department; "reset" only when a different person is picked
@@ -1202,6 +1204,7 @@ PAGES.plan = async function (r, seq) {
         '<label class="f">' + esc(tx('plan.dept')) + '</label><select class="pi-dept">' + deptOpts(it.deptId) + '</select>' +
         '<label class="f">' + esc(tx('plan.itemTitle')) + '</label><textarea class="pi-title" rows="2">' + esc(it.title) + '</textarea>' +
         '<label class="f">' + esc(tx('plan.standard')) + '</label><textarea class="pi-std" rows="2">' + esc(it.standard) + '</textarea>' +
+        '<label class="f">' + esc(tx('plan.actions')) + ' <span class="muted small">' + esc(tx('plan.actionsHint')) + '</span></label><textarea class="pi-act" rows="3">' + esc(it.actions || '') + '</textarea>' +
         '<label class="f">' + esc(tx('plan.due')) + '</label><input type="date" class="pi-due" value="' + esc(it.due || '') + '">' +
         '<label class="f">' + esc(tx('plan.to')) + '</label><div class="row">' +
         '<button class="btn ghost grow" data-act="planTo" data-i="' + i + '">' + esc(toText(it) || tx('plan.toPick')) + '</button>' +
@@ -1223,6 +1226,7 @@ PAGES.plan = async function (r, seq) {
       var o = { id: it.id, deptId: it.deptId, title: it.title, standard: it.standard || '', due: it.due };
       if (it.decisionId) o.decisionId = it.decisionId;
       if (it.assigneeId) o.assigneeId = it.assigneeId;
+      if (it.actions) o.actions = it.actions;
       return o;
     });
   };
@@ -1540,6 +1544,7 @@ PAGES.task = async function (r, seq) {
     '<div class="row" style="margin-top:10px"><span class="small muted">' + esc(tx('task.progress')) + '</span>' + prog(t.percent, od) + '<b class="small">' + (t.percent || 0) + '%</b></div></div>';
   if (t.status === 'cancelled') html += '<div class="banner">' + esc(tx('task.cancelledNote')) + '</div>';
   html += '<div class="card"><h2>' + esc(tx('task.standard')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.standard || '-') + '</div></div>';
+  if (t.actions) html += '<div class="card" id="task-actions"><h2>' + esc(tx('task.actions')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.actions) + '</div></div>';
   html += supportHtml(t.support);
   if (can.reply) html += '<div class="banner warn">' + esc(can.escalate ? tx('task.replyAsk') : tx('task.replyAskNoProject')) + '</div>';
   if (pending) {

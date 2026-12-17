@@ -187,7 +187,7 @@ describe('revisePlan：对话改任务（模型只给操作，代码核对后应
     }, { items: [{ ...items[0]!, projectId: 'pj_1' }, items[1]!], material, decisionNo: { dc_1: 1 } });
     expect(prompt).toContain('Meeting material (decisions and what was said behind them):\n1. 二期 11 月底上线');
     expect(prompt).toContain('8a. Splitting');
-    expect(prompt).toContain('1. | 研发部 | 发布二期 | 上线 | "" | 2026-11-25 | "" | 1');
+    expect(prompt).toContain('1. | 研发部 | 发布二期 | 上线 | "" | 2026-11-25 | "" | "" | 1');
     expect(r.items.map((x) => x.title)).toEqual(['二期灰度发布', '二期全量发布', '回归测试']);
     expect(r.items[1]).toMatchObject({ decisionId: 'dc_1', projectId: 'pj_1', deptId: 'd-rd' });
     // 材料有总长上限，超了的决议整条不放
@@ -206,7 +206,7 @@ describe('revisePlan：对话改任务（模型只给操作，代码核对后应
     // 提示词：带日历（今天星期几、下周每天的日期）和当前清单
     expect(prompt).toContain('Today: 2026-11-16 (Mon 周一)');
     expect(prompt).toContain('Next week 下周: Mon 周一 2026-11-23');
-    expect(prompt).toContain('2. | 测试部 | 回归测试 | 用例全过 | "" | 2026-11-28 | 赵敏 | -');
+    expect(prompt).toContain('2. | 测试部 | 回归测试 | 用例全过 | "" | 2026-11-28 | 赵敏 | "" | -');
     expect(prompt).not.toContain('Department default assignee');
     expect(r.ok).toBe(true);
     expect(shape(r)).toEqual([['pi_1', 'd-rd', '2026-11-25', ''], ['pi_2', 'd-qa', '2026-12-05', 'u1'], ['new', 'd-mk', '2026-12-10', ''], ['pi_3', 'd-mk', '2026-11-30', '']]);

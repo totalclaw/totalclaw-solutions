@@ -386,6 +386,11 @@ export interface MmPlanItem {
   projectId?: string;
   /** AI「任务理解与支持」建议（Markdown；方案里点按钮生成、可改，下发时随任务带给接收人） */
   support?: string;
+  /**
+   * 行动计划（2.14.0，用户「默认在任务清单的最后一列增加行动计划」）：几步具体做法，一行一步（「1. …」）。
+   * 生成方案时 AI 默认写好；手动编辑、会议助手都能改；下发时随任务带给接收人
+   */
+  actions?: string;
 }
 
 export interface MmPlan {
@@ -583,6 +588,8 @@ export interface MmTask {
   rejectedProgress?: MmProgressSubmission[];
   /** AI「任务理解与支持」建议（Markdown；随任务下发，在任务详情里单独一块显示） */
   support?: string;
+  /** 行动计划（2.14.0，从方案带过来；一行一步） */
+  actions?: string;
   acceptedAt?: number;
   doneAt?: number;
   /** 处理中的异议（没有 = 不在异议处理中） */
@@ -1160,7 +1167,28 @@ export type MmAssistTool =
   | 'create_task' | 'create_meeting' | 'create_project'
   /** 2.13.0：按名字对这个人能处理的任务 / 会议 / 项目（不必正在看），出确认卡、点了才执行；签核类仍只对正在看的 */
   | 'assign_task' | 'accept_task' | 'update_progress' | 'set_task_start' | 'request_change'
-  | 'delete_meeting' | 'retry_meeting' | 'edit_project_members' | 'close_project' | 'generate_report';
+  | 'delete_meeting' | 'retry_meeting' | 'edit_project_members' | 'close_project' | 'generate_report'
+  /** 2.14.0：点页面上现在有的按钮（「生成任务」「无需生成任务」「指定任务负责人」…），和人点一样 */
+  | 'page_action';
+
+/**
+ * 页面上现在能替人点的按钮（2.14.0，用户 2026-12-17「加上操作页面的能力」）：页面组件登记，助手随每一句带给后台。
+ * 后台只拿它出确认卡（按钮叫什么、点了会怎样）；点卡片时界面调页面上同一个按钮的处理函数，权限、确认框和人点完全一样。
+ */
+export interface MmAssistPageOp {
+  /** 页面内唯一（含会议 id，换了会议就对不上） */
+  id: string;
+  /** 做的事（「生成任务」「指定任务负责人」） */
+  label: string;
+  /** 页面上按钮的字（「指定」）；和 label 一样时不填 */
+  button?: string;
+  /** 点了会怎样（一句话） */
+  desc: string;
+  /** 用户可能怎么说（和原话比对，最长的优先） */
+  say?: string[];
+  /** 要选人（指定任务负责人）：卡片上带上说的人 */
+  people?: boolean;
+}
 
 /** 页面上现在能预览 / 套用草稿的地方（对应的组件在场才有）：会议纪要、会议发言、执行方案、总结报告 */
 export type MmAssistTarget = 'minutes' | 'transcript' | 'plan' | 'summary';
@@ -1239,7 +1267,9 @@ export type MmAssistAction =
   /** 发起结项（2.13.0）：走 project.close；openItems = 现在还没完成的事项数（有就过不了检查），items = 前 20 条和该谁处理 */
   | { type: 'close_project'; projectId: string; projectName: string; openItems: number; items?: MmAssistCloseItem[] }
   /** 生成进度汇总报告（2.13.0）：走 project.report.generate */
-  | { type: 'generate_report'; projectId: string; projectName: string };
+  | { type: 'generate_report'; projectId: string; projectName: string }
+  /** 点页面上的按钮（2.14.0）：点卡片 = 点页面上那个按钮（同一个处理函数）；按钮已经不在页面上就说一声 */
+  | { type: 'page_action'; opId: string; label: string; button: string; desc: string; personIds: string[]; personNames: string[]; hints: string[] };
 
 /** 结项检查没过的一项（和项目页「结项检查」一样，多一个该谁处理） */
 export interface MmAssistCloseItem extends MmCloseCheckItem {

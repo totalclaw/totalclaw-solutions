@@ -228,7 +228,7 @@ import SegmentSpeakerPicker from './SegmentSpeakerPicker.vue';
 import { useClipExport } from './useClipExport';
 import { visibleSegments } from './pagesLogic';
 import { askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
-import { gateExportAudio, gateSignOff } from './orgGate';
+import { gateExportAudio, gateSignOff, mmObject } from './orgGate';
 
 const props = withDefaults(defineProps<{ detail: MmMeetingDetail; anchor?: string; anchorSeq?: number; view?: 'topics' | 'speeches' }>(), { anchor: '', anchorSeq: 0, view: 'topics' });
 const emit = defineEmits<{
@@ -290,11 +290,11 @@ const clips = reactive(useClipExport(() => props.detail, () => hasAudio.value));
 /** 导出片段：组织成员先过统一权限（导出会议录音），个人账号直接导 */
 async function exportSelectedClips(): Promise<void> {
   if (!clips.selectedList.length || clips.busy) return;
-  if (await gateExportAudio(i18nT('导出会议录音片段'))) await clips.exportSelected();
+  if (await gateExportAudio(i18nT('导出会议录音片段'), mmObject('meeting', m.value.id))) await clips.exportSelected();
 }
 async function exportOneClip(id: string): Promise<void> {
   if (clips.busy) return;
-  if (await gateExportAudio(i18nT('导出会议录音片段'))) await clips.exportOne(id);
+  if (await gateExportAudio(i18nT('导出会议录音片段'), mmObject('meeting', m.value.id))) await clips.exportOne(id);
 }
 
 /** 发言确认页右上「⋯」：导出相关（选择发言导出 / 导出录音 / 同时导出文字） */
@@ -520,7 +520,7 @@ watch([() => props.anchor, () => props.anchorSeq], async () => {
 
 async function exportAudio(): Promise<void> {
   if (exporting.value) return;
-  if (!(await gateExportAudio(i18nT('导出会议录音')))) return;
+  if (!(await gateExportAudio(i18nT('导出会议录音'), mmObject('meeting', m.value.id)))) return;
   exporting.value = true;
   error.value = '';
   try {
@@ -625,7 +625,7 @@ async function doReturn(sid: string): Promise<void> {
   const personId = speakerPersonId(m.value, segLabel(sid));
   if (!personId || busy.value) return;
   const name = props.detail.names[personId]?.name || '';
-  if (!(await gateSignOff(i18nT('纪要审核：退回发言重新确认'), () => mmConfirm(i18nT('把这段退回给 {name} 重新确认？只有 {name} 需要重新确认。', { name }))))) return;
+  if (!(await gateSignOff(i18nT('纪要审核：退回发言重新确认'), () => mmConfirm(i18nT('把这段退回给 {name} 重新确认？只有 {name} 需要重新确认。', { name })), mmObject('meeting', m.value.id)))) return;
   busy.value = true;
   error.value = '';
   try {

@@ -99,7 +99,7 @@ import type { MmSpeakerSlot } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import { errorMessage, fmtClock, mm, mmBoot } from './shared';
-import { gateExportAudio } from './orgGate';
+import { gateExportAudio, mmObject } from './orgGate';
 import { askReconfirm, reconfirmAsk } from './mmConfirm';
 import { loadPeople, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
@@ -227,7 +227,7 @@ async function exportSpeaker(label: string): Promise<void> {
   if (!hasAudio.value || exporting.value) return;
   const segmentIds = m.value.segments.filter((x) => x.speakerLabel === label).sort((a, b) => a.start - b.start).map((x) => x.id);
   if (!segmentIds.length) return;
-  if (!(await gateExportAudio(i18nT('导出发言人录音')))) return;
+  if (!(await gateExportAudio(i18nT('导出发言人录音'), mmObject('meeting', m.value.id)))) return;
   exporting.value = label;
   error.value = '';
   try {
