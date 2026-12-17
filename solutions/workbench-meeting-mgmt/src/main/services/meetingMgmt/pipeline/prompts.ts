@@ -109,8 +109,8 @@ export function planPrompt(i: { today: string; decisions: string; depts: string;
       ? '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "project": <project id from the list, or "">, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "actions": [<step>, ...] } ] }'
       : '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "actions": [<step>, ...] } ] }',
     'The department MUST be one of the listed ids. Never invent a department.',
-    // 2.14.0 行动计划（用户「默认在任务清单的最后一列增加行动计划」）：写在格式说明这边，任务负责人自定义的方案提示词也带上
-    '"actions" is the action plan (行动计划) of the task: 2 to 4 concrete steps the receiver takes to get it done, in working order, each one short sentence starting with a verb. Base them on the task and on what was said; never add names, numbers or dates that are not in the decisions or the material.',
+    // 执行建议（2.14.0 叫「行动计划」，2.15.0 用户改名）：写在格式说明这边，任务负责人自定义的方案提示词也带上
+    '"actions" is the execution suggestion (执行建议) for the task: 2 to 4 concrete steps the receiver takes to get it done, in working order, each one short sentence starting with a verb. Base them on the task and on what was said; never add names, numbers or dates that are not in the decisions or the material.',
     ...(withProject ? ['The project MUST be one of the listed project ids (the project this task belongs to, judged from the task content), or "" if it belongs to none of them.'] : []),
     'Write in the language of the decisions (Simplified Chinese for Chinese).',
     '',
@@ -162,7 +162,7 @@ export function planRevisePrompt(i: { calendar: string; depts: string; people: s
     '3. Operations:',
     '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","start","due","assignee","actions"}',
     '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"start":"YYYY-MM-DD" or "","due":"YYYY-MM-DD","assignee":<person or "">,"actions":[<step>, ...],"after":N}  ("after": place it right after item N; omit to append at the end)',
-    '   "actions" is the action plan (行动计划): 2 to 4 concrete steps (array of short sentences, each starting with a verb) to get the task done; [] or "" clears it.',
+    '   "actions" is the execution suggestion (执行建议): 2 to 4 concrete steps (array of short sentences, each starting with a verb) to get the task done; [] or "" clears it.',
     '   "no" and "after" always use the numbers in the current list below, as it is BEFORE any of your ops (never renumber after an add / delete). Several adds with the same "after" stay in the order you list them.',
     '   "start" is the start date (开始日期 / 开始时间 / 从…开始); "" = the day it is dispatched. "due" is the completion date (完成时间 / 截止). Never put one into the other.',
     '   {"op":"delete","no":N}',
@@ -171,7 +171,7 @@ export function planRevisePrompt(i: { calendar: string; depts: string; people: s
     '4. "dept" MUST be copied exactly from the department list. If the user names a department that is not in the list, do not pick a similar one: make no operation for it and ask.',
     '5. "assignee" MUST be a name copied exactly from the people list; "" means the department default. If several people share that name, write "name@department". "下发给 X / 交给 X / 由 X 负责 / 派给 X" sets "assignee".',
     '5a. An instruction about a group of items (所有 / 全部 / 都 / 每一项 / "the tasks of department X" / "these items") applies to EVERY item in that group: output one update per item of the group, none for the others.',
-    '5b. The list has these columns only: department, title (执行事项), standard (交付标准), start, due, assignee (下发给), actions (行动计划). Asked to add or fill a column of action suggestions / action plan / steps / next steps (行动建议 / 行动计划 / 行动方案 / 行动步骤 / 下一步), write "actions" for the items (every item, unless the user names some; keep items that already have actions unless asked to rewrite them). Asked for any other new column: make no operations and say in "reply" which columns the list has.',
+    '5b. The list has these columns only: department, title (执行事项), standard (交付标准), start, due, assignee (下发给), actions (执行建议). Asked to add or fill a column of execution suggestions / action plan / steps / next steps (执行建议 / 行动建议 / 行动计划 / 行动方案 / 行动步骤 / 下一步), write "actions" for the items (every item, unless the user names some; keep items that already have actions unless asked to rewrite them). Asked for any other new column: make no operations and say in "reply" which columns the list has.',
     '6. Dates are YYYY-MM-DD. Look weekdays and relative dates (下周三, 本周五, 月底, next Friday) up in the Calendar; do not work out weekdays yourself. "推迟一周 / 提前三天" shift the item\'s current date.',
     '7. Ask instead of guessing: when the instruction could mean more than one item and you cannot tell which, or it does not say what to change to (e.g. "推迟一下" without how long, "换个人" without who), make NO operations and put ONE short question in "ask", naming the candidate items. Use the conversation so far to resolve references like "那项 / 再往后推两天" before asking.',
     '8. Never invent numbers, names or dates that are not in the instruction, the items or the meeting material. For a new task the user dictates, keep the user\'s own wording and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.',
@@ -190,7 +190,7 @@ export function planRevisePrompt(i: { calendar: string; depts: string; people: s
     ...(i.defaults ? ['Department default assignee (who a task goes to when its assignee is ""):', i.defaults] : []),
     'Current overview:',
     i.summary || '(none)',
-    'Current items (no. | department | title | standard | start, "" = dispatch day | due | assignee, "" = department default | actions (action plan), "" = none | decision no.):',
+    'Current items (no. | department | title | standard | start, "" = dispatch day | due | assignee, "" = department default | actions (execution suggestion), "" = none | decision no.):',
     i.items,
     ...(i.material ? ['Meeting material (decisions and what was said behind them):', i.material] : []),
     ...(i.history ? ['Conversation so far:', i.history] : []),
@@ -228,33 +228,6 @@ export function summaryNarrativePrompt(facts: string, custom?: string): string {
     '',
     'Material (JSON):',
     facts,
-  ].join('\n');
-}
-
-/**
- * 任务「理解与支持」建议（2.1.0 需求 1）：拆完任务、下发之前，给每项任务写一段怎么理解、怎么做、注意什么、交付前自查什么。
- * 一次给一批任务（编号对应），返回每项的 Markdown。材料里没有的事实（人名、日期、数量、系统名）不许编；
- * 叙述里的数字照例由 guardNumbers 回核。
- */
-export function supportPrompt(i: { tasks: string; context?: string }): string {
-  return [
-    'You help a department head understand and carry out tasks assigned after a meeting.',
-    'For EACH task below, write short practical guidance in Markdown with exactly these four parts, each a bold label on its own line followed by content:',
-    '**任务理解**: one or two sentences on what this task must achieve and why (from the task and the meeting context).',
-    '**怎么做**: 3 to 5 numbered concrete steps, in order.',
-    '**注意事项**: 1 to 3 bullet points: risks, dependencies, who to coordinate with.',
-    '**交付前自查**: 2 to 4 checklist items written as "- [ ] ...", checking the delivery standard is met.',
-    'Rules:',
-    '- Use only facts given in the task and the context. Never invent people, dates, quantities, systems or deadlines. If something needed is unknown, say what to confirm and with whom (by role, not by name).',
-    '- Keep each task under 300 Chinese characters (or 180 English words). No preamble, no closing remarks.',
-    '- Write the labels and content in the language of the task (Simplified Chinese for Chinese tasks; translate the four labels for other languages).',
-    '',
-    'Output: ONLY a JSON object, no markdown fence:',
-    '{ "items": [ { "no": <task number>, "support": <markdown string> } ] }',
-    '',
-    ...(i.context?.trim() ? ['Context:', i.context.trim(), ''] : []),
-    'Tasks (number | department | task | delivery standard | due date):',
-    i.tasks,
   ].join('\n');
 }
 

@@ -1375,14 +1375,6 @@ function submissionHtml(taskId, p, names) {
     (p.note ? '<div class="ink2" style="white-space:pre-wrap">' + esc(p.note) + '</div>' : '') + extrasHtml(taskId, p) +
     '<div class="muted small" style="margin-top:4px">' + esc(tx('task.pendingBy', { name: nm(names, p.by), t: fmtDT(p.at) })) + '</div>';
 }
-// AI "task understanding & support" (markdown, escaped by md()); long text starts folded
-function supportHtml(text) {
-  if (!text) return '';
-  var long = String(text).length > 160 || String(text).split('\n').length > 6;
-  return '<div class="card" id="task-support"><h2>' + esc(tx('task.supportTitle')) + '</h2><div class="muted small">' + esc(tx('task.supportHint')) + '</div>' +
-    '<div class="md" id="sup-body"' + (long ? ' style="max-height:9.5em;overflow:hidden"' : '') + '>' + md(text) + '</div>' +
-    (long ? '<button type="button" class="linkbtn" data-act="supToggle">' + esc(tx('common.more')) + '</button>' : '') + '</div>';
-}
 // attachments + links part of the progress / complete forms
 function extrasForm() {
   return '<label class="f">' + esc(tx('task.attachLabel', { max: fmtSize(ATTACH_MAX_BYTES), n: ATTACH_MAX_FILES })) + '</label>' +
@@ -1545,7 +1537,6 @@ PAGES.task = async function (r, seq) {
   if (t.status === 'cancelled') html += '<div class="banner">' + esc(tx('task.cancelledNote')) + '</div>';
   html += '<div class="card"><h2>' + esc(tx('task.standard')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.standard || '-') + '</div></div>';
   if (t.actions) html += '<div class="card" id="task-actions"><h2>' + esc(tx('task.actions')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.actions) + '</div></div>';
-  html += supportHtml(t.support);
   if (can.reply) html += '<div class="banner warn">' + esc(can.escalate ? tx('task.replyAsk') : tx('task.replyAskNoProject')) + '</div>';
   if (pending) {
     html += '<div class="card" id="task-pending"><h2>' + esc(tx('task.pendingTitle')) + tag(tx('task.submittedForReview'), 'warn') + '</h2>' +
@@ -1596,13 +1587,6 @@ PAGES.task = async function (r, seq) {
   // staff's progress waits for the department head's review (2.1.0)
   var needReview = !!(d.review && d.review.needed);
   var reviewHint = function () { return needReview ? '<div class="banner warn" style="margin-top:10px">' + esc(tx('task.reviewNeeded', { names: reviewNames })) + '</div>' : ''; };
-  ACTS.supToggle = function (el) {
-    var body = document.getElementById('sup-body');
-    if (!body) return;
-    var open = body.style.maxHeight === 'none';
-    body.style.maxHeight = open ? '9.5em' : 'none';
-    el.textContent = open ? tx('common.more') : tx('common.less');
-  };
   ACTS.progApprove = async function (el) {
     if (!(await confirmBox(tx('task.approveAsk'), tx('task.approve')))) return;
     run(el, async function () { await api('task.progress.review', { id: t.id, decision: 'approve' }); done(tx('task.approvedToast')); });

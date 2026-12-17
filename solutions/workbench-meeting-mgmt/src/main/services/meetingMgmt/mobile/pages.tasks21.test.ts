@@ -185,47 +185,26 @@ describe('手机页 2.1.0 · 任务的三个角色', () => {
   });
 });
 
-describe('手机页 2.1.0 · AI「任务理解与支持」', () => {
-  it('Markdown 渲染（粗体标签、编号步骤、列表、不可点的自查方框），内容一律转义；长了先折起、可展开', async () => {
-    const support = [
-      '**任务理解**：确认到货<script>window.mmXss = 1</script><img src=x onerror="window.mmXss=2">',
-      '**怎么做**：',
-      '1. 联系供应商确认发货',
-      '2. 跟踪物流',
-      '**注意事项**：',
-      '- 和仓库约好收货时间',
-      '**交付前自查**：',
-      '- [ ] 数量和交付标准一致',
-      '- [x] 已拍照留档',
-    ].join('\n');
+describe('手机页 2.15.0 · 「AI分析建议」删掉了，任务详情显示执行建议', () => {
+  it('旧任务带着 support 也不显示 AI分析建议；执行建议照原样显示、内容一律转义', async () => {
     (window as any).mmXss = 0;
-    mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(STAFF) : a === 'people.list' ? PEOPLE : a === 'task.get' ? detail(task({ support })) : null));
-    const box = await waitFor(() => $('#task-support'));
-    expect(box.querySelector('h2')!.textContent).toBe('AI分析建议');
-    expect([...box.querySelectorAll('b')].map((b) => b.textContent)).toEqual(expect.arrayContaining(['任务理解', '怎么做', '注意事项', '交付前自查']));
-    expect(box.querySelectorAll('ol li')).toHaveLength(2);
-    const chk = box.querySelectorAll('li.md-chk');
-    expect(chk).toHaveLength(2);
-    expect(chk[0]!.textContent).toBe('数量和交付标准一致');
-    expect(chk[0]!.querySelector('input')).toBeNull(); // 不是可点的复选框
-    // 转义：没有生成 script / img 元素，原文按文字显示，没执行
+    const actions = '1. 联系供应商<script>window.mmXss = 1</script>\n2. 跟踪物流<img src=x onerror="window.mmXss=2">';
+    mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(STAFF) : a === 'people.list' ? PEOPLE : a === 'task.get' ? detail(task({ support: '**任务理解**：旧的', actions } as any)) : null));
+    const box = await waitFor(() => $('#task-actions'));
+    expect(box.querySelector('h2')!.textContent).toBe('执行建议');
+    expect($('#task-support')).toBeNull();
+    expect(document.body.textContent).not.toContain('AI分析建议');
+    expect(document.body.textContent).not.toContain('任务理解');
     expect(box.querySelector('script')).toBeNull();
     expect(box.querySelector('img')).toBeNull();
     expect(box.textContent).toContain('<script>window.mmXss = 1</script>');
     expect((window as any).mmXss).toBe(0);
-    // 折叠 / 展开
-    const body = $('#sup-body')!;
-    expect(body.style.maxHeight).toBe('9.5em');
-    const toggle = $('[data-act="supToggle"]')!;
-    toggle.click();
-    expect(body.style.maxHeight).toBe('none');
-    expect(toggle.textContent).toBe('收起');
   });
 
-  it('没有建议时不显示这一块', async () => {
+  it('没有执行建议时不显示这一块', async () => {
     mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(STAFF) : a === 'people.list' ? PEOPLE : a === 'task.get' ? detail(task()) : null));
     await waitFor(() => $('[data-role="executor"]'));
-    expect($('#task-support')).toBeNull();
+    expect($('#task-actions')).toBeNull();
   });
 });
 

@@ -81,7 +81,7 @@
           </colgroup>
           <thead>
             <tr>
-              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('行动计划') }}</th>
+              <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('责任部门') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('执行建议') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -89,18 +89,9 @@
               <td class="num">{{ r.i + 1 }}</td>
               <td class="wrap c-title">
                 <span class="mm-plan__title" :class="{ 'mm-plan__warn': !r.x.title.trim() }">{{ r.x.title.trim() || $t('（没有写执行事项）') }}</span>
-                <div v-if="decisionNo(r.x.decisionId) || projects.length || canEdit || r.x.support?.trim()" class="mm-plan__meta">
+                <div v-if="decisionNo(r.x.decisionId) || projects.length" class="mm-plan__meta">
                   <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
                   <small v-if="projects.length" class="mm-plan__projtxt" :data-test="`mm-plan-projtxt-${r.i}`"><i class="ri-folder-2-line" aria-hidden="true"></i>{{ projectLabel(r.x) }}</small>
-                  <button
-                    v-if="canEdit || r.x.support?.trim()"
-                    type="button"
-                    class="mm-plan__ai"
-                    :class="{ on: !!r.x.support?.trim() }"
-                    :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的AI分析建议') : $t('还没有AI分析建议，点开可以生成')"
-                    :data-test="`mm-plan-ai-${r.i}`"
-                    @click="openSupport(r.x.id)"
-                  ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI分析建议') }}</button>
                 </div>
               </td>
               <td :data-test="`mm-plan-deptcell-${r.i}`">
@@ -118,7 +109,7 @@
                 <span class="mm-plan__due" :class="{ late: r.x.due && r.x.due < today }">{{ r.x.due || '-' }}</span>
               </td>
               <td class="wrap c-std">{{ r.x.standard || '-' }}</td>
-              <!-- 2.14.0 行动计划（用户「默认在任务清单的最后一列增加行动计划」）：生成方案时 AI 默认写好，一行一步 -->
+              <!-- 执行建议（2.14.0 叫「行动计划」，2.15.0 用户改名，原来执行事项下面的「AI分析建议」按钮和弹窗删掉）：生成方案时 AI 写好，一行一条 -->
               <td class="wrap c-act" :data-test="`mm-plan-actcell-${r.i}`">
                 <span v-if="r.x.actions?.trim()" class="mm-plan__acts">{{ r.x.actions }}</span>
                 <span v-else class="ss-muted">-</span>
@@ -145,7 +136,7 @@
             </colgroup>
             <thead>
               <tr>
-                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('行动计划') }}</th><th v-if="editing"></th>
+                <th>#</th><th>{{ $t('执行事项') }}</th><th>{{ $t('下发给') }}</th><th>{{ $t('开始 / 完成') }}</th><th>{{ $t('交付标准') }}</th><th>{{ $t('执行建议') }}</th><th v-if="editing"></th>
               </tr>
             </thead>
             <tbody>
@@ -154,8 +145,8 @@
                 <td class="wrap c-title">
                   <input v-if="editing" v-model="r.x.title" type="text" class="wide" :placeholder="$t('执行事项')" @input="dirty = true" />
                   <span v-else class="mm-plan__title">{{ r.x.title }}</span>
-                  <!-- 次要信息一行（2.1.0）：来自决议 · 归属项目 · AI 建议 —— 不另开列，方案页已经很挤 -->
-                  <div v-if="decisionNo(r.x.decisionId) || projects.length || editing || r.x.support?.trim()" class="mm-plan__meta">
+                  <!-- 次要信息一行（2.1.0）：来自决议 · 归属项目 —— 不另开列，方案页已经很挤 -->
+                  <div v-if="decisionNo(r.x.decisionId) || projects.length" class="mm-plan__meta">
                     <small v-if="decisionNo(r.x.decisionId)" class="mm-plan__from">{{ $t('来自决议 {n}', { n: decisionNo(r.x.decisionId) }) }}</small>
                     <template v-if="projects.length">
                       <label v-if="editing" class="mm-plan__proj" :title="$t('这项任务归哪个项目')">
@@ -168,15 +159,6 @@
                       </label>
                       <small v-else class="mm-plan__projtxt" :data-test="`mm-plan-projtxt-${r.i}`"><i class="ri-folder-2-line" aria-hidden="true"></i>{{ projectLabel(r.x) }}</small>
                     </template>
-                    <button
-                      v-if="editing || r.x.support?.trim()"
-                      type="button"
-                      class="mm-plan__ai"
-                      :class="{ on: !!r.x.support?.trim() }"
-                      :title="r.x.support?.trim() ? $t('查看 / 修改这项任务的AI分析建议') : $t('还没有AI分析建议，点开可以生成')"
-                      :data-test="`mm-plan-ai-${r.i}`"
-                      @click="openSupport(r.x.id)"
-                    ><i :class="supportBusyId === r.x.id ? 'ri-loader-4-line spin' : 'ri-lightbulb-flash-line'" aria-hidden="true"></i>{{ $t('AI分析建议') }}</button>
                   </div>
                 </td>
                 <td class="mm-plan__to">
@@ -219,8 +201,8 @@
                     v-model="r.x.actions"
                     rows="3"
                     class="mm-plan__actin"
-                    :placeholder="$t('行动计划（一行一步）')"
-                    :aria-label="$t('行动计划')"
+                    :placeholder="$t('执行建议（一行一条）')"
+                    :aria-label="$t('执行建议')"
                     :data-test="`mm-plan-act-${r.i}`"
                     @input="dirty = true"
                   ></textarea>
@@ -270,17 +252,6 @@
       </div>
       </div>
     </template>
-    <PlanItemSupport
-      v-if="supportItem"
-      :title="supportItem.title"
-      :support="supportItem.support || ''"
-      :editable="canEdit"
-      :busy="supportBusyId === supportItem.id"
-      :error="supportErr"
-      @update="(v: string) => setSupport(supportItem!, v)"
-      @regenerate="regenSupport(supportItem!)"
-      @close="supportOpen = ''"
-    />
     <p v-if="error && !(plan && canEdit)" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
   </section>
 </template>
@@ -290,8 +261,7 @@
  * 会议详情 · 执行方案：AI 方案概述 + 任务清单。
  * 主持人指定任务负责人（meeting.plan.owner）；任务负责人编辑 / 增删任务、设完成时间（meeting.plan.save）、确认方案（meeting.plan.confirm → 已派发）。
  * 2.1.0：
- *   - 每项任务的「任务理解与支持」建议（support）：左侧对话框快捷按钮整批生成，条目上的「AI 建议」小标签点开侧滑面板看 / 改 / 单项重新生成；
- *     都只改草稿，随「保存修改」/「确认方案并下发」一起提交，下发时随任务带给接收人。
+ *   - （2.15.0 删掉了每项任务的「AI分析建议」按钮、侧滑面板和整批生成：改成表格最后一列「执行建议」，生成方案时就写好）
  *   - 每项任务归哪个项目（projectId）：会议关联了项目时，条目次要信息行里一个小下拉（会议关联的项目 + 不挂项目）；
  *     没选过 = 第一个关联项目（AI 在多个项目时会给每项建议一个）。会议没关联项目时不显示。
  */
@@ -304,7 +274,6 @@ import { errorMessage, mm } from './shared';
 import { fmtMs, loadPeople, ymd, type MmMeetingDetail, type MmPeople } from './meetingUi';
 import PersonSearchSelect from './PersonSearchSelect.vue';
 import DateInput from './DateInput.vue';
-import PlanItemSupport from './PlanItemSupport.vue';
 import { dropPlanDraft, getPlanDraft, planKey, setPlanDraft, type PlanRevision } from './planDraft';
 import { scrollParent } from './usePaneFit';
 import { mmConfirm } from './mmConfirm';
@@ -387,54 +356,6 @@ function setProject(x: MmPlanItem, id: string): void {
   dirty.value = true;
 }
 
-// ── 任务支持建议（2.1.0 需求 1）──
-/** 打开着侧滑面板的那一项（条目 id） */
-const supportOpen = ref('');
-const supportItem = computed(() => (supportOpen.value ? items.value.find((x) => x.id === supportOpen.value) ?? null : null));
-/** 正在单项重新生成的那一项 */
-const supportBusyId = ref('');
-const supportErr = ref('');
-function openSupport(id: string): void {
-  supportErr.value = '';
-  supportOpen.value = id;
-}
-function setSupport(x: MmPlanItem, v: string): void {
-  if (v.trim()) x.support = v.trim();
-  else delete x.support;
-  dirty.value = true;
-}
-/** 会议助手整批生成的结果：按条目 id 填进草稿（那期间被删掉的项跳过），填进去的行闪一下；返回填进去几项 */
-function applySupport(v: { supports: Record<string, string>; missing: string[] }): number {
-  const ids: string[] = [];
-  for (const x of items.value) {
-    const text = v.supports[x.id];
-    if (!text) continue;
-    x.support = text;
-    ids.push(x.id);
-  }
-  if (!ids.length) return 0;
-  dirty.value = true;
-  flash(ids, false);
-  return ids.length;
-}
-/** 侧滑面板里「重新生成这一项」 */
-async function regenSupport(x: MmPlanItem): Promise<void> {
-  if (supportBusyId.value) return;
-  supportBusyId.value = x.id;
-  supportErr.value = '';
-  try {
-    const r = await mm<{ supports: Record<string, string>; missing: string[] }>('meeting.plan.support', { id: m.value.id, items: items.value, ids: [x.id] });
-    const text = r?.supports?.[x.id];
-    const cur = items.value.find((y) => y.id === x.id);
-    if (text && cur) setSupport(cur, text);
-    else if (!text) supportErr.value = i18nT('这一项没有生成出来，请稍后再试');
-  } catch (e) {
-    supportErr.value = errorMessage(e);
-  } finally {
-    supportBusyId.value = '';
-  }
-}
-
 function decisionNo(id?: string): number {
   if (!id) return 0;
   return m.value.decisions.findIndex((d) => d.id === id) + 1;
@@ -487,8 +408,6 @@ watch(savedKey, (k) => {
 });
 // 方案不能改了（别人已确认下发 / 换了任务负责人）：没保存的草稿作废，显示已保存的那份——否则只读状态下看到的是自己没保存的版本
 watch(canEdit, (v) => { if (!v) reset(); });
-// 面板里那一项没了（被删 / 撤销掉了）：关掉
-watch(supportItem, (x) => { if (!x && supportOpen.value) supportOpen.value = ''; });
 // 草稿随改随存（内存里，按会议）：面板重建后接着用
 watch([items, summary, dirty], () => {
   if (dirty.value && canEdit.value) setPlanDraft(m.value.id, { base: baseKey, items: items.value.map((x) => ({ ...x })), summary: summary.value, revs: revs.value });
@@ -630,20 +549,6 @@ onBeforeUnmount(() => {
 // ── 会议助手（2.5.0）：任务负责人改方案时登记为「方案」宿主 ──
 let alive = true;
 onBeforeUnmount(() => { alive = false; });
-/** 整批生成 AI 分析建议（原来方案对话框的快捷按钮）：都有了就全部重新生成，否则只生成还没有的 */
-async function runSupportAll(): Promise<{ done: number; missing: number }> {
-  const titled = items.value.filter((x) => x.title.trim());
-  const lacking = titled.filter((x) => !x.support?.trim());
-  const ids = (lacking.length ? lacking : titled).map((x) => x.id);
-  if (!ids.length) throw new Error(i18nT('先给任务填上执行事项，再生成AI分析建议。'));
-  const r = await mm<{ supports: Record<string, string>; missing: string[] }>('meeting.plan.support', { id: m.value.id, items: items.value, ids });
-  // 回复到达时已经离开了这一页（清单不在眼前）：不悄悄改
-  if (!alive) throw new Error(i18nT('回复到达时你已经离开了执行方案，这次的结果没有套用，请再说一遍。'));
-  const supports = r?.supports || {};
-  const missing = Array.isArray(r?.missing) ? r.missing : [];
-  const done = applySupport({ supports, missing });
-  return { done, missing: ids.length - done };
-}
 /** 会议助手里点「确认并下发」：助手的确认卡就是确认，不再弹一次；出错抛给助手显示 */
 async function dispatchFromAssistant(): Promise<boolean> {
   if (!canDispatch.value) throw new Error(i18nT('先指定任务负责人，由任务负责人确认并下发'));
@@ -672,7 +577,6 @@ useAssistHost('plan', () => {
     apply: (v) => applyRevision(v),
     undo: () => undoRevision(),
     canUndo: () => canUndo.value,
-    runSupport: () => runSupportAll(),
     dispatch: () => dispatchFromAssistant(),
     problemText: () => (problems.value.length ? i18nT('还有没填完的任务，先补齐再确认') : ''),
   };
@@ -809,7 +713,7 @@ onMounted(async () => {
 /* 按钮栏只在清单这一栏：靠对话栏的一侧少伸一点，靠卡片边的一侧撑到边（用逻辑方向，阿拉伯语从右到左时两栏对调也对） */
 /*
   清单栏不够宽放六列的表时（多数窗口都不够）：每项任务排成两行——
-  第一行 序号 / 执行事项 / 下发给 / 完成时间，第二行 交付标准，第三行 行动计划 / 换部门 + 删除。表头不要了（格子里有占位提示）。
+  第一行 序号 / 执行事项 / 下发给 / 完成时间，第二行 交付标准，第三行 执行建议 / 换部门 + 删除。表头不要了（格子里有占位提示）。
 */
 .mm-plan__main.compact .mm-plan__table.edit, .mm-plan__main.compact .mm-plan__table.edit tbody { display: block; }
 .mm-plan__main.compact .mm-plan__table.edit colgroup, .mm-plan__main.compact .mm-plan__table.edit thead { display: none; }
@@ -895,20 +799,24 @@ onMounted(async () => {
 .mm-plan__table col.c-due { width: 148px; }
 .mm-plan__table col.c-to { width: 240px; }
 .mm-plan__table col.c-ops { width: 168px; }
-/* 2.14.0 行动计划：最后一列，和交付标准一样吃剩下的宽度（不定宽），一行一步照原样换行 */
+/* 执行建议（2.14.0 叫「行动计划」）：最后一列，和交付标准一样吃剩下的宽度（不定宽），一行一条照原样换行 */
 .mm-plan__acts { display: block; white-space: pre-wrap; font-size: 12.5px; line-height: 1.6; color: var(--color-text-secondary); }
 .mm-plan__actin { width: 100%; box-sizing: border-box; min-width: 0; padding: 6px 8px; border-radius: var(--mm-ctl-r, 8px); border: 1px solid var(--mm-line, var(--color-border)); background: var(--mm-ctl-bg, var(--color-bg-input)); color: var(--color-text-primary); font: inherit; font-size: 12.5px; line-height: 1.55; resize: vertical; }
 /* 只读时时间 / 下发给都是短文字，多让些宽度给执行事项和交付标准 */
 .mm-plan__table:not(.edit) col.c-due { width: 118px; }
+/* 2.15.0：只读表格里部门 / 下发给 / 日期再收窄些，让执行事项、交付标准、执行建议三列在常见宽度下都放得下（不用左右滚才看到最后一列） */
+.mm-plan__table.ro col.c-due { width: 108px; }
 .mm-plan__start { display: block; font-size: 11.5px; color: var(--color-text-muted); }
 .mm-plan__startin { margin-bottom: 4px; }
-.mm-plan__table.ro col.c-dept { width: 120px; }
+.mm-plan__table.ro col.c-dept { width: 92px; }
 /*
-  2.14.0 加了「行动计划」一列后，只读表格有三列吃剩下的宽度：会议列表展开、方案栏很窄时三列会被挤成一个字宽（竖着排）。
-  给表格一个最小宽度，窄了在表格框里左右滚，不再挤字（框本身 overflow-x: auto）
+  2.14.0 加了「执行建议」（当时叫行动计划）一列后，只读表格有三列吃剩下的宽度：会议列表展开、方案栏很窄时三列会被挤成一个字宽（竖着排）。
+  给表格一个最小宽度，窄了在表格框里左右滚，不再挤字（框本身 overflow-x: auto）。
+  2.15.0：会议列表收起、右侧开着会议助手时方案栏约 715px，最小宽度要低于它，最后一列「执行建议」才不用滚就看得到
 */
-.mm-plan__table.ro { min-width: 780px; }
+.mm-plan__table.ro { min-width: 640px; }
 .mm-plan__table:not(.edit) col.c-to { width: 120px; }
+.mm-plan__table.ro col.c-to { width: 96px; }
 .mm-plan__title { font-weight: 700; }
 .mm-plan__due.late { color: var(--color-danger); font-weight: 600; }
 .mm-plan__ops { display: flex; align-items: center; gap: 6px; }
@@ -927,13 +835,6 @@ onMounted(async () => {
   border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary);
 }
 .mm-plan__projtxt { display: inline-flex; align-items: center; gap: 3px; color: var(--color-text-secondary); font-size: 11.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.mm-plan__ai {
-  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border-radius: 999px; flex: none;
-  border: 1px dashed var(--color-border); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 11px; cursor: pointer;
-}
-.mm-plan__ai i { font-size: 12px; }
-.mm-plan__ai:hover { border-color: color-mix(in srgb, var(--color-brand) 50%, var(--color-border)); color: var(--color-brand); }
-.mm-plan__ai.on { border-style: solid; border-color: color-mix(in srgb, var(--color-brand) 40%, transparent); background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); font-weight: 600; }
 .mm-plan__warn { display: block; font-size: 11px; color: var(--color-warning); }
 .mm-plan__del { color: var(--color-danger); font-size: 16px; }
 .mm-plan__to { min-width: 0; }

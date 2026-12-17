@@ -304,7 +304,7 @@ describe('手机页（H5）', () => {
     expect(m.calls.find((c) => c.action === 'meeting.plan.owner')!.payload).toEqual({ id: 'm1', ownerIds: ['p1', 'p2'] });
   });
 
-  it('行动计划（2.14.0，手机）：方案里能看能改，保存带上；任务详情里有「行动计划」', async () => {
+  it('执行建议（2.14.0 叫行动计划，手机）：方案里能看能改，保存带上；任务详情里有「执行建议」', async () => {
     const base = {
       id: 'm1', projectId: 'pr1', title: '周例会', time: Date.now(), source: 'offline', hostId: 'p1', attendeeIds: ['p1', 'p2'],
       files: [], taskIds: [], topics: [], decisions: [], summaryLines: [], speakers: [], segments: [], confirmations: [],
@@ -318,7 +318,8 @@ describe('手机页（H5）', () => {
     const acts = await waitFor(() => { const l = document.querySelectorAll('textarea.pi-act'); return l.length === 2 ? [...l] as HTMLTextAreaElement[] : null; });
     expect(acts[0]!.value).toBe('1. 催供应商\n2. 安排验收');
     expect(acts[1]!.value).toBe('');
-    expect(document.body.textContent).toContain('行动计划');
+    expect(document.body.textContent).toContain('执行建议');
+    expect(document.body.textContent).not.toContain('行动计划');
     acts[1]!.value = '1. 进场\n2. 调试';
     ($('[data-act="planSave"]') as HTMLElement).click();
     await waitFor(() => m.calls.find((c) => c.action === 'meeting.plan.save'));
@@ -327,19 +328,19 @@ describe('手机页（H5）', () => {
     // 保存后页面自己会重新载入：等它载完再换下一页（不然旧页面的重载画到新页面上）
     await waitFor(() => !acts[1]!.isConnected && document.querySelectorAll('textarea.pi-act').length === 2);
 
-    // 只读（不是任务负责人）：方案卡片里显示行动计划
+    // 只读（不是任务负责人）：方案卡片里显示执行建议
     mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? { ...detail, my: { ...detail.my, isPlanOwner: false } } : null));
     await waitFor(() => document.body.textContent?.includes('2. 安排验收'));
     expect(document.querySelectorAll('textarea.pi-act').length).toBe(0);
 
-    // 任务详情：「行动计划」一块
+    // 任务详情：「执行建议」一块
     const task = {
       id: 't1', title: '设备到货', status: 'not_started', percent: 0, due: '2026-12-01', overdue: false, overdueDays: 0, deptName: '研发部', assigneeName: '赵磊',
       ownerName: '刘洋', ownerId: 'p3', assigneeId: 'p1', standard: '验收单', actions: '1. 催供应商\n2. 安排验收', progressLog: [], events: [], objectionHistory: [],
     };
     mount(MM_APP_JS, '/m?t=tok#/task/t1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'task.get' ? { task, names: {}, can: {} } : null));
     const box = await waitFor(() => $('#task-actions'));
-    expect(box.textContent).toContain('行动计划');
+    expect(box.textContent).toContain('执行建议');
     expect(box.textContent).toContain('1. 催供应商\n2. 安排验收');
   });
 

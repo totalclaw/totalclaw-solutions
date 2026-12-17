@@ -78,7 +78,6 @@ const WORD_LABEL: Record<string, string> = {
   pendingReview: i18nT('进展待审批'),
   overdue: i18nT('逾期'),
   dispatch: i18nT('派发'),
-  support: i18nT('AI分析建议'),
   arbitrate: i18nT('裁决'),
   closeProject: i18nT('结项'),
 };

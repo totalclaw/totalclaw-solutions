@@ -204,7 +204,7 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
     const j = parseLlmJson<any>(raw);
     if (j && Array.isArray(j.items)) {
       const seen = new Set<string>();
-      // 行动计划里的数字只认决议、会议材料里有的（同概述）
+      // 执行建议里的数字只认决议、会议材料里有的（同概述）
       const actionNums = new Set([
         ...allowedNumbers([decisions.map((d) => d.text).join('\n'), decisionMaterial({ decisions, segments: meeting.segments }), `${meeting.title} ${projectLabel}`]),
         ...allowedNumbers(today, { strict: true }),
@@ -263,7 +263,7 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
 }
 
 /**
- * 行动计划（2.14.0）：一行一步、统一编号「1. 」；最多 8 步、每步 160 字。模型给数组或带编号的多行都认；
+ * 执行建议（2.14.0 叫行动计划）：一行一步、统一编号「1. 」；最多 8 步、每步 160 字。模型给数组或带编号的多行都认；
  * 一步里有材料里没有的数字，这一步去掉（同概述的数字核对）。
  */
 export function normActions(v: unknown, allowed: Set<string>): string {
@@ -487,12 +487,12 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
 
     if (typeof op?.standard === 'string') item.standard = truncate(op.standard.trim(), 2000);
 
-    // 2.14.0 行动计划：'' = 清掉；数字只认这句话、会议材料、清单里有的
+    // 执行建议（2.14.0 叫行动计划）：'' = 清掉；数字只认这句话、会议材料、清单里有的
     if (typeof op?.actions === 'string' || Array.isArray(op?.actions)) {
       const a = normActions(op.actions, new Set([...reviseNums, ...allowedNumbers(`${item.title} ${item.standard} ${item.start || ''} ${item.due}`)]));
       if (a) item.actions = a;
       else if (typeof op.actions === 'string' && !op.actions.trim()) delete item.actions;
-      else skipped.push(i18nT('{p0}：行动计划没写出可用的步骤，没改', { p0: label }));
+      else skipped.push(i18nT('{p0}：执行建议没写出可用的内容，没改', { p0: label }));
     }
 
     if (typeof op?.assignee === 'string') {
@@ -616,7 +616,7 @@ function diffPlan(before: MmPlanItem[], after: MmPlanItem[], org: MmOrg): { line
     if (o.deptId !== x.deptId) parts.push(i18nT('责任部门 {p0} → {p1}', { p0: deptName(o.deptId), p1: deptName(x.deptId) }));
     if (o.title !== x.title) parts.push(i18nT('执行事项改为「{p0}」', { p0: truncate(x.title, 40) }));
     if ((o.standard || '') !== (x.standard || '')) parts.push(i18nT('交付标准改了'));
-    if ((o.actions || '') !== (x.actions || '')) parts.push(!o.actions ? i18nT('补上了行动计划') : !x.actions ? i18nT('清掉了行动计划') : i18nT('行动计划改了'));
+    if ((o.actions || '') !== (x.actions || '')) parts.push(!o.actions ? i18nT('补上了执行建议') : !x.actions ? i18nT('清掉了执行建议') : i18nT('执行建议改了'));
     if ((o.start || '') !== (x.start || '')) parts.push(i18nT('开始日期 {p0} → {p1}', { p0: o.start || i18nT('下发当天'), p1: x.start || i18nT('下发当天') }));
     if (o.due !== x.due) parts.push(i18nT('完成时间 {p0} → {p1}', { p0: o.due || '-', p1: x.due }));
     if ((o.assigneeId || '') !== (x.assigneeId || '')) parts.push(i18nT('下发给 {p0} → {p1}', { p0: who(o.assigneeId), p1: who(x.assigneeId) }));

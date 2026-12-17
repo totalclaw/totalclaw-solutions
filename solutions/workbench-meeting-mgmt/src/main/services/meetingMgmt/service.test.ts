@@ -70,8 +70,6 @@ function make(dirName: string, over: Partial<MmExternals> = {}) {
     test: vi.fn(async () => ({ ok: true })),
   };
   const ext: MmExternals = {
-    // AI 任务理解与支持建议（2.1.0）：默认每项给一句，测试里要别的结果时用 over 覆盖
-    generateSupport: vi.fn(async ({ items }: { items: Array<{ key: string; title: string }> }) => Object.fromEntries(items.map((x) => [x.key, `**任务理解**\n${x.title}`]))),
     runMeetingPipeline: fakePipeline(),
     generatePlan: vi.fn(async ({ meeting }) => ({
       generatedAt: clock.now, summary: '按决议拆为 3 项',

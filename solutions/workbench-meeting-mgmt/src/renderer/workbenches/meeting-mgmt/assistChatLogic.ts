@@ -77,7 +77,6 @@ export function actionTitle(a: MmAssistAction): string {
   switch (a.type) {
     case 'nudge': return i18nT('催办「{title}」', { title: a.title });
     case 'dispatch_plan': return i18nT('确认「{title}」的执行方案并下发', { title: a.meetingTitle });
-    case 'plan_support': return i18nT('为「{title}」的执行方案生成AI分析建议', { title: a.meetingTitle });
     case 'link_meeting_projects': return i18nT('修改会议「{title}」关联的项目', { title: a.meetingTitle });
     case 'link_task': return i18nT('修改任务「{title}」的关联', { title: a.taskTitle });
     case 'confirm_speech': return i18nT('确认你在「{title}」的发言', { title: a.meetingTitle });

@@ -397,7 +397,6 @@ describe('执行方案：改好的直接填进清单（还没保存），可撤�
       apply: vi.fn((v) => { items = v.items as typeof items; undoable = true; }),
       undo: vi.fn(() => { undoable = false; }),
       canUndo: () => undoable,
-      runSupport: vi.fn(async () => ({ done: 1, missing: 0 })),
       dispatch: vi.fn(async () => true),
       problemText: () => '',
       ...over,
@@ -441,11 +440,10 @@ describe('执行方案：改好的直接填进清单（还没保存），可撤�
     expect(asst.text()).toContain('你已经离开了执行方案');
   });
 
-  it('确认并下发：先出确认卡，点了才调方案宿主；取消就不做；生成AI分析建议同样先确认', async () => {
+  it('确认并下发：先出确认卡，点了才调方案宿主；取消就不做（2.15.0 起没有「生成AI分析建议」）', async () => {
     bootAs('u1', '李娜');
     const { host } = fakePlan();
-    let kind = 'dispatch_plan';
-    setup({ 'assist.chat': () => ({ kind: 'action', action: kind === 'dispatch_plan' ? { type: 'dispatch_plan', meetingId: 'm1', meetingTitle: '客户沟通会', count: 1 } : { type: 'plan_support', meetingId: 'm1', meetingTitle: '客户沟通会' } }) });
+    setup({ 'assist.chat': () => ({ kind: 'action', action: { type: 'dispatch_plan', meetingId: 'm1', meetingTitle: '客户沟通会', count: 1 } }) });
     const asst = mountIt(MeetingAssistant);
     await say(asst, '确认方案下发吧');
     expect($(asst, 'mm-assistant-action-dispatch_plan').text()).toContain('确认后将生成 1 项任务');
@@ -458,12 +456,7 @@ describe('执行方案：改好的直接填进清单（还没保存），可撤�
     await flushPromises();
     expect(host.dispatch).toHaveBeenCalledTimes(1);
     expect(asst.text()).toContain('方案已确认，任务已下发');
-    kind = 'plan_support';
-    await say(asst, '生成AI分析建议');
-    await $(asst, 'mm-assistant-action-run').trigger('click');
-    await flushPromises();
-    expect(host.runSupport).toHaveBeenCalledTimes(1);
-    expect(asst.text()).toContain('已为 1 项任务生成AI分析建议');
+    expect(asst.text()).not.toContain('生成AI分析建议');
   });
 
   it('下发卡上的条数按现在的清单算：出卡后清单又加了一项，卡上跟着变（独立审查发现）', async () => {
@@ -472,7 +465,7 @@ describe('执行方案：改好的直接填进清单（还没保存），可撤�
     const plan = reactive({ items });
     assistBus.plan = {
       meetingId: 'm1', draft: () => ({ items: plan.items.map((x) => ({ ...x })), summary: '' }), apply: vi.fn(), undo: vi.fn(), canUndo: () => false,
-      runSupport: vi.fn(async () => ({ done: 0, missing: 0 })), dispatch: vi.fn(async () => true), problemText: () => '',
+      dispatch: vi.fn(async () => true), problemText: () => '',
     };
     setup({ 'assist.chat': () => ({ kind: 'action', action: { type: 'dispatch_plan', meetingId: 'm1', meetingTitle: '客户沟通会', count: 1 } }) });
     const asst = mountIt(MeetingAssistant);

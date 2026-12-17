@@ -38,8 +38,6 @@ export interface AssistPlanHost {
   apply(v: { items: MmPlanItem[]; summary: string; changedIds: string[] }): void;
   undo(): void;
   canUndo(): boolean;
-  /** 生成 AI 分析建议（填进清单，不保存）；返回生成了几项、几项没生成 */
-  runSupport(): Promise<{ done: number; missing: number }>;
   /** 确认方案并下发（助手的确认卡就是确认，不再弹一次）；返回是否下发了 */
   dispatch(): Promise<boolean>;
   /** 方案里还有没填完的任务时的说明；没有返回 '' */

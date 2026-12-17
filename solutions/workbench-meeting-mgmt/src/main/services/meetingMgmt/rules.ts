@@ -1258,20 +1258,17 @@ export function sanitizePlanItems(raw: unknown, org: MmOrg, newIdFn: () => strin
       ...(start ? { start } : {}),
       ...(typeof it?.decisionId === 'string' && it.decisionId ? { decisionId: it.decisionId } : {}),
       ...(assigneeId ? { assigneeId } : {}),
-      // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）、AI 支持建议
+      // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）。
+      // 2.15.0 起「AI分析建议」（support）删掉了（用户：「原来 AI分析建议 不要了 删除」）：不再保存，旧方案里的保存一次就没了
       ...(typeof it?.projectId === 'string' ? { projectId: it.projectId } : {}),
-      ...(typeof it?.support === 'string' && it.support.trim() ? { support: it.support.trim().slice(0, MM_SUPPORT_MAX_CHARS) } : {}),
-      // 2.14.0 行动计划（任务清单最后一列）
+      // 执行建议（2.14.0 叫行动计划；任务清单最后一列）
       ...(typeof it?.actions === 'string' && it.actions.trim() ? { actions: it.actions.trim().slice(0, MM_ACTIONS_MAX_CHARS) } : {}),
     };
   });
 }
 
-/** 行动计划的长度上限（字） */
+/** 执行建议（字段名 actions，2.14.0 叫行动计划）的长度上限（字） */
 export const MM_ACTIONS_MAX_CHARS = 2000;
-
-/** AI「任务理解与支持」建议的长度上限（字） */
-export const MM_SUPPORT_MAX_CHARS = 6000;
 
 /** 能不能改方案（任务负责人、方案待确认）：一句话改方案用（2026-12-05） */
 /**
@@ -1334,7 +1331,7 @@ export function confirmPlan(m: MmMeeting, actor: string, projects: MmProject[], 
       ...(it.start && isYmd(it.start) && it.start <= it.due ? { start: it.start } : {}),
       status: 'to_accept', percent: 0, createdAt: now, objectionHistory: [], progressLog: [],
       events: [{ at: now, by: actor, action: 'created' }], reminders: {},
-      ...(it.support?.trim() ? { support: it.support.trim() } : {}),
+      // 2.15.0：不再把 AI分析建议（support）带到任务上，只带执行建议
       ...(it.actions?.trim() ? { actions: it.actions.trim() } : {}),
     };
   });

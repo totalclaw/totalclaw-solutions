@@ -51,30 +51,6 @@
         </div>
       </div>
 
-      <!-- AI分析建议（2.3.0 改名）：平时只露一行入口（AI 生成 / 自己写），点了才展开；展开后是「预览 / 编辑」编辑器，不再是裸文本框 -->
-      <section class="mm-tcd__support" :class="{ open: supportOpen }" data-test="mm-tcd-support">
-        <header>
-          <span><i class="ri-sparkling-2-line" aria-hidden="true"></i>{{ $t('AI分析建议') }}</span>
-          <span class="grow"></span>
-          <button v-if="!supportOpen" type="button" class="ss-btn sm" data-test="mm-tcd-support-write" @click="supportWrite = true; supportOpen = true">
-            <i class="ri-edit-line"></i>{{ $t('自己写') }}
-          </button>
-          <button type="button" class="ss-btn sm" :disabled="genBusy || !form.title.trim()" :title="form.title.trim() ? '' : $t('先填任务名称')" data-test="mm-tcd-support-gen" @click="generate">
-            <i :class="genBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'"></i>{{ form.support ? $t('重新生成') : $t('AI 生成建议') }}
-          </button>
-        </header>
-        <SupportEditor
-          v-if="supportOpen"
-          v-model="form.support"
-          :maxlength="6000"
-          :start-editing="supportWrite"
-          :placeholder="$t('可以让 AI 生成后再改，也可以自己写；不填也能建')"
-          :aria-label="$t('AI分析建议')"
-          data-test="mm-tcd-support-text"
-        />
-        <p v-if="genError" class="ss-note warn"><i class="ri-alert-line"></i>{{ genError }}</p>
-      </section>
-
       <!-- 所属项目 / 会议：直接摆出来，默认空（2.1.1 用户定：不再收成分组）；2.3.0 按名称模糊搜索 -->
       <div class="mm-tcd__cols">
         <div class="ss-field">
@@ -102,11 +78,10 @@
 /**
  * 在任务页直接建任务（2.1.0 需求 4）：所有人都能建；可以不挂项目也不挂会议；建好直接下发给部门负责人（待接收）。
  * 部门负责人不选 = 责任部门的默认负责人（主进程按通讯录 / 记住的下发人挑）。
- * 「AI分析建议」（2.3.0 前叫「任务理解与支持」）可以让 AI 生成（task.support.generate，不保存）再改，随 task.create 一起提交；
- * 2.3.0 编辑器换成「预览 / 编辑」两种（SupportEditor），项目 / 会议 / 部门换成可搜索的选择框（OptionSelect）。
+ * 2.3.0 项目 / 会议 / 部门换成可搜索的选择框（OptionSelect）。2.15.0 删掉「AI分析建议」（用户：「原来 AI分析建议 不要了 删除」）。
  *
  * 渐进式披露（2.1.1）：必填只有名称、截止（已预填）、责任部门。两个负责人都有默认，收成一行选人框；
- * 「AI分析建议」只露入口，点 AI 生成 / 自己写才展开。所属项目 / 会议直接摆出来、默认空；字段旁不放说明小字（用户定）。
+ * 所属项目 / 会议直接摆出来、默认空；字段旁不放说明小字（用户定）。
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import type { MmDept, MmPerson, MmTaskView } from '../../../shared/meetingMgmt/types';
@@ -116,7 +91,6 @@ import PersonSearchSelect from './PersonSearchSelect.vue';
 import DateInput from './DateInput.vue';
 import TermTip from './TermTip.vue';
 import OptionSelect, { type OptionSelectItem } from './OptionSelect.vue';
-import SupportEditor from './SupportEditor.vue';
 import { errorMessage, mm, mmBoot } from './shared';
 import { addDaysYmd, taskDays } from './pagesLogic';
 
@@ -129,8 +103,6 @@ const projects = ref<Array<{ id: string; name: string }>>([]);
 const meetings = ref<Array<{ id: string; title: string }>>([]);
 const busy = ref(false);
 const error = ref('');
-const genBusy = ref(false);
-const genError = ref('');
 
 const ymdOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = ymdOf(new Date());
@@ -140,7 +112,7 @@ const form = reactive({
   title: '', standard: '', start: today, due: inAWeek, deptId: '', assigneeId: '',
   /** 除你以外再加的任务负责人（你自己总在里面，不用选） */
   extraOwnerIds: [] as string[],
-  projectId: '', meetingId: '', support: '',
+  projectId: '', meetingId: '',
 });
 const ownerIds = computed(() => [...new Set([...(meId.value ? [meId.value] : []), ...form.extraOwnerIds])]);
 /** 截止日期最早能选：今天，开始日期在今天之后就从开始日期起 */
@@ -155,9 +127,6 @@ watch(() => form.start, (s, old) => {
 });
 const canSubmit = computed(() => !!form.title.trim() && !!form.due && !!form.deptId && !dateErr.value);
 
-const supportOpen = ref(false);
-/** 点的是「自己写」：编辑器直接进编辑（AI 生成的先看预览） */
-const supportWrite = ref(false);
 const deptOpts = computed<OptionSelectItem[]>(() => depts.value.map((d) => ({ id: d.id, label: d.name })));
 const projectOpts = computed<OptionSelectItem[]>(() => projects.value.map((p) => ({ id: p.id, label: p.name })));
 const meetingOpts = computed<OptionSelectItem[]>(() => meetings.value.map((m) => ({ id: m.id, label: m.title })));
@@ -181,22 +150,6 @@ onMounted(async () => {
   }
 });
 
-async function generate(): Promise<void> {
-  supportOpen.value = true;
-  genBusy.value = true;
-  genError.value = '';
-  try {
-    const r = await mm<{ support: string }>('task.support.generate', {
-      title: form.title, standard: form.standard, due: form.due, deptId: form.deptId, meetingId: form.meetingId,
-    });
-    form.support = r?.support || '';
-  } catch (e) {
-    genError.value = errorMessage(e);
-  } finally {
-    genBusy.value = false;
-  }
-}
-
 async function submit(): Promise<void> {
   busy.value = true;
   error.value = '';
@@ -206,7 +159,6 @@ async function submit(): Promise<void> {
       ...(form.start ? { start: form.start } : {}),
       ...(form.assigneeId ? { assigneeId: form.assigneeId } : {}),
       ownerIds: ownerIds.value, projectId: form.projectId, meetingId: form.meetingId,
-      support: form.support.trim(),
     });
     emit('created', t);
   } catch (e) {
@@ -227,11 +179,6 @@ async function submit(): Promise<void> {
 .mm-tcd__f { display: grid; gap: 4px; align-content: start; font-size: 12.5px; }
 .mm-tcd__f > span { color: var(--color-text-secondary); }
 .mm-tcd__f small { margin: 0; font-size: 12px; }
-.mm-tcd__support { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-4); background: color-mix(in srgb, var(--color-brand) 4%, var(--color-bg-card)); }
-.mm-tcd__support header { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
-.mm-tcd__support header > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
-.mm-tcd__support header > .grow { flex: 1; }
-.mm-tcd__support:not(.open) { padding: 10px 12px; }
 .spin { animation: mm-tcd-spin 1s linear infinite; }
 @keyframes mm-tcd-spin { to { transform: rotate(360deg); } }
 </style>

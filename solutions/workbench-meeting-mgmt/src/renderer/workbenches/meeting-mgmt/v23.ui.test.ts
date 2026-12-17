@@ -3,7 +3,6 @@
  * 会议智能管理 2.3.0 界面（用户 2026-12-09 的 #9–#27）：
  * - 纯逻辑：「改纪要 / 提问」自动判断（中英阿马越）、首页待办「新到的排前面」、会议列表「处理中」永远单独一组放最上面、任务动态时间线；
  * - OptionSelect：按名称模糊搜索、键盘选、清除、多选标签；
- * - SupportEditor（AI分析建议）：有内容先看排好版的预览、点「编辑」才是文本框，外面换了内容回到预览；
  * - （纪要助手的用例 2.5.0 起挪到 assistant25.ui.test.ts：收进了右侧会议助手）
  * - 会议列表：处理中的会议在最上面一组、带进度条，收到处理进度事件就跟着走。
  */
@@ -15,7 +14,6 @@ import type { MmMeeting, MmTodo } from '../../../shared/meetingMgmt/types';
 vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: vi.fn(async () => true), prompt: vi.fn(async () => '') }) }));
 
 import OptionSelect from './OptionSelect.vue';
-import SupportEditor from './SupportEditor.vue';
 import MeetingsTab from './MeetingsTab.vue';
 import { mmBoot, mmNav, resetMmSession } from './shared';
 import { clearPeopleCache, groupMeetingCards, groupTodosByUrgency, lastMeetingId, type MmMeetingCard, type MmMeetingDetail } from './meetingUi';
@@ -153,39 +151,6 @@ describe('OptionSelect（项目 / 会议 / 部门的可搜索下拉）', () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-describe('SupportEditor（AI分析建议）', () => {
-  const TEXT = '**任务理解**\n整理供应商名录\n- [ ] 先问采购部';
-  it('有内容：先是排好版的预览（不露 ** 和 - [ ]）；点「编辑」是文本框，带格式按钮；外面换了内容（AI 重新生成）回到预览', async () => {
-    const w = mountIt(SupportEditor, { modelValue: TEXT, dataTest: 'se' });
-    const rendered = w.find('[data-test="se-rendered"]');
-    expect(rendered.text()).toContain('任务理解');
-    expect(rendered.text()).not.toContain('**');
-    expect(rendered.text()).not.toContain('- [ ]');
-    expect(w.find('textarea').exists()).toBe(false);
-    await w.find('[data-test="se-edit"]').trigger('click');
-    expect((w.find('[data-test="se"]').element as HTMLTextAreaElement).value).toBe(TEXT);
-    expect(w.findAll('.mm-sed__tool').length).toBeGreaterThan(2);
-    await w.find('[data-test="se"]').setValue(`${TEXT}\n补一句`);
-    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([`${TEXT}\n补一句`]);
-    // 正在框里打字时外面的值变了不打断；点了别处（比如「AI 重新生成」按钮）再换内容，回到预览
-    (w.find('[data-test="se"]').element as HTMLTextAreaElement).blur();
-    await w.setProps({ modelValue: '**新的建议**\n重新生成的' });
-    expect(w.find('[data-test="se-rendered"]').text()).toContain('新的建议');
-  });
-
-  it('空的或「自己写」：直接是文本框，光标在框里；没内容时「预览」点不了；AI 生成打开的不抢焦点', async () => {
-    const w = mountIt(SupportEditor, { modelValue: '', startEditing: true, dataTest: 'se' });
-    await flushPromises();
-    expect(w.find('[data-test="se"]').exists()).toBe(true);
-    expect(document.activeElement).toBe(w.find('[data-test="se"]').element);
-    const w2 = mountIt(SupportEditor, { modelValue: '', dataTest: 'se2' });
-    await flushPromises();
-    expect(w2.find('[data-test="se2"]').exists()).toBe(true);
-    expect(document.activeElement).not.toBe(w2.find('[data-test="se2"]').element);
-    expect((w.find('[data-test="se-preview"]').element as HTMLButtonElement).disabled).toBe(true);
-  });
-});
-
 // ─────────────────────────────────────────────────────────────
 function meeting(over: Partial<MmMeeting> = {}): MmMeeting {
   return {

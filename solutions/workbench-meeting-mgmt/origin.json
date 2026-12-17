@@ -294,10 +294,6 @@
       "from": "main/services/meetingMgmt/pipeline/slice.ts"
     },
     {
-      "path": "src/main/services/meetingMgmt/pipeline/support.ts",
-      "from": "main/services/meetingMgmt/pipeline/support.ts"
-    },
-    {
       "path": "src/main/services/meetingMgmt/pipeline/testHelpers.ts",
       "from": "main/services/meetingMgmt/pipeline/testHelpers.ts"
     },
@@ -658,10 +654,6 @@
       "from": "renderer/workbenches/meeting-mgmt/PersonSearchSelect.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/PlanItemSupport.vue",
-      "from": "renderer/workbenches/meeting-mgmt/PlanItemSupport.vue"
-    },
-    {
       "path": "src/renderer/workbenches/meeting-mgmt/PlanPanel.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/PlanPanel.test.ts"
     },
@@ -822,10 +814,6 @@
       "from": "renderer/workbenches/meeting-mgmt/SubmissionCheckAssist.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/SupportEditor.vue",
-      "from": "renderer/workbenches/meeting-mgmt/SupportEditor.vue"
-    },
-    {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/TaskCreateDialog.vue"
     },
@@ -836,10 +824,6 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskDetailPanel.vue",
       "from": "renderer/workbenches/meeting-mgmt/TaskDetailPanel.vue"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/TaskSupportBlock.vue",
-      "from": "renderer/workbenches/meeting-mgmt/TaskSupportBlock.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/TaskTable.vue",
@@ -980,10 +964,6 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/shared.ts",
       "from": "renderer/workbenches/meeting-mgmt/shared.ts"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/supportMd.ts",
-      "from": "renderer/workbenches/meeting-mgmt/supportMd.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/tasks22.ui.test.ts",

@@ -112,7 +112,6 @@ export function flowReplyText(f: FlowFacts, canDo: string[] = []): string {
 
 // i18n-ignore：一句话说的是流程里的哪一步（和用户原话比对）
 const STEP_WORDS: Array<[FlowStep, RegExp]> = [
-  // 「生成任务的AI分析建议」是方案里的分析建议，不是这一步
   ['decide', /(生成任务|拆成?任务|生成(执行)?方案|无需生成|不(需要|用|要)?生成任务|generate (the )?(tasks|plan)|\bno tasks\b)/i],
   ['owner', /(任务负责人|方案负责人|指定负责人|指定.{1,16}(为|当|做|作为)负责人|让.{1,16}(当|做)负责人|\btask owners?\b|\bplan owners?\b)/i],
   ['plan_confirm', /(确认方案|方案.{0,4}确认|确认并下发|下发方案|方案.{0,4}下发|\bconfirm (the )?plan\b|\bdispatch\b)/i],

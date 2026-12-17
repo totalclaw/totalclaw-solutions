@@ -149,7 +149,6 @@
                 <p v-else-if="msg.note" class="mm-asst__quote">{{ msg.note }}</p>
               </template>
               <p v-else-if="msg.reply.action.type === 'dispatch_plan'" class="mm-asst__meta">{{ $t('确认后将生成 {n} 项任务，按「下发给」一栏下发，方案不能再改。', { n: liveCount(msg.reply.action) }) }}</p>
-              <p v-else-if="msg.reply.action.type === 'plan_support'" class="mm-asst__meta">{{ $t('逐项写任务理解与支持建议，填进任务清单（还没保存），任务多时要一两分钟。') }}</p>
               <p v-else-if="msg.reply.action.type === 'link_meeting_projects'" class="mm-asst__meta">
                 {{ $t('关联的项目：{a} → {b}', { a: msg.reply.action.beforeNames.join($t('、')) || '-', b: msg.reply.action.projectNames.join($t('、')) || '-' }) }}
               </p>
@@ -312,7 +311,7 @@ const notif = useNotificationStore();
 
 const LINK_ICON: Record<string, string> = { meeting: 'ri-calendar-event-line', task: 'ri-task-line', project: 'ri-folder-2-line', dept: 'ri-team-line' };
 const ACTION_ICON: Record<MmAssistAction['type'], string> = {
-  nudge: 'ri-notification-3-line', dispatch_plan: 'ri-send-plane-line', plan_support: 'ri-lightbulb-flash-line', link_meeting_projects: 'ri-links-line', link_task: 'ri-links-line',
+  nudge: 'ri-notification-3-line', dispatch_plan: 'ri-send-plane-line', link_meeting_projects: 'ri-links-line', link_task: 'ri-links-line',
   confirm_speech: 'ri-check-double-line', approve_minutes: 'ri-shield-check-line', review_progress: 'ri-checkbox-circle-line', handle_objection: 'ri-scales-3-line',
   create_task: 'ri-send-plane-line', create_meeting: 'ri-calendar-event-line', create_project: 'ri-folder-add-line', assign_task: 'ri-user-shared-line',
   accept_task: 'ri-checkbox-circle-line', update_progress: 'ri-progress-5-line', set_task_start: 'ri-calendar-2-line', request_change: 'ri-question-answer-line',
@@ -357,7 +356,6 @@ const examples = computed(() => {
     for (const op of assistPageOps.value.filter((x) => !x.people).slice(0, 2)) out.push({ text: op.label, icon: 'ri-cursor-line', tool: 'page_action' });
     if (bus.plan) {
       edit(i18nT('把第一项拆成两项'), 'revise_plan');
-      edit(i18nT('生成AI分析建议'), 'plan_support', 'ri-lightbulb-flash-line');
     }
     ask(i18nT('会上定了哪些事？'), 'ask_meeting');
     ask(i18nT('谁负责什么、什么时候完成？'), 'ask_meeting');
@@ -532,7 +530,6 @@ function actionButton(a: MmAssistAction): string {
   switch (a.type) {
     case 'nudge': return i18nT('催一下');
     case 'dispatch_plan': return i18nT('确认并下发');
-    case 'plan_support': return i18nT('生成');
     case 'confirm_speech': return i18nT('确认发言');
     case 'approve_minutes': return a.stale ? i18nT('仍然审核通过') : i18nT('审核通过');
     case 'review_progress': return a.decision === 'approve' ? i18nT('通过') : i18nT('驳回');
@@ -895,16 +892,6 @@ async function runAction(msg: AssistMsg): Promise<void> {
         if (problem) throw new Error(problem);
         if (!(await host.dispatch())) { msg.status = 'proposed'; return; }
         msg.result = i18nT('方案已确认，任务已下发');
-        break;
-      }
-      case 'plan_support': {
-        const host = bus.plan;
-        if (host?.meetingId !== a.meetingId) throw new Error(i18nT('先打开这场会议的执行方案再生成'));
-        const res = await host.runSupport();
-        if (!res.done) throw new Error(i18nT('AI 没有生成出建议，请稍后再试'));
-        msg.result = res.missing
-          ? i18nT('已为 {n} 项任务生成AI分析建议（{m} 项没生成出来），填进了任务清单，还没保存', { n: res.done, m: res.missing })
-          : i18nT('已为 {n} 项任务生成AI分析建议，填进了任务清单，还没保存', { n: res.done });
         break;
       }
       case 'link_meeting_projects':

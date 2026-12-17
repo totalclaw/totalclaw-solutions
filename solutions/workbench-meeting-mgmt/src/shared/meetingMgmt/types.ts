@@ -384,11 +384,10 @@ export interface MmPlanItem {
    * 只能选会议关联的项目之一
    */
   projectId?: string;
-  /** AI「任务理解与支持」建议（Markdown；方案里点按钮生成、可改，下发时随任务带给接收人） */
-  support?: string;
   /**
-   * 行动计划（2.14.0，用户「默认在任务清单的最后一列增加行动计划」）：几步具体做法，一行一步（「1. …」）。
-   * 生成方案时 AI 默认写好；手动编辑、会议助手都能改；下发时随任务带给接收人
+   * 执行建议（任务清单最后一列；2.14.0 叫「行动计划」，2.15.0 用户改名）：几条具体做法，一行一条（「1. …」）。
+   * 生成方案时 AI 写好；手动编辑、会议助手都能改；下发时随任务带给接收人。
+   * 2.15.0 删掉了原来的「AI分析建议」（support：按钮 + 弹窗、助手整批生成、新建任务里的 AI 生成）——旧数据里的 support 不再读
    */
   actions?: string;
 }
@@ -586,9 +585,7 @@ export interface MmTask {
   pendingProgress?: MmProgressSubmission;
   /** 被驳回的进展（留着给提交的人看原因） */
   rejectedProgress?: MmProgressSubmission[];
-  /** AI「任务理解与支持」建议（Markdown；随任务下发，在任务详情里单独一块显示） */
-  support?: string;
-  /** 行动计划（2.14.0，从方案带过来；一行一步） */
+  /** 执行建议（2.14.0 叫行动计划；从方案带过来，一行一条）。2.15.0 起不再有「AI分析建议」（support） */
   actions?: string;
   acceptedAt?: number;
   doneAt?: number;
@@ -1160,7 +1157,7 @@ export interface MmAssistBoardAnswer {
 export type MmAssistTool =
   | 'ask_meeting' | 'ask_overall'
   | 'revise_minutes' | 'revise_transcript' | 'revise_plan' | 'revise_summary'
-  | 'nudge' | 'dispatch_plan' | 'plan_support' | 'link_meeting_projects' | 'link_task'
+  | 'nudge' | 'dispatch_plan' | 'link_meeting_projects' | 'link_task'
   /** 2.6.0：只对正在看的会议 / 任务，出确认卡、点了才执行 */
   | 'confirm_speech' | 'approve_minutes' | 'review_progress' | 'handle_objection'
   /** 2.13.0：建任务 / 会议 / 项目（在哪个页签都能用） */
@@ -1229,7 +1226,6 @@ export interface MmAssistPlanRevision {
 export type MmAssistAction =
   | { type: 'nudge'; followupId: string; title: string; targetNames: string[]; hint: string; facts: string[]; message: string }
   | { type: 'dispatch_plan'; meetingId: string; meetingTitle: string; count: number }
-  | { type: 'plan_support'; meetingId: string; meetingTitle: string }
   | { type: 'link_meeting_projects'; meetingId: string; meetingTitle: string; projectIds: string[]; projectNames: string[]; beforeNames: string[] }
   | { type: 'link_task'; taskId: string; taskTitle: string; projectId?: string; projectName?: string; meetingId?: string; meetingTitle?: string }
   /** 确认本人发言（2.6.0）：rev = 建卡时看到的版本，主持人之后又改过就不让确认 */

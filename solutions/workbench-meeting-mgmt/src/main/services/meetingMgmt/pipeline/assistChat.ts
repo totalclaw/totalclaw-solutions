@@ -51,8 +51,7 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
   ask_overall: { name: 'ask_overall', use: 'answer a question about the user\'s meetings, tasks and projects in general (progress, who does what, what is overdue, what to do next).' },
   revise_minutes: { name: 'revise_minutes', use: 'change the summary or the topic grouping of the meeting minutes the user is looking at.' },
   revise_transcript: { name: 'revise_transcript', use: 'fix the wording of what people said in the meeting transcript (wrong words, typos, missing words).' },
-  revise_plan: { name: 'revise_plan', use: 'change the contents of the task list (任务清单) of the execution plan the user is looking at: add, remove, merge or split tasks; change departments, who a task is sent to (下发给 / 交给 someone, also for all tasks of a department or all tasks at once), start / due dates, deliverables, and the action plan column (行动计划 / 行动建议: write, fill in or change the steps). Any change to what is in the list, for one task or many, is this tool, not assign_task (tasks already sent out) and not dispatch_plan (sends the whole list out).' },
-  plan_support: { name: 'plan_support', use: 'generate the AI analysis suggestions for the tasks in the execution plan.' },
+  revise_plan: { name: 'revise_plan', use: 'change the contents of the task list (任务清单) of the execution plan the user is looking at: add, remove, merge or split tasks; change departments, who a task is sent to (下发给 / 交给 someone, also for all tasks of a department or all tasks at once), start / due dates, deliverables, and the execution suggestion column (执行建议, also called 行动计划 / 行动建议: write, fill in or change it). Any change to what is in the list, for one task or many, is this tool, not assign_task (tasks already sent out) and not dispatch_plan (sends the whole list out).' },
   revise_summary: { name: 'revise_summary', use: 'change the project summary report the user is looking at.' },
   nudge: { name: 'nudge', use: 'remind (chase) people who have not yet done something the user is waiting for (see the follow-up list in the context).', args: '{ "item": <follow-up ref F1, F2 …> }' },
   dispatch_plan: { name: 'dispatch_plan', use: 'confirm the execution plan and send the tasks out to the people now (「确认方案并下发」). Saying who a task should go to (「下发给 / 交给 某人」) is revise_plan, not this.' },
@@ -120,14 +119,14 @@ const PLAN_ITEM = /(第\s*[\d一二三四五六七八九十两]+\s*(项|条)|(�
  * 2.14.0 改任务清单里的内容（用户截图：「销售部的任务都下发给张晶晶」「再增加一列行动建议」被回「这个我做不了」——
  * 模型没把这两句当改方案；关键词兜底还把「下发给某人」当成确认整份方案下发、把「交给某人」当成改派已经下发的任务）。
  * 认法：说到清单里的一样东西（下发给谁 / 开始完成时间 / 交付标准 / 执行事项 / 责任部门），又说了是哪些任务（某部门的、所有、都、每项、第几项、清单里）；
- * 说到「行动计划 / 行动建议」或「一列」本身就是清单里的东西。只在方案能改（有 revise_plan）时用；问句、「确认方案并下发」不算。
+ * 说到「执行建议（2.14.0 叫行动计划）/ 行动建议」或「一列」本身就是清单里的东西。只在方案能改（有 revise_plan）时用；问句、「确认方案并下发」不算。
  */
 // i18n-ignore：和用户原话比对
 const PLAN_FIELD = /((?<!一)下发给|交给|派给|分给|转给|改派给?|指派给|由\s*[^，,。；;\s]{1,10}?\s*来?\s*负责(?!人)|完成时间|截止|开始(日期|时间)|交付标准|执行事项|责任部门|推迟|延后|提前|往后(推|挪)|拆(成|细|分)|合并|\bassign(ee)?\b|\bdue\b|\bdeadline\b|\bpostpone\b)/i;
 // i18n-ignore：说的是哪些任务
 const PLAN_SCOPE = /(任务|事项|清单|方案|这几项|这些|所有|全部|都|每\s*一?\s*(项|条)|各项|第\s*[\d一二三四五六七八九十两]+\s*(项|条)|\b(all|every|each)\b|\btasks?\b|\bitems?\b)/i;
-// i18n-ignore：清单里的一列（「行动计划」「行动建议」「再加一列…」）
-const PLAN_COLUMN = /(行动\s*(计划|建议|方案|步骤)|[一新]\s*列|这一列|那一列|最后一列|\baction (plan|steps)\b|\bcolumn\b)/i;
+// i18n-ignore：清单里的一列（「执行建议」「行动计划」「行动建议」「再加一列…」）
+const PLAN_COLUMN = /(执行\s*建议|行动\s*(计划|建议|方案|步骤)|[一新]\s*列|这一列|那一列|最后一列|\baction (plan|steps)\b|\bcolumn\b)/i;
 // i18n-ignore：「确认方案并下发」「下发吧」「把方案下发出去」——整份方案发出去；「下发给某人」不是
 const DISPATCH_ALL = /(确认\s*(方案|并下发|下发)|^(请|那就|就|直接)?\s*(把)?\s*(方案|清单|任务)?\s*(都|全部)?\s*(下发|派发)\s*(吧|出去|下去|了吧)?\s*[。.!！]?$)/;
 export function saysPlanEdit(text: string): boolean {
@@ -171,7 +170,6 @@ export function heuristicTool(message: string, available: readonly MmAssistTool[
     if (has('approve_minutes') && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return 'approve_minutes';
     if (has('handle_objection') && (/(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t) || (request && saysCancelTask(t)))) return 'handle_objection';
     if (has('review_progress') && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return 'review_progress';
-    if (has('plan_support') && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return 'plan_support';
     if (has('link_meeting_projects') && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return 'link_meeting_projects';
     if (has('link_task') && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return 'link_task';
     // 2.13.0：要办事的祈使句 —— 方案里的某一项、明确说了改哪样东西的修改先认，再看建任务 / 会议 / 项目、按名字办事
@@ -231,7 +229,7 @@ export async function routeAssist(i: {
   const ask = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } =>
     ({ tool: heuristicTool(msg, tools.filter((x) => ASK_TOOLS.has(x))) ?? tools.find((x) => ASK_TOOLS.has(x)) ?? 'none', args: {}, viaModel: false });
   if (!tools.length) return { tool: 'none', args: {}, viaModel: false };
-  // 2.14.0：方案能改时，说的是任务清单里的内容（下发给谁、时间、交付标准、行动计划、加一列…）→ 改方案，不问模型（和人在清单里改一样，不因模型挑错回「做不了」）
+  // 2.14.0：方案能改时，说的是任务清单里的内容（下发给谁、时间、交付标准、执行建议、加一列…）→ 改方案，不问模型（和人在清单里改一样，不因模型挑错回「做不了」）
   if (tools.includes('revise_plan') && saysPlanEdit(msg)) return { tool: 'revise_plan', args: {}, viaModel: false };
   // 话里就是页面上某个按钮的说法：直接点（和人点一样，不必等模型；用户截图「生成任务」被当成问会议原话）
   const pressed = button();

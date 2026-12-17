@@ -1,5 +1,5 @@
 /**
- * 会议智能管理 2.14.0：任务清单最后一列「行动计划」+ 会议助手能改任务清单里的内容。
+ * 会议智能管理 2.14.0：任务清单最后一列「行动计划」（2.15.0 改名「执行建议」）+ 会议助手能改任务清单里的内容。
  *
  * 用户 2026-12-17（截图）：在方案页对会议助手说「销售部的任务都下发给张晶晶」「再增加一列行动建议」，两句都回「这个我做不了」——
  * 「会议助手可以操作执行清单里的内容，并且默认在任务清单的最后一列增加行动计划。」
@@ -48,7 +48,7 @@ describe('normActions：一行一步、统一编号', () => {
   });
 });
 
-describe('生成方案：默认写好行动计划', () => {
+describe('生成方案：默认写好执行建议', () => {
   it('模型给的 actions 进每一项；编的数字那一步去掉；没给的不硬塞', async () => {
     const llm = async () => JSON.stringify({
       summary: '共 2 项任务。',
@@ -61,15 +61,15 @@ describe('生成方案：默认写好行动计划', () => {
     expect(plan.items[0]!.actions).toBe('1. 列出 3 家经销商名单\n2. 逐家约时间拜访');
     expect(plan.items[1]!.actions).toBeUndefined();
   });
-  it('提示词要求写 actions（行动计划）', async () => {
+  it('提示词要求写 actions（执行建议）', async () => {
     let prompt = '';
     await generatePlan({ meeting: meeting(['销售部拜访经销商']), project, org: org(), today, llm: async (p) => { prompt = p; return null; } });
     expect(prompt).toContain('"actions": [<step>, ...]');
-    expect(prompt).toContain('action plan (行动计划)');
+    expect(prompt).toContain('execution suggestion (执行建议)');
   });
 });
 
-describe('对话改方案：行动计划能写、能改、能清', () => {
+describe('对话改方案：执行建议能写、能改、能清', () => {
   const run = (ops: unknown[], instruction = '照着改') => revisePlan({ items: items(), summary: 's', instruction, org: org(), today, llm: async () => JSON.stringify({ ops }) });
   it('update 补上 / 改写 / 清掉；add 带上；改动说明里写明', async () => {
     const r = await run([
@@ -81,20 +81,20 @@ describe('对话改方案：行动计划能写、能改、能清', () => {
     expect(r.items[0]!.actions).toBe('1. 整理客户名单\n2. 按成交额排序');
     expect(r.items[1]!.actions).toBeUndefined();
     expect(r.items[3]).toMatchObject({ title: '准备报价单', actions: '1. 收集价格\n2. 出报价单' });
-    expect(r.changes.join('\n')).toContain('补上了行动计划');
-    expect(r.changes.join('\n')).toContain('清掉了行动计划');
-    expect(diffPlanItems(items(), items().map((x) => (x.id === 'pi2' ? { ...x, actions: '1. 新步骤' } : x)), org())).toEqual([expect.stringContaining('行动计划改了')]);
+    expect(r.changes.join('\n')).toContain('补上了执行建议');
+    expect(r.changes.join('\n')).toContain('清掉了执行建议');
+    expect(diffPlanItems(items(), items().map((x) => (x.id === 'pi2' ? { ...x, actions: '1. 新步骤' } : x)), org())).toEqual([expect.stringContaining('执行建议改了')]);
   });
   it('写不出可用步骤（全是编的数字）：不改，说明原因', async () => {
     const r = await run([{ op: 'update', no: 1, actions: ['签下 99 个订单'] }]);
     expect(r.items[0]!.actions).toBeUndefined();
-    expect(r.skipped.join('\n')).toContain('行动计划没写出可用的步骤');
+    expect(r.skipped.join('\n')).toContain('执行建议没写出可用的内容');
   });
-  it('模型看得到现有的行动计划，提示词说明「行动建议 / 行动计划」那一列是 actions、别的新列不加', async () => {
+  it('模型看得到现有的执行建议，提示词说明「执行建议 / 行动建议 / 行动计划」那一列是 actions、别的新列不加', async () => {
     let prompt = '';
     await revisePlan({ items: items(), summary: 's', instruction: '再增加一列行动建议', org: org(), today, llm: async (p) => { prompt = p; return JSON.stringify({ ops: [] }); } });
     expect(prompt).toContain('1. 收集订单预测 / 2. 测算产能');
-    expect(prompt).toContain('行动建议 / 行动计划');
+    expect(prompt).toContain('执行建议 / 行动建议 / 行动计划');
     expect(prompt).toContain('Asked for any other new column: make no operations');
     expect(prompt).toContain('applies to EVERY item in that group');
   });
@@ -130,9 +130,9 @@ describe('整组改「下发给」：代码按部门 / 全部逐项改，不问�
 });
 
 describe('路由：方案能改时，说的是任务清单里的内容就改方案', () => {
-  const tools: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_plan', 'plan_support', 'dispatch_plan', 'page_action', 'create_task', 'assign_task', 'nudge'];
+  const tools: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_plan', 'dispatch_plan', 'page_action', 'create_task', 'assign_task', 'nudge'];
   const PLAN_EDITS = [
-    '销售部的任务都下发给张晶晶', '再增加一列行动建议', '把销售部的任务都交给张晶晶', '所有任务都下发给张晶晶', '给每项任务补上行动计划',
+    '销售部的任务都下发给张晶晶', '再增加一列行动建议', '把销售部的任务都交给张晶晶', '所有任务都下发给张晶晶', '给每项任务补上行动计划', '再增加一列执行建议', '给每项任务补上执行建议',
     '第2项的行动计划改成先摸底再出方案', '把研发部的完成时间都推迟一周', '销售部的任务由张晶晶负责', 'Add an action plan column',
   ];
   const NOT_EDITS = [
@@ -153,7 +153,8 @@ describe('路由：方案能改时，说的是任务清单里的内容就改方�
     for (const m of NOT_EDITS) expect(saysPlanEdit(m), m).toBe(false);
     expect(heuristicTool('确认方案并下发', tools)).toBe('dispatch_plan');
     expect(heuristicTool('催一下销售部确认方案', tools)).toBe('nudge');
-    expect(heuristicTool('生成任务的AI分析建议', tools)).toBe('plan_support');
+    // 2.15.0：「AI分析建议」删掉了，不再有 plan_support
+    expect(heuristicTool('生成任务的AI分析建议', tools)).not.toBe('revise_plan');
   });
   it('方案不能改（没有 revise_plan）时不抢：照原来的路走', async () => {
     const noPlan: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'assign_task'];
@@ -170,7 +171,7 @@ describe('路由：方案能改时，说的是任务清单里的内容就改方�
   });
 });
 
-describe('保存与下发：行动计划跟着走', () => {
+describe('保存与下发：执行建议跟着走', () => {
   it('保存时留下（去首尾空白、超长截断）；确认下发后任务上带着', () => {
     const o = org();
     const saved = R.sanitizePlanItems([

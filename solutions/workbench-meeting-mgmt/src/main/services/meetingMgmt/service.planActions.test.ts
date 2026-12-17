@@ -79,7 +79,7 @@ describe('用户截图：方案页上对会议助手说改任务清单', () => {
     expect(r.kind).toBe('plan');
     expect(reviseAsked(f.prompts)).toBe(true);
     expect(r.revision.items.map((x: any) => x.actions)).toEqual(Array(3).fill('1. 对照决议拆出要做的事\n2. 排出时间表\n3. 按交付标准自查后提交'));
-    expect(r.revision.changes.filter((x: string) => x.includes('补上了行动计划'))).toHaveLength(3);
+    expect(r.revision.changes.filter((x: string) => x.includes('补上了执行建议'))).toHaveLength(3);
   });
 
   it('草稿里已有的行动计划：助手改别的（下发给谁）时不丢', async () => {

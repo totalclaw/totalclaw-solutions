@@ -156,12 +156,11 @@
           <p class="pre">{{ task.standard || '—' }}</p>
           <SubmissionCheckAssist v-if="canAcceptCheck" :task-id="taskId" data-test="mm-td-accept-check" />
         </section>
-        <!-- 2.14.0 行动计划：从执行方案带过来（一行一步） -->
+        <!-- 执行建议（2.14.0 叫「行动计划」）：从执行方案带过来（一行一条）。2.15.0 删掉「AI分析建议」一块 -->
         <section v-if="task.actions?.trim()" class="mm-td__sec" data-test="mm-td-actionplan">
-          <h4>{{ $t('行动计划') }}</h4>
+          <h4>{{ $t('执行建议') }}</h4>
           <p class="pre">{{ task.actions }}</p>
         </section>
-        <TaskSupportBlock :text="task.support" />
 
         <!-- ③ 现在要处理的：待审批的进展、立着的驳回、处理中的异议、正在填的表单（按钮都在底部操作条里） -->
         <section v-if="hasNow" class="mm-td__now" data-test="mm-td-now">
@@ -331,7 +330,7 @@
  * 任务详情（任务页弹窗里）。2.3.0 信息组织（用户 2026-12-09 定）：
  *  ① 概要：归属路径（项目 › 会议 › 任务）、状态 / 逾期 / 待审批（悬停有一句话说明）、标题、
  *     三个角色（任务负责人人多时一行摆两位、其余收成 +N）、起止日期、所属项目与来源会议、当前进度；
- *  ② 参考信息：交付标准、AI分析建议 —— 处理动作要在看完这些之后做，所以排在它们后面；
+ *  ② 参考信息：交付标准、执行建议 —— 处理动作要在看完这些之后做，所以排在它们后面；
  *  ③ 现在要处理的：待审批的进展、立着的驳回、处理中的异议、正在填的表单（只有要填的内容）；
  *  ④ 动态：下发、接收、进度、驳回、指派、催办、异议与变更合成一条时间线，新的在前，默认看最近几条；
  *  ⑤ 底部固定操作条：这个任务上所有能点的按钮（动作、表单的提交 / 取消、异议的处理），不夹在信息流里。
@@ -343,7 +342,6 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { MmObjection, MmProgressSubmission, MmTaskStatus, MmTaskView } from '../../../shared/meetingMgmt/types';
 import ProgressAttachments from './ProgressAttachments.vue';
 import ProgressAttachInput, { type ProgressAttachSnapshot } from './ProgressAttachInput.vue';
-import TaskSupportBlock from './TaskSupportBlock.vue';
 import { listSeparator, t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
 import ObjectionPanel from './ObjectionPanel.vue';

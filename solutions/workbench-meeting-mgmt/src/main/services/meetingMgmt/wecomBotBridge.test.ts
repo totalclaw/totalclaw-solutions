@@ -25,7 +25,7 @@ function setup(opts: { tasks?: MmTaskView[]; draft?: Partial<MmAssistProgressDra
   const calls: Call[] = [];
   const statuses: Array<[string, string | undefined]> = [];
   const tasks: MmTaskView[] = opts.tasks ?? [
-    task({ id: 't1', title: '主控芯片到货跟踪', status: 'in_progress', percent: 30, standard: '到货 200 套，附验收单', support: '**怎么做**：先联系供应商' }),
+    task({ id: 't1', title: '主控芯片到货跟踪', status: 'in_progress', percent: 30, standard: '到货 200 套，附验收单', actions: '1. **先**联系供应商' }),
     task({ id: 't2', title: '样机测试报告', status: 'to_accept', due: '2026-12-25' }),
     task({ id: 't3', title: '供应商对账', status: 'not_started' }),
   ];
@@ -116,8 +116,10 @@ describe('列表与编号', () => {
     const bg = await s.say('背景 1');
     expect(s.acts('task.get').at(-1)!.payload).toEqual({ id: 't1' });
     expect(bg).toContain('到货 200 套，附验收单');
-    expect(bg).toContain('AI分析建议');
-    expect(bg).toContain('先联系供应商');
+    // 2.15.0：「AI分析建议」删掉了，带的是执行建议
+    expect(bg).toContain('执行建议');
+    expect(bg).not.toContain('AI分析建议');
+    expect(bg).toContain('联系供应商');
     // 中文编号、编号在前
     expect(await s.say('第三个的要求')).toContain('「供应商对账」');
     expect(s.acts('task.get').at(-1)!.payload).toEqual({ id: 't3' });
@@ -141,8 +143,8 @@ describe('列表与编号', () => {
     expect(s.acts('task.get').at(-1)!.payload).toEqual({ id: 't2' });
   });
 
-  it('任务理解与支持很长：整条回复不超过企微 markdown 上限', async () => {
-    const s = setup({ tasks: [task({ id: 't1', title: '长任务', support: '很长的建议'.repeat(5000) })] });
+  it('执行建议很长：整条回复不超过企微 markdown 上限', async () => {
+    const s = setup({ tasks: [task({ id: 't1', title: '长任务', actions: '很长的建议'.repeat(5000) })] });
     const r = (await s.say('背景'))!;
     expect(Buffer.byteLength(r, 'utf8')).toBeLessThanOrEqual(AIBOT_MARKDOWN_MAX_BYTES);
     expect(r).toContain('「长任务」');
@@ -489,9 +491,9 @@ describe('审查补的几道闸（2.2.0）', () => {
     expect(s.acts('task.progress')).toHaveLength(1);
   });
 
-  it('别人写的标题 / 交付标准 / AI 建议里的链接和 @：换成全角，不会变成可点的链接或真 @ 人', async () => {
+  it('别人写的标题 / 交付标准 / 执行建议里的链接和 @：换成全角，不会变成可点的链接或真 @ 人', async () => {
     const s = setup({
-      tasks: [task({ id: 't1', title: '点[这里](http://evil.example) <@all>', status: 'in_progress', standard: '见 [文档](http://x.example)\n第二行 <@zhao>', support: '**怎么做**：打开 [链接](http://y.example)' })],
+      tasks: [task({ id: 't1', title: '点[这里](http://evil.example) <@all>', status: 'in_progress', standard: '见 [文档](http://x.example)\n第二行 <@zhao>', actions: '1. **怎么做**：打开 [链接](http://y.example)' })],
     });
     const list = await s.say('我的任务');
     expect(list).not.toMatch(/\[这里\]\(|<@all>/);

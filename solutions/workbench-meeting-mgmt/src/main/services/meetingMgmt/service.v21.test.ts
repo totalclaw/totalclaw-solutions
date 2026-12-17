@@ -33,7 +33,6 @@ function make(dir: string, ext: Partial<MmExternals> = {}) {
   const base: Partial<MmExternals> = {
     startScheduler: vi.fn(() => () => {}),
     seal: { can: () => true, seal: (s: string) => `S:${s}`, unseal: (s: string) => s.slice(2) },
-    generateSupport: vi.fn(async ({ items }: any) => Object.fromEntries(items.map((x: any) => [x.key, `**任务理解**\n${x.title}\n**怎么做**\n1. 第一步`]))),
   };
   const svc = new MeetingMgmtService({ store, llm: async () => null, emit: () => {}, now: () => clock.now, ext: { ...base, ...ext }, logger: { warn: vi.fn(), info: vi.fn() } });
   const call = <R = any>(actor: string, action: string, payload: unknown = {}, origin: 'pc' | 'mobile' = 'pc'): Promise<R> => svc.dispatch(actor, action, payload, origin) as Promise<R>;
@@ -355,31 +354,27 @@ describe('需求 3：看板', () => {
   });
 });
 
-describe('需求 1：AI 任务理解与支持建议', () => {
+describe('2.15.0：「AI分析建议」删掉了（用户：「原来 AI分析建议 不要了 删除」）', () => {
   const t = make('support');
   beforeAll(async () => { await t.call('linxiao', 'boot'); });
 
-  it('方案里整批 / 单项生成：只返回建议、不保存；保存方案和下发时带上', async () => {
+  it('没有生成 AI分析建议的操作了；方案里带来的旧 support 保存时丢掉、下发不带，执行建议照常带', async () => {
     const { m0, owner } = planMeeting(t);
-    const r = await t.call<any>(owner, 'meeting.plan.support', { id: m0.id });
-    expect(Object.keys(r.supports).sort()).toEqual(m0.plan!.items.map((x: any) => x.id).sort());
-    expect(r.missing).toEqual([]);
-    expect(t.store.read().meetings.find((x) => x.id === m0.id)!.plan!.items.every((x) => !x.support)).toBe(true);
-    const one = await t.call<any>(owner, 'meeting.plan.support', { id: m0.id, ids: [m0.plan!.items[0]!.id] });
-    expect(Object.keys(one.supports)).toEqual([m0.plan!.items[0]!.id]);
-    await expect(t.call('qiancheng', 'meeting.plan.support', { id: m0.id })).rejects.toThrow('只有任务负责人');
-    const items = m0.plan!.items.map((x: any) => ({ ...x, support: r.supports[x.id] }));
+    await expect(t.call(owner, 'meeting.plan.support', { id: m0.id })).rejects.toThrow('未知操作');
+    await expect(t.call('hejing', 'task.support.generate', { title: '盘点仓库', deptId: 'd_pur' })).rejects.toThrow('未知操作');
+    const items = m0.plan!.items.map((x: any, k: number) => ({ ...x, support: '**任务理解**\n旧的', ...(k === 0 ? { actions: '1. 先对齐口径' } : {}) }));
     await t.call(owner, 'meeting.plan.save', { id: m0.id, items });
+    const saved = t.store.read().meetings.find((x) => x.id === m0.id)!.plan!.items as any[];
+    expect(saved.some((x) => 'support' in x)).toBe(false);
+    expect(saved[0].actions).toBe('1. 先对齐口径');
     await t.call(owner, 'meeting.plan.confirm', { id: m0.id });
-    const tasks = t.store.read().tasks.filter((x) => x.meetingId === m0.id);
-    expect(tasks.every((x) => x.support && x.support.includes('**任务理解**'))).toBe(true);
-    expect((await t.call<any>(tasks[0]!.assigneeId, 'task.get', { id: tasks[0]!.id })).task.support).toContain('怎么做');
+    const tasks = t.store.read().tasks.filter((x) => x.meetingId === m0.id) as any[];
+    expect(tasks.some((x) => 'support' in x)).toBe(false);
+    expect(tasks.find((x) => x.planItemId === saved[0].id).actions).toBe('1. 先对齐口径');
   });
 
-  it('直接建任务时生成：返回文字；AI 没出结果时说清楚', async () => {
-    expect((await t.call<any>('hejing', 'task.support.generate', { title: '盘点仓库', deptId: 'd_pur' })).support).toContain('盘点仓库');
-    const t2 = make('support-empty', { generateSupport: vi.fn(async () => ({})) });
-    await t2.call('linxiao', 'boot');
-    await expect(t2.call('hejing', 'task.support.generate', { title: '盘点仓库' })).rejects.toThrow('AI 没有生成出建议');
+  it('直接建任务：传了 support 也不存', async () => {
+    const r = await t.call<any>('hejing', 'task.create', { title: '盘点仓库', due: '2027-01-10', deptId: 'd_pur', support: '**任务理解**' });
+    expect('support' in (t.store.read().tasks.find((x) => x.id === r.id) as any)).toBe(false);
   });
 });

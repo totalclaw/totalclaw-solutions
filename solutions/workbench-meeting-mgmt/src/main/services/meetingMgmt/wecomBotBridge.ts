@@ -14,7 +14,7 @@
  *   「收到」「接收」「接收 2」               → 只有一项待接收或给了编号 → 先说要做什么，回「确认」才 task.accept
  *   带进展意思的话（%、进度、完成、做了、搞定、还差…），可带编号「2 做完了」「第二个进度 60%」
  *                                           → 选定任务 → assist.progress.draft → 给草稿看 → 回「确认」才 task.progress / task.complete
- *   「背景」「怎么做」「要求」[+编号]         → task.get → 标题、截止、交付标准、任务理解与支持
+ *   「背景」「怎么做」「要求」[+编号]         → task.get → 标题、截止、交付标准、执行建议（2.15.0 前是 AI分析建议）
  *   只回一个编号                             → 接着上一句「是哪一项」；没有上一句就看这项的详情
  *   「帮助」或认不出的话                     → 简短说明
  * 待确认的操作 10 分钟过期；只有「确认」「是」「好」（去掉首尾空白和句末标点后完全一致）算确认。
@@ -170,7 +170,7 @@ function oneLine(s: unknown, max = 60): string {
   const t = escapeMarkdown(String(s ?? '').replace(/\s+/g, ' ').trim());
   return t.length > max ? `${t.slice(0, max)}…` : t;
 }
-/** 多行（交付标准、AI 的任务理解与支持）：保留换行和加粗 / 列表，只把能变成链接、@某人的 [ ] < > 换成全角 */
+/** 多行（交付标准、执行建议）：保留换行和加粗 / 列表，只把能变成链接、@某人的 [ ] < > 换成全角 */
 const BLOCK_LOOKALIKE: Record<string, string> = { '[': '［', ']': '］', '<': '＜', '>': '＞' }; // i18n-ignore：转义用的字符
 function safeBlock(s: unknown): string {
   return String(s ?? '').replace(/[[\]<>]/g, (c) => BLOCK_LOOKALIKE[c]!);
@@ -506,7 +506,8 @@ export class WecomBotBridge {
     }
     const d = await this.call<TaskDetail>(personId, 'task.get', { id: t.id });
     const task = d?.task ?? t;
-    const support = String(task.support ?? '').trim();
+    // 2.15.0：「AI分析建议」删掉了，带上执行建议（从执行方案带过来的几条做法）
+    const actions = String(task.actions ?? '').trim();
     const head = [
       `「${oneLine(task.title, 120)}」`,
       `${i18nT('截止 {p0}', { p0: task.due || '-' })} · ${taskStatusLabel(task.status)} ${Number(task.percent) || 0}%`,
@@ -514,10 +515,10 @@ export class WecomBotBridge {
       i18nT('交付标准：'),
       safeBlock(String(task.standard ?? '').trim()) || '-',
     ].join('\n');
-    if (!support) return head;
-    const tail = `\n\n${i18nT('AI分析建议（仅供参考）：')}\n`;
+    if (!actions) return head;
+    const tail = `\n\n${i18nT('执行建议：')}\n`;
     const room = AIBOT_MARKDOWN_MAX_BYTES - utf8Bytes(head + tail) - 16;
-    return head + tail + (room > 0 ? clipBytes(safeBlock(support), room) : '');
+    return head + tail + (room > 0 ? clipBytes(safeBlock(actions), room) : '');
   }
 
   private async progressFlow(personId: string, s: Session, text: string, index: number | null): Promise<string> {

@@ -1556,16 +1556,15 @@ function sanitizePlanItems(raw, org, newIdFn) {
       ...start ? { start } : {},
       ...typeof it?.decisionId === "string" && it.decisionId ? { decisionId: it.decisionId } : {},
       ...assigneeId ? { assigneeId } : {},
-      // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）、AI 支持建议
+      // 2.1.0：这项归哪个项目（'' = 不挂；没给 = 默认第一个关联项目；确认派发时再核对是不是会议关联的项目）。
+      // 2.15.0 起「AI分析建议」（support）删掉了（用户：「原来 AI分析建议 不要了 删除」）：不再保存，旧方案里的保存一次就没了
       ...typeof it?.projectId === "string" ? { projectId: it.projectId } : {},
-      ...typeof it?.support === "string" && it.support.trim() ? { support: it.support.trim().slice(0, MM_SUPPORT_MAX_CHARS) } : {},
-      // 2.14.0 行动计划（任务清单最后一列）
+      // 执行建议（2.14.0 叫行动计划；任务清单最后一列）
       ...typeof it?.actions === "string" && it.actions.trim() ? { actions: it.actions.trim().slice(0, MM_ACTIONS_MAX_CHARS) } : {}
     };
   });
 }
 var MM_ACTIONS_MAX_CHARS = 2e3;
-var MM_SUPPORT_MAX_CHARS = 6e3;
 function assertPlanEditable(m, actor, what) {
   if (m.status === "pending_owner" && m.plan) {
     if (m.hostId !== actor) fail((0, import_i18n.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u53EF\u4EE5{p0}", { p0: what }));
@@ -1626,7 +1625,7 @@ function confirmPlan(m, actor, projects, org, now, newIdFn, remembered) {
       progressLog: [],
       events: [{ at: now, by: actor, action: "created" }],
       reminders: {},
-      ...it.support?.trim() ? { support: it.support.trim() } : {},
+      // 2.15.0：不再把 AI分析建议（support）带到任务上，只带执行建议
       ...it.actions?.trim() ? { actions: it.actions.trim() } : {}
     };
   });
@@ -8175,8 +8174,8 @@ function planPrompt(i) {
     "Output: ONLY a JSON object, no markdown fence:",
     withProject ? '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "project": <project id from the list, or "">, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "actions": [<step>, ...] } ] }' : '{ "summary": <markdown>, "items": [ { "decision": <decision number>, "dept": <department id from the list>, "title": <string>, "standard": <string>, "due": "YYYY-MM-DD", "actions": [<step>, ...] } ] }',
     "The department MUST be one of the listed ids. Never invent a department.",
-    // 2.14.0 行动计划（用户「默认在任务清单的最后一列增加行动计划」）：写在格式说明这边，任务负责人自定义的方案提示词也带上
-    '"actions" is the action plan (\u884C\u52A8\u8BA1\u5212) of the task: 2 to 4 concrete steps the receiver takes to get it done, in working order, each one short sentence starting with a verb. Base them on the task and on what was said; never add names, numbers or dates that are not in the decisions or the material.',
+    // 执行建议（2.14.0 叫「行动计划」，2.15.0 用户改名）：写在格式说明这边，任务负责人自定义的方案提示词也带上
+    '"actions" is the execution suggestion (\u6267\u884C\u5EFA\u8BAE) for the task: 2 to 4 concrete steps the receiver takes to get it done, in working order, each one short sentence starting with a verb. Base them on the task and on what was said; never add names, numbers or dates that are not in the decisions or the material.',
     ...withProject ? ['The project MUST be one of the listed project ids (the project this task belongs to, judged from the task content), or "" if it belongs to none of them.'] : [],
     "Write in the language of the decisions (Simplified Chinese for Chinese).",
     "",
@@ -8219,7 +8218,7 @@ function planRevisePrompt(i) {
     "3. Operations:",
     '   {"op":"update","no":N, ...ONLY the fields to change among "dept","title","standard","start","due","assignee","actions"}',
     '   {"op":"add","dept":<department>,"title":<string>,"standard":<string>,"start":"YYYY-MM-DD" or "","due":"YYYY-MM-DD","assignee":<person or "">,"actions":[<step>, ...],"after":N}  ("after": place it right after item N; omit to append at the end)',
-    '   "actions" is the action plan (\u884C\u52A8\u8BA1\u5212): 2 to 4 concrete steps (array of short sentences, each starting with a verb) to get the task done; [] or "" clears it.',
+    '   "actions" is the execution suggestion (\u6267\u884C\u5EFA\u8BAE): 2 to 4 concrete steps (array of short sentences, each starting with a verb) to get the task done; [] or "" clears it.',
     '   "no" and "after" always use the numbers in the current list below, as it is BEFORE any of your ops (never renumber after an add / delete). Several adds with the same "after" stay in the order you list them.',
     '   "start" is the start date (\u5F00\u59CB\u65E5\u671F / \u5F00\u59CB\u65F6\u95F4 / \u4ECE\u2026\u5F00\u59CB); "" = the day it is dispatched. "due" is the completion date (\u5B8C\u6210\u65F6\u95F4 / \u622A\u6B62). Never put one into the other.',
     '   {"op":"delete","no":N}',
@@ -8228,7 +8227,7 @@ function planRevisePrompt(i) {
     '4. "dept" MUST be copied exactly from the department list. If the user names a department that is not in the list, do not pick a similar one: make no operation for it and ask.',
     '5. "assignee" MUST be a name copied exactly from the people list; "" means the department default. If several people share that name, write "name@department". "\u4E0B\u53D1\u7ED9 X / \u4EA4\u7ED9 X / \u7531 X \u8D1F\u8D23 / \u6D3E\u7ED9 X" sets "assignee".',
     '5a. An instruction about a group of items (\u6240\u6709 / \u5168\u90E8 / \u90FD / \u6BCF\u4E00\u9879 / "the tasks of department X" / "these items") applies to EVERY item in that group: output one update per item of the group, none for the others.',
-    '5b. The list has these columns only: department, title (\u6267\u884C\u4E8B\u9879), standard (\u4EA4\u4ED8\u6807\u51C6), start, due, assignee (\u4E0B\u53D1\u7ED9), actions (\u884C\u52A8\u8BA1\u5212). Asked to add or fill a column of action suggestions / action plan / steps / next steps (\u884C\u52A8\u5EFA\u8BAE / \u884C\u52A8\u8BA1\u5212 / \u884C\u52A8\u65B9\u6848 / \u884C\u52A8\u6B65\u9AA4 / \u4E0B\u4E00\u6B65), write "actions" for the items (every item, unless the user names some; keep items that already have actions unless asked to rewrite them). Asked for any other new column: make no operations and say in "reply" which columns the list has.',
+    '5b. The list has these columns only: department, title (\u6267\u884C\u4E8B\u9879), standard (\u4EA4\u4ED8\u6807\u51C6), start, due, assignee (\u4E0B\u53D1\u7ED9), actions (\u6267\u884C\u5EFA\u8BAE). Asked to add or fill a column of execution suggestions / action plan / steps / next steps (\u6267\u884C\u5EFA\u8BAE / \u884C\u52A8\u5EFA\u8BAE / \u884C\u52A8\u8BA1\u5212 / \u884C\u52A8\u65B9\u6848 / \u884C\u52A8\u6B65\u9AA4 / \u4E0B\u4E00\u6B65), write "actions" for the items (every item, unless the user names some; keep items that already have actions unless asked to rewrite them). Asked for any other new column: make no operations and say in "reply" which columns the list has.',
     `6. Dates are YYYY-MM-DD. Look weekdays and relative dates (\u4E0B\u5468\u4E09, \u672C\u5468\u4E94, \u6708\u5E95, next Friday) up in the Calendar; do not work out weekdays yourself. "\u63A8\u8FDF\u4E00\u5468 / \u63D0\u524D\u4E09\u5929" shift the item's current date.`,
     '7. Ask instead of guessing: when the instruction could mean more than one item and you cannot tell which, or it does not say what to change to (e.g. "\u63A8\u8FDF\u4E00\u4E0B" without how long, "\u6362\u4E2A\u4EBA" without who), make NO operations and put ONE short question in "ask", naming the candidate items. Use the conversation so far to resolve references like "\u90A3\u9879 / \u518D\u5F80\u540E\u63A8\u4E24\u5929" before asking.',
     `8. Never invent numbers, names or dates that are not in the instruction, the items or the meeting material. For a new task the user dictates, keep the user's own wording and leave "standard" empty unless they gave one. When asked to make a text more specific, rewrite it with what is already known.`,
@@ -8247,7 +8246,7 @@ function planRevisePrompt(i) {
     ...i.defaults ? ['Department default assignee (who a task goes to when its assignee is ""):', i.defaults] : [],
     "Current overview:",
     i.summary || "(none)",
-    'Current items (no. | department | title | standard | start, "" = dispatch day | due | assignee, "" = department default | actions (action plan), "" = none | decision no.):',
+    'Current items (no. | department | title | standard | start, "" = dispatch day | due | assignee, "" = department default | actions (execution suggestion), "" = none | decision no.):',
     i.items,
     ...i.material ? ["Meeting material (decisions and what was said behind them):", i.material] : [],
     ...i.history ? ["Conversation so far:", i.history] : [],
@@ -8282,27 +8281,6 @@ function summaryNarrativePrompt(facts, custom) {
     "",
     "Material (JSON):",
     facts
-  ].join("\n");
-}
-function supportPrompt(i) {
-  return [
-    "You help a department head understand and carry out tasks assigned after a meeting.",
-    "For EACH task below, write short practical guidance in Markdown with exactly these four parts, each a bold label on its own line followed by content:",
-    "**\u4EFB\u52A1\u7406\u89E3**: one or two sentences on what this task must achieve and why (from the task and the meeting context).",
-    "**\u600E\u4E48\u505A**: 3 to 5 numbered concrete steps, in order.",
-    "**\u6CE8\u610F\u4E8B\u9879**: 1 to 3 bullet points: risks, dependencies, who to coordinate with.",
-    '**\u4EA4\u4ED8\u524D\u81EA\u67E5**: 2 to 4 checklist items written as "- [ ] ...", checking the delivery standard is met.',
-    "Rules:",
-    "- Use only facts given in the task and the context. Never invent people, dates, quantities, systems or deadlines. If something needed is unknown, say what to confirm and with whom (by role, not by name).",
-    "- Keep each task under 300 Chinese characters (or 180 English words). No preamble, no closing remarks.",
-    "- Write the labels and content in the language of the task (Simplified Chinese for Chinese tasks; translate the four labels for other languages).",
-    "",
-    "Output: ONLY a JSON object, no markdown fence:",
-    '{ "items": [ { "no": <task number>, "support": <markdown string> } ] }',
-    "",
-    ...i.context?.trim() ? ["Context:", i.context.trim(), ""] : [],
-    "Tasks (number | department | task | delivery standard | due date):",
-    i.tasks
   ].join("\n");
 }
 function assistMarker(kind) {
@@ -10905,7 +10883,7 @@ async function revisePlan(i) {
       const a = normActions(op.actions, /* @__PURE__ */ new Set([...reviseNums, ...allowedNumbers(`${item.title} ${item.standard} ${item.start || ""} ${item.due}`)]));
       if (a) item.actions = a;
       else if (typeof op.actions === "string" && !op.actions.trim()) delete item.actions;
-      else skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u884C\u52A8\u8BA1\u5212\u6CA1\u5199\u51FA\u53EF\u7528\u7684\u6B65\u9AA4\uFF0C\u6CA1\u6539", { p0: label }));
+      else skipped.push((0, import_i18n8.t)("{p0}\uFF1A\u6267\u884C\u5EFA\u8BAE\u6CA1\u5199\u51FA\u53EF\u7528\u7684\u5185\u5BB9\uFF0C\u6CA1\u6539", { p0: label }));
     }
     if (typeof op?.assignee === "string") {
       if (op.assignee.trim() !== personName2(item.assigneeId) || deptChanged) {
@@ -11033,7 +11011,7 @@ function diffPlan(before, after, org) {
     if (o.deptId !== x.deptId) parts.push((0, import_i18n8.t)("\u8D23\u4EFB\u90E8\u95E8 {p0} \u2192 {p1}", { p0: deptName2(o.deptId), p1: deptName2(x.deptId) }));
     if (o.title !== x.title) parts.push((0, import_i18n8.t)("\u6267\u884C\u4E8B\u9879\u6539\u4E3A\u300C{p0}\u300D", { p0: truncate(x.title, 40) }));
     if ((o.standard || "") !== (x.standard || "")) parts.push((0, import_i18n8.t)("\u4EA4\u4ED8\u6807\u51C6\u6539\u4E86"));
-    if ((o.actions || "") !== (x.actions || "")) parts.push(!o.actions ? (0, import_i18n8.t)("\u8865\u4E0A\u4E86\u884C\u52A8\u8BA1\u5212") : !x.actions ? (0, import_i18n8.t)("\u6E05\u6389\u4E86\u884C\u52A8\u8BA1\u5212") : (0, import_i18n8.t)("\u884C\u52A8\u8BA1\u5212\u6539\u4E86"));
+    if ((o.actions || "") !== (x.actions || "")) parts.push(!o.actions ? (0, import_i18n8.t)("\u8865\u4E0A\u4E86\u6267\u884C\u5EFA\u8BAE") : !x.actions ? (0, import_i18n8.t)("\u6E05\u6389\u4E86\u6267\u884C\u5EFA\u8BAE") : (0, import_i18n8.t)("\u6267\u884C\u5EFA\u8BAE\u6539\u4E86"));
     if ((o.start || "") !== (x.start || "")) parts.push((0, import_i18n8.t)("\u5F00\u59CB\u65E5\u671F {p0} \u2192 {p1}", { p0: o.start || (0, import_i18n8.t)("\u4E0B\u53D1\u5F53\u5929"), p1: x.start || (0, import_i18n8.t)("\u4E0B\u53D1\u5F53\u5929") }));
     if (o.due !== x.due) parts.push((0, import_i18n8.t)("\u5B8C\u6210\u65F6\u95F4 {p0} \u2192 {p1}", { p0: o.due || "-", p1: x.due }));
     if ((o.assigneeId || "") !== (x.assigneeId || "")) parts.push((0, import_i18n8.t)("\u4E0B\u53D1\u7ED9 {p0} \u2192 {p1}", { p0: who(o.assigneeId), p1: who(x.assigneeId) }));
@@ -11051,37 +11029,6 @@ function diffPlan(before, after, org) {
     if (!left.has(o.id)) out.push((0, import_i18n8.t)("\u5220\u6389\u4E86\u7B2C {n} \u9879\u300C{p0}\u300D", { n: k + 1, p0: truncate(o.title, 40) }));
   });
   return { lines: out, ids };
-}
-
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
-var BATCH = 12;
-var MAX_CHARS = 6e3;
-async function generateSupport(i) {
-  const out = {};
-  const context = String(i.context ?? "").slice(0, 4e3);
-  for (let start = 0; start < i.items.length; start += BATCH) {
-    const batch = i.items.slice(start, start + BATCH);
-    const lines = batch.map((x, k) => `${k + 1}. | ${x.deptName || "-"} | ${truncate(x.title.replace(/\s+/g, " "), 200)} | ${truncate((x.standard || "-").replace(/\s+/g, " "), 300)} | ${x.due || "-"}`);
-    let raw = null;
-    try {
-      raw = await i.llm(supportPrompt({ tasks: lines.join("\n"), context }), { json: true, timeoutMs: i.timeoutMs ?? 18e4 });
-    } catch {
-      continue;
-    }
-    const j = parseLlmJson(raw);
-    if (!j || !Array.isArray(j.items)) continue;
-    for (const it of j.items) {
-      const no = Number(it?.no);
-      if (!Number.isInteger(no) || no < 1 || no > batch.length) continue;
-      const task = batch[no - 1];
-      const text = typeof it?.support === "string" ? it.support.trim() : "";
-      if (!text) continue;
-      const allowed = allowedNumbers([`${task.title} ${task.standard || ""} ${task.due || ""}`, context]);
-      const guarded = guardNumbers(text, allowed).text;
-      if (guarded) out[task.key] = guarded.slice(0, MAX_CHARS);
-    }
-  }
-  return out;
 }
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
@@ -14161,7 +14108,6 @@ function flowReplyText(f, canDo = []) {
   return canDo.length ? head2 + (0, import_i18n14.t)("\u4F60\u73B0\u5728\u53EF\u4EE5\uFF1A{list}\u3002", { list: canDo.join((0, import_i18n14.t)("\u3001")) }) : head2;
 }
 var STEP_WORDS = [
-  // 「生成任务的AI分析建议」是方案里的分析建议，不是这一步
   ["decide", /(生成任务|拆成?任务|生成(执行)?方案|无需生成|不(需要|用|要)?生成任务|generate (the )?(tasks|plan)|\bno tasks\b)/i],
   ["owner", /(任务负责人|方案负责人|指定负责人|指定.{1,16}(为|当|做|作为)负责人|让.{1,16}(当|做)负责人|\btask owners?\b|\bplan owners?\b)/i],
   ["plan_confirm", /(确认方案|方案.{0,4}确认|确认并下发|下发方案|方案.{0,4}下发|\bconfirm (the )?plan\b|\bdispatch\b)/i],
@@ -14270,8 +14216,7 @@ var TOOL_SPECS = {
   ask_overall: { name: "ask_overall", use: "answer a question about the user's meetings, tasks and projects in general (progress, who does what, what is overdue, what to do next)." },
   revise_minutes: { name: "revise_minutes", use: "change the summary or the topic grouping of the meeting minutes the user is looking at." },
   revise_transcript: { name: "revise_transcript", use: "fix the wording of what people said in the meeting transcript (wrong words, typos, missing words)." },
-  revise_plan: { name: "revise_plan", use: "change the contents of the task list (\u4EFB\u52A1\u6E05\u5355) of the execution plan the user is looking at: add, remove, merge or split tasks; change departments, who a task is sent to (\u4E0B\u53D1\u7ED9 / \u4EA4\u7ED9 someone, also for all tasks of a department or all tasks at once), start / due dates, deliverables, and the action plan column (\u884C\u52A8\u8BA1\u5212 / \u884C\u52A8\u5EFA\u8BAE: write, fill in or change the steps). Any change to what is in the list, for one task or many, is this tool, not assign_task (tasks already sent out) and not dispatch_plan (sends the whole list out)." },
-  plan_support: { name: "plan_support", use: "generate the AI analysis suggestions for the tasks in the execution plan." },
+  revise_plan: { name: "revise_plan", use: "change the contents of the task list (\u4EFB\u52A1\u6E05\u5355) of the execution plan the user is looking at: add, remove, merge or split tasks; change departments, who a task is sent to (\u4E0B\u53D1\u7ED9 / \u4EA4\u7ED9 someone, also for all tasks of a department or all tasks at once), start / due dates, deliverables, and the execution suggestion column (\u6267\u884C\u5EFA\u8BAE, also called \u884C\u52A8\u8BA1\u5212 / \u884C\u52A8\u5EFA\u8BAE: write, fill in or change it). Any change to what is in the list, for one task or many, is this tool, not assign_task (tasks already sent out) and not dispatch_plan (sends the whole list out)." },
   revise_summary: { name: "revise_summary", use: "change the project summary report the user is looking at." },
   nudge: { name: "nudge", use: "remind (chase) people who have not yet done something the user is waiting for (see the follow-up list in the context).", args: '{ "item": <follow-up ref F1, F2 \u2026> }' },
   dispatch_plan: { name: "dispatch_plan", use: "confirm the execution plan and send the tasks out to the people now (\u300C\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1\u300D). Saying who a task should go to (\u300C\u4E0B\u53D1\u7ED9 / \u4EA4\u7ED9 \u67D0\u4EBA\u300D) is revise_plan, not this." },
@@ -14340,7 +14285,7 @@ var EDIT_VERB = /(改|换成|替换|合并|拆成|拆分|删|去掉|加上|加�
 var PLAN_ITEM = /(第\s*[\d一二三四五六七八九十两]+\s*(项|条)|(新增|添加|增加|再加|加|补|添)\s*(一|1)\s*(项|条)|(方案|清单|计划)里)/;
 var PLAN_FIELD = /((?<!一)下发给|交给|派给|分给|转给|改派给?|指派给|由\s*[^，,。；;\s]{1,10}?\s*来?\s*负责(?!人)|完成时间|截止|开始(日期|时间)|交付标准|执行事项|责任部门|推迟|延后|提前|往后(推|挪)|拆(成|细|分)|合并|\bassign(ee)?\b|\bdue\b|\bdeadline\b|\bpostpone\b)/i;
 var PLAN_SCOPE = /(任务|事项|清单|方案|这几项|这些|所有|全部|都|每\s*一?\s*(项|条)|各项|第\s*[\d一二三四五六七八九十两]+\s*(项|条)|\b(all|every|each)\b|\btasks?\b|\bitems?\b)/i;
-var PLAN_COLUMN = /(行动\s*(计划|建议|方案|步骤)|[一新]\s*列|这一列|那一列|最后一列|\baction (plan|steps)\b|\bcolumn\b)/i;
+var PLAN_COLUMN = /(执行\s*建议|行动\s*(计划|建议|方案|步骤)|[一新]\s*列|这一列|那一列|最后一列|\baction (plan|steps)\b|\bcolumn\b)/i;
 var DISPATCH_ALL = /(确认\s*(方案|并下发|下发)|^(请|那就|就|直接)?\s*(把)?\s*(方案|清单|任务)?\s*(都|全部)?\s*(下发|派发)\s*(吧|出去|下去|了吧)?\s*[。.!！]?$)/;
 function saysPlanEdit(text) {
   const t = String(text || "").trim();
@@ -14372,7 +14317,6 @@ function heuristicTool(message, available) {
     if (has("approve_minutes") && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return "approve_minutes";
     if (has("handle_objection") && (/(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t) || request && saysCancelTask(t))) return "handle_objection";
     if (has("review_progress") && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return "review_progress";
-    if (has("plan_support") && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return "plan_support";
     if (has("link_meeting_projects") && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return "link_meeting_projects";
     if (has("link_task") && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return "link_task";
     if (request) {
@@ -16070,7 +16014,7 @@ ${(0, import_i18n19.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
     }
     const d = await this.call(personId, "task.get", { id: t.id });
     const task = d?.task ?? t;
-    const support = String(task.support ?? "").trim();
+    const actions = String(task.actions ?? "").trim();
     const head2 = [
       `\u300C${oneLine(task.title, 120)}\u300D`,
       `${(0, import_i18n19.t)("\u622A\u6B62 {p0}", { p0: task.due || "-" })} \xB7 ${taskStatusLabel(task.status)} ${Number(task.percent) || 0}%`,
@@ -16078,13 +16022,13 @@ ${(0, import_i18n19.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
       (0, import_i18n19.t)("\u4EA4\u4ED8\u6807\u51C6\uFF1A"),
       safeBlock(String(task.standard ?? "").trim()) || "-"
     ].join("\n");
-    if (!support) return head2;
+    if (!actions) return head2;
     const tail = `
 
-${(0, import_i18n19.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
+${(0, import_i18n19.t)("\u6267\u884C\u5EFA\u8BAE\uFF1A")}
 `;
     const room = AIBOT_MARKDOWN_MAX_BYTES - utf8Bytes3(head2 + tail) - 16;
-    return head2 + tail + (room > 0 ? clipBytes2(safeBlock(support), room) : "");
+    return head2 + tail + (room > 0 ? clipBytes2(safeBlock(actions), room) : "");
   }
   async progressFlow(personId, s2, text, index) {
     const tasks = await this.openTasks(personId);
@@ -17915,9 +17859,9 @@ var MM_MOBILE_TEXT = {
     itemTitle: "\u6267\u884C\u4E8B\u9879",
     standard: "\u4EA4\u4ED8\u6807\u51C6",
     standardLine: "\u4EA4\u4ED8\u6807\u51C6\uFF1A{text}",
-    // 2.14.0 行动计划（任务清单最后一列）
-    actions: "\u884C\u52A8\u8BA1\u5212",
-    actionsHint: "\u4E00\u884C\u4E00\u6B65",
+    // 执行建议（2.14.0 叫行动计划；任务清单最后一列）
+    actions: "\u6267\u884C\u5EFA\u8BAE",
+    actionsHint: "\u4E00\u884C\u4E00\u6761",
     due: "\u5B8C\u6210\u65F6\u95F4",
     addItem: "\u6DFB\u52A0\u4E00\u9879\u4EFB\u52A1",
     removeItem: "\u5220\u9664\u8FD9\u4E00\u9879",
@@ -17965,9 +17909,6 @@ var MM_MOBILE_TEXT = {
     roleExecutor: "\u6267\u884C\u4EBA",
     roleLeadSelf: "{name}\uFF08\u90E8\u95E8\u8D1F\u8D23\u4EBA\u672C\u4EBA\uFF09",
     unlinked: "\u672A\u5173\u8054\u9879\u76EE\u548C\u4F1A\u8BAE",
-    // AI分析建议（2.1.0 叫「任务理解与支持」，2.3.0 全站改名）
-    supportTitle: "AI\u5206\u6790\u5EFA\u8BAE",
-    supportHint: "AI \u6839\u636E\u4EFB\u52A1\u5185\u5BB9\u7ED9\u51FA\u7684\u5EFA\u8BAE\uFF0C\u4EC5\u4F9B\u53C2\u8003",
     // 进展附件与链接
     attachLabel: "\u9644\u4EF6\uFF08\u53EF\u591A\u9009\uFF0C\u5355\u4E2A\u4E0D\u8D85\u8FC7 {max}\uFF0C\u6700\u591A {n} \u4E2A\uFF09",
     attachPick: "\u9009\u62E9\u6587\u4EF6",
@@ -18006,7 +17947,7 @@ var MM_MOBILE_TEXT = {
     reassign: "\u6539\u6D3E",
     replyAskNoProject: "\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u4E86\u4F60\u7684\u5F02\u8BAE\u3002\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u6CA1\u6709\u88C1\u51B3\u73AF\u8282\uFF1B\u63A5\u53D7\u9A73\u56DE\u540E\u4EFB\u52A1\u56DE\u5230\u5F02\u8BAE\u524D\u7684\u72B6\u6001\u3002",
     standard: "\u4EA4\u4ED8\u6807\u51C6",
-    actions: "\u884C\u52A8\u8BA1\u5212",
+    actions: "\u6267\u884C\u5EFA\u8BAE",
     progress: "\u8FDB\u5EA6",
     progressLog: "\u8FDB\u5EA6\u8BB0\u5F55",
     events: "\u53D8\u66F4\u8BB0\u5F55",
@@ -20221,14 +20162,6 @@ function submissionHtml(taskId, p, names) {
     (p.note ? '<div class="ink2" style="white-space:pre-wrap">' + esc(p.note) + '</div>' : '') + extrasHtml(taskId, p) +
     '<div class="muted small" style="margin-top:4px">' + esc(tx('task.pendingBy', { name: nm(names, p.by), t: fmtDT(p.at) })) + '</div>';
 }
-// AI "task understanding & support" (markdown, escaped by md()); long text starts folded
-function supportHtml(text) {
-  if (!text) return '';
-  var long = String(text).length > 160 || String(text).split('\n').length > 6;
-  return '<div class="card" id="task-support"><h2>' + esc(tx('task.supportTitle')) + '</h2><div class="muted small">' + esc(tx('task.supportHint')) + '</div>' +
-    '<div class="md" id="sup-body"' + (long ? ' style="max-height:9.5em;overflow:hidden"' : '') + '>' + md(text) + '</div>' +
-    (long ? '<button type="button" class="linkbtn" data-act="supToggle">' + esc(tx('common.more')) + '</button>' : '') + '</div>';
-}
 // attachments + links part of the progress / complete forms
 function extrasForm() {
   return '<label class="f">' + esc(tx('task.attachLabel', { max: fmtSize(ATTACH_MAX_BYTES), n: ATTACH_MAX_FILES })) + '</label>' +
@@ -20391,7 +20324,6 @@ PAGES.task = async function (r, seq) {
   if (t.status === 'cancelled') html += '<div class="banner">' + esc(tx('task.cancelledNote')) + '</div>';
   html += '<div class="card"><h2>' + esc(tx('task.standard')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.standard || '-') + '</div></div>';
   if (t.actions) html += '<div class="card" id="task-actions"><h2>' + esc(tx('task.actions')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.actions) + '</div></div>';
-  html += supportHtml(t.support);
   if (can.reply) html += '<div class="banner warn">' + esc(can.escalate ? tx('task.replyAsk') : tx('task.replyAskNoProject')) + '</div>';
   if (pending) {
     html += '<div class="card" id="task-pending"><h2>' + esc(tx('task.pendingTitle')) + tag(tx('task.submittedForReview'), 'warn') + '</h2>' +
@@ -20442,13 +20374,6 @@ PAGES.task = async function (r, seq) {
   // staff's progress waits for the department head's review (2.1.0)
   var needReview = !!(d.review && d.review.needed);
   var reviewHint = function () { return needReview ? '<div class="banner warn" style="margin-top:10px">' + esc(tx('task.reviewNeeded', { names: reviewNames })) + '</div>' : ''; };
-  ACTS.supToggle = function (el) {
-    var body = document.getElementById('sup-body');
-    if (!body) return;
-    var open = body.style.maxHeight === 'none';
-    body.style.maxHeight = open ? '9.5em' : 'none';
-    el.textContent = open ? tx('common.more') : tx('common.less');
-  };
   ACTS.progApprove = async function (el) {
     if (!(await confirmBox(tx('task.approveAsk'), tx('task.approve')))) return;
     run(el, async function () { await api('task.progress.review', { id: t.id, decision: 'approve' }); done(tx('task.approvedToast')); });
@@ -22128,7 +22053,6 @@ function defaultExternals() {
     meetingVoiceSample: (d, r) => meetingVoiceSample(d, r),
     exportSpeakerClip: (i) => exportSpeakerClip(i),
     createWecom: (cfg) => new WecomClient(cfg),
-    generateSupport: (i) => generateSupport(i),
     createWebhook: (url) => new WecomWebhook(url),
     diffOrg: (prev, next) => diffOrg(prev, next),
     noticeCard: (n, ctx) => noticeCard(n, ctx),
@@ -22201,8 +22125,6 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "task.create",
   "task.link",
   "meeting.projects.set",
-  "meeting.plan.support",
-  "task.support.generate",
   "wecom.save",
   "wecom.test",
   "wecom.relay",
@@ -24812,10 +24734,9 @@ ${note}` : ""),
         ...typeof x?.start === "string" && x.start ? { start: str2(x.start, 10) } : {},
         ...typeof x?.decisionId === "string" && x.decisionId ? { decisionId: x.decisionId } : {},
         ...typeof x?.assigneeId === "string" && x.assigneeId ? { assigneeId: x.assigneeId } : {},
-        // 2.1.0：所属项目和 AI 支持建议也要带上（改方案时不能把它们丢掉）
+        // 2.1.0：所属项目也要带上（改方案时不能把它丢掉）。2.15.0 起 AI分析建议（support）删掉了，不再带
         ...typeof x?.projectId === "string" ? { projectId: x.projectId } : {},
-        ...typeof x?.support === "string" && x.support ? { support: str2(x.support, MM_SUPPORT_MAX_CHARS) } : {},
-        // 2.14.0：行动计划也带上（不然助手改一次方案，草稿里的行动计划就没了）
+        // 2.14.0：执行建议（当时叫行动计划）也带上（不然助手改一次方案，草稿里的执行建议就没了）
         ...typeof x?.actions === "string" && x.actions.trim() ? { actions: str2(x.actions, MM_ACTIONS_MAX_CHARS) } : {}
       })) : m.plan.items;
       const history = Array.isArray(p.history) ? p.history.slice(-6).map((h) => ({ role: h?.role === "user" ? "user" : "assistant", text: str2(h?.text, 300) })).filter((h) => h.text) : [];
@@ -25054,8 +24975,7 @@ ${note}` : ""),
         objectionHistory: [],
         progressLog: [],
         events: [{ at: c.now, by: me.id, action: "created" }],
-        reminders: {},
-        ...str2(p.support, MM_SUPPORT_MAX_CHARS) ? { support: str2(p.support, MM_SUPPORT_MAX_CHARS) } : {}
+        reminders: {}
       };
       this.store.update((st) => {
         for (const id of projectIds) assertProjectActive(this.findProject(st, id));
@@ -25120,47 +25040,6 @@ ${note}` : ""),
       this.changed("meeting", m.id);
       for (const id of /* @__PURE__ */ new Set([...prev, ...next])) this.changed("project", id);
       return this.forOrigin(m, c.origin);
-    },
-    /**
-     * AI「任务理解与支持」建议（2.1.0 需求 1）：给执行方案里的任务逐项生成（任务负责人在方案页左侧对话框点快捷按钮）。
-     * 用界面当前的草稿（p.items；没传用已保存的方案），只返回 { 条目 id → 建议 }，不保存 —— 界面填回草稿，任务负责人看过再保存 / 下发。
-     * p.ids 给了就只生成这几项（单项「重新生成」）。
-     */
-    "meeting.plan.support": async (c, p) => {
-      const me = this.me(c);
-      const s2 = this.s();
-      const m = this.findMeeting(s2, p.id);
-      this.assertMeetingWritable(m, this.meetingProjects(m, s2));
-      assertPlanEditable(m, me.id, (0, import_i18n25.t)("\u751F\u6210AI\u5206\u6790\u5EFA\u8BAE"));
-      const draft = Array.isArray(p.items) ? p.items.slice(0, 200) : m.plan.items;
-      const only = new Set(strArr(p.ids));
-      const items = draft.filter((x) => x && typeof x.id === "string" && (!only.size || only.has(x.id))).map((x) => ({
-        key: String(x.id),
-        title: str2(x.title, 200),
-        standard: str2(x.standard, 2e3),
-        due: str2(x.due, 10),
-        deptName: deptOf(s2.org, String(x.deptId || ""))?.name || ""
-      })).filter((x) => x.title);
-      if (!items.length) throw new Error((0, import_i18n25.t)("\u65B9\u6848\u91CC\u8FD8\u6CA1\u6709\u4EFB\u52A1"));
-      const context = [m.title, ...(m.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join("\n");
-      const out = await this.ext.generateSupport({ items, context, llm: this.llm });
-      return { supports: out, missing: items.filter((x) => !out[x.key]).map((x) => x.key) };
-    },
-    /** 直接建任务时生成 AI 支持建议（不保存，返回文字给建任务的对话框） */
-    "task.support.generate": async (c, p) => {
-      this.me(c);
-      const s2 = this.s();
-      const title = str2(p.title, 200);
-      if (!title) throw new Error((0, import_i18n25.t)("\u8BF7\u5148\u586B\u5199\u4EFB\u52A1\u540D\u79F0"));
-      const meeting = str2(p.meetingId) ? s2.meetings.find((x) => x.id === str2(p.meetingId)) : void 0;
-      const context = meeting ? [meeting.title, ...(meeting.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join("\n") : "";
-      const out = await this.ext.generateSupport({
-        items: [{ key: "draft", title, standard: str2(p.standard, 2e3), due: str2(p.due, 10), deptName: deptOf(s2.org, str2(p.deptId))?.name || "" }],
-        context,
-        llm: this.llm
-      });
-      if (!out.draft) throw new Error((0, import_i18n25.t)("AI \u6CA1\u6709\u751F\u6210\u51FA\u5EFA\u8BAE\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
-      return { support: out.draft };
     },
     /** 看板（2.1.0 需求 3）：管理员 / 管理层看全公司，部门负责人看自己负责的部门及下级部门；其他人没有 */
     "board.get": (c, p) => {
@@ -25490,7 +25369,7 @@ ${note}` : ""),
       if (meeting?.segments.length && targets.has("minutes") && meetingWritable && can(() => assertMinutesEditable(meeting, me.id, (0, import_i18n25.t)("\u4FEE\u6539\u7EAA\u8981")))) tools.push("revise_minutes");
       const editSegs = meeting && targets.has("transcript") && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push("revise_transcript");
-      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n25.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", ...meeting.status === "plan_confirm" && planOwners(meeting.plan).includes(me.id) ? ["dispatch_plan"] : []);
+      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n25.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", ...meeting.status === "plan_confirm" && planOwners(meeting.plan).includes(me.id) ? ["dispatch_plan"] : []);
       if (project?.summary && targets.has("summary") && !this.summaryJobs.has(project.id) && can(() => assertSummaryEditable(project, me.id))) tools.push("revise_summary");
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push("nudge");
@@ -25544,7 +25423,7 @@ ${note}` : ""),
       ].join("\n");
       if (meeting) {
         const facts = this.flowFacts(meeting, me.id);
-        const toolLabel = { confirm_speech: (0, import_i18n25.t)("\u786E\u8BA4\u4F60\u7684\u53D1\u8A00"), approve_minutes: (0, import_i18n25.t)("\u7EC8\u5BA1\u7EAA\u8981"), dispatch_plan: (0, import_i18n25.t)("\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1"), plan_support: (0, import_i18n25.t)("\u751F\u6210\u4EFB\u52A1\u7684AI\u5206\u6790\u5EFA\u8BAE") };
+        const toolLabel = { confirm_speech: (0, import_i18n25.t)("\u786E\u8BA4\u4F60\u7684\u53D1\u8A00"), approve_minutes: (0, import_i18n25.t)("\u7EC8\u5BA1\u7EAA\u8981"), dispatch_plan: (0, import_i18n25.t)("\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1") };
         const canDoHere = [...pageOps.map((o) => `\u300C${o.label}\u300D`), ...tools.map((x) => toolLabel[x]).filter((x) => !!x)];
         if (asksFlow(message) && !mentionsAction(message)) return { kind: "text", text: flowReplyText(facts, canDoHere) };
         const said = flowStepSaid(message);
@@ -25574,7 +25453,6 @@ ${note}` : ""),
           revise_minutes: (0, import_i18n25.t)("\u6539\u7EAA\u8981\u7684\u6458\u8981\u548C\u8BAE\u9898"),
           revise_transcript: (0, import_i18n25.t)("\u6539\u7EC8\u5BA1\u4E4B\u524D\u7684\u53D1\u8A00\u6587\u5B57"),
           revise_plan: (0, import_i18n25.t)("\u6539\u6267\u884C\u65B9\u6848\u91CC\u7684\u4EFB\u52A1"),
-          plan_support: (0, import_i18n25.t)("\u751F\u6210\u4EFB\u52A1\u7684AI\u5206\u6790\u5EFA\u8BAE"),
           revise_summary: (0, import_i18n25.t)("\u6539\u9879\u76EE\u603B\u7ED3\u62A5\u544A"),
           nudge: (0, import_i18n25.t)("\u50AC\u529E"),
           dispatch_plan: (0, import_i18n25.t)("\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1"),
@@ -25656,8 +25534,6 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
           const revision = await this.actions["assist.project.summary.revise"](c, { id: project.id, instruction: message, base: drafts.summary, history: qa });
           return { kind: "summary", projectId: project.id, revision };
         }
-        case "plan_support":
-          return act({ type: "plan_support", meetingId: meeting.id, meetingTitle: meeting.title });
         case "dispatch_plan": {
           const plan = drafts.plan && typeof drafts.plan === "object" ? drafts.plan : {};
           const count = Array.isArray(plan.items) ? plan.items.length : meeting.plan?.items.length ?? 0;

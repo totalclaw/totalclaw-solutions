@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 /**
- * 会议智能管理 2.1.0 界面：任务理解与支持（解析 + 显示不出 HTML）、直接新建任务、进展审批（待审批卡 / 批准 / 驳回要原因）、
+ * 会议智能管理 2.1.0 界面：直接新建任务（2.15.0 起没有 AI分析建议）、进展审批（待审批卡 / 批准 / 驳回要原因）、
  * 进展附件与链接（选文件上限、链接核对、带进 task.progress）、改任务关联、新建会议可不挂项目、看板页签只给能看的人。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
-import { parseSupportMd } from './supportMd';
-import TaskSupportBlock from './TaskSupportBlock.vue';
 import TaskCreateDialog from './TaskCreateDialog.vue';
 import DateInput from './DateInput.vue';
 import TaskDetailPanel from './TaskDetailPanel.vue';
@@ -69,40 +67,12 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('任务理解与支持：解析与显示', () => {
-  it('认标签行、编号步骤、列表、自查清单；行内加粗去掉星号', () => {
-    const b = parseSupportMd('**任务理解**：先弄清两批来料\n**怎么做**\n1. 调出记录\n2) 逐条核对\n- 注意批次号\n- [ ] 两批都核完\n- [x] 已拍照');
-    expect(b).toEqual([
-      { kind: 'label', text: '任务理解' }, { kind: 'p', text: '先弄清两批来料' },
-      { kind: 'label', text: '怎么做' }, { kind: 'ol', items: ['调出记录', '逐条核对'] },
-      { kind: 'ul', items: ['注意批次号'] }, { kind: 'check', items: ['两批都核完', '已拍照'] },
-    ]);
-    expect(parseSupportMd('')).toEqual([]);
-    expect(parseSupportMd(null)).toEqual([]);
-  });
-
-  it('建议里混进的标签只当文字显示，不会变成页面元素', () => {
-    const w = mountIt(TaskSupportBlock, { text: '**提醒**\n<img src=x onerror="window.__x=1"><script>window.__x=2</script>' });
-    expect(w.find('[data-test="mm-task-support"]').exists()).toBe(true);
-    expect(w.find('img').exists()).toBe(false);
-    expect(w.find('script').exists()).toBe(false);
-    expect(w.text()).toContain('<script>');
-    expect((window as any).__x).toBeUndefined();
-  });
-
-  it('没有建议时整块不显示', () => {
-    const w = mountIt(TaskSupportBlock, { text: '  ' });
-    expect(w.find('[data-test="mm-task-support"]').exists()).toBe(false);
-  });
-});
-
 describe('直接新建任务', () => {
-  it('名称 + 日期 + 部门齐了才能建；AI 生成填进可改的文本框；提交带上自己作为任务负责人和改过的建议', async () => {
+  it('名称 + 日期 + 部门齐了才能建；没有 AI分析建议（2.15.0 删掉）；提交带上自己作为任务负责人', async () => {
     const h = install({
       'people.list': () => people(),
       'project.list': () => [{ id: 'p1', name: 'A2', status: 'active' }],
       'meeting.list': () => [{ id: 'm1', title: '周例会' }],
-      'task.support.generate': ({ title }: any) => ({ support: `**任务理解**\n${title}` }),
       'task.create': (p: any) => task({ id: 'tn', title: p.title }),
     });
     mmBoot.value = { me: { person: { id: 'u2', name: '刘洋', deptId: 'd1' }, isAdmin: false } } as any;
@@ -110,12 +80,13 @@ describe('直接新建任务', () => {
     await flushPromises();
     const submit = () => w.find('[data-test="mm-tcd-submit"]');
     expect((submit().element as HTMLButtonElement).disabled).toBe(true);
-    expect((w.find('[data-test="mm-tcd-support-gen"]').element as HTMLButtonElement).disabled).toBe(true); // 没名称不能生成
     // 渐进式披露（2.1.1）：打开时只摆必填项；两个负责人是一行选人框（不是整棵通讯录），可选项收着
     expect(w.find('.mm-pp__list').exists()).toBe(false);
     expect(w.find('[data-test="mm-tcd-assignee"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-tcd-owners"]').exists()).toBe(true);
-    expect(w.find('[data-test="mm-tcd-support-text"]').exists()).toBe(false);
+    // 2.15.0：「AI分析建议」删掉了（用户：「原来 AI分析建议 不要了 删除」）
+    expect(w.find('[data-test^="mm-tcd-support"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('AI分析建议');
     // 2.1.1（用户定）：字段旁不放说明小字；所属项目 / 会议直接摆出来、默认空，不再收成分组
     for (const hint of ['接下这个任务的人', '（1 位）', '派活、验收', '不选人就给部门的负责人', '可不选', '可选', '怎么理解、怎么做', '关联']) expect(w.text()).not.toContain(hint);
     expect(w.find('[data-test="mm-tcd-links-toggle"]').exists()).toBe(false);
@@ -128,27 +99,17 @@ describe('直接新建任务', () => {
     await w.find('[data-test="mm-tcd-title"]').setValue('整理供应商名录');
     await pickOpt(w, 'mm-tcd-dept', 'd1');
     expect((submit().element as HTMLButtonElement).disabled).toBe(false);
-    await w.find('[data-test="mm-tcd-support-gen"]').trigger('click');
-    await flushPromises();
-    expect(h.sent('task.support.generate')[0]).toMatchObject({ title: '整理供应商名录', deptId: 'd1' });
-    // 点了 AI 生成，编辑器才展开；2.3.0 生成完先是排好版的预览（不露 ** 这些符号），点「编辑」才是文本框
-    expect(w.find('[data-test="mm-tcd-support-text-rendered"]').text()).toContain('整理供应商名录');
-    expect(w.find('[data-test="mm-tcd-support-text-rendered"]').text()).not.toContain('**');
-    await w.find('[data-test="mm-tcd-support-text-edit"]').trigger('click');
-    const ta = w.find('[data-test="mm-tcd-support-text"]');
-    expect((ta.element as HTMLTextAreaElement).value).toBe('**任务理解**\n整理供应商名录');
-    await ta.setValue('**任务理解**\n整理供应商名录\n**注意**\n先问采购部');
     await pickOpt(w, 'mm-tcd-project', 'p1');
     await submit().trigger('click');
     await flushPromises();
     const p = h.sent('task.create')[0];
     expect(p).toMatchObject({ title: '整理供应商名录', deptId: 'd1', projectId: 'p1', meetingId: '', ownerIds: ['u2'] });
-    expect(p.support).toContain('先问采购部');
+    expect('support' in p).toBe(false);
     expect(p.assigneeId).toBeUndefined(); // 不选人 = 给部门负责人（主进程定）
     expect(w.emitted('created')?.[0]?.[0]).toMatchObject({ id: 'tn' });
   });
 
-  it('选人收成一行（2.1.1）：部门负责人本部门的人排前面，任务负责人再加一位（你自己总在）；「自己写」不调 AI 直接展开', async () => {
+  it('选人收成一行（2.1.1）：部门负责人本部门的人排前面，任务负责人再加一位（你自己总在）', async () => {
     const h = install({
       'people.list': () => people(), 'project.list': () => [], 'meeting.list': () => [],
       'task.create': (p: any) => task({ id: 'tn', title: p.title }),
@@ -173,15 +134,9 @@ describe('直接新建任务', () => {
     await flushPromises();
     expect(document.body.querySelector('[data-test="mm-tcd-owners-opt-u2"]')).toBeNull();
     await pick('mm-tcd-owners', 'u3');
-    // 「自己写」：不调 AI，文本框展开
-    await w.find('[data-test="mm-tcd-support-write"]').trigger('click');
-    expect(w.find('[data-test="mm-tcd-support-text"]').exists()).toBe(true);
-    expect(w.find('[data-test="mm-tcd-support-write"]').exists()).toBe(false);
-    await w.find('[data-test="mm-tcd-support-text"]').setValue('先问采购部');
     await w.find('[data-test="mm-tcd-submit"]').trigger('click');
     await flushPromises();
-    expect(h.sent('task.support.generate')).toEqual([]);
-    expect(h.sent('task.create')[0]).toMatchObject({ assigneeId: 'u5', ownerIds: ['u2', 'u3'], support: '先问采购部', projectId: '', meetingId: '' });
+    expect(h.sent('task.create')[0]).toMatchObject({ assigneeId: 'u5', ownerIds: ['u2', 'u3'], projectId: '', meetingId: '' });
   });
 
   it('任务时间（2.1.1）：开始默认今天、截止默认一周后，自动算出共几天；开始挪到截止后面截止跟着挪；截止早于开始不能建', async () => {

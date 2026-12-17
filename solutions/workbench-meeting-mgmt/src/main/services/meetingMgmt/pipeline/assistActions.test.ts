@@ -95,7 +95,7 @@ describe('关键词兜底：问题不变成办事', () => {
   ])('看板上「%s」→ 问全部', (msg) => {
     expect(heuristicTool(msg, BOARD)).toBe('ask_overall');
   });
-  const PLAN: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_minutes', 'revise_plan', 'plan_support', 'dispatch_plan', ...ALL.filter((x) => x !== 'ask_overall')];
+  const PLAN: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_minutes', 'revise_plan', 'dispatch_plan', ...ALL.filter((x) => x !== 'ask_overall')];
   it.each([
     ['纪要里把延期改成推迟', 'revise_minutes'],
     ['把第二项交给研发部', 'revise_plan'],
@@ -109,7 +109,7 @@ describe('关键词兜底：问题不变成办事', () => {
 });
 
 describe('模型挑错时（2.13.0 审查）', () => {
-  const PLAN: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_minutes', 'revise_plan', 'plan_support', ...ALL.filter((x) => x !== 'ask_overall')];
+  const PLAN: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_minutes', 'revise_plan', ...ALL.filter((x) => x !== 'ask_overall')];
   const model = (tool: string) => async (): Promise<string> => JSON.stringify({ tool, args: {} });
   const route = (message: string, tool: string, tools = PLAN) => routeAssist({ message, history: '', context: '', tools, llm: model(tool) }).then((r) => r.tool);
   it('方案页：方案里的某一项是改方案（模型挑了问答 / 指派 / 建任务都一样），不回「做不了」', async () => {

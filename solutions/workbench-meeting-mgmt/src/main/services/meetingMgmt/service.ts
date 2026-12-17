@@ -131,8 +131,6 @@ export interface MmExternals {
    */
   wecomRelayInfo?(): Promise<{ enabled: boolean; ips: string[]; signedIn: boolean }>;
   createWebhook(url: string): WebhookLike;
-  /** AI「任务理解与支持」建议（2.1.0）：条目键 → Markdown；某一批没出来就不在返回里 */
-  generateSupport(i: { items: pipeline.SupportTaskInput[]; context?: string; llm: MmLlm }): Promise<Record<string, string>>;
   diffOrg(prev: MmOrg, next: { depts: MmDept[]; people: MmPerson[] }): { added: string[]; changed: string[]; left: string[] };
   noticeCard(n: MmNotice, ctx: { linkFor: (personId: string, link: MmLink) => string; footnote?: string }): { title: string; description: string; url: string; btntxt: string };
   dueReminders(s: { meetings: MmMeeting[]; tasks: MmTask[]; projects: MmProject[]; settings: MmSettings }, now: number): ReminderAction[];
@@ -230,7 +228,6 @@ function defaultExternals(): MmExternals {
     meetingVoiceSample: (d, r) => pipeline.meetingVoiceSample(d, r),
     exportSpeakerClip: (i) => pipeline.exportSpeakerClip(i),
     createWecom: (cfg) => new WecomClient(cfg),
-    generateSupport: (i) => pipeline.generateSupport(i),
     createWebhook: (url) => new WecomWebhook(url),
     diffOrg: (prev, next) => diffOrg(prev, next),
     noticeCard: (n, ctx) => noticeCard(n, ctx),
@@ -299,7 +296,7 @@ export const MM_PICK_EXTENSIONS = [...AUDIO_EXT, ...VIDEO_EXT, ...TRANSCRIPT_EXT
 /** 手机页不能执行的动作（只在电脑端：切身份、选文件、开手机页服务、演示数据、企微 / 系统设置写入） */
 const MOBILE_BLOCKED = new Set([
   'identity.set', 'meeting.pickFiles', 'meeting.exportAudio', 'file.open', 'mobile.start', 'mobile.stop', 'mobile.status', 'mobile.link', 'demo.load', 'demo.clear', 'demo.transcript',
-  'board.get', 'task.create', 'task.link', 'meeting.projects.set', 'meeting.plan.support', 'task.support.generate',
+  'board.get', 'task.create', 'task.link', 'meeting.projects.set',
   'wecom.save', 'wecom.test', 'wecom.relay', 'wecom.webhook.save', 'wecom.webhook.test', 'org.sync', 'org.import', 'org.person.contact',
   'setup.status', 'setup.finish', 'setup.llmTest', 'voiceprint.enrollData', 'wecom.secret.reveal', 'settings.save', 'voiceprint.link', 'voiceprint.send', 'voiceprint.import',
   'asr.mode.save', 'asr.cloud.save', 'asr.cloud.test', 'asr.cloud.reveal', 'model.download.status', 'model.download.start',
@@ -2963,10 +2960,9 @@ export class MeetingMgmtService {
           ...(typeof x?.start === 'string' && x.start ? { start: str(x.start, 10) } : {}),
           ...(typeof x?.decisionId === 'string' && x.decisionId ? { decisionId: x.decisionId } : {}),
           ...(typeof x?.assigneeId === 'string' && x.assigneeId ? { assigneeId: x.assigneeId } : {}),
-          // 2.1.0：所属项目和 AI 支持建议也要带上（改方案时不能把它们丢掉）
+          // 2.1.0：所属项目也要带上（改方案时不能把它丢掉）。2.15.0 起 AI分析建议（support）删掉了，不再带
           ...(typeof x?.projectId === 'string' ? { projectId: x.projectId } : {}),
-          ...(typeof x?.support === 'string' && x.support ? { support: str(x.support, R.MM_SUPPORT_MAX_CHARS) } : {}),
-          // 2.14.0：行动计划也带上（不然助手改一次方案，草稿里的行动计划就没了）
+          // 2.14.0：执行建议（当时叫行动计划）也带上（不然助手改一次方案，草稿里的执行建议就没了）
           ...(typeof x?.actions === 'string' && x.actions.trim() ? { actions: str(x.actions, R.MM_ACTIONS_MAX_CHARS) } : {}),
         }))
         : m.plan!.items;
@@ -3178,7 +3174,6 @@ export class MeetingMgmtService {
         assigneeId: lead.id, ownerId: ownerIds[0]!, ownerIds, title, standard: str(p.standard, 2000), due, ...(start ? { start } : {}),
         status: 'to_accept', percent: 0, createdAt: c.now, createdBy: me.id, objectionHistory: [], progressLog: [],
         events: [{ at: c.now, by: me.id, action: 'created' }], reminders: {},
-        ...(str(p.support, R.MM_SUPPORT_MAX_CHARS) ? { support: str(p.support, R.MM_SUPPORT_MAX_CHARS) } : {}),
       };
       this.store.update((st) => {
         for (const id of projectIds) R.assertProjectActive(this.findProject(st, id));
@@ -3241,45 +3236,6 @@ export class MeetingMgmtService {
       this.changed('meeting', m.id);
       for (const id of new Set([...prev, ...next])) this.changed('project', id);
       return this.forOrigin(m, c.origin);
-    },
-
-    /**
-     * AI「任务理解与支持」建议（2.1.0 需求 1）：给执行方案里的任务逐项生成（任务负责人在方案页左侧对话框点快捷按钮）。
-     * 用界面当前的草稿（p.items；没传用已保存的方案），只返回 { 条目 id → 建议 }，不保存 —— 界面填回草稿，任务负责人看过再保存 / 下发。
-     * p.ids 给了就只生成这几项（单项「重新生成」）。
-     */
-    'meeting.plan.support': async (c, p) => {
-      const me = this.me(c);
-      const s = this.s();
-      const m = this.findMeeting(s, p.id);
-      this.assertMeetingWritable(m, this.meetingProjects(m, s));
-      R.assertPlanEditable(m, me.id, i18nT('生成AI分析建议'));
-      const draft: any[] = Array.isArray(p.items) ? (p.items as any[]).slice(0, 200) : m.plan!.items;
-      const only = new Set(strArr(p.ids));
-      const items = draft.filter((x) => x && typeof x.id === 'string' && (!only.size || only.has(x.id))).map((x) => ({
-        key: String(x.id), title: str(x.title, 200), standard: str(x.standard, 2000), due: str(x.due, 10),
-        deptName: R.deptOf(s.org, String(x.deptId || ''))?.name || '',
-      })).filter((x) => x.title);
-      if (!items.length) throw new Error(i18nT('方案里还没有任务'));
-      const context = [m.title, ...(m.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join('\n');
-      const out = await this.ext.generateSupport({ items, context, llm: this.llm });
-      return { supports: out, missing: items.filter((x) => !out[x.key]).map((x) => x.key) };
-    },
-
-    /** 直接建任务时生成 AI 支持建议（不保存，返回文字给建任务的对话框） */
-    'task.support.generate': async (c, p) => {
-      this.me(c);
-      const s = this.s();
-      const title = str(p.title, 200);
-      if (!title) throw new Error(i18nT('请先填写任务名称'));
-      const meeting = str(p.meetingId) ? s.meetings.find((x) => x.id === str(p.meetingId)) : undefined;
-      const context = meeting ? [meeting.title, ...(meeting.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join('\n') : '';
-      const out = await this.ext.generateSupport({
-        items: [{ key: 'draft', title, standard: str(p.standard, 2000), due: str(p.due, 10), deptName: R.deptOf(s.org, str(p.deptId))?.name || '' }],
-        context, llm: this.llm,
-      });
-      if (!out.draft) throw new Error(i18nT('AI 没有生成出建议，请稍后再试'));
-      return { support: out.draft };
     },
 
     /** 看板（2.1.0 需求 3）：管理员 / 管理层看全公司，部门负责人看自己负责的部门及下级部门；其他人没有 */
@@ -3601,7 +3557,7 @@ export class MeetingMgmtService {
       if (meeting?.segments.length && targets.has('minutes') && meetingWritable && can(() => R.assertMinutesEditable(meeting, me.id, i18nT('修改纪要')))) tools.push('revise_minutes');
       const editSegs = meeting && targets.has('transcript') && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push('revise_transcript');
-      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', 'plan_support', ...(meeting.status === 'plan_confirm' && R.planOwners(meeting.plan).includes(me.id) ? ['dispatch_plan' as const] : []));
+      if (meeting && targets.has('plan') && meetingWritable && can(() => R.assertPlanEditable(meeting, me.id, i18nT('修改执行方案')))) tools.push('revise_plan', ...(meeting.status === 'plan_confirm' && R.planOwners(meeting.plan).includes(me.id) ? ['dispatch_plan' as const] : []));
       if (project?.summary && targets.has('summary') && !this.summaryJobs.has(project.id) && can(() => R.assertSummaryEditable(project, me.id))) tools.push('revise_summary');
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push('nudge');
@@ -3664,7 +3620,7 @@ export class MeetingMgmtService {
       // 2.14.0 懂流程：问「到哪一步了 / 在等谁 / 我该做什么」直接按流程答；说了流程里的一步、但现在做不了（过了 / 没到 / 该别人）就说清楚
       if (meeting) {
         const facts = this.flowFacts(meeting, me.id);
-        const toolLabel: Partial<Record<MmAssistTool, string>> = { confirm_speech: i18nT('确认你的发言'), approve_minutes: i18nT('终审纪要'), dispatch_plan: i18nT('确认方案并下发'), plan_support: i18nT('生成任务的AI分析建议') };
+        const toolLabel: Partial<Record<MmAssistTool, string>> = { confirm_speech: i18nT('确认你的发言'), approve_minutes: i18nT('终审纪要'), dispatch_plan: i18nT('确认方案并下发') };
         const canDoHere = [...pageOps.map((o) => `「${o.label}」`), ...tools.map((x) => toolLabel[x]).filter((x): x is string => !!x)];
         if (AF.asksFlow(message) && !AA.mentionsAction(message)) return { kind: 'text', text: AF.flowReplyText(facts, canDoHere) };
         const said = AF.flowStepSaid(message);
@@ -3694,7 +3650,7 @@ export class MeetingMgmtService {
       const can_do = (): string => {
         const labels: Partial<Record<MmAssistTool, string>> = {
           ask_meeting: i18nT('回答这场会议上说了什么'), ask_overall: i18nT('回答会议、任务、项目的问题'), revise_minutes: i18nT('改纪要的摘要和议题'),
-          revise_transcript: i18nT('改终审之前的发言文字'), revise_plan: i18nT('改执行方案里的任务'), plan_support: i18nT('生成任务的AI分析建议'),
+          revise_transcript: i18nT('改终审之前的发言文字'), revise_plan: i18nT('改执行方案里的任务'),
           revise_summary: i18nT('改项目总结报告'), nudge: i18nT('催办'), dispatch_plan: i18nT('确认方案并下发'),
           link_meeting_projects: i18nT('改会议关联的项目'), link_task: i18nT('改任务关联的项目和会议'),
           confirm_speech: i18nT('确认你的发言'), approve_minutes: i18nT('终审纪要'), review_progress: i18nT('审核这条进展'), handle_objection: i18nT('处理这条异议'),
@@ -3754,8 +3710,6 @@ export class MeetingMgmtService {
           const revision = await (this.actions['assist.project.summary.revise']!(c, { id: project!.id, instruction: message, base: drafts.summary, history: qa }) as Promise<MmAssistSummaryRevision>);
           return { kind: 'summary', projectId: project!.id, revision };
         }
-        case 'plan_support':
-          return act({ type: 'plan_support', meetingId: meeting!.id, meetingTitle: meeting!.title });
         case 'dispatch_plan': {
           const plan = drafts.plan && typeof drafts.plan === 'object' ? drafts.plan as Record<string, unknown> : {};
           const count = Array.isArray(plan.items) ? plan.items.length : meeting!.plan?.items.length ?? 0;
