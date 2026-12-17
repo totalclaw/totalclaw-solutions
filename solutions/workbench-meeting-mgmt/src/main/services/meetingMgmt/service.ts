@@ -67,6 +67,8 @@ import { userFacingError } from '../../utils/userFacingError';
 
 /** 组织里的企业所有者 / 企业管理员（宿主 orgAccess.mine().companyRole）：能进「企业管理 → 工作台权限」给自己授权 */
 const isCompanyAdmin = (role: string | undefined): boolean => role === 'owner' || role === 'admin';
+/** 2.12.2：企业管理员（宿主 orgAccess.mine().admins 的一项） */
+type MmOrgAdmin = NonNullable<DS.MmOrgAccessMine['admins']>[number];
 
 // ─── 外部模块（B 流水线 / C 企微、提醒、手机页）的接口：按文档 3.1 的签名；单测可整体替换 ─────
 
@@ -302,6 +304,8 @@ const MOBILE_BLOCKED = new Set([
   'assist.board.ask', 'wecom.bot.status', 'wecom.bot.save',
   // 2.5.0：统一会议助手在电脑端右侧（问全部会带上看板范围的任务，和看板问答一样只在电脑端）
   'assist.chat', 'assist.transcript.apply',
+  // 2.12.2：会议还不能用时的「刷新」（向组织核对一次、跟上企业管理里的企业微信）
+  'org.recheck',
 ]);
 /** 只在 ipc 层处理的动作 */
 /**
@@ -311,7 +315,12 @@ const MOBILE_BLOCKED = new Set([
 /** 这个人在企业微信里的账号：企微同步 / 带账号列的导入表是企业微信 userid；导入表没有账号列时是按姓名 + 手机号生成的 id（同一张表在别的电脑上导入也一样） */
 const wecomIdOf = (p: Pick<MmPerson, 'id' | 'wecomUserId'>): string => p.wecomUserId || p.id;
 
-const PRE_BIND_OK = new Set(['boot', 'setup.status', 'people.list', 'identity.bind', 'org.sync', 'org.import', 'wecom.save', 'wecom.secret.reveal', 'wecom.test', 'wecom.relay', 'settings.get', 'mobile.status']);
+const PRE_BIND_OK = new Set(['boot', 'setup.status', 'people.list', 'identity.bind', 'org.sync', 'org.import', 'wecom.save', 'wecom.secret.reveal', 'wecom.test', 'wecom.relay', 'settings.get', 'mobile.status', 'org.recheck']);
+/**
+ * 2.12.2：企业微信由企业管理统一配置、这台电脑还没有通讯录时，配置引导里没有能在会议里做完的事 ——
+ * 「完成」只记下走过引导（原来会报「先配置企业微信组织架构」，用户点了没法照做，关掉后会议是空的）。
+ */
+const PRE_BIND_MANAGED_OK = new Set(['setup.finish']);
 /** 2.12.0：企业管理里配了自建应用时，本机多久自动从企业微信同步一次通讯录 */
 const MANAGED_SYNC_EVERY_MS = 12 * 3600_000;
 /** 2.12.0：自动同步 / 取配置失败后多久再试 */
@@ -324,7 +333,8 @@ const managedWecomMessage = (): string => i18nT('企业微信由企业管理统�
  */
 const unavailableWecomMessage = (why: 'old-app' | 'unsupported'): string => (why === 'old-app'
   ? i18nT('企业微信在「企业管理 → 企业微信」统一配置，会议里不再单独配置。这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版')
-  : i18nT('企业微信在「企业管理 → 企业微信」统一配置，会议里不再单独配置。这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到，也可以把泰途 App 更新到最新版'));
+  // 2.12.2：不再叫人更新 App（2.0.38 已经是最新版，问题在快照旧）：企业管理员在企业管理里保存一次企业微信配置后整份重取
+  : i18nT('企业微信在「企业管理 → 企业微信」统一配置，会议里不再单独配置。这台电脑还没收到企业管理里的企业微信配置：企业管理员在「企业管理 → 企业微信」保存一次后会自动收到（企业管理里有任何改动也会）'));
 /** 企业管理里的通讯录 → 会议里的组织：人员 id 沿用（有企业微信账号的就是账号；表格里没有账号的，导入时按姓名 + 手机号生成 p_ 开头的 id） */
 function companyDirToOrg(d: DS.MmOrgWecomDirectory): { depts: MmDept[]; people: MmPerson[] } {
   const depts: MmDept[] = d.depts.map((x) => ({ id: x.id, name: x.name, ...(x.parentId ? { parentId: x.parentId } : {}), leaderIds: [...(x.leaderIds || [])] }));
@@ -569,7 +579,7 @@ export class MeetingMgmtService {
     this.maybeAutoDemo();
     const actorId = actorIdIn === PC_SELF ? this.pcActorId() : actorIdIn;
     // 2.10.0：在组织里还没对应身份 —— 除了配置企业微信组织架构、对应身份，什么都不能做
-    if (origin === 'pc' && !actorId && !PRE_BIND_OK.has(name) && this.orgAccount()) throw new Error(this.unboundMessage());
+    if (origin === 'pc' && !actorId && !PRE_BIND_OK.has(name) && !(PRE_BIND_MANAGED_OK.has(name) && this.wecomOrgView() && !this.orgReadyForBinding()) && this.orgAccount()) throw new Error(this.unboundMessage());
     return this.callFrame.run({ origin, scopes: new Map() }, () => fn({ actorId: actorId || null, origin, now: this.nowFn() }, p));
   }
 
@@ -701,6 +711,27 @@ export class MeetingMgmtService {
     const cloud = mine.wecom !== undefined;
     const w = cloud && mine.wecom && typeof mine.wecom.userId === 'string' && mine.wecom.userId ? { userId: mine.wecom.userId, name: typeof mine.wecom.name === 'string' && mine.wecom.name ? mine.wecom.name : mine.wecom.userId } : null;
     return { userId: mine.userId, name, companyRole: typeof mine.companyRole === 'string' ? mine.companyRole : '', roleNames, pages: OP.accountPages(mine), cloud, wecom: w };
+  }
+
+  /**
+   * 2.12.2：组织里的企业管理员（所有者在前，最多 5 位）。宿主 App 2.0.39 起在 orgAccess.mine().admins 给；
+   * 老 App 没有 = null（界面只说「请联系企业管理员」）。宿主给的数据按不可信读：只要名字、职位、角色，别的不带。
+   */
+  private orgAdmins(): MmOrgAdmin[] | null {
+    let raw: unknown;
+    try { raw = (this.orgAccessData()?.mine as { admins?: unknown } | null | undefined)?.admins; } catch { raw = undefined; }
+    if (!Array.isArray(raw)) return null;
+    const out: MmOrgAdmin[] = [];
+    for (const a of raw) {
+      if (!a || typeof a !== 'object') continue;
+      const x = a as { name?: unknown; title?: unknown; role?: unknown };
+      const name = typeof x.name === 'string' ? x.name.trim().slice(0, 40) : '';
+      const role = x.role === 'owner' || x.role === 'admin' ? x.role : null;
+      if (!name || !role) continue;
+      const title = typeof x.title === 'string' ? x.title.trim().slice(0, 40) : '';
+      out.push({ name, role, ...(title ? { title } : {}) });
+    }
+    return out.sort((a, b) => (a.role === b.role ? 0 : a.role === 'owner' ? -1 : 1)).slice(0, 5);
   }
 
   /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
@@ -1835,6 +1866,8 @@ export class MeetingMgmtService {
             // 2.11.0：cloud = 对应由企业管理员在「工作台权限」授权时选（会议里不弹选人窗口）；wecomName = 云端对应的企业微信成员（本机通讯录里没有时提示同步）
             mode: acct.cloud ? 'cloud' : 'local', wecomName: acct.wecom?.name || '',
           },
+          // 2.12.2：企业管理员是谁（宿主给了才带；会议还不能用时告诉成员找谁）
+          ...((): { admins?: MmOrgAdmin[] } => { const admins = this.orgAdmins(); return admins ? { admins } : {}; })(),
         } : {}),
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
@@ -1903,6 +1936,25 @@ export class MeetingMgmtService {
       const ids: string[] = [...new Set(raw.map((x) => String(x || '').trim()).filter((x) => ALLOWED_MEETING_MODEL_IDS.has(x)))];
       if (!ids.length) throw new Error(i18nT('没有可下载的模型'));
       return this.enqueueModelDownloads(ids, { force: !!p?.force });
+    },
+
+    /**
+     * 2.12.2：会议还不能用时的「刷新」：向组织服务核对一次（授权、企业微信对应、企业管理里的企业微信配置），
+     * 再跟上企业管理里的企业微信（取配置 / 同步通讯录）。都不抛错，最多等 20 秒；界面随后重新 boot。
+     */
+    'org.recheck': async () => {
+      const oa = this.ext.orgAccess;
+      const within = (p: Promise<unknown>, ms: number) => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        return Promise.race([p.catch((e) => this.warn('org recheck failed', { error: (e as Error)?.message })), new Promise<void>((r) => { timer = setTimeout(r, ms); })])
+          .finally(() => { if (timer) clearTimeout(timer); });
+      };
+      if (oa) await within(Promise.resolve().then(() => oa.refresh({ force: true })), 8000);
+      // 进 dispatch 时已经按核对前的快照跟过一轮：等它跑完，再按核对后的快照跟一次
+      if (this.managedWecomRun) await within(this.managedWecomRun, 12_000);
+      const run = this.kickManagedWecom();
+      if (run) await within(run, 12_000);
+      return { ok: true };
     },
 
     'setup.finish': (c) => {

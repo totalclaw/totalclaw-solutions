@@ -854,6 +854,10 @@
       "from": "renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/blockedCard.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/blockedCard.ui.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts"
     },

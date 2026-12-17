@@ -162,35 +162,62 @@
     </p>
     <p v-else-if="!boot" class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载工作台…') }}</p>
     <template v-else>
-      <!-- 2.10.0：在组织里还没对应身份 —— 什么都不能做：先配置企业微信组织架构（能进「设置」的人），再对应 -->
-      <p v-if="bindNeeded" class="ss-note warn mm-setup" data-test="mm-bind-needed">
-        <i class="ri-user-shared-line"></i>
-        <template v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud'">
-          <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选；会议里不弹选人窗口，只告诉他找谁 -->
-          <span v-if="boot.binding?.wecomName" data-test="mm-bind-missing">{{ $t('你登录的是 {name}，对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录。', { name: boot.account?.name || '-', p0: boot.binding.wecomName }) }}</span>
-          <!-- 2.11.1：所有者 / 企业管理员自己就是管理员，在 App 里给自己授权时选 -->
-          <span v-else-if="companyAdmin" data-test="mm-bind-self-grant">{{ $t('你登录的是 {name}（企业管理员），还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
-          <span v-else data-test="mm-bind-contact-admin">{{ $t('你登录的是 {name}，还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
-        </template>
-        <span v-else-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
-        <!-- 2.12.0：企业微信由企业管理统一配置：通讯录在企业管理里配，配好后这台电脑自动取 -->
-        <span v-else-if="boot.wecomOrg?.unavailable" data-test="mm-bind-managed">{{ boot.wecomOrg.unavailable === 'old-app' ? $t('这台电脑上还没有企业微信组织架构。企业微信在「企业管理 → 企业微信」统一配置，这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版后重新打开会议。') : $t('这台电脑上还没有企业微信组织架构。企业微信在「企业管理 → 企业微信」统一配置，这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到，也可以把泰途 App 更新到最新版。') }}</span>
-        <span v-else-if="boot.wecomOrg" data-test="mm-bind-managed">{{ boot.wecomOrg.following ? $t('正在取企业管理里的企业微信配置、同步通讯录…') : companyAdmin ? $t('这台电脑上还没有企业微信组织架构：到「企业管理 → 企业微信」配置自建应用（或导入通讯录表格），配好后全企业的电脑自动用上。') : $t('这台电脑上还没有企业微信组织架构：请企业管理员到「企业管理 → 企业微信」配置，配好后这台电脑自动用上。') }}</span>
-        <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
-        <button v-if="!boot.binding?.orgReady && boot.wecomOrg && !boot.wecomOrg.unavailable && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-wecom" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
-        <button v-else-if="(!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure && !(boot.wecomOrg && !boot.binding?.orgReady)" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
-        <button v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud' && !boot.binding?.wecomName && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-grants" @click="openWorkbenchGrants">{{ $t('去工作台权限') }}</button>
-      </p>
+      <!--
+        2.12.2：会议还不能用（在组织里还没对应身份 / 还没有组织人员 / 还没选身份，下面没有内容）时整块给一张说明卡，
+        不再只留一行提示、下面一片空白（用户 2026-12-17「赋予权限了之后首次进入也不能白啊」）：为什么、接下来会怎样、找谁、能点什么。
+      -->
+      <section v-if="blocked" class="mm-blocked" data-test="mm-blocked" :data-kind="blocked">
+        <div class="mm-blocked__card" role="status">
+          <span class="mm-blocked__icon" aria-hidden="true"><i :class="blocked === 'bind' ? 'ri-lock-2-line' : blocked === 'no-org' ? 'ri-team-line' : 'ri-user-search-line'"></i></span>
+          <h2 class="mm-blocked__title">{{ blocked === 'bind' ? $t('会议还不能用') : blocked === 'no-org' ? $t('还没有组织人员') : $t('还没有选择当前身份') }}</h2>
+          <!-- 2.10.0：在组织里还没对应身份 —— 什么都不能做：先配置企业微信组织架构（能进「设置」的人），再对应 -->
+          <p v-if="blocked === 'bind'" class="mm-blocked__why" data-test="mm-bind-needed">
+            <template v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud'">
+              <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选；会议里不弹选人窗口，只告诉他找谁 -->
+              <span v-if="boot.binding?.wecomName" data-test="mm-bind-missing">{{ $t('你登录的是 {name}，对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录。', { name: boot.account?.name || '-', p0: boot.binding.wecomName }) }}</span>
+              <!-- 2.11.1：所有者 / 企业管理员自己就是管理员，在 App 里给自己授权时选 -->
+              <span v-else-if="companyAdmin" data-test="mm-bind-self-grant">{{ $t('你登录的是 {name}（企业管理员），还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
+              <span v-else data-test="mm-bind-contact-admin">{{ $t('你登录的是 {name}，还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁。', { name: boot.account?.name || '-' }) }}</span>
+            </template>
+            <span v-else-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
+            <!-- 2.12.0：企业微信由企业管理统一配置：通讯录在企业管理里配，配好后这台电脑自动取 -->
+            <!-- 2.12.2：快照比官网旧（unsupported）时不叫人更新 App：企业管理员在企业管理里保存一次企业微信配置后整份重取 -->
+            <span v-else-if="boot.wecomOrg?.unavailable" data-test="mm-bind-managed">{{ boot.wecomOrg.unavailable === 'old-app' ? $t('这台电脑上还没有企业微信组织架构。企业微信在「企业管理 → 企业微信」统一配置，这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版后重新打开会议。') : $t('这台电脑上还没有企业微信组织架构。企业微信在「企业管理 → 企业微信」统一配置，这台电脑还没收到企业管理里的企业微信配置：企业管理员在「企业管理 → 企业微信」保存一次后会自动收到（企业管理里有任何改动也会）。') }}</span>
+            <span v-else-if="boot.wecomOrg" data-test="mm-bind-managed">{{ boot.wecomOrg.following ? $t('正在取企业管理里的企业微信配置、同步通讯录…') : companyAdmin ? $t('这台电脑上还没有企业微信组织架构：到「企业管理 → 企业微信」配置自建应用（或导入通讯录表格），配好后全企业的电脑自动用上。') : $t('这台电脑上还没有企业微信组织架构：请企业管理员到「企业管理 → 企业微信」配置，配好后这台电脑自动用上。') }}</span>
+            <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
+          </p>
+          <p v-else-if="blocked === 'no-org'" class="mm-blocked__why" data-test="mm-no-org">{{ canAdmin ? $t('还没有组织人员：可在「系统设置 → 通讯录同步」同步企业微信通讯录，也可以先载入演示数据走一遍全流程。') : $t('还没有组织人员，请联系管理员同步通讯录。') }}</p>
+          <p v-else class="mm-blocked__why">{{ $t('还没有选择当前身份：点右上角选择你是谁，按钮按你的角色显示。') }}</p>
+          <p v-if="blockedNext" class="mm-blocked__next" data-test="mm-blocked-next"><i class="ri-time-line" aria-hidden="true"></i><span>{{ blockedNext }}</span></p>
+          <!-- 找谁：企业所有者 / 企业管理员自己就是管理员，不给；宿主给了名单（App 2.0.39 起）就列出来 -->
+          <div v-if="blocked === 'bind' && !companyAdmin" class="mm-blocked__contact" data-test="mm-blocked-contact">
+            <i class="ri-customer-service-2-line" aria-hidden="true"></i>
+            <div>
+              <strong>{{ $t('请联系企业管理员') }}</strong>
+              <span v-if="adminList" data-test="mm-blocked-admins">{{ $t('企业管理员：{p0}', { p0: adminList }) }}</span>
+            </div>
+          </div>
+          <div class="mm-blocked__actions">
+            <!-- 2.12.2：这台电脑还没收到企业管理的企业微信配置（unsupported）时也给：企业管理员在企业管理里保存一次就会收到 -->
+            <button v-if="blocked === 'bind' && !boot.binding?.orgReady && boot.wecomOrg && boot.wecomOrg.unavailable !== 'old-app' && companyAdmin" type="button" class="ss-btn primary" data-test="mm-bind-open-wecom" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
+            <button v-else-if="blocked === 'bind' && (!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure && !(boot.wecomOrg && !boot.binding?.orgReady)" type="button" class="ss-btn primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
+            <button v-if="blocked === 'bind' && boot.binding?.orgReady && boot.binding?.mode === 'cloud' && !boot.binding?.wecomName && companyAdmin" type="button" class="ss-btn primary" data-test="mm-bind-open-grants" @click="openWorkbenchGrants">{{ $t('去工作台权限') }}</button>
+            <button v-if="blocked === 'no-org' && canAdmin" type="button" class="ss-btn primary" :disabled="demoBusy" data-test="mm-demo-load" @click="startDemo">
+              <i :class="demoBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'"></i>{{ $t('载入演示数据') }}
+            </button>
+            <button v-if="blocked === 'no-person' && canSwitch" type="button" class="ss-btn primary" @click="openSwitcher">{{ $t('选择身份') }}</button>
+            <button type="button" class="ss-btn" :disabled="rechecking" data-test="mm-blocked-refresh" @click="recheck">
+              <i :class="rechecking ? 'ri-loader-4-line spin' : 'ri-refresh-line'" aria-hidden="true"></i>{{ rechecking ? $t('正在刷新…') : $t('刷新') }}
+            </button>
+          </div>
+        </div>
+      </section>
       <p v-else-if="boot.org.peopleCount === 0" class="ss-note info mm-setup" data-test="mm-no-org">
         <i class="ri-team-line"></i>
         <span>{{ canAdmin ? $t('还没有组织人员：可在「系统设置 → 通讯录同步」同步企业微信通讯录，也可以先载入演示数据走一遍全流程。') : $t('还没有组织人员，请联系管理员同步通讯录。') }}</span>
         <button v-if="canAdmin" type="button" class="ss-btn sm primary" :disabled="demoBusy" data-test="mm-demo-load" @click="startDemo">
           <i :class="demoBusy ? 'ri-loader-4-line spin' : 'ri-magic-line'"></i>{{ $t('载入演示数据') }}
         </button>
-      </p>
-      <p v-else-if="!me?.person" class="ss-note warn">
-        <i class="ri-user-search-line"></i><span>{{ $t('还没有选择当前身份：点右上角选择你是谁，按钮按你的角色显示。') }}</span>
-        <button v-if="canSwitch" type="button" class="ss-btn sm" @click="openSwitcher">{{ $t('选择身份') }}</button>
       </p>
       <!-- 返回（2.2.0）：从一个对象点到别的页签后，回到原来的页签、对象和滚动位置 -->
       <Transition name="mm-reveal">
@@ -200,7 +227,7 @@
           </button>
         </div>
       </Transition>
-      <div v-if="!bindNeeded" :key="identityKey" class="mm-body">
+      <div v-if="!blocked" :key="identityKey" class="mm-body">
         <template v-if="me?.person">
           <HomeTab v-if="active === 'home'" ref="tabRef" :demo-busy="demoBusy" @role="setRole('home', $event)" @tour="replayTour" @glossary="openGlossary" @demo="startDemo" />
           <MeetingsTab v-else-if="active === 'meetings'" ref="tabRef" @role="setRole('meetings', $event)" />
@@ -575,7 +602,9 @@ function scheduleRefresh(): void {
 /** 通讯录换了（企微同步 / 导入）、当前身份不在里面，且这台电脑上能选身份：要先选「你是谁」 */
 const needPickMe = computed(() => !!boot.value && !me.value?.person && boot.value.org.peopleCount > 0 && !!boot.value.canSwitchIdentity);
 // 2.10.0：在组织里已经有企业微信组织架构、还没对应身份时，先弹对应身份，对应好再自动弹配置引导
-watch(() => !!boot.value?.setupPending && !(bindNeeded.value && !!boot.value?.binding?.orgReady), (p) => {
+// 2.12.2：企业微信由企业管理统一配置、这台电脑还没有通讯录时也不自己弹 —— 引导里没有能在会议里做完的事（会议页上的说明卡告诉他怎么办）
+const managedNoDirectory = computed(() => bindNeeded.value && !!boot.value?.wecomOrg && !boot.value?.binding?.orgReady);
+watch(() => !!boot.value?.setupPending && !(bindNeeded.value && !!boot.value?.binding?.orgReady) && !managedNoDirectory.value, (p) => {
   if (p && !mmSetupAutoShown.value) { mmSetupAutoShown.value = true; setupOpen.value = true; }
 }, { immediate: true });
 // 进来就要选人：直接弹配置引导，第一屏就是「你是哪一位」（不用先去右上角找选身份）
@@ -584,7 +613,55 @@ function onSetupDone(): void {
   setupOpen.value = false;
   clearPeopleCache();
   reloadKey.value += 1;
-  notif.success(i18nT('配置已保存，可以开始使用了'));
+  // 2.12.2：还不能用（等企业管理里的企业微信 / 等授权时选人）时不说「可以开始使用了」
+  if (bindNeeded.value) notif.info(i18nT('配置引导已关闭：会议还不能用，按页面上的说明处理'));
+  else notif.success(i18nT('配置已保存，可以开始使用了'));
+}
+
+// ── 2.12.2：会议还不能用时的整页说明卡 ─────────────────────
+/**
+ * 下面没有内容时（在组织里还没对应身份 / 还没有组织人员又没选身份 / 还没选身份）整块显示说明卡；
+ * 正在看系统设置（不用选身份也能看）时不挡。
+ */
+const blocked = computed<'bind' | 'no-org' | 'no-person' | null>(() => {
+  if (!boot.value) return null;
+  if (bindNeeded.value) return 'bind';
+  if (me.value?.person || active.value === 'settings') return null;
+  return boot.value.org.peopleCount === 0 ? 'no-org' : 'no-person';
+});
+/** 接下来会怎样（只在组织里还没对应身份时说） */
+const blockedNext = computed(() => {
+  if (blocked.value !== 'bind') return '';
+  const b = boot.value;
+  if (b?.wecomOrg?.following) return i18nT('正在取企业管理里的企业微信配置，完成后这里会自动刷新。');
+  if (b?.binding?.mode !== 'cloud' && b?.binding?.orgReady) return '';
+  return companyAdmin.value
+    ? i18nT('配好后这台电脑会自动收到，回到这个页面时会自动检查；也可以点「刷新」立即检查。')
+    : i18nT('企业管理员处理好后，回到这个页面时会自动检查；也可以点「刷新」立即检查。');
+});
+/** 企业管理员名单（宿主 App 2.0.39 起给）：「林晓（所有者）、周启明（管理员）」 */
+const adminList = computed(() => {
+  const list = Array.isArray(boot.value?.admins) ? boot.value!.admins! : [];
+  return list.slice(0, 5).filter((a) => a && a.name).map((a) => {
+    const role = a.role === 'owner' ? i18nT('所有者') : i18nT('管理员');
+    return a.title ? i18nT('{name}（{role} · {title}）', { name: a.name, role, title: a.title }) : i18nT('{name}（{role}）', { name: a.name, role });
+  }).join(i18nT('、'));
+});
+const rechecking = ref(false);
+/** 「刷新」：向组织核对一次、跟上企业管理里的企业微信，再重新加载工作台 */
+async function recheck(): Promise<void> {
+  if (rechecking.value) return;
+  rechecking.value = true;
+  try {
+    if (bindNeeded.value) { try { await mm('org.recheck'); } catch { /* 老版本主进程没有这个动作：照样重新加载 */ } }
+    clearPeopleCache();
+    await refreshBoot();
+    loadError.value = '';
+  } catch (e) {
+    notif.error(errorMessage(e));
+  } finally {
+    rechecking.value = false;
+  }
 }
 
 // 管理员身份记下来：切成别人后还能切回来
@@ -875,6 +952,34 @@ onUnmounted(resetNavOnLeave);
 
 .mm-setup { align-items: center; }
 .mm-setup span { flex: 1; }
+/* 2.12.2：会议还不能用时的整页说明卡（占住正文区，不是一条横幅） */
+.mm-blocked { display: flex; justify-content: center; align-items: flex-start; padding: clamp(28px, 9vh, 96px) 0 24px; min-height: 52vh; animation: mm-view-enter 210ms var(--mm-ease-out) both; }
+.mm-blocked__card {
+  display: grid; justify-items: center; gap: 12px; width: min(560px, 100%); box-sizing: border-box; padding: 36px 36px 28px; text-align: center;
+  border: 1px solid var(--mm-line, var(--color-border)); border-radius: var(--radius-6, 14px); background: var(--color-bg-card); box-shadow: var(--mm-shadow-hover, 0 4px 14px rgba(15, 23, 42, .08));
+}
+.mm-blocked__icon {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; font-size: 26px;
+  color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 10%, var(--color-bg-card));
+}
+.mm-blocked[data-kind="bind"] .mm-blocked__icon { color: var(--color-warning, #d97706); background: color-mix(in srgb, var(--color-warning, #f59e0b) 12%, var(--color-bg-card)); }
+.mm-blocked__title { margin: 4px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--color-text-primary); }
+.mm-blocked__why { margin: 0; max-width: 46ch; font-size: 14px; line-height: 1.7; color: var(--color-text-secondary); }
+.mm-blocked__next {
+  display: flex; align-items: flex-start; gap: 6px; margin: 0; max-width: 46ch; padding: 8px 12px; border-radius: var(--mm-ctl-r, 8px);
+  background: var(--mm-surface-quiet, var(--color-bg-hover)); font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); text-align: start;
+}
+.mm-blocked__next > i { margin-top: 2px; flex: none; color: var(--color-text-tertiary, var(--color-text-secondary)); }
+.mm-blocked__contact {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; box-sizing: border-box; padding: 12px 14px; text-align: start;
+  border: 1px solid var(--mm-line-soft, var(--color-border)); border-radius: var(--mm-ctl-r, 8px);
+}
+.mm-blocked__contact > i { font-size: 18px; color: var(--color-brand); margin-top: 1px; flex: none; }
+.mm-blocked__contact > div { display: grid; gap: 2px; min-width: 0; }
+.mm-blocked__contact strong { font-size: 14px; color: var(--color-text-primary); }
+.mm-blocked__contact span { font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.mm-blocked__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.mm-blocked__actions .ss-btn { display: inline-flex; align-items: center; gap: 6px; }
 .mm-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .mm-body > * { animation: mm-view-enter 210ms var(--mm-ease-out) both; }
 

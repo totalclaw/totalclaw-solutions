@@ -145,6 +145,8 @@ export interface MmBoot {
    * following = 正在取配置 / 同步通讯录。没有这个字段 = 照旧本机配置。
    */
   wecomOrg?: MmWecomOrg | null;
+  /** 2.12.2：组织里的企业管理员（所有者在前；宿主 App 2.0.39 起才有）。会议还不能用时告诉成员找谁 */
+  admins?: Array<{ name: string; title?: string; role: 'owner' | 'admin' }>;
   mobile: MmMobileStatus;
   /** 发送失败的企微卡片条数（只有管理员拿到非 0） */
   pushFailed?: number;

@@ -233,8 +233,10 @@ describe('2.12.1：云端组织里收不到企业管理的配置 → 会议里�
     expect((await t.pc('boot')).wecomOrg).toMatchObject({ managed: true, unavailable: 'unsupported', companyAdmin: false });
     await t.settle();
     expect([t.calls.config, t.calls.pull]).toEqual([0, 0]);
-    // 说清楚：不是要他在会议里配；企业管理里有改动后会自动收到
-    await expect(t.pc('home.get')).rejects.toThrow('这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到');
+    // 说清楚：不是要他在会议里配；2.12.2：也不叫已经是最新版的人更新 App —— 企业管理员保存一次企业微信配置就会收到
+    const err = await t.pc('home.get').then(() => '', (e: Error) => e.message);
+    expect(err).toContain('这台电脑还没收到企业管理里的企业微信配置：企业管理员在「企业管理 → 企业微信」保存一次后会自动收到');
+    expect(err).not.toContain('更新');
   });
 
   it('企业管理里配好之后（快照支持了）：换成企业管理下发的，不再标「以前配的」', async () => {
@@ -295,5 +297,74 @@ describe('2.12.2：手机页自动外网地址 × 企业管理下发的卡片地
     notify(st);
     expect(await t.pc('mobile.status')).toMatchObject({ publicBase: 'https://mm.taituai.com/a1b2', auto: { state: 'signed-out', manual: true } });
     await t.svc.stop();
+  });
+});
+
+describe('2.12.2：会议还不能用时（用户 2026-12-17「赋予权限了之后首次进入也不能白啊」）', () => {
+  it('企业管理统一配置、这台电脑还没有通讯录：配置引导的「完成」不再报错（只记下走过引导）；还是什么都不能做', async () => {
+    for (const [dir, o] of [
+      ['blk-unsupported', { app: { ...APP, supported: false } }],
+      ['blk-unconfigured', { app: { ...APP, configured: false, hasWebhook: false, cardBaseUrl: '', ver: '', dir: null } }],
+      ['blk-old-app', { noWecomHost: true }],
+    ] as const) {
+      const t = make(dir, { ...o, mine: mine({ companyRole: 'member' }) });
+      const b = await t.pc('boot');
+      expect(b).toMatchObject({ binding: { personId: null, orgReady: false }, setupPending: true });
+      expect(b.wecomOrg).toBeTruthy();
+      expect(await t.pc('setup.finish')).toMatchObject({ ok: true });
+      expect((await t.pc('boot')).setupPending).toBe(false);
+      await expect(t.pc('home.get')).rejects.toThrow('企业管理 → 企业微信');
+    }
+  });
+
+  it('不是企业管理统一配置（App 2.0.36 本机对应）/ 已经有通讯录还没对应：「完成」照旧要先对应身份', async () => {
+    const legacy = make('blk-legacy', { noWecomHost: true, mine: mine({ wecom: undefined }) });
+    expect((await legacy.pc('boot')).wecomOrg ?? null).toBeNull();
+    await expect(legacy.pc('setup.finish')).rejects.toThrow('企业微信组织架构还没配置');
+    // 企业管理下发的通讯录已经同步到这台电脑、登录账号还没对应：照旧挡住，说清找谁
+    const t = make('blk-ready', { mine: mine({ wecom: null }) });
+    await t.pc('boot');
+    await t.settle();
+    expect((await t.pc('boot')).binding).toMatchObject({ personId: null, orgReady: true });
+    await expect(t.pc('setup.finish')).rejects.toThrow('请联系企业管理员');
+  });
+
+  it('boot 带上企业管理员（宿主给了才带；所有者在前、最多 5 位、只要名字 / 职位 / 角色，坏数据丢掉）；老 App 不带', async () => {
+    const admins = [
+      { name: '周启明', title: '信息部经理', role: 'admin' },
+      { name: '林晓', title: '运营负责人', role: 'owner', phone: '13800000000' },
+      { name: '', role: 'admin' }, { name: '坏角色', role: 'member' }, null, 'x',
+      { name: 'A3', role: 'admin' }, { name: 'A4', role: 'admin' }, { name: 'A5', role: 'admin' }, { name: 'A6', role: 'admin' },
+    ];
+    const t = make('blk-admins', { app: { ...APP, supported: false }, mine: mine({ admins } as unknown as Partial<MmOrgAccessMine>) });
+    const b = await t.pc('boot');
+    expect(b.admins).toEqual([
+      { name: '林晓', title: '运营负责人', role: 'owner' },
+      { name: '周启明', title: '信息部经理', role: 'admin' },
+      { name: 'A3', role: 'admin' }, { name: 'A4', role: 'admin' }, { name: 'A5', role: 'admin' },
+    ]);
+    expect(JSON.stringify(b)).not.toContain('13800000000');
+    const old = make('blk-no-admins', { app: { ...APP, supported: false } });
+    expect('admins' in (await old.pc('boot'))).toBe(false);
+    const bad = make('blk-bad-admins', { app: { ...APP, supported: false }, mine: mine({ admins: 'oops' } as unknown as Partial<MmOrgAccessMine>) });
+    expect('admins' in (await bad.pc('boot'))).toBe(false);
+  });
+
+  it('「刷新」（org.recheck）：向组织强制核对一次、跟上企业管理里的企业微信；没对应身份也能点；手机页不能点', async () => {
+    const t = make('blk-recheck', { app: { ...APP, supported: false } });
+    const refresh = vi.fn(async () => {});
+    const host = (t.svc as unknown as { ext: { orgAccess: MmOrgAccessHost } }).ext.orgAccess;
+    host.refresh = refresh;
+    expect((await t.pc('boot')).wecomOrg).toMatchObject({ unavailable: 'unsupported' });
+    await t.settle();
+    // 企业管理员保存了一次企业微信配置：快照整份重取后支持了
+    t.state.app = APP;
+    refresh.mockClear();
+    expect(await t.pc('org.recheck')).toEqual({ ok: true });
+    expect(refresh).toHaveBeenCalledWith({ force: true });
+    expect(t.calls.config).toBe(1);
+    expect(t.calls.fetchOrg).toBe(1);
+    expect((await t.pc('boot')).binding).toMatchObject({ personId: 'LiSi' });
+    await expect(t.svc.dispatch('LiSi', 'org.recheck', {}, 'mobile')).rejects.toThrow('手机页不能执行这个操作');
   });
 });

@@ -21325,15 +21325,18 @@ var MOBILE_BLOCKED = /* @__PURE__ */ new Set([
   "wecom.bot.save",
   // 2.5.0：统一会议助手在电脑端右侧（问全部会带上看板范围的任务，和看板问答一样只在电脑端）
   "assist.chat",
-  "assist.transcript.apply"
+  "assist.transcript.apply",
+  // 2.12.2：会议还不能用时的「刷新」（向组织核对一次、跟上企业管理里的企业微信）
+  "org.recheck"
 ]);
 var wecomIdOf = (p) => p.wecomUserId || p.id;
-var PRE_BIND_OK = /* @__PURE__ */ new Set(["boot", "setup.status", "people.list", "identity.bind", "org.sync", "org.import", "wecom.save", "wecom.secret.reveal", "wecom.test", "wecom.relay", "settings.get", "mobile.status"]);
+var PRE_BIND_OK = /* @__PURE__ */ new Set(["boot", "setup.status", "people.list", "identity.bind", "org.sync", "org.import", "wecom.save", "wecom.secret.reveal", "wecom.test", "wecom.relay", "settings.get", "mobile.status", "org.recheck"]);
+var PRE_BIND_MANAGED_OK = /* @__PURE__ */ new Set(["setup.finish"]);
 var MANAGED_SYNC_EVERY_MS = 12 * 36e5;
 var MANAGED_RETRY_MS = 10 * 6e4;
 var MANAGED_CFG_RETRY_MS = 6e4;
 var managedWecomMessage = () => (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7531\u4F01\u4E1A\u7BA1\u7406\u7EDF\u4E00\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FEE\u6539");
-var unavailableWecomMessage = (why) => why === "old-app" ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u7684\u6CF0\u9014 App \u7248\u672C\u592A\u65E7\uFF0C\u6536\u4E0D\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u8BF7\u66F4\u65B0\u5230\u6700\u65B0\u7248") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u8FD8\u6CA1\u6536\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u4F01\u4E1A\u7BA1\u7406\u91CC\u6709\u6539\u52A8\u540E\u4F1A\u81EA\u52A8\u6536\u5230\uFF0C\u4E5F\u53EF\u4EE5\u628A\u6CF0\u9014 App \u66F4\u65B0\u5230\u6700\u65B0\u7248");
+var unavailableWecomMessage = (why) => why === "old-app" ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u7684\u6CF0\u9014 App \u7248\u672C\u592A\u65E7\uFF0C\u6536\u4E0D\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u8BF7\u66F4\u65B0\u5230\u6700\u65B0\u7248") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u8FD8\u6CA1\u6536\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u4F01\u4E1A\u5FAE\u4FE1\u914D\u7F6E\uFF1A\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FDD\u5B58\u4E00\u6B21\u540E\u4F1A\u81EA\u52A8\u6536\u5230\uFF08\u4F01\u4E1A\u7BA1\u7406\u91CC\u6709\u4EFB\u4F55\u6539\u52A8\u4E5F\u4F1A\uFF09");
 function companyDirToOrg(d) {
   const depts = d.depts.map((x) => ({ id: x.id, name: x.name, ...x.parentId ? { parentId: x.parentId } : {}, leaderIds: [...x.leaderIds || []] }));
   const known = new Set(depts.map((x) => x.id));
@@ -21553,7 +21556,7 @@ var MeetingMgmtService = class {
     void this.kickManagedWecom();
     this.maybeAutoDemo();
     const actorId = actorIdIn === PC_SELF ? this.pcActorId() : actorIdIn;
-    if (origin === "pc" && !actorId && !PRE_BIND_OK.has(name) && this.orgAccount()) throw new Error(this.unboundMessage());
+    if (origin === "pc" && !actorId && !PRE_BIND_OK.has(name) && !(PRE_BIND_MANAGED_OK.has(name) && this.wecomOrgView() && !this.orgReadyForBinding()) && this.orgAccount()) throw new Error(this.unboundMessage());
     return this.callFrame.run({ origin, scopes: /* @__PURE__ */ new Map() }, () => fn({ actorId: actorId || null, origin, now: this.nowFn() }, p));
   }
   /**
@@ -21675,6 +21678,30 @@ var MeetingMgmtService = class {
     const cloud = mine.wecom !== void 0;
     const w = cloud && mine.wecom && typeof mine.wecom.userId === "string" && mine.wecom.userId ? { userId: mine.wecom.userId, name: typeof mine.wecom.name === "string" && mine.wecom.name ? mine.wecom.name : mine.wecom.userId } : null;
     return { userId: mine.userId, name, companyRole: typeof mine.companyRole === "string" ? mine.companyRole : "", roleNames, pages: accountPages(mine), cloud, wecom: w };
+  }
+  /**
+   * 2.12.2：组织里的企业管理员（所有者在前，最多 5 位）。宿主 App 2.0.39 起在 orgAccess.mine().admins 给；
+   * 老 App 没有 = null（界面只说「请联系企业管理员」）。宿主给的数据按不可信读：只要名字、职位、角色，别的不带。
+   */
+  orgAdmins() {
+    let raw;
+    try {
+      raw = this.orgAccessData()?.mine?.admins;
+    } catch {
+      raw = void 0;
+    }
+    if (!Array.isArray(raw)) return null;
+    const out = [];
+    for (const a of raw) {
+      if (!a || typeof a !== "object") continue;
+      const x = a;
+      const name = typeof x.name === "string" ? x.name.trim().slice(0, 40) : "";
+      const role = x.role === "owner" || x.role === "admin" ? x.role : null;
+      if (!name || !role) continue;
+      const title = typeof x.title === "string" ? x.title.trim().slice(0, 40) : "";
+      out.push({ name, role, ...title ? { title } : {} });
+    }
+    return out.sort((a, b) => a.role === b.role ? 0 : a.role === "owner" ? -1 : 1).slice(0, 5);
   }
   /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
   orgReadyForBinding(s = this.s()) {
@@ -22781,7 +22808,12 @@ var MeetingMgmtService = class {
             // 2.11.0：cloud = 对应由企业管理员在「工作台权限」授权时选（会议里不弹选人窗口）；wecomName = 云端对应的企业微信成员（本机通讯录里没有时提示同步）
             mode: acct.cloud ? "cloud" : "local",
             wecomName: acct.wecom?.name || ""
-          }
+          },
+          // 2.12.2：企业管理员是谁（宿主给了才带；会议还不能用时告诉成员找谁）
+          ...(() => {
+            const admins = this.orgAdmins();
+            return admins ? { admins } : {};
+          })()
         } : {},
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
@@ -22864,6 +22896,26 @@ var MeetingMgmtService = class {
       const ids = [...new Set(raw.map((x) => String(x || "").trim()).filter((x) => ALLOWED_MEETING_MODEL_IDS.has(x)))];
       if (!ids.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4E0B\u8F7D\u7684\u6A21\u578B"));
       return this.enqueueModelDownloads(ids, { force: !!p?.force });
+    },
+    /**
+     * 2.12.2：会议还不能用时的「刷新」：向组织服务核对一次（授权、企业微信对应、企业管理里的企业微信配置），
+     * 再跟上企业管理里的企业微信（取配置 / 同步通讯录）。都不抛错，最多等 20 秒；界面随后重新 boot。
+     */
+    "org.recheck": async () => {
+      const oa = this.ext.orgAccess;
+      const within = (p, ms) => {
+        let timer;
+        return Promise.race([p.catch((e) => this.warn("org recheck failed", { error: e?.message })), new Promise((r) => {
+          timer = setTimeout(r, ms);
+        })]).finally(() => {
+          if (timer) clearTimeout(timer);
+        });
+      };
+      if (oa) await within(Promise.resolve().then(() => oa.refresh({ force: true })), 8e3);
+      if (this.managedWecomRun) await within(this.managedWecomRun, 12e3);
+      const run = this.kickManagedWecom();
+      if (run) await within(run, 12e3);
+      return { ok: true };
     },
     "setup.finish": (c) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u5B8C\u6210\u914D\u7F6E\u5F15\u5BFC"));

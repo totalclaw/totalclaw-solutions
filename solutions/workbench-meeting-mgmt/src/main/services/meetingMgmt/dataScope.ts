@@ -56,6 +56,11 @@ export interface MmOrgAccessMine {
    * null = 还没对应；没有这个字段 = 老版本 App（按本机对应 accountLink）。
    */
   wecom?: { userId: string; name: string } | null;
+  /**
+   * 2.12.2（App 2.0.39 起，可选）：组织里在职的企业所有者 + 企业管理员（名字、职位；成员快照里没有电话）。
+   * 会议还不能用时告诉成员该找谁；没有这个字段 = 老 App，只说「请联系企业管理员」。
+   */
+  admins?: Array<{ name: string; title?: string; role: 'owner' | 'admin' }>;
   configured: boolean;
   /** 超过 7 天没和服务端核对上 */
   expired: boolean;
