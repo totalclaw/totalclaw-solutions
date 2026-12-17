@@ -29,7 +29,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
 function hotwordModelTargetDir(modelsDir) {
   return (0, import_node_path2.join)(modelsDir, "meeting-hotword", HOTWORD_MODEL_DIRNAME);
 }
@@ -59,7 +59,7 @@ function hotwordsFromGlossary(glossary) {
 }
 var import_node_fs2, import_node_path2, MEETING_HOTWORD_ID, HOTWORD_MODEL_DIRNAME, HOTWORD_MODEL_FILES, HOTWORD_MODEL_MB, HOTWORD_MAX_LEN, HOTWORD_MAX_COUNT;
 var init_hotwordModel = __esm({
-  "../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
+  "../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
     import_node_fs2 = require("node:fs");
     import_node_path2 = require("node:path");
     MEETING_HOTWORD_ID = "asr-meeting-seaco-hotword";
@@ -71,13 +71,13 @@ var init_hotwordModel = __esm({
       { file: "am.mvn", sha256: "29b3c740a2c0cfc6b308126d31d7f265fa2be74f3bb095cd2f143ea970896ae5", bytes: 11203 },
       { file: "README.md", sha256: "6ef8426b800fb96f958035b670858eae039d63565f8242c44fd4e3cb58e201ee", bytes: 974 }
     ];
-    HOTWORD_MODEL_MB = Math.round(HOTWORD_MODEL_FILES.reduce((s, f) => s + f.bytes, 0) / 1048576);
+    HOTWORD_MODEL_MB = Math.round(HOTWORD_MODEL_FILES.reduce((s2, f) => s2 + f.bytes, 0) / 1048576);
     HOTWORD_MAX_LEN = 10;
     HOTWORD_MAX_COUNT = 200;
   }
 });
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
   FIRERED_LANGS: () => FIRERED_LANGS,
@@ -209,7 +209,7 @@ function autoParallelism(model, override, hw) {
 }
 var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
-  "../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
+  "../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     init_hotwordModel();
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
@@ -231,24 +231,24 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_fs7 = require("node:fs");
 var import_node_path7 = require("node:path");
 var import_electron = require("electron");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
-var import_i18n25 = require("npm:@totalclaw/i18n");
+var import_i18n26 = require("npm:@totalclaw/i18n");
 var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
 var import_userFacingError9 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_node_async_hooks = require("node:async_hooks");
 var import_node_fs6 = require("node:fs");
 var import_node_path6 = require("node:path");
 var import_node_crypto7 = require("node:crypto");
-var import_i18n23 = require("npm:@totalclaw/i18n");
+var import_i18n24 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
   adminIds: [],
   projectCreatorIds: [],
@@ -265,7 +265,7 @@ var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
 var MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1e3;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
@@ -304,20 +304,20 @@ function normalizeState(raw) {
   const r = obj(raw);
   const base = emptyState();
   const o = obj(r.org);
-  const s = obj(r.settings);
+  const s2 = obj(r.settings);
   const def = cloneDefaultSettings();
   const settings = {
-    adminIds: arr(s.adminIds).map(String),
-    projectCreatorIds: arr(s.projectCreatorIds).map(String),
-    managerIds: arr(s.managerIds).map(String),
-    confirmTimeoutHours: num(s.confirmTimeoutHours, def.confirmTimeoutHours),
-    dueRemindDays: num(s.dueRemindDays, def.dueRemindDays),
-    trackCycleDays: num(s.trackCycleDays, def.trackCycleDays),
-    reportCycleDays: num(s.reportCycleDays, def.reportCycleDays),
-    wecom: { ...def.wecom, ...obj(s.wecom) },
-    ai: { ...def.ai, ...obj(s.ai) }
+    adminIds: arr(s2.adminIds).map(String),
+    projectCreatorIds: arr(s2.projectCreatorIds).map(String),
+    managerIds: arr(s2.managerIds).map(String),
+    confirmTimeoutHours: num(s2.confirmTimeoutHours, def.confirmTimeoutHours),
+    dueRemindDays: num(s2.dueRemindDays, def.dueRemindDays),
+    trackCycleDays: num(s2.trackCycleDays, def.trackCycleDays),
+    reportCycleDays: num(s2.reportCycleDays, def.reportCycleDays),
+    wecom: { ...def.wecom, ...obj(s2.wecom) },
+    ai: { ...def.ai, ...obj(s2.ai) }
   };
-  const da = obj(s.deptAssignees);
+  const da = obj(s2.deptAssignees);
   const deptAssignees = Object.fromEntries(Object.entries(da).filter(([k, v]) => k && typeof v === "string" && v).map(([k, v]) => [k, String(v)]));
   if (Object.keys(deptAssignees).length) settings.deptAssignees = deptAssignees;
   settings.wecom.hasSecret = settings.wecom.hasSecret === true;
@@ -390,7 +390,7 @@ function normalizeState(raw) {
     }))
   };
 }
-var safeSeg = (s) => String(s || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "_";
+var safeSeg = (s2) => String(s2 || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "_";
 var MeetingMgmtStore = class _MeetingMgmtStore {
   constructor(dirOf = () => (0, import_accountScope.accountPath)("meeting-mgmt"), onWarn) {
     this.dirOf = dirOf;
@@ -570,7 +570,7 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var DAY_MS = 864e5;
 var HOUR_MS = 36e5;
@@ -582,18 +582,18 @@ function ymd(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-function isYmd(s) {
-  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const [y, m, d] = s.split("-").map(Number);
+function isYmd(s2) {
+  if (typeof s2 !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s2)) return false;
+  const [y, m, d] = s2.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
-function ymdStart(s) {
-  const [y, m, d] = s.split("-").map(Number);
+function ymdStart(s2) {
+  const [y, m, d] = s2.split("-").map(Number);
   return new Date(y, m - 1, d).getTime();
 }
-function addDaysYmd(s, n) {
-  const [y, m, d] = s.split("-").map(Number);
+function addDaysYmd(s2, n) {
+  const [y, m, d] = s2.split("-").map(Number);
   return ymd(new Date(y, m - 1, d + n).getTime());
 }
 function daysBetweenYmd(a, b) {
@@ -611,8 +611,8 @@ function endOfDay(now) {
   const d = new Date(now);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
 }
-function meetingStatusLabel(s) {
-  switch (s) {
+function meetingStatusLabel(s2) {
+  switch (s2) {
     case "pending_upload":
       return (0, import_i18n.t)("\u5F85\u4E0A\u4F20");
     case "processing":
@@ -636,11 +636,11 @@ function meetingStatusLabel(s) {
     case "dispatched":
       return (0, import_i18n.t)("\u5DF2\u6D3E\u53D1");
     default:
-      return String(s);
+      return String(s2);
   }
 }
-function taskStatusLabel(s) {
-  switch (s) {
+function taskStatusLabel(s2) {
+  switch (s2) {
     case "to_accept":
       return (0, import_i18n.t)("\u5F85\u63A5\u6536");
     case "not_started":
@@ -652,7 +652,7 @@ function taskStatusLabel(s) {
     case "cancelled":
       return (0, import_i18n.t)("\u5DF2\u53D6\u6D88");
     default:
-      return String(s);
+      return String(s2);
   }
 }
 function activePerson(org, id) {
@@ -923,11 +923,11 @@ function cancelProcessing(m, actor, now) {
 }
 function speakerPersonIds(m) {
   const out = [];
-  for (const s of m.speakers) if (s.personId && !s.kind && !out.includes(s.personId)) out.push(s.personId);
+  for (const s2 of m.speakers) if (s2.personId && !s2.kind && !out.includes(s2.personId)) out.push(s2.personId);
   return out;
 }
-function isSlotResolved(s) {
-  return !!s.personId || s.kind === "external" || s.kind === "ignored";
+function isSlotResolved(s2) {
+  return !!s2.personId || s2.kind === "external" || s2.kind === "ignored";
 }
 function normalizeExternalName(raw) {
   const v = String(raw ?? "").replace(/\s+/g, " ").trim();
@@ -941,7 +941,7 @@ function nextSpeakerLabel(m) {
     const x = /^S(\d+)$/.exec(l || "");
     if (x) max = Math.max(max, Number(x[1]));
   };
-  for (const s of m.speakers) see(s.label);
+  for (const s2 of m.speakers) see(s2.label);
   for (const g of m.segments) {
     see(g.speakerLabel);
     see(g.originalSpeakerLabel);
@@ -952,8 +952,8 @@ function nextSpeakerLabel(m) {
 }
 function maxLabelNo(m) {
   let max = m.labelSeq ?? 0;
-  for (const s of m.speakers) {
-    const x = /^S(\d+)$/.exec(s.label);
+  for (const s2 of m.speakers) {
+    const x = /^S(\d+)$/.exec(s2.label);
     if (x) max = Math.max(max, Number(x[1]));
   }
   return max;
@@ -965,14 +965,14 @@ function bumpRev(m, personIds) {
     m.confirmRevSeq = c.rev;
   }
 }
-function slotWho(s) {
-  if (!s) return {};
-  if (s.kind === "ignored") return { ignored: true };
-  if (s.kind === "external") return { externalName: s.externalName || s.label };
-  return s.personId ? { personId: s.personId } : {};
+function slotWho(s2) {
+  if (!s2) return {};
+  if (s2.kind === "ignored") return { ignored: true };
+  if (s2.kind === "external") return { externalName: s2.externalName || s2.label };
+  return s2.personId ? { personId: s2.personId } : {};
 }
 function labelsOf(m, personId) {
-  return m.speakers.filter((s) => s.personId === personId).map((s) => s.label);
+  return m.speakers.filter((s2) => s2.personId === personId).map((s2) => s2.label);
 }
 function syncConfirmations(m, before, o) {
   const persons = speakerPersonIds(m);
@@ -1004,7 +1004,7 @@ function stampRequested(m, personIds, now) {
 }
 var pendingIds = (m) => m.confirmations.filter((c) => c.status === "pending").map((c) => c.personId);
 function settleAfterSpeakers(m, now) {
-  if (m.speakers.some((s) => !isSlotResolved(s))) {
+  if (m.speakers.some((s2) => !isSlotResolved(s2))) {
     m.status = "pending_assign";
     return;
   }
@@ -1025,9 +1025,9 @@ function applyPipelineResult(m, r, now, opts = {}) {
   m.minutesHandEdited = void 0;
   if (typeof opts.threshold === "number") m.voiceprintThreshold = opts.threshold;
   m.segments = Array.isArray(r.segments) ? r.segments : [];
-  const used = new Set(m.segments.map((s) => s.speakerLabel));
-  m.speakers = (Array.isArray(r.speakers) ? r.speakers : []).filter((s) => used.has(s.label));
-  for (const label of used) if (!m.speakers.some((s) => s.label === label)) m.speakers.push({ label });
+  const used = new Set(m.segments.map((s2) => s2.speakerLabel));
+  m.speakers = (Array.isArray(r.speakers) ? r.speakers : []).filter((s2) => used.has(s2.label));
+  for (const label of used) if (!m.speakers.some((s2) => s2.label === label)) m.speakers.push({ label });
   m.topics = Array.isArray(r.topics) ? r.topics : [];
   m.decisions = Array.isArray(r.decisions) ? r.decisions : [];
   m.summaryLines = Array.isArray(r.summaryLines) ? r.summaryLines.map(String).slice(0, 3) : [];
@@ -1089,7 +1089,7 @@ function afterSpeakerChange(m, before, prevStatus, now, o, extraPending = []) {
   return { pending };
 }
 function segCountByPerson(m) {
-  const owner = new Map(m.speakers.filter((s) => s.personId && !s.kind).map((s) => [s.label, s.personId]));
+  const owner = new Map(m.speakers.filter((s2) => s2.personId && !s2.kind).map((s2) => [s2.label, s2.personId]));
   const out = /* @__PURE__ */ new Map();
   for (const g of m.segments) {
     const pid = owner.get(g.speakerLabel);
@@ -1110,7 +1110,7 @@ function markStale(m, from, actor, now) {
 function assignSpeaker(m, actor, label, personId, now, reconfirm) {
   assertHost(m, actor, (0, import_i18n.t)("\u6307\u8BA4\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u6307\u8BA4\u53D1\u8A00\u4EBA"), true);
-  const slot = m.speakers.find((s) => s.label === label);
+  const slot = m.speakers.find((s2) => s2.label === label);
   if (!slot) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
   const from = slotWho(slot);
   if (slot.personId === personId && !slot.kind) return { pending: [], lost: [], from, to: from };
@@ -1134,7 +1134,7 @@ function assignSpeaker(m, actor, label, personId, now, reconfirm) {
 function markSpeaker(m, actor, label, target, now) {
   assertHost(m, actor, (0, import_i18n.t)("\u6807\u8BB0\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u6807\u8BB0\u53D1\u8A00\u4EBA"), true);
-  const slot = m.speakers.find((s) => s.label === label);
+  const slot = m.speakers.find((s2) => s2.label === label);
   if (!slot) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
   const name = target.ignored ? "" : normalizeExternalName(target.external);
   const from = slotWho(slot);
@@ -1159,14 +1159,14 @@ function markSpeaker(m, actor, label, target, now) {
 function moveSegment(m, actor, segmentId, target, now, reconfirm) {
   assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u4FEE\u6539\u8FD9\u6BB5\u7684\u53D1\u8A00\u4EBA"), true);
-  const seg = m.segments.find((s) => s.id === segmentId);
+  const seg = m.segments.find((s2) => s2.id === segmentId);
   if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
-  const prevSlot0 = m.speakers.find((s) => s.label === seg.speakerLabel);
+  const prevSlot0 = m.speakers.find((s2) => s2.label === seg.speakerLabel);
   const from = slotWho(prevSlot0);
-  let slot = target.label ? m.speakers.find((s) => s.label === target.label) : void 0;
+  let slot = target.label ? m.speakers.find((s2) => s2.label === target.label) : void 0;
   if (target.label && !slot) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: target.label }));
   if (!slot && target.ignored) {
-    slot = m.speakers.find((s) => s.kind === "ignored");
+    slot = m.speakers.find((s2) => s2.kind === "ignored");
     if (!slot) {
       slot = { label: nextSpeakerLabel(m), kind: "ignored", matchedBy: "manual", markedBy: actor, markedAt: now };
       m.speakers.push(slot);
@@ -1174,13 +1174,13 @@ function moveSegment(m, actor, segmentId, target, now, reconfirm) {
   } else if (!slot && target.external !== void 0) {
     const name = normalizeExternalName(target.external);
     const key2 = name.toLowerCase();
-    slot = m.speakers.find((s) => s.kind === "external" && String(s.externalName || "").toLowerCase() === key2);
+    slot = m.speakers.find((s2) => s2.kind === "external" && String(s2.externalName || "").toLowerCase() === key2);
     if (!slot) {
       slot = { label: nextSpeakerLabel(m), kind: "external", externalName: name, matchedBy: "manual", markedBy: actor, markedAt: now };
       m.speakers.push(slot);
     }
   } else if (!slot && target.personId) {
-    slot = m.speakers.find((s) => s.personId === target.personId && !s.kind);
+    slot = m.speakers.find((s2) => s2.personId === target.personId && !s2.kind);
     if (!slot) {
       slot = { label: nextSpeakerLabel(m), personId: target.personId, matchedBy: "manual" };
       m.speakers.push(slot);
@@ -1197,12 +1197,12 @@ function moveSegment(m, actor, segmentId, target, now, reconfirm) {
   seg.editedBy = actor;
   seg.editedAt = now;
   delete seg.disputed;
-  const prevSlot = m.speakers.find((s) => s.label === prevLabel);
+  const prevSlot = m.speakers.find((s2) => s2.label === prevLabel);
   if (prevSlot) prevSlot.clipPath = void 0;
   slot.clipPath = void 0;
   m.labelSeq = Math.max(m.labelSeq ?? 0, maxLabelNo(m));
-  const used = new Set(m.segments.map((s) => s.speakerLabel));
-  m.speakers = m.speakers.filter((s) => used.has(s.label));
+  const used = new Set(m.segments.map((s2) => s2.speakerLabel));
+  m.speakers = m.speakers.filter((s2) => used.has(s2.label));
   if (slot.personId && !m.attendeeIds.includes(slot.personId)) m.attendeeIds.push(slot.personId);
   const owner = slot.personId && !slot.kind ? slot.personId : void 0;
   const out = afterSpeakerChange(m, before, prevStatus, now, { owner, reconfirm: owner ? reconfirm ?? owner !== actor : false, actor, now });
@@ -1211,7 +1211,7 @@ function moveSegment(m, actor, segmentId, target, now, reconfirm) {
   return { ...out, lost: lostPersons(counts, m), from, to: slotWho(slot) };
 }
 function replaceSpeakerLabels(m, nameOf) {
-  const pairs = m.speakers.filter((s) => /^S\d+$/.test(s.label) && (s.personId || s.kind === "external")).map((s) => ({ re: new RegExp(`(?<![A-Za-z0-9])${s.label}(?![0-9])`, "g"), name: s.kind === "external" ? s.externalName || "" : nameOf(s.personId) || "" })).filter((x) => x.name);
+  const pairs = m.speakers.filter((s2) => /^S\d+$/.test(s2.label) && (s2.personId || s2.kind === "external")).map((s2) => ({ re: new RegExp(`(?<![A-Za-z0-9])${s2.label}(?![0-9])`, "g"), name: s2.kind === "external" ? s2.externalName || "" : nameOf(s2.personId) || "" })).filter((x) => x.name);
   if (!pairs.length) return false;
   let changed = false;
   const fix = (t) => {
@@ -1352,7 +1352,7 @@ function assertMinutesDraftEditable(m, actor, what) {
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, what, true);
 }
 function editSegment(m, actor, segmentId, text, now, reconfirm) {
-  const seg = m.segments.find((s) => s.id === segmentId);
+  const seg = m.segments.find((s2) => s2.id === segmentId);
   if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
   const value = String(text ?? "").trim();
   if (!value) fail((0, import_i18n.t)("\u53D1\u8A00\u5185\u5BB9\u4E0D\u80FD\u4E3A\u7A7A"));
@@ -1363,7 +1363,7 @@ function editSegment(m, actor, segmentId, text, now, reconfirm) {
     assertHost(m, actor, (0, import_i18n.t)("\u4FEE\u6539\u5DF2\u5B9A\u7A3F\u7EAA\u8981"));
   } else if (m.status === "pending_confirm") {
     if (m.hostId !== actor) {
-      const owner2 = m.speakers.find((s) => s.label === seg.speakerLabel)?.personId;
+      const owner2 = m.speakers.find((s2) => s2.label === seg.speakerLabel)?.personId;
       if (owner2 !== actor) fail((0, import_i18n.t)("\u53EA\u80FD\u4FEE\u6539\u672C\u4EBA\u7684\u53D1\u8A00"));
     }
   } else if (m.status === "pending_assign") {
@@ -1371,7 +1371,7 @@ function editSegment(m, actor, segmentId, text, now, reconfirm) {
   } else {
     assertMeetingStatus(m, ["pending_confirm", "pending_review"], (0, import_i18n.t)("\u4FEE\u6539\u53D1\u8A00"), true);
   }
-  const owner = m.speakers.find((s) => s.label === seg.speakerLabel && !s.kind)?.personId;
+  const owner = m.speakers.find((s2) => s2.label === seg.speakerLabel && !s2.kind)?.personId;
   const changed = seg.text !== value;
   if (owner && owner !== actor && changed) bumpRev(m, [owner]);
   if (seg.originalText === void 0 && changed) seg.originalText = seg.text;
@@ -1399,15 +1399,15 @@ function editSegment(m, actor, segmentId, text, now, reconfirm) {
   return {};
 }
 function segOwner(m, seg) {
-  const s = m.speakers.find((x) => x.label === seg.speakerLabel);
-  return s && !s.kind ? s.personId : void 0;
+  const s2 = m.speakers.find((x) => x.label === seg.speakerLabel);
+  return s2 && !s2.kind ? s2.personId : void 0;
 }
 function disputedSegments(m) {
   return m.segments.filter((g) => !!g.disputed);
 }
 function disputeSegment(m, actor, segmentId, input, now) {
   assertMeetingStatus(m, ["pending_confirm"], (0, import_i18n.t)("\u6807\u8BB0\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D"), true);
-  const seg = m.segments.find((s) => s.id === segmentId);
+  const seg = m.segments.find((s2) => s2.id === segmentId);
   if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
   if (segOwner(m, seg) !== actor) fail((0, import_i18n.t)("\u53EA\u80FD\u6807\u8BB0\u8BB0\u5728\u4F60\u540D\u4E0B\u7684\u53D1\u8A00"));
   if (input.withdraw) {
@@ -1424,11 +1424,11 @@ function disputeSegment(m, actor, segmentId, input, now) {
 function keepDisputedSegment(m, actor, segmentId, now) {
   assertHost(m, actor, (0, import_i18n.t)("\u5904\u7406\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D"));
   assertMeetingStatus(m, SPEAKER_EDIT_STATUSES, (0, import_i18n.t)("\u5904\u7406\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D"), true);
-  const seg = m.segments.find((s) => s.id === segmentId);
+  const seg = m.segments.find((s2) => s2.id === segmentId);
   if (!seg) fail((0, import_i18n.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
   if (!seg.disputed) fail((0, import_i18n.t)("\u8FD9\u6BB5\u6CA1\u6709\u88AB\u6807\u8BB0\u4E3A\u300C\u4E0D\u662F\u6211\u300D"));
   const owner = segOwner(m, seg);
-  const who = slotWho(m.speakers.find((s) => s.label === seg.speakerLabel));
+  const who = slotWho(m.speakers.find((s2) => s2.label === seg.speakerLabel));
   delete seg.disputed;
   if (!owner) return { pending: [], lost: [], from: who, to: who };
   const prevStatus = m.status;
@@ -1438,7 +1438,7 @@ function keepDisputedSegment(m, actor, segmentId, now) {
   return { ...out, lost: [], from: who, to: who };
 }
 function learnableRanges(m, personId, threshold) {
-  const labels = new Set(m.speakers.filter((s) => s.personId === personId && !s.kind && s.matchedBy === "voiceprint" && typeof s.score === "number" && s.score >= threshold).map((s) => s.label));
+  const labels = new Set(m.speakers.filter((s2) => s2.personId === personId && !s2.kind && s2.matchedBy === "voiceprint" && typeof s2.score === "number" && s2.score >= threshold).map((s2) => s2.label));
   return m.segments.filter((g) => labels.has(g.speakerLabel) && !g.disputed && (g.originalSpeakerLabel === void 0 || g.originalSpeakerLabel === g.speakerLabel)).map((g) => ({ start: g.start, end: g.end }));
 }
 function confirmSpeech(m, actor, now, rev) {
@@ -1497,7 +1497,7 @@ function approveMinutes(m, actor, now) {
   if (m.confirmations.some((c) => c.status !== "confirmed")) fail((0, import_i18n.t)("\u8FD8\u6709\u53D1\u8A00\u4EBA\u6CA1\u6709\u786E\u8BA4"));
   const disputed = disputedSegments(m).length;
   if (disputed) fail((0, import_i18n.t)("\u8FD8\u6709 {n} \u6BB5\u88AB\u53D1\u8A00\u4EBA\u6807\u4E3A\u300C\u4E0D\u662F\u6211\u300D\uFF0C\u8BF7\u5148\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { n: disputed }));
-  if (m.speakers.some((s) => !isSlotResolved(s))) fail((0, import_i18n.t)("\u8FD8\u6709\u53D1\u8A00\u4EBA\u6CA1\u6709\u6307\u8BA4"));
+  if (m.speakers.some((s2) => !isSlotResolved(s2))) fail((0, import_i18n.t)("\u8FD8\u6709\u53D1\u8A00\u4EBA\u6CA1\u6709\u6307\u8BA4"));
   m.status = "finalized";
   m.finalizedAt = now;
   m.finalizedBy = actor;
@@ -1976,7 +1976,7 @@ function arbitrateObjection(t, actor, projectOwnerId, decision, note, changes, n
   fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u7EF4\u6301\u539F\u65B9\u6848\u300D\u6216\u300C\u6309\u5F02\u8BAE\u8C03\u6574\u300D"));
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var ownerNames = (org, ids) => ids.map((id) => personName(org, id)).filter(Boolean).join((0, import_i18n2.t)("\u3001"));
 function waitedHint(since, now) {
@@ -2014,21 +2014,21 @@ function deptLeadView(t, org) {
   const person = org.people.find((p) => p.id === lead);
   return { deptLeadId: lead, deptLeadName: personName(org, lead), deptLeadDeptName: person ? deptName(org, person.deptId) : "" };
 }
-function taskView(t, s, now) {
+function taskView(t, s2, now) {
   return {
     ...t,
     overdue: isTaskOverdue(t, now),
     overdueDays: taskOverdueDays(t, now),
-    projectName: s.projects.find((p) => p.id === t.projectId)?.name || "",
-    meetingTitle: s.meetings.find((m) => m.id === t.meetingId)?.title || "",
-    deptName: deptName(s.org, t.deptId),
-    assigneeName: personName(s.org, t.assigneeId),
-    ownerName: ownerNames(s.org, taskOwners(t)),
-    ...deptLeadView(t, s.org),
+    projectName: s2.projects.find((p) => p.id === t.projectId)?.name || "",
+    meetingTitle: s2.meetings.find((m) => m.id === t.meetingId)?.title || "",
+    deptName: deptName(s2.org, t.deptId),
+    assigneeName: personName(s2.org, t.assigneeId),
+    ownerName: ownerNames(s2.org, taskOwners(t)),
+    ...deptLeadView(t, s2.org),
     ...t.pendingProgress ? { pendingReview: true } : {},
     owners: taskOwners(t).map((id) => {
-      const person = s.org.people.find((p) => p.id === id);
-      return { id, name: personName(s.org, id), deptName: person ? deptName(s.org, person.deptId) : "" };
+      const person = s2.org.people.find((p) => p.id === id);
+      return { id, name: personName(s2.org, id), deptName: person ? deptName(s2.org, person.deptId) : "" };
     })
   };
 }
@@ -2053,20 +2053,20 @@ function needsProgressUpdate(t, settings, now) {
   if (isYmd(t.due) && daysBetweenYmd(ymd(now), t.due) <= Math.max(0, settings.dueRemindDays)) return true;
   return now - lastProgressAt(t) >= Math.max(1, settings.trackCycleDays) * DAY_MS;
 }
-function computeTodos(s, personId, now) {
+function computeTodos(s2, personId, now) {
   if (!personId) return [];
   const todos = [];
-  const projectOf = (id) => s.projects.find((p) => p.id === id);
+  const projectOf = (id) => s2.projects.find((p) => p.id === id);
   const live = (projectId) => {
     if (!projectId) return true;
     const p = projectOf(projectId);
     return !!p && p.status !== "archived";
   };
-  const mname = (m) => projectNames(meetingProjectIds(m), s.projects) || (0, import_i18n2.t)("\u672A\u5173\u8054\u9879\u76EE");
-  const tname = (t) => projectOf(t.projectId)?.name || s.meetings.find((m) => m.id === t.meetingId)?.title || (0, import_i18n2.t)("\u72EC\u7ACB\u4EFB\u52A1");
-  const timeoutMs = Math.max(1, s.settings.confirmTimeoutHours) * HOUR_MS;
-  for (const m of s.meetings) {
-    if (meetingFrozen(m, s.projects)) continue;
+  const mname = (m) => projectNames(meetingProjectIds(m), s2.projects) || (0, import_i18n2.t)("\u672A\u5173\u8054\u9879\u76EE");
+  const tname = (t) => projectOf(t.projectId)?.name || s2.meetings.find((m) => m.id === t.meetingId)?.title || (0, import_i18n2.t)("\u72EC\u7ACB\u4EFB\u52A1");
+  const timeoutMs = Math.max(1, s2.settings.confirmTimeoutHours) * HOUR_MS;
+  for (const m of s2.meetings) {
+    if (meetingFrozen(m, s2.projects)) continue;
     const base = { at: m.time, group: "meeting" };
     const isHost = m.hostId === personId;
     if (isHost && m.status === "pending_upload" && m.time <= now) {
@@ -2137,7 +2137,7 @@ function computeTodos(s, personId, now) {
           id: `resolve_dispute:${m.id}`,
           type: "resolve_dispute",
           title: m.title,
-          subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: mname(m), p1: ownerNames(s.org, who), n: disputed.length }),
+          subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: mname(m), p1: ownerNames(s2.org, who), n: disputed.length }),
           urgency: "week",
           hint: waitedHint(since, now),
           link: { kind: "meeting", id: m.id, anchor: disputed[0].id },
@@ -2146,14 +2146,14 @@ function computeTodos(s, personId, now) {
       }
     }
     if (isHost && m.status === "pending_confirm") {
-      const gone = m.confirmations.filter((c) => c.status === "pending" && !activePerson(s.org, c.personId)).map((c) => c.personId);
+      const gone = m.confirmations.filter((c) => c.status === "pending" && !activePerson(s2.org, c.personId)).map((c) => c.personId);
       if (gone.length) {
         todos.push({
           ...base,
           id: `proxy_confirm:${m.id}`,
           type: "proxy_confirm",
           title: m.title,
-          subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1}\u5DF2\u79BB\u804C\uFF0C\u786E\u8BA4\u4E0D\u4E86\u672C\u4EBA\u53D1\u8A00\uFF0C\u8BF7\u4EE3\u4E3A\u786E\u8BA4\u6216\u8DF3\u8FC7", { p0: mname(m), p1: ownerNames(s.org, gone) }),
+          subtitle: (0, import_i18n2.t)("{p0} \xB7 {p1}\u5DF2\u79BB\u804C\uFF0C\u786E\u8BA4\u4E0D\u4E86\u672C\u4EBA\u53D1\u8A00\uFF0C\u8BF7\u4EE3\u4E3A\u786E\u8BA4\u6216\u8DF3\u8FC7", { p0: mname(m), p1: ownerNames(s2.org, gone) }),
           urgency: "week",
           hint: waitedHint(m.process?.finishedAt, now),
           link: { kind: "meeting", id: m.id, anchor: "confirm" },
@@ -2215,17 +2215,17 @@ function computeTodos(s, personId, now) {
       });
     }
   }
-  for (const t of s.tasks) {
+  for (const t of s2.tasks) {
     if (!live(t.projectId)) continue;
     const project = { name: tname(t), ownerId: projectOf(t.projectId)?.ownerId ?? "" };
     const link = { kind: "task", id: t.id };
-    if (t.pendingProgress && pendingReviewers(t, s.org).includes(personId)) {
+    if (t.pendingProgress && pendingReviewers(t, s2.org).includes(personId)) {
       const pp = t.pendingProgress;
       todos.push({
         id: `review_progress:${t.id}`,
         type: "review_progress",
         title: t.title,
-        subtitle: pp.kind === "complete" ? (0, import_i18n2.t)("{p0} \xB7 {p1}\u7533\u8BF7\u6807\u8BB0\u5B8C\u6210", { p0: project.name, p1: personName(s.org, pp.by) }) : (0, import_i18n2.t)("{p0} \xB7 {p1}\u63D0\u4EA4\u4E86\u8FDB\u5C55\uFF1A{n}%", { p0: project.name, p1: personName(s.org, pp.by), n: pp.percent }),
+        subtitle: pp.kind === "complete" ? (0, import_i18n2.t)("{p0} \xB7 {p1}\u7533\u8BF7\u6807\u8BB0\u5B8C\u6210", { p0: project.name, p1: personName(s2.org, pp.by) }) : (0, import_i18n2.t)("{p0} \xB7 {p1}\u63D0\u4EA4\u4E86\u8FDB\u5C55\uFF1A{n}%", { p0: project.name, p1: personName(s2.org, pp.by), n: pp.percent }),
         urgency: isTaskOverdue(t, now) ? "urgent" : "today",
         hint: waitedHint(pp.at, now),
         link,
@@ -2248,7 +2248,7 @@ function computeTodos(s, personId, now) {
         group: "task"
       });
     }
-    if (t.assigneeId === personId && needsProgressUpdate(t, s.settings, now)) {
+    if (t.assigneeId === personId && needsProgressUpdate(t, s2.settings, now)) {
       const overdue = isTaskOverdue(t, now);
       todos.push({
         id: `update_progress:${t.id}`,
@@ -2262,7 +2262,7 @@ function computeTodos(s, personId, now) {
         group: "task"
       });
     } else if (t.assigneeId === personId && t.status !== "done" && t.status !== "cancelled" && !(t.status === "to_accept" && !o) && o?.stage !== "dept_reply") {
-      const waiting = o?.stage === "review" ? (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5904\u7406\u4E2D\uFF0C\u7B49 {p1} \u590D\u6838 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: ownerNames(s.org, taskOwners(t)), p2: t.due }) : o?.stage === "arbitration" ? (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5904\u7406\u4E2D\uFF0C\u7B49 {p1} \u88C1\u51B3 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: personName(s.org, project.ownerId), p2: t.due }) : "";
+      const waiting = o?.stage === "review" ? (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5904\u7406\u4E2D\uFF0C\u7B49 {p1} \u590D\u6838 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: ownerNames(s2.org, taskOwners(t)), p2: t.due }) : o?.stage === "arbitration" ? (0, import_i18n2.t)("{p0} \xB7 \u5F02\u8BAE\u5904\u7406\u4E2D\uFF0C\u7B49 {p1} \u88C1\u51B3 \xB7 \u622A\u6B62 {p2}", { p0: project.name, p1: personName(s2.org, project.ownerId), p2: t.due }) : "";
       todos.push({
         id: `do_task:${t.id}`,
         type: "do_task",
@@ -2281,7 +2281,7 @@ function computeTodos(s, personId, now) {
         id: `review_objection:${t.id}`,
         type: "review_objection",
         title: t.title,
-        subtitle: o.kind === "change" ? (0, import_i18n2.t)("{p0}\u7533\u8BF7\u53D8\u66F4\uFF1A{p1}", { p0: personName(s.org, o.raisedBy), p1: o.reason }) : (0, import_i18n2.t)("{p0}\u63D0\u51FA\u5F02\u8BAE\uFF1A{p1}", { p0: personName(s.org, o.raisedBy), p1: o.reason }),
+        subtitle: o.kind === "change" ? (0, import_i18n2.t)("{p0}\u7533\u8BF7\u53D8\u66F4\uFF1A{p1}", { p0: personName(s2.org, o.raisedBy), p1: o.reason }) : (0, import_i18n2.t)("{p0}\u63D0\u51FA\u5F02\u8BAE\uFF1A{p1}", { p0: personName(s2.org, o.raisedBy), p1: o.reason }),
         urgency: isTaskOverdue(t, now) ? "urgent" : "week",
         hint: waitedHint(o.raisedAt, now),
         link,
@@ -2294,7 +2294,7 @@ function computeTodos(s, personId, now) {
         id: `dept_reply:${t.id}`,
         type: "dept_reply",
         title: t.title,
-        subtitle: (0, import_i18n2.t)("{p0}\u9A73\u56DE\u4E86\u4F60\u7684\u5F02\u8BAE\uFF0C\u8BF7\u9009\u62E9\u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3", { p0: personName(s.org, o.review?.by || t.ownerId) }),
+        subtitle: (0, import_i18n2.t)("{p0}\u9A73\u56DE\u4E86\u4F60\u7684\u5F02\u8BAE\uFF0C\u8BF7\u9009\u62E9\u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3", { p0: personName(s2.org, o.review?.by || t.ownerId) }),
         urgency: isTaskOverdue(t, now) ? "urgent" : "week",
         hint: waitedHint(o.review?.at || o.raisedAt, now),
         link,
@@ -2308,7 +2308,7 @@ function computeTodos(s, personId, now) {
         id: `arbitrate:${t.id}`,
         type: "arbitrate",
         title: t.title,
-        subtitle: o.suggestedDue ? (0, import_i18n2.t)("{p0}\u4E0E{p1}\u5BF9\u622A\u6B62\u65E5\u6709\u5206\u6B67\uFF08{p2} / {p3}\uFF09", { p0: personName(s.org, t.assigneeId), p1: ownerNames(s.org, taskOwners(t)), p2: t.due, p3: o.suggestedDue }) : (0, import_i18n2.t)("{p0}\u4E0E{p1}\u5BF9\u4EFB\u52A1\u6709\u5206\u6B67\uFF0C\u5F85\u4F60\u88C1\u51B3", { p0: personName(s.org, t.assigneeId), p1: ownerNames(s.org, taskOwners(t)) }),
+        subtitle: o.suggestedDue ? (0, import_i18n2.t)("{p0}\u4E0E{p1}\u5BF9\u622A\u6B62\u65E5\u6709\u5206\u6B67\uFF08{p2} / {p3}\uFF09", { p0: personName(s2.org, t.assigneeId), p1: ownerNames(s2.org, taskOwners(t)), p2: t.due, p3: o.suggestedDue }) : (0, import_i18n2.t)("{p0}\u4E0E{p1}\u5BF9\u4EFB\u52A1\u6709\u5206\u6B67\uFF0C\u5F85\u4F60\u88C1\u51B3", { p0: personName(s2.org, t.assigneeId), p1: ownerNames(s2.org, taskOwners(t)) }),
         urgency: "urgent",
         hint: waitedHint(since, now),
         link,
@@ -2317,7 +2317,7 @@ function computeTodos(s, personId, now) {
       });
     }
   }
-  for (const p of s.projects) {
+  for (const p of s2.projects) {
     if (p.status === "closing" && p.ownerId === personId && !p.summary) {
       const since = p.closeCheck?.at || now;
       todos.push({
@@ -2346,48 +2346,48 @@ function computeTodos(s, personId, now) {
       });
     }
   }
-  return todos.map((x) => withScope(x, s)).sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.at - b.at);
+  return todos.map((x) => withScope(x, s2)).sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.at - b.at);
 }
-function withScope(x, s) {
+function withScope(x, s2) {
   let projectId = "";
   let meetingId = "";
   if (x.link.kind === "meeting" || x.link.kind === "meeting_plan") {
-    const m = s.meetings.find((y) => y.id === x.link.id);
+    const m = s2.meetings.find((y) => y.id === x.link.id);
     projectId = m?.projectId || "";
     meetingId = m?.id || "";
   } else if (x.link.kind === "task") {
-    const t = s.tasks.find((y) => y.id === x.link.id);
+    const t = s2.tasks.find((y) => y.id === x.link.id);
     projectId = t?.projectId || "";
     meetingId = t?.meetingId || "";
   } else if (x.link.kind === "project" || x.link.kind === "project_summary") {
     projectId = x.link.id;
   }
-  const project = projectId ? s.projects.find((p) => p.id === projectId) : void 0;
-  const meeting = meetingId ? s.meetings.find((m) => m.id === meetingId) : void 0;
+  const project = projectId ? s2.projects.find((p) => p.id === projectId) : void 0;
+  const meeting = meetingId ? s2.meetings.find((m) => m.id === meetingId) : void 0;
   return {
     ...x,
     ...project ? { projectId: project.id, projectName: project.name } : {},
     ...meeting ? { meetingId: meeting.id, meetingTitle: meeting.title } : {}
   };
 }
-function computeFollowups(s, personId, now, nudges = {}) {
+function computeFollowups(s2, personId, now, nudges = {}) {
   if (!personId) return [];
   const out = [];
-  const projectOf = (id) => s.projects.find((p) => p.id === id);
+  const projectOf = (id) => s2.projects.find((p) => p.id === id);
   const live = (projectId) => {
     if (!projectId) return true;
     const p = projectOf(projectId);
     return !!p && p.status !== "archived";
   };
-  const mname = (m) => projectNames(meetingProjectIds(m), s.projects) || (0, import_i18n2.t)("\u672A\u5173\u8054\u9879\u76EE");
-  const tname = (t) => projectOf(t.projectId)?.name || s.meetings.find((m) => m.id === t.meetingId)?.title || (0, import_i18n2.t)("\u72EC\u7ACB\u4EFB\u52A1");
-  const people = (ids) => ids.map((id) => ({ id, name: personName(s.org, id) }));
-  const names = (ids) => ownerNames(s.org, ids);
-  const timeoutMs = Math.max(1, s.settings.confirmTimeoutHours) * HOUR_MS;
-  for (const m of s.meetings) {
-    if (meetingFrozen(m, s.projects) || m.hostId !== personId) continue;
+  const mname = (m) => projectNames(meetingProjectIds(m), s2.projects) || (0, import_i18n2.t)("\u672A\u5173\u8054\u9879\u76EE");
+  const tname = (t) => projectOf(t.projectId)?.name || s2.meetings.find((m) => m.id === t.meetingId)?.title || (0, import_i18n2.t)("\u72EC\u7ACB\u4EFB\u52A1");
+  const people = (ids) => ids.map((id) => ({ id, name: personName(s2.org, id) }));
+  const names = (ids) => ownerNames(s2.org, ids);
+  const timeoutMs = Math.max(1, s2.settings.confirmTimeoutHours) * HOUR_MS;
+  for (const m of s2.meetings) {
+    if (meetingFrozen(m, s2.projects) || m.hostId !== personId) continue;
     if (m.status === "pending_confirm") {
-      const waiting = m.confirmations.filter((c) => c.status === "pending" && c.personId !== personId && activePerson(s.org, c.personId)).map((c) => c.personId);
+      const waiting = m.confirmations.filter((c) => c.status === "pending" && c.personId !== personId && activePerson(s2.org, c.personId)).map((c) => c.personId);
       if (waiting.length) {
         const since = Math.min(...waiting.map((id) => confirmStartAt(m, id)));
         const deadline = since + timeoutMs;
@@ -2406,7 +2406,7 @@ function computeFollowups(s, personId, now, nudges = {}) {
       }
     }
     if (m.status === "plan_confirm" && m.plan) {
-      const waiting = planOwners(m.plan).filter((id) => id !== personId && activePerson(s.org, id));
+      const waiting = planOwners(m.plan).filter((id) => id !== personId && activePerson(s2.org, id));
       if (waiting.length) {
         const since = m.plan.generatedAt || m.time;
         out.push({
@@ -2423,12 +2423,12 @@ function computeFollowups(s, personId, now, nudges = {}) {
       }
     }
   }
-  for (const t of s.tasks) {
+  for (const t of s2.tasks) {
     if (!live(t.projectId) || !taskOwners(t).includes(personId) || t.assigneeId === personId) continue;
-    if (t.status === "done" || t.status === "cancelled" || !activePerson(s.org, t.assigneeId)) continue;
+    if (t.status === "done" || t.status === "cancelled" || !activePerson(s2.org, t.assigneeId)) continue;
     const project = { name: tname(t), ownerId: projectOf(t.projectId)?.ownerId ?? "" };
     const link = { kind: "task", id: t.id };
-    const who = personName(s.org, t.assigneeId);
+    const who = personName(s2.org, t.assigneeId);
     const target = people([t.assigneeId]);
     const overdue = isTaskOverdue(t, now);
     const o = t.objection && t.objection.stage !== "resolved" ? t.objection : void 0;
@@ -2476,9 +2476,9 @@ function computeFollowups(s, personId, now, nudges = {}) {
         since: isYmd(t.due) ? ymdStart(t.due) : t.createdAt,
         link
       });
-    } else if (needsProgressUpdate(t, s.settings, now)) {
+    } else if (needsProgressUpdate(t, s2.settings, now)) {
       const last = lastProgressAt(t);
-      const stale = now - last >= Math.max(1, s.settings.trackCycleDays) * DAY_MS;
+      const stale = now - last >= Math.max(1, s2.settings.trackCycleDays) * DAY_MS;
       out.push({
         id: `task_progress:${t.id}`,
         type: "task_progress",
@@ -2496,15 +2496,15 @@ function computeFollowups(s, personId, now, nudges = {}) {
     const r = nudges[f.id];
     const same = r && (r.since === void 0 || r.since === f.since) ? r : void 0;
     return {
-      ...withScope(f, s),
-      ...same ? { nudge: { at: same.at, byName: personName(s.org, same.by), count: same.count } } : {},
+      ...withScope(f, s2),
+      ...same ? { nudge: { at: same.at, byName: personName(s2.org, same.by), count: same.count } } : {},
       ...same && now - same.at < MM_NUDGE_COOLDOWN_MS ? { nextNudgeAt: same.at + MM_NUDGE_COOLDOWN_MS } : {}
     };
   }).sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.since - b.since);
 }
 var MEETING_DONE = /* @__PURE__ */ new Set(["ended", "dispatched"]);
-function meetingNote(m, s, now) {
-  const host = personName(s.org, m.hostId);
+function meetingNote(m, s2, now) {
+  const host = personName(s2.org, m.hostId);
   switch (m.status) {
     case "pending_upload":
       return (0, import_i18n2.t)("\u7B49 {p0} \u4E0A\u4F20\u5F55\u97F3\u6216\u6587\u5B57\u8BB0\u5F55", { p0: host });
@@ -2517,7 +2517,7 @@ function meetingNote(m, s, now) {
     case "pending_confirm": {
       const waiting = m.confirmations.filter((c) => c.status === "pending").map((c) => c.personId);
       const done = m.confirmations.length - waiting.length;
-      return (0, import_i18n2.t)("\u7B49 {p0} \u786E\u8BA4\u53D1\u8A00\uFF08\u5DF2\u786E\u8BA4 {c}/{n}\uFF09", { p0: ownerNames(s.org, waiting), c: done, n: m.confirmations.length });
+      return (0, import_i18n2.t)("\u7B49 {p0} \u786E\u8BA4\u53D1\u8A00\uFF08\u5DF2\u786E\u8BA4 {c}/{n}\uFF09", { p0: ownerNames(s2.org, waiting), c: done, n: m.confirmations.length });
     }
     case "pending_review":
       return (0, import_i18n2.t)("\u53D1\u8A00\u4EBA\u5DF2\u5168\u90E8\u786E\u8BA4\uFF0C\u7B49 {p0} \u7EC8\u5BA1\u7EAA\u8981", { p0: host });
@@ -2528,9 +2528,9 @@ function meetingNote(m, s, now) {
     case "pending_owner":
       return (0, import_i18n2.t)("AI \u5DF2\u751F\u6210 {n} \u9879\u4EFB\u52A1\u7684\u65B9\u6848\uFF0C\u7B49 {p0} \u6307\u5B9A\u4EFB\u52A1\u8D1F\u8D23\u4EBA", { n: m.plan?.items.length || 0, p0: host });
     case "plan_confirm":
-      return (0, import_i18n2.t)("\u7B49 {p0} \u786E\u8BA4\u6267\u884C\u65B9\u6848\uFF08{n} \u9879\u4EFB\u52A1\uFF09", { p0: ownerNames(s.org, planOwners(m.plan)), n: m.plan?.items.length || 0 });
+      return (0, import_i18n2.t)("\u7B49 {p0} \u786E\u8BA4\u6267\u884C\u65B9\u6848\uFF08{n} \u9879\u4EFB\u52A1\uFF09", { p0: ownerNames(s2.org, planOwners(m.plan)), n: m.plan?.items.length || 0 });
     case "dispatched": {
-      const ts = s.tasks.filter((t) => t.meetingId === m.id && t.status !== "cancelled");
+      const ts = s2.tasks.filter((t) => t.meetingId === m.id && t.status !== "cancelled");
       const done = ts.filter((t) => t.status === "done").length;
       const overdue = ts.filter((t) => isTaskOverdue(t, now)).length;
       return overdue ? (0, import_i18n2.t)("\u5DF2\u6D3E\u53D1 {n} \u9879\u4EFB\u52A1\uFF0C\u5B8C\u6210 {d} \u9879\uFF0C{o} \u9879\u903E\u671F", { n: ts.length, d: done, o: overdue }) : (0, import_i18n2.t)("\u5DF2\u6D3E\u53D1 {n} \u9879\u4EFB\u52A1\uFF0C\u5B8C\u6210 {d} \u9879", { n: ts.length, d: done });
@@ -2539,24 +2539,24 @@ function meetingNote(m, s, now) {
       return "";
   }
 }
-function taskNote(t, s, now) {
-  const who = personName(s.org, t.assigneeId);
+function taskNote(t, s2, now) {
+  const who = personName(s2.org, t.assigneeId);
   const o = t.objection && t.objection.stage !== "resolved" ? t.objection : void 0;
   const late = isTaskOverdue(t, now) ? (0, import_i18n2.t)("\u903E\u671F {n} \u5929 \xB7 ", { n: Math.max(1, taskOverdueDays(t, now)) }) : "";
   if (t.status === "done") return (0, import_i18n2.t)("{p0} \u5B8C\u6210", { p0: t.doneAt ? ymd(t.doneAt) : "" }).trim();
   if (t.status === "cancelled") return (0, import_i18n2.t)("\u4EFB\u52A1\u5DF2\u5220\u9664");
-  if (o?.stage === "review") return late + (0, import_i18n2.t)("{p0}\u63D0\u51FA\u5F02\u8BAE\uFF0C\u7B49 {p1} \u590D\u6838", { p0: personName(s.org, o.raisedBy), p1: ownerNames(s.org, taskOwners(t)) });
+  if (o?.stage === "review") return late + (0, import_i18n2.t)("{p0}\u63D0\u51FA\u5F02\u8BAE\uFF0C\u7B49 {p1} \u590D\u6838", { p0: personName(s2.org, o.raisedBy), p1: ownerNames(s2.org, taskOwners(t)) });
   if (o?.stage === "dept_reply") return late + (0, import_i18n2.t)("\u5F02\u8BAE\u88AB\u9A73\u56DE\uFF0C\u7B49 {p0} \u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3", { p0: who });
   if (o?.stage === "arbitration") {
-    const po = s.projects.find((p) => p.id === t.projectId)?.ownerId;
-    return late + (0, import_i18n2.t)("\u6709\u5206\u6B67\uFF0C\u7B49\u9879\u76EE\u8D1F\u8D23\u4EBA {p0} \u88C1\u51B3", { p0: personName(s.org, po) });
+    const po = s2.projects.find((p) => p.id === t.projectId)?.ownerId;
+    return late + (0, import_i18n2.t)("\u6709\u5206\u6B67\uFF0C\u7B49\u9879\u76EE\u8D1F\u8D23\u4EBA {p0} \u88C1\u51B3", { p0: personName(s2.org, po) });
   }
   if (t.status === "to_accept") return late + (0, import_i18n2.t)("\u7B49 {p0} \u63A5\u6536", { p0: who });
   if (t.status === "not_started") return late + (0, import_i18n2.t)("{p0} \u5DF2\u63A5\u6536\uFF0C\u8FD8\u6CA1\u5F00\u59CB", { p0: who });
   const days = Math.floor((now - lastProgressAt(t)) / DAY_MS);
   return late + (days >= 1 ? (0, import_i18n2.t)("{p0} \u8D1F\u8D23 \xB7 \u8FDB\u5EA6 {n}% \xB7 {d} \u5929\u524D\u66F4\u65B0", { p0: who, n: t.percent, d: days }) : (0, import_i18n2.t)("{p0} \u8D1F\u8D23 \xB7 \u8FDB\u5EA6 {n}% \xB7 \u4ECA\u5929\u66F4\u65B0", { p0: who, n: t.percent }));
 }
-function buildProjectTree(s, personId, now, can) {
+function buildProjectTree(s2, personId, now, can) {
   const taskNode = (t) => {
     const o = t.objection && t.objection.stage !== "resolved" ? t.objection : void 0;
     return {
@@ -2567,25 +2567,25 @@ function buildProjectTree(s, personId, now, can) {
       due: t.due,
       overdue: isTaskOverdue(t, now),
       overdueDays: taskOverdueDays(t, now),
-      assigneeName: personName(s.org, t.assigneeId),
-      ownerNames: ownerNames(s.org, taskOwners(t)),
-      deptName: deptName(s.org, t.deptId),
+      assigneeName: personName(s2.org, t.assigneeId),
+      ownerNames: ownerNames(s2.org, taskOwners(t)),
+      deptName: deptName(s2.org, t.deptId),
       mine: t.assigneeId === personId,
       byMe: taskOwners(t).includes(personId),
       ...o ? { objectionStage: o.stage } : {},
       lastProgressAt: lastProgressAt(t),
       ...t.doneAt ? { doneAt: t.doneAt } : {},
-      note: taskNote(t, s, now)
+      note: taskNote(t, s2, now)
     };
   };
   const taskRank = (t) => t.status === "done" ? 2 : isTaskOverdue(t, now) ? 0 : 1;
   const sortTasks = (ts) => [...ts].sort((a, b) => taskRank(a) - taskRank(b) || a.due.localeCompare(b.due));
   const stat = (ts) => ({ done: ts.filter((t) => t.status === "done").length, total: ts.length, overdue: ts.filter((t) => isTaskOverdue(t, now)).length });
   const out = [];
-  for (const p of s.projects) {
+  for (const p of s2.projects) {
     if (p.status === "archived" || !can.related(p)) continue;
-    const all = s.tasks.filter((t) => t.projectId === p.id && t.status !== "cancelled");
-    const meetings = s.meetings.filter((m) => meetingProjectIds(m).includes(p.id) && can.seeMeeting(m, p)).sort((a, b) => b.time - a.time);
+    const all = s2.tasks.filter((t) => t.projectId === p.id && t.status !== "cancelled");
+    const meetings = s2.meetings.filter((m) => meetingProjectIds(m).includes(p.id) && can.seeMeeting(m, p)).sort((a, b) => b.time - a.time);
     const seen = new Set(meetings.map((m) => m.id));
     const visible = all.filter((t) => can.seeTask(t, p));
     const st = stat(all);
@@ -2596,10 +2596,10 @@ function buildProjectTree(s, personId, now, can) {
         title: m.title,
         time: m.time,
         status: m.status,
-        hostName: personName(s.org, m.hostId),
+        hostName: personName(s2.org, m.hostId),
         isHost: m.hostId === personId,
         ...stat(mt),
-        note: meetingNote(m, s, now),
+        note: meetingNote(m, s2, now),
         tasks: sortTasks(mt.filter((t) => can.seeTask(t, p))).map(taskNode)
       };
     });
@@ -2608,10 +2608,10 @@ function buildProjectTree(s, personId, now, can) {
       id: p.id,
       name: p.name,
       status: p.status,
-      ownerName: personName(s.org, p.ownerId),
+      ownerName: personName(s2.org, p.ownerId),
       isOwner: p.ownerId === personId,
       ...st,
-      note: p.status === "closing" ? (0, import_i18n2.t)("\u7ED3\u9879\u4E2D\uFF1A\u603B\u7ED3\u62A5\u544A\u5F85 {p0} \u5BA1\u6838\u540E\u5F52\u6863", { p0: personName(s.org, p.ownerId) }) : st.total ? st.overdue ? (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u4EFB\u52A1\u5B8C\u6210 {d}/{t}\uFF0C{o} \u9879\u903E\u671F", { n: meetings.length, l: live, d: st.done, t: st.total, o: st.overdue }) : (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u4EFB\u52A1\u5B8C\u6210 {d}/{t}", { n: meetings.length, l: live, d: st.done, t: st.total }) : (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u8FD8\u6CA1\u6709\u6D3E\u53D1\u4EFB\u52A1", { n: meetings.length, l: live }),
+      note: p.status === "closing" ? (0, import_i18n2.t)("\u7ED3\u9879\u4E2D\uFF1A\u603B\u7ED3\u62A5\u544A\u5F85 {p0} \u5BA1\u6838\u540E\u5F52\u6863", { p0: personName(s2.org, p.ownerId) }) : st.total ? st.overdue ? (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u4EFB\u52A1\u5B8C\u6210 {d}/{t}\uFF0C{o} \u9879\u903E\u671F", { n: meetings.length, l: live, d: st.done, t: st.total, o: st.overdue }) : (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u4EFB\u52A1\u5B8C\u6210 {d}/{t}", { n: meetings.length, l: live, d: st.done, t: st.total }) : (0, import_i18n2.t)("{n} \u573A\u4F1A\u8BAE\uFF08{l} \u573A\u8FD8\u5728\u6D41\u7A0B\u4E2D\uFF09\xB7 \u8FD8\u6CA1\u6709\u6D3E\u53D1\u4EFB\u52A1", { n: meetings.length, l: live }),
       meetings: nodes,
       otherTasks: sortTasks(visible.filter((t) => !seen.has(t.meetingId))).map(taskNode),
       _last: meetings[0]?.time || p.createdAt || 0
@@ -2628,24 +2628,24 @@ function todoBadges(todos) {
   };
 }
 var ACTIVE_FOR_ME = (t) => t.status === "to_accept" || t.status === "not_started" || t.status === "in_progress";
-function myTaskReminders(s, personId, now) {
+function myTaskReminders(s2, personId, now) {
   if (!personId) return { dueThisWeek: [], overdue: [] };
   const week = weekRange(now);
   const today = ymd(now);
-  const mine = s.tasks.filter((t) => t.assigneeId === personId && ACTIVE_FOR_ME(t) && s.projects.find((p) => p.id === t.projectId)?.status !== "archived");
+  const mine = s2.tasks.filter((t) => t.assigneeId === personId && ACTIVE_FOR_ME(t) && s2.projects.find((p) => p.id === t.projectId)?.status !== "archived");
   const byDue = (a, b) => a.due.localeCompare(b.due);
   return {
-    dueThisWeek: mine.filter((t) => !isTaskOverdue(t, now) && t.due >= today && t.due <= week.toYmd).sort(byDue).map((t) => taskView(t, s, now)),
-    overdue: mine.filter((t) => isTaskOverdue(t, now)).sort(byDue).map((t) => taskView(t, s, now))
+    dueThisWeek: mine.filter((t) => !isTaskOverdue(t, now) && t.due >= today && t.due <= week.toYmd).sort(byDue).map((t) => taskView(t, s2, now)),
+    overdue: mine.filter((t) => isTaskOverdue(t, now)).sort(byDue).map((t) => taskView(t, s2, now))
   };
 }
-function myTasksThisWeek(s, personId, now) {
-  const r = myTaskReminders(s, personId, now);
+function myTasksThisWeek(s2, personId, now) {
+  const r = myTaskReminders(s2, personId, now);
   return [...r.overdue, ...r.dueThisWeek];
 }
-function homeCounts(todos, s, personId, unread, now) {
+function homeCounts(todos, s2, personId, unread, now) {
   const today = ymd(now);
-  const mine = personId ? s.tasks.filter((t) => t.assigneeId === personId && ACTIVE_FOR_ME(t) && s.projects.find((p) => p.id === t.projectId)?.status !== "archived") : [];
+  const mine = personId ? s2.tasks.filter((t) => t.assigneeId === personId && ACTIVE_FOR_ME(t) && s2.projects.find((p) => p.id === t.projectId)?.status !== "archived") : [];
   return {
     todos: todos.length,
     dueToday: mine.filter((t) => t.due === today).length,
@@ -2654,7 +2654,7 @@ function homeCounts(todos, s, personId, unread, now) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
 var DAY = 864e5;
 var HOUR = 36e5;
 var DEMO_ADMIN_ID = "linxiao";
@@ -2694,8 +2694,8 @@ function buildDemoOrg() {
     people: PEOPLE.map(([id, name, deptId, title, leaderId]) => ({ id, name, deptId, title, wecomUserId: id, ...leaderId ? { leaderId } : {} }))
   };
 }
-function buildMeeting(s) {
-  const lines = s.lines || [];
+function buildMeeting(s2) {
+  const lines = s2.lines || [];
   const labels = /* @__PURE__ */ new Map();
   let unknown = 0;
   const speakers = [];
@@ -2712,60 +2712,60 @@ function buildMeeting(s) {
     if (!label) {
       label = `S${labels.size + unknown + 1}`;
       labels.set(pid, label);
-      speakers.push({ label, personId: pid, matchedBy: s.matchedBy || "voiceprint", score: 0.82 });
+      speakers.push({ label, personId: pid, matchedBy: s2.matchedBy || "voiceprint", score: 0.82 });
     }
     return label;
   };
   let t = 3;
   const segments = lines.map(([pid, text], i) => {
     const len = Math.max(6, Math.round(text.length / 4.5));
-    const seg = { id: `${s.id}_g${i + 1}`, start: t, end: t + len, speakerLabel: labelOf(pid, i), text };
+    const seg = { id: `${s2.id}_g${i + 1}`, start: t, end: t + len, speakerLabel: labelOf(pid, i), text };
     t += len + 2;
     return seg;
   });
-  const topics = (s.topics || []).map(([title, idx], i) => {
+  const topics = (s2.topics || []).map(([title, idx], i) => {
     const ids = idx.map((n) => segments[n]?.id).filter(Boolean);
     for (const id of ids) {
       const seg = segments.find((x) => x.id === id);
-      if (seg) seg.topicId = `${s.id}_t${i + 1}`;
+      if (seg) seg.topicId = `${s2.id}_t${i + 1}`;
     }
-    return { id: `${s.id}_t${i + 1}`, title, segmentIds: ids };
+    return { id: `${s2.id}_t${i + 1}`, title, segmentIds: ids };
   });
-  const decisions = (s.decisions || []).map(([text, idx], i) => ({
-    id: `${s.id}_d${i + 1}`,
+  const decisions = (s2.decisions || []).map(([text, idx], i) => ({
+    id: `${s2.id}_d${i + 1}`,
     text,
     segmentIds: idx.map((n) => segments[n]?.id).filter(Boolean)
   }));
   const persons = speakers.filter((x) => x.personId).map((x) => x.personId);
-  const processedAt = s.processedAt ?? s.time + 2 * HOUR;
-  const afterProcess = !["pending_upload", "processing", "failed"].includes(s.status);
-  const confirmations = afterProcess && s.status !== "pending_assign" ? persons.map((pid) => {
-    const done = s.confirmed ? s.confirmed.includes(pid) : true;
+  const processedAt = s2.processedAt ?? s2.time + 2 * HOUR;
+  const afterProcess = !["pending_upload", "processing", "failed"].includes(s2.status);
+  const confirmations = afterProcess && s2.status !== "pending_assign" ? persons.map((pid) => {
+    const done = s2.confirmed ? s2.confirmed.includes(pid) : true;
     return done ? { personId: pid, status: "confirmed", requestedAt: processedAt, confirmedAt: processedAt + HOUR } : { personId: pid, status: "pending", requestedAt: processedAt };
   }) : [];
   return {
-    id: s.id,
-    projectId: s.projectId,
-    title: s.title,
-    time: s.time,
+    id: s2.id,
+    projectId: s2.projectId,
+    title: s2.title,
+    time: s2.time,
     source: "offline",
-    hostId: s.hostId,
-    attendeeIds: [.../* @__PURE__ */ new Set([s.hostId, ...s.attendeeIds, ...persons])],
-    createdBy: s.hostId,
-    createdAt: s.time - DAY,
-    status: s.status,
-    files: afterProcess ? [{ id: `${s.id}_f1`, name: `${s.title}.m4a`, kind: "audio", size: 184e5, path: "", uploadedAt: s.time + HOUR }] : [],
-    ...afterProcess ? { process: { stage: "done", progress: 100, startedAt: s.time + HOUR, finishedAt: processedAt, log: [] } } : {},
+    hostId: s2.hostId,
+    attendeeIds: [.../* @__PURE__ */ new Set([s2.hostId, ...s2.attendeeIds, ...persons])],
+    createdBy: s2.hostId,
+    createdAt: s2.time - DAY,
+    status: s2.status,
+    files: afterProcess ? [{ id: `${s2.id}_f1`, name: `${s2.title}.m4a`, kind: "audio", size: 184e5, path: "", uploadedAt: s2.time + HOUR }] : [],
+    ...afterProcess ? { process: { stage: "done", progress: 100, startedAt: s2.time + HOUR, finishedAt: processedAt, log: [] } } : {},
     speakers: afterProcess ? speakers : [],
     segments: afterProcess ? segments : [],
     topics: afterProcess ? topics : [],
     decisions: afterProcess ? decisions : [],
-    summaryLines: afterProcess ? s.summaryLines || decisions.slice(0, 3).map((d) => d.text) : [],
+    summaryLines: afterProcess ? s2.summaryLines || decisions.slice(0, 3).map((d) => d.text) : [],
     confirmations,
-    ...s.reviewStartedAt ? { reviewStartedAt: s.reviewStartedAt } : {},
-    ...s.finalizedAt ? { finalizedAt: s.finalizedAt, finalizedBy: s.hostId } : {},
-    ...s.taskDecision ? { taskDecision: s.taskDecision } : {},
-    ...s.plan ? { plan: s.plan } : {},
+    ...s2.reviewStartedAt ? { reviewStartedAt: s2.reviewStartedAt } : {},
+    ...s2.finalizedAt ? { finalizedAt: s2.finalizedAt, finalizedBy: s2.hostId } : {},
+    ...s2.taskDecision ? { taskDecision: s2.taskDecision } : {},
+    ...s2.plan ? { plan: s2.plan } : {},
     taskIds: [],
     ...afterProcess ? { durationSec: t } : {}
   };
@@ -2788,36 +2788,36 @@ function planOf(meetingId, generatedAt, items, ownerId, confirmedAt) {
     ...confirmedAt ? { confirmedAt } : {}
   };
 }
-function buildTask(s) {
-  const it = s.meeting.plan.items[s.item];
-  const owner = s.meeting.plan.ownerId;
-  const events = [{ at: s.createdAt, by: owner, action: "created" }];
-  if (s.acceptedAt) events.push({ at: s.acceptedAt, by: s.assigneeId, action: "accepted" });
-  const progressLog = (s.progress || []).map(([at, percent, note]) => ({ at, by: s.assigneeId, status: "in_progress", percent, note }));
-  for (const p of progressLog) events.push({ at: p.at, by: s.assigneeId, action: "progress", note: p.note });
-  if (s.doneAt) {
-    progressLog.push({ at: s.doneAt, by: s.assigneeId, status: "done", percent: 100, note: "" });
-    events.push({ at: s.doneAt, by: s.assigneeId, action: "done" });
+function buildTask(s2) {
+  const it = s2.meeting.plan.items[s2.item];
+  const owner = s2.meeting.plan.ownerId;
+  const events = [{ at: s2.createdAt, by: owner, action: "created" }];
+  if (s2.acceptedAt) events.push({ at: s2.acceptedAt, by: s2.assigneeId, action: "accepted" });
+  const progressLog = (s2.progress || []).map(([at, percent, note]) => ({ at, by: s2.assigneeId, status: "in_progress", percent, note }));
+  for (const p of progressLog) events.push({ at: p.at, by: s2.assigneeId, action: "progress", note: p.note });
+  if (s2.doneAt) {
+    progressLog.push({ at: s2.doneAt, by: s2.assigneeId, status: "done", percent: 100, note: "" });
+    events.push({ at: s2.doneAt, by: s2.assigneeId, action: "done" });
   }
-  events.push(...s.extraEvents || []);
+  events.push(...s2.extraEvents || []);
   events.sort((a, b) => a.at - b.at);
   return {
-    id: `${s.meeting.id}_k${s.item + 1}`,
-    projectId: s.meeting.projectId,
-    meetingId: s.meeting.id,
+    id: `${s2.meeting.id}_k${s2.item + 1}`,
+    projectId: s2.meeting.projectId,
+    meetingId: s2.meeting.id,
     planItemId: it.id,
     deptId: it.deptId,
-    assigneeId: s.assigneeId,
+    assigneeId: s2.assigneeId,
     ownerId: owner,
     title: it.title,
     standard: it.standard,
     due: it.due,
-    status: s.status,
-    percent: s.status === "done" ? 100 : s.percent ?? 0,
-    createdAt: s.createdAt,
-    ...s.acceptedAt ? { acceptedAt: s.acceptedAt } : {},
-    ...s.doneAt ? { doneAt: s.doneAt } : {},
-    ...s.objection ? { objection: s.objection } : {},
+    status: s2.status,
+    percent: s2.status === "done" ? 100 : s2.percent ?? 0,
+    createdAt: s2.createdAt,
+    ...s2.acceptedAt ? { acceptedAt: s2.acceptedAt } : {},
+    ...s2.doneAt ? { doneAt: s2.doneAt } : {},
+    ...s2.objection ? { objection: s2.objection } : {},
     objectionHistory: [],
     progressLog,
     events,
@@ -2833,7 +2833,7 @@ function buildDemoData(now) {
   const today = ymd(now);
   const due = (days) => addDaysYmd(today, days);
   const chip = chipDates(now);
-  const md = (s) => s.slice(5);
+  const md = (s2) => s2.slice(5);
   const projects = [
     { id: "pj_dfactory", name: "\u6570\u5B57\u5316\u5DE5\u5382\u4E00\u671F", desc: "MES \u7CFB\u7EDF\u5EFA\u8BBE\u4E0E\u4EA7\u7EBF\u6570\u5B57\u5316\u6539\u9020\uFF0C\u4E00\u671F\u8986\u76D6\u603B\u88C5\u7EBF\u4E0E\u68C0\u6D4B\u7EBF\uFF0C\u5E74\u5E95\u524D\u4E0A\u7EBF\u3002", ownerId: "linxiao", memberIds: [], status: "active", createdAt: now - 30 * DAY, createdBy: "linxiao", weeklyReports: [] },
     { id: "pj_a2", name: "A2 \u91CF\u4EA7\u5BFC\u5165\u9879\u76EE", desc: "A2 \u4EA7\u54C1\u4ECE\u8BD5\u4EA7\u5230\u91CF\u4EA7\u7684\u5BFC\u5165\uFF1A\u5DE5\u827A\u6587\u4EF6\u3001\u7269\u6599\u9F50\u5957\u3001\u6392\u4EA7\u4E0E\u9996\u4EF6\u68C0\u9A8C\u3002", ownerId: "chenlifeng", memberIds: [], status: "active", createdAt: now - 25 * DAY, createdBy: "linxiao", weeklyReports: [] },
@@ -3232,13 +3232,13 @@ var DEMO_TRANSCRIPT = `\u6797\u6653 00:00:05
 \u8C03\u8BD5\u53C2\u6570\u521D\u7248\u51FA\u6765\u540E\uFF0C\u6211\u7EA6\u751F\u4EA7\u4E00\u8D77\u8FC7\u4E00\u904D\u3002
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 var import_fs5 = require("fs");
 var import_path5 = require("path");
 var import_t2cn = require("npm:opencc-js/t2cn");
 var import_i18n10 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
 var import_child_process = require("child_process");
 var import_fs = require("fs");
 var import_path = require("path");
@@ -3374,8 +3374,8 @@ async function probeMedia(ffprobe, path, signal) {
     const streams = Array.isArray(j.streams) ? j.streams : [];
     const duration = Number(j?.format?.duration);
     return {
-      hasAudio: streams.some((s) => s.codec_type === "audio"),
-      hasVideo: streams.some((s) => s.codec_type === "video"),
+      hasAudio: streams.some((s2) => s2.codec_type === "audio"),
+      hasVideo: streams.some((s2) => s2.codec_type === "video"),
       duration: Number.isFinite(duration) && duration > 0 ? duration : void 0
     };
   } catch (e) {
@@ -3520,9 +3520,9 @@ function siblingFfprobe(ffmpeg) {
 }
 function pickAudioTracks(streams) {
   if (streams.length <= 1) return [0];
-  const langs = new Set(streams.map((s) => s.language).filter(Boolean));
+  const langs = new Set(streams.map((s2) => s2.language).filter(Boolean));
   if (langs.size >= 2) {
-    const def = streams.findIndex((s) => s.isDefault);
+    const def = streams.findIndex((s2) => s2.isDefault);
     return [def >= 0 ? def : 0];
   }
   return streams.slice(0, 8).map((_, k) => k);
@@ -3797,14 +3797,14 @@ function wavHeader(dataBytes, sampleRate = SAMPLE_RATE) {
 function readPcmRange(path, info, startSec, endSec) {
   assertMono16k(info);
   const total = Math.floor(info.dataBytes / 2);
-  const s = Math.max(0, Math.min(total, Math.floor(startSec * SAMPLE_RATE)));
-  const e = Math.max(s, Math.min(total, Math.floor(endSec * SAMPLE_RATE)));
-  const buf = Buffer.alloc((e - s) * 2);
+  const s2 = Math.max(0, Math.min(total, Math.floor(startSec * SAMPLE_RATE)));
+  const e = Math.max(s2, Math.min(total, Math.floor(endSec * SAMPLE_RATE)));
+  const buf = Buffer.alloc((e - s2) * 2);
   const fd = (0, import_fs.openSync)(path, "r");
   try {
     let off = 0;
     while (off < buf.length) {
-      const n = (0, import_fs.readSync)(fd, buf, off, buf.length - off, info.dataOffset + s * 2 + off);
+      const n = (0, import_fs.readSync)(fd, buf, off, buf.length - off, info.dataOffset + s2 * 2 + off);
       if (n <= 0) break;
       off += n;
     }
@@ -3826,7 +3826,7 @@ function writeWav16k(path, pcm) {
 async function concatWav16k(inputs, output) {
   const infos = inputs.map(readWavInfo);
   infos.forEach(assertMono16k);
-  const total = infos.reduce((s, i) => s + i.dataBytes - i.dataBytes % 2, 0);
+  const total = infos.reduce((s2, i) => s2 + i.dataBytes - i.dataBytes % 2, 0);
   const outDir = (0, import_path.dirname)(output);
   ensureFreeSpace(outDir, total + 44);
   const offsets = [];
@@ -3957,7 +3957,7 @@ function pcmFrameDb(pcm, hopMs = 10) {
   return out;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
 var DEFAULT_SLICE_OPTIONS = {
   hopSec: 0.01,
   minPauseSec: 0.15,
@@ -4192,18 +4192,18 @@ function planSlices(rawDb, opts = {}) {
   }
   const minSpeech = f(o.minSpeechSec);
   const pad4 = f(o.padSec);
-  const kept = groups.filter((g) => g.reduce((s, r) => s + r.e - r.s, 0) >= minSpeech);
+  const kept = groups.filter((g) => g.reduce((s2, r) => s2 + r.e - r.s, 0) >= minSpeech);
   const total = db.length;
   return kept.map((g, k) => {
-    const s = g[0].s;
+    const s2 = g[0].s;
     const e = g[g.length - 1].e;
     const prevEnd = k > 0 ? kept[k - 1][kept[k - 1].length - 1].e : 0;
     const nextStart = k < kept.length - 1 ? kept[k + 1][0].s : total;
-    const padL = Math.min(pad4, Math.floor((s - prevEnd) / 2));
+    const padL = Math.min(pad4, Math.floor((s2 - prevEnd) / 2));
     const padR = Math.min(pad4, Math.floor((nextStart - e) / 2));
     const speech = g.reduce((acc, r) => acc + r.e - r.s, 0);
     return {
-      start: round3((s - Math.max(0, padL)) * o.hopSec),
+      start: round3((s2 - Math.max(0, padL)) * o.hopSec),
       end: round3((e + Math.max(0, padR)) * o.hopSec),
       speech: round3(speech * o.hopSec)
     };
@@ -4213,7 +4213,7 @@ function round3(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var CLOUD_ASR_PRESETS = [
@@ -4266,10 +4266,10 @@ function classifyHttpFailure(status, body) {
   return { retryable: false, fatal: false, quota: false };
 }
 function parseRetryAfter(v, now = Date.now()) {
-  const s = String(v ?? "").trim();
-  if (!s) return null;
-  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) * 1e3);
-  const t = Date.parse(s);
+  const s2 = String(v ?? "").trim();
+  if (!s2) return null;
+  if (/^\d+(\.\d+)?$/.test(s2)) return Math.round(Number(s2) * 1e3);
+  const t = Date.parse(s2);
   return Number.isFinite(t) ? Math.max(0, t - now) : null;
 }
 function errorDetail(body) {
@@ -4413,10 +4413,10 @@ function silenceWav(seconds = 1) {
   return buf;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var import_child_process2 = require("child_process");
 var import_crypto = require("crypto");
 var import_fs2 = require("fs");
@@ -4425,7 +4425,7 @@ var import_path2 = require("path");
 var import_node_runtime2 = require("npm:@totalclaw/node-runtime");
 var import_i18n5 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
 var MEETING_WORKER_PY = `
 import sys, json, os, re, struct, time, traceback, warnings
 from contextlib import contextmanager
@@ -5323,7 +5323,7 @@ for line in sys.stdin:
         emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var cachedWorkerScript = null;
 function ensureWorkerScriptFile() {
   try {
@@ -5420,13 +5420,13 @@ function kindFromPyCode(code) {
   }
 }
 function kindFromPyText(text) {
-  const s = String(text || "");
-  if (!s) return null;
-  if (DLL_RE.test(s)) return { kind: "load_failed", reason: "dll_missing" };
-  if (/numpy unavailable/.test(s)) return { kind: "load_failed", reason: "numpy" };
-  if (OOM_RE.test(s)) return { kind: "oom" };
-  if (MISSING_MODULE_RE.test(s)) return { kind: "missing_module" };
-  if (MODEL_FILE_RE.test(s) || /FileNotFoundError|model not cached/.test(s)) return { kind: "load_failed", reason: "model_file" };
+  const s2 = String(text || "");
+  if (!s2) return null;
+  if (DLL_RE.test(s2)) return { kind: "load_failed", reason: "dll_missing" };
+  if (/numpy unavailable/.test(s2)) return { kind: "load_failed", reason: "numpy" };
+  if (OOM_RE.test(s2)) return { kind: "oom" };
+  if (MISSING_MODULE_RE.test(s2)) return { kind: "missing_module" };
+  if (MODEL_FILE_RE.test(s2) || /FileNotFoundError|model not cached/.test(s2)) return { kind: "load_failed", reason: "model_file" };
   return null;
 }
 var u32Of = (code) => code !== null && (code < 0 || code >= 2147483648) ? code >>> 0 : null;
@@ -5612,11 +5612,11 @@ var MeetingWorker = class {
   ready = null;
   start(timeoutMs = 18e4) {
     return new Promise((resolve4, reject) => {
-      const s = this.spec;
+      const s2 = this.spec;
       const scriptFile = ensureWorkerScriptFile();
       const pyFlags = ["-I", "-X", "utf8", "-X", "faulthandler", "-B", "-u"];
-      const args = scriptFile ? [...pyFlags, scriptFile, s.pluginsDir || "", s.model || "", s.modelsDir || "", s.campp || "", String(s.threads), s.campp2 || "", s.overlap || ""] : [...pyFlags, "-c", MEETING_WORKER_PY, s.pluginsDir || "", s.model || "", s.modelsDir || "", s.campp || "", String(s.threads), s.campp2 || "", s.overlap || ""];
-      const cleanEnv = { ...s.env };
+      const args = scriptFile ? [...pyFlags, scriptFile, s2.pluginsDir || "", s2.model || "", s2.modelsDir || "", s2.campp || "", String(s2.threads), s2.campp2 || "", s2.overlap || ""] : [...pyFlags, "-c", MEETING_WORKER_PY, s2.pluginsDir || "", s2.model || "", s2.modelsDir || "", s2.campp || "", String(s2.threads), s2.campp2 || "", s2.overlap || ""];
+      const cleanEnv = { ...s2.env };
       delete cleanEnv.PYTHONPATH;
       delete cleanEnv.PYTHONHOME;
       delete cleanEnv.PYTHONSTARTUP;
@@ -5624,10 +5624,10 @@ var MeetingWorker = class {
       delete cleanEnv.PYTHONINSPECT;
       let c;
       try {
-        c = (0, import_child_process2.spawn)(s.python, args, { env: cleanEnv, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+        c = (0, import_child_process2.spawn)(s2.python, args, { env: cleanEnv, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
       } catch (e) {
         this.exited = true;
-        this.exitError = workerFailureError({ err: e, phase: "start", python: s.python });
+        this.exitError = workerFailureError({ err: e, phase: "start", python: s2.python });
         reject(this.exitError);
         return;
       }
@@ -5641,7 +5641,7 @@ var MeetingWorker = class {
         if (settled) return;
         settled = true;
         this.killReason = "timeout";
-        const e = workerFailureError({ phase: "start", timedOut: true, timeoutMs, stderr: this.stderrTail, python: s.python });
+        const e = workerFailureError({ phase: "start", timedOut: true, timeoutMs, stderr: this.stderrTail, python: s2.python });
         this.kill();
         reject(e);
       }, timeoutMs);
@@ -5674,12 +5674,12 @@ var MeetingWorker = class {
                 ovlError: msg.ovlError ?? null,
                 svError: msg.svError ?? null
               };
-              if ((s.campp || s.campp2) && !r.emb && !r.embError) r.embError = "speaker model unavailable";
+              if ((s2.campp || s2.campp2) && !r.emb && !r.embError) r.embError = "speaker model unavailable";
               this.ready = r;
               resolve4(r);
             } else {
               const errText = String(msg.error || "");
-              const info = { phase: "start", pyCode: msg.code ?? null, pyError: errText, stderr: this.stderrTail, python: s.python };
+              const info = { phase: "start", pyCode: msg.code ?? null, pyError: errText, stderr: this.stderrTail, python: s2.python };
               const classified = classifyWorkerFailure(info);
               const e = workerFailureError(info, { classified, message: formatNotReadyError(classified, errText), detail: String(msg.detail || errText) });
               this.kill();
@@ -5706,7 +5706,7 @@ var MeetingWorker = class {
           code,
           signal,
           phase,
-          python: s.python,
+          python: s2.python,
           stderr: this.stderrTail,
           classifyStderr: phase === "run" ? this.stderrRun : this.stderrTail,
           killedByHost: this.killReason === "host",
@@ -5805,8 +5805,8 @@ function batchIndices(slices, indices, maxSec, maxCount) {
   let cur = [];
   let acc = 0;
   for (const i of indices) {
-    const s = slices[i];
-    const d = Math.max(0, s.end - s.start);
+    const s2 = slices[i];
+    const d = Math.max(0, s2.end - s2.start);
     if (cur.length && (acc + d > maxSec || cur.length >= maxCount)) {
       batches.push(cur);
       cur = [];
@@ -5836,7 +5836,7 @@ async function dispatchBatches(spec, slices, opts) {
   let maxSec = opts.maxBatchSec;
   let maxCount = Math.max(1, opts.batchCount || 12);
   let queue = makeBatches(slices, maxSec, maxCount);
-  const create = opts.createWorker || ((s) => new MeetingWorker(s));
+  const create = opts.createWorker || ((s2) => new MeetingWorker(s2));
   const n = Math.max(1, Math.min(opts.workers, queue.length || 1));
   let maxActive = n;
   let running = n;
@@ -6002,7 +6002,7 @@ async function runSlices(spec, wavPath, slices, o) {
       o.onReady?.(ready, idx);
     },
     makeRequest: (ids) => {
-      const audioSec = ids.reduce((s, i) => s + (slices[i].end - slices[i].start), 0);
+      const audioSec = ids.reduce((s2, i) => s2 + (slices[i].end - slices[i].start), 0);
       return {
         req: {
           op: "run",
@@ -6044,7 +6044,7 @@ async function scanSlices(spec, wavPath, slices, o) {
       }
     },
     makeRequest: (ids) => {
-      const audioSec = ids.reduce((s, i) => s + (slices[i].end - slices[i].start), 0);
+      const audioSec = ids.reduce((s2, i) => s2 + (slices[i].end - slices[i].start), 0);
       return {
         req: {
           op: "scan",
@@ -6067,7 +6067,7 @@ function overlapTotalTimeoutMs(durationSec) {
 async function detectOverlaps(spec, wavPath, durationSec, createWorker, signal, onProgress) {
   if (signal?.aborted) throw abortError();
   if (!spec.overlap) return [];
-  const w = (createWorker || ((s) => new MeetingWorker(s)))(spec);
+  const w = (createWorker || ((s2) => new MeetingWorker(s2)))(spec);
   const onAbort = () => w.kill();
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
@@ -6096,7 +6096,7 @@ async function detectOverlaps(spec, wavPath, durationSec, createWorker, signal, 
 async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   if (signal?.aborted) throw abortError();
   if (!sample.length) return { lang: null, prob: 0 };
-  const w = (createWorker || ((s) => new MeetingWorker(s)))(spec);
+  const w = (createWorker || ((s2) => new MeetingWorker(s2)))(spec);
   let rejectAbort;
   const abortPromise = signal ? new Promise((_, rej) => {
     rejectAbort = rej;
@@ -6116,7 +6116,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
     const ready = await raceAbort2(w.start());
     if (signal?.aborted) throw abortError();
     if (!ready.asr) return { lang: null, prob: 0 };
-    const msg = await raceAbort2(w.request({ op: "detect", wav: wavPath, slices: sample.map((s) => [s.start, s.end]) }, () => {
+    const msg = await raceAbort2(w.request({ op: "detect", wav: wavPath, slices: sample.map((s2) => [s2.start, s2.end]) }, () => {
     }, 18e4));
     if (signal?.aborted) throw abortError();
     const share = Number(msg?.share);
@@ -6128,7 +6128,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   }
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
 var DEFAULT_DIARIZE_OPTIONS = {
   reliableSec: 1.5,
   clusterSim: 0.58,
@@ -6209,10 +6209,10 @@ function upperMode(xs) {
   return { cut: sorted[best.k + 1].s };
 }
 function dot(a, b) {
-  let s = 0;
+  let s2 = 0;
   const n = Math.min(a.length, b.length);
-  for (let i = 0; i < n; i++) s += a[i] * b[i];
-  return s;
+  for (let i = 0; i < n; i++) s2 += a[i] * b[i];
+  return s2;
 }
 function norm(a) {
   return Math.sqrt(dot(a, a));
@@ -6235,9 +6235,9 @@ function agglomerate(vectors, weights, stopSim) {
   for (let i = 0; i < n; i++) {
     S[i * n + i] = -Infinity;
     for (let j = i + 1; j < n; j++) {
-      const s = dot(vectors[i], vectors[j]);
-      S[i * n + j] = s;
-      S[j * n + i] = s;
+      const s2 = dot(vectors[i], vectors[j]);
+      S[i * n + j] = s2;
+      S[j * n + i] = s2;
     }
   }
   const size = weights.map((w) => Math.max(1e-6, w));
@@ -6251,9 +6251,9 @@ function agglomerate(vectors, weights, stopSim) {
     const row = i * n;
     for (let j = 0; j < n; j++) {
       if (j === i || !alive[j]) continue;
-      const s = S[row + j];
-      if (s > bs) {
-        bs = s;
+      const s2 = S[row + j];
+      if (s2 > bs) {
+        bs = s2;
         bj = j;
       }
     }
@@ -6292,9 +6292,9 @@ function agglomerate(vectors, weights, stopSim) {
         recompute(k);
         continue;
       }
-      const s = S[k * n + bi];
-      if (s > bestS[k]) {
-        bestS[k] = s;
+      const s2 = S[k * n + bi];
+      if (s2 > bestS[k]) {
+        bestS[k] = s2;
         bestJ[k] = bi;
       }
     }
@@ -6306,13 +6306,13 @@ function agglomerate(vectors, weights, stopSim) {
 function diarize(input) {
   const slices = input.slices;
   const okVec = (x) => Array.isArray(x) && x.length > 0 && x.every(Number.isFinite);
-  const n1 = slices.filter((s) => okVec(s.emb)).length;
-  const n2 = slices.filter((s) => okVec(s.emb2)).length;
+  const n1 = slices.filter((s2) => okVec(s2.emb)).length;
+  const n2 = slices.filter((s2) => okVec(s2.emb2)).length;
   const clusterModel = n2 > 0 && n2 >= n1 * 0.9 ? "eres2netv2" : "campplus";
   const v1Of = (v) => [v.vector].filter(okVec);
   const v2Of = (v) => [v.vector2].filter(okVec);
-  const s1Of = (v) => (v.samples || []).map((s) => s.vector).filter(okVec);
-  const s2Of = (v) => (v.samples || []).map((s) => s.vector2).filter(okVec);
+  const s1Of = (v) => (v.samples || []).map((s2) => s2.vector).filter(okVec);
+  const s2Of = (v) => (v.samples || []).map((s2) => s2.vector2).filter(okVec);
   const withV1 = input.voiceprints.filter((v) => v1Of(v).length > 0);
   const withV2 = input.voiceprints.filter((v) => v2Of(v).length > 0);
   const matchModel = !input.voiceprints.length ? null : n2 > 0 && (withV2.length === input.voiceprints.length || n1 === 0) ? "eres2netv2" : n1 > 0 && withV1.length ? "campplus" : n2 > 0 && withV2.length ? "eres2netv2" : null;
@@ -6322,13 +6322,13 @@ function diarize(input) {
   for (const k of MATCH_KEYS) o[k] = matchOpts[k];
   const threshold = matchModel ? MATCH_THRESHOLD_BASE[matchModel] + (input.threshold - SETTINGS_THRESHOLD_DEFAULT) : input.threshold;
   const vps = matchModel === "eres2netv2" ? withV2.map((v) => ({ personId: v.personId, base: v2Of(v).map(unit), extra: s2Of(v).map(unit) })) : withV1.map((v) => ({ personId: v.personId, base: v1Of(v).map(unit), extra: s1Of(v).map(unit) }));
-  const pick = (s, m) => m === "eres2netv2" ? s.emb2 : s.emb;
-  const units = slices.map((s) => {
-    const e = pick(s, clusterModel);
+  const pick = (s2, m) => m === "eres2netv2" ? s2.emb2 : s2.emb;
+  const units = slices.map((s2) => {
+    const e = pick(s2, clusterModel);
     return okVec(e) ? unit(e) : null;
   });
-  const matchUnits = matchModel === clusterModel ? units : slices.map((s) => {
-    const e = matchModel ? pick(s, matchModel) : null;
+  const matchUnits = matchModel === clusterModel ? units : slices.map((s2) => {
+    const e = matchModel ? pick(s2, matchModel) : null;
     return okVec(e) ? unit(e) : null;
   });
   const weightOf = (i) => Math.max(0.1, Math.min(o.maxWeightSec, slices[i].speech || slices[i].end - slices[i].start));
@@ -6359,30 +6359,30 @@ function diarize(input) {
     return w > 0 ? unit(sum) : null;
   };
   const avgSim = (members, v) => {
-    let s = 0;
+    let s2 = 0;
     let w = 0;
     for (const i of members) {
       const u = matchUnits[i];
       if (!u) continue;
       const wt = weightOf(i);
-      s += dot(u, v) * wt;
+      s2 += dot(u, v) * wt;
       w += wt;
     }
-    return w > 0 ? s / w : -1;
+    return w > 0 ? s2 / w : -1;
   };
   const groupSim = (a, b) => {
     const sa = a.filter((i) => units[i]).slice(0, 200);
     const sb = b.filter((i) => units[i]).slice(0, 200);
-    let s = 0;
+    let s2 = 0;
     let w = 0;
     for (const i of sa) for (const j of sb) {
       const wt = weightOf(i) * weightOf(j);
-      s += dot(units[i], units[j]) * wt;
+      s2 += dot(units[i], units[j]) * wt;
       w += wt;
     }
-    return w > 0 ? s / w : -1;
+    return w > 0 ? s2 / w : -1;
   };
-  const seconds = (g) => g.members.reduce((s, i) => s + durOf(i), 0);
+  const seconds = (g) => g.members.reduce((s2, i) => s2 + durOf(i), 0);
   if (groups.length) {
     const initMeans = groups.map((g) => centroidOf(g.members, units));
     const semi = slices.map((_, i) => i).filter((i) => groupOf[i] < 0 && !slices[i].island && units[i] && slices[i].speech >= 0.7 && slices[i].speech < o.reliableSec);
@@ -6463,19 +6463,19 @@ function diarize(input) {
     const top = (xs) => xs.length > 200 ? xs.slice().sort((p, q) => slices[q].speech - slices[p].speech).slice(0, 200) : xs;
     const ra = top(reliableOf(a));
     const rb = top(reliableOf(b));
-    const speechOf = (xs) => xs.reduce((s, i) => s + slices[i].speech, 0);
+    const speechOf = (xs) => xs.reduce((s2, i) => s2 + slices[i].speech, 0);
     if (ra.length < SPLIT_MERGE_MIN_SLICES || rb.length < SPLIT_MERGE_MIN_SLICES) return null;
     if (speechOf(ra) < SPLIT_MERGE_MIN_SPEECH || speechOf(rb) < SPLIT_MERGE_MIN_SPEECH) return null;
     const meanTo = (i, xs) => {
-      let s = 0;
+      let s2 = 0;
       let w = 0;
       for (const j of xs) {
         if (j === i) continue;
         const wt = weightOf(j);
-        s += dot(units[i], units[j]) * wt;
+        s2 += dot(units[i], units[j]) * wt;
         w += wt;
       }
-      return w > 0 ? s / w : 0;
+      return w > 0 ? s2 / w : 0;
     };
     let sep = 0;
     let ws = 0;
@@ -6559,7 +6559,7 @@ function diarize(input) {
     }
   };
   mergeSplitSpeakers(() => true);
-  const totalSec = slices.reduce((s, x) => s + (x.end - x.start), 0);
+  const totalSec = slices.reduce((s2, x) => s2 + (x.end - x.start), 0);
   const minSpeakerSec = Math.min(o.minSpeakerSec, Math.max(3, totalSec * 5e-3));
   if (vps.length && o.matchMargin > 0) {
     const splitThresh = Math.max(0.7, threshold + 0.15);
@@ -6567,10 +6567,10 @@ function diarize(input) {
       const vpVec = vp.base[0];
       const activeIdxs = groups.map((_, gi) => gi).filter((gi) => !dead.has(gi) && groups[gi].members.length > 0);
       const ownsCluster = activeIdxs.some((gi) => {
-        const s = avgSim(groups[gi].members, vpVec);
-        if (s < threshold + 0.1) return false;
+        const s2 = avgSim(groups[gi].members, vpVec);
+        if (s2 < threshold + 0.1) return false;
         const bestOther = vps.filter((q) => q.personId !== vp.personId).reduce((m, q) => Math.max(m, avgSim(groups[gi].members, q.base[0])), -Infinity);
-        return !Number.isFinite(bestOther) || s - bestOther >= o.matchMargin;
+        return !Number.isFinite(bestOther) || s2 - bestOther >= o.matchMargin;
       });
       if (ownsCluster) continue;
       for (const gi of activeIdxs) {
@@ -6589,7 +6589,7 @@ function diarize(input) {
           trapped.push(idx);
         }
         const rem = g.members.filter((idx) => !trapped.includes(idx));
-        const trappedSpeech = trapped.reduce((s, i) => s + slices[i].speech, 0);
+        const trappedSpeech = trapped.reduce((s2, i) => s2 + slices[i].speech, 0);
         if (trapped.length < 1 || trappedSpeech < 4 || rem.length < 2) continue;
         const cTrapped = centroidOf(trapped, matchUnits);
         const cRem = centroidOf(rem, matchUnits);
@@ -6626,27 +6626,27 @@ function diarize(input) {
         arr2.push(idx);
         strong.set(b.best.personId, arr2);
       }
-      const people = [...strong.entries()].filter(([, idxs]) => idxs.reduce((s, i) => s + slices[i].speech, 0) >= 3);
+      const people = [...strong.entries()].filter(([, idxs]) => idxs.reduce((s2, i) => s2 + slices[i].speech, 0) >= 3);
       if (people.length < 2) continue;
       const subs = people.map(([personId, idxs]) => ({ personId, members: [...idxs] }));
-      const assigned = new Set(subs.flatMap((s) => s.members));
-      const subCents = subs.map((s) => centroidOf(s.members, units));
+      const assigned = new Set(subs.flatMap((s2) => s2.members));
+      const subCents = subs.map((s2) => centroidOf(s2.members, units));
       for (const idx of g.members) {
         if (assigned.has(idx)) continue;
         const b = bestVpOf(idx);
         let k = -1;
         if (b) {
-          const inSubs = b.all.filter((x) => subs.some((s) => s.personId === x.personId));
-          if (inSubs.length >= 2 && inSubs[0].score - inSubs[1].score >= 0.05) k = subs.findIndex((s) => s.personId === inSubs[0].personId);
+          const inSubs = b.all.filter((x) => subs.some((s2) => s2.personId === x.personId));
+          if (inSubs.length >= 2 && inSubs[0].score - inSubs[1].score >= 0.05) k = subs.findIndex((s2) => s2.personId === inSubs[0].personId);
         }
         if (k < 0) {
           const u = units[idx];
           let bs = -Infinity;
           subCents.forEach((c, j) => {
             if (c && u) {
-              const s = dot(u, c);
-              if (s > bs) {
-                bs = s;
+              const s2 = dot(u, c);
+              if (s2 > bs) {
+                bs = s2;
                 k = j;
               }
             }
@@ -6864,13 +6864,13 @@ function diarize(input) {
     if (notGroup.get(i)?.has(gi)) return false;
     const pid = groups[gi]?.personId;
     if (!pid || !verifiable(i)) return true;
-    const s = scoreTo(i, pid);
+    const s2 = scoreTo(i, pid);
     const oth = bestOtherOf(i, pid);
-    if (oth && oth.score - s >= VERIFY_OTHER_LEAD && oth.score >= threshold - 0.15) return false;
+    if (oth && oth.score - s2 >= VERIFY_OTHER_LEAD && oth.score >= threshold - 0.15) return false;
     const lv = levelOfGroup.get(gi);
     if (!lv) return true;
-    if (Number.isFinite(lv.cut) && s < lv.cut) return false;
-    return !(s < lv.ref - lv.tol && s < threshold);
+    if (Number.isFinite(lv.cut) && s2 < lv.cut) return false;
+    return !(s2 < lv.ref - lv.tol && s2 < threshold);
   };
   const nameNewGroups = (fresh) => {
     if (!fresh.length || !vps.length) return;
@@ -6945,9 +6945,9 @@ function diarize(input) {
         const rel = groups[gi].members.filter(verifiable);
         if (rel.length && rel.filter((i) => fitsGroup(i, gj)).length < rel.length * 0.8) return;
       }
-      const s = groupSim(groups[gi].members, g.members);
-      if (s > bs) {
-        bs = s;
+      const s2 = groupSim(groups[gi].members, g.members);
+      if (s2 > bs) {
+        bs = s2;
         target = gj;
       }
     });
@@ -6983,10 +6983,10 @@ function diarize(input) {
   const vpByPerson = matchModel === clusterModel ? new Map(vps.map((v) => [v.personId, v.base[0]])) : /* @__PURE__ */ new Map();
   const scoreGroup = (u, gi) => {
     const m = means.get(gi);
-    let s = m ? dot(u, m) : -Infinity;
+    let s2 = m ? dot(u, m) : -Infinity;
     const pid = groups[gi]?.personId;
     const vp = pid ? vpByPerson.get(pid) : void 0;
-    if (vp) s = Math.max(s, dot(u, vp));
+    if (vp) s2 = Math.max(s2, dot(u, vp));
     const mems = groups[gi]?.members || [];
     if (mems.length >= 2) {
       let bestM = -Infinity;
@@ -6996,9 +6996,9 @@ function diarize(input) {
         const d = dot(u, uj);
         if (d > bestM) bestM = d;
       }
-      if (bestM > -Infinity) s = Math.max(s, 0.55 * s + 0.45 * bestM);
+      if (bestM > -Infinity) s2 = Math.max(s2, 0.55 * s2 + 0.45 * bestM);
     }
-    return s;
+    return s2;
   };
   const neighborInfo = (i) => {
     let gp = -1;
@@ -7049,9 +7049,9 @@ function diarize(input) {
       let bs = -Infinity;
       for (const { gi } of live()) {
         if (!fitsGroup(i, gi)) continue;
-        const s = scoreGroup(u, gi);
-        if (s > bs) {
-          bs = s;
+        const s2 = scoreGroup(u, gi);
+        if (s2 > bs) {
+          bs = s2;
           bg = gi;
         }
       }
@@ -7084,7 +7084,7 @@ function diarize(input) {
     const coreOf = (gi) => {
       if (coreCent.has(gi)) return coreCent.get(gi);
       const core = reliableOf(groups[gi].members);
-      const c = core.length >= 2 && core.reduce((s, i) => s + slices[i].speech, 0) >= VERIFY_MIN_REF_SEC ? centroidOf(core, units) : null;
+      const c = core.length >= 2 && core.reduce((s2, i) => s2 + slices[i].speech, 0) >= VERIFY_MIN_REF_SEC ? centroidOf(core, units) : null;
       coreCent.set(gi, c);
       return c;
     };
@@ -7109,9 +7109,9 @@ function diarize(input) {
           if (gj === gi || dead.has(gj) || !h.members.length || !fitsGroup(i, gj)) return;
           const hc = coreOf(gj);
           if (!hc) return;
-          const s = dot(u, hc);
-          if (s >= bs) {
-            bs = s;
+          const s2 = dot(u, hc);
+          if (s2 >= bs) {
+            bs = s2;
             to = gj;
           }
         });
@@ -7119,7 +7119,7 @@ function diarize(input) {
       }
     });
     const parked = misfit.filter((x) => x.to < 0);
-    const parkedSec = parked.reduce((s, x) => s + durOf(x.i), 0);
+    const parkedSec = parked.reduce((s2, x) => s2 + durOf(x.i), 0);
     if (misfit.length && parkedSec <= totalSec * UNSURE_MAX_SHARE) {
       let bucket = -1;
       if (parked.length) {
@@ -7172,7 +7172,7 @@ function diarize(input) {
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
 function splitAtOverlaps(slices, overlaps, mask, minSideSec = 0.8) {
   if (!overlaps.length) return { slices, cuts: 0 };
   const out = [];
@@ -7235,9 +7235,9 @@ function round32(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 function unit2(v) {
-  let s = 0;
-  for (let i = 0; i < v.length; i++) s += v[i] * v[i];
-  const n = Math.sqrt(s);
+  let s2 = 0;
+  for (let i = 0; i < v.length; i++) s2 += v[i] * v[i];
+  const n = Math.sqrt(s2);
   return n > 1e-12 ? Array.from(v, (x) => x / n) : Array.from(v);
 }
 function meanVec(vecs) {
@@ -7246,8 +7246,8 @@ function meanVec(vecs) {
   for (const v of vecs) for (let k = 0; k < d; k++) out[k] += v[k];
   return unit2(out);
 }
-function speechSecIn(mask, s, e, hopSec = 0.01) {
-  const f0 = Math.max(0, Math.round(s / hopSec));
+function speechSecIn(mask, s2, e, hopSec = 0.01) {
+  const f0 = Math.max(0, Math.round(s2 / hopSec));
   const f1 = Math.min(mask.length, Math.round(e / hopSec));
   let sp = 0;
   for (let f = f0; f < f1; f++) sp += mask[f];
@@ -7297,14 +7297,14 @@ function applyCutsTrimmed(slice, cuts, mask, minSubSpeech = 0.25, hopSec = 0.01,
   const rawBounds = [slice.start, ...sorted, slice.end];
   const merged = [];
   for (let i = 0; i < rawBounds.length - 1; i++) {
-    const s = rawBounds[i];
+    const s2 = rawBounds[i];
     const e = rawBounds[i + 1];
-    const sp = speechSecIn(mask, s, e, hopSec);
+    const sp = speechSecIn(mask, s2, e, hopSec);
     if (sp < minSubSpeech && merged.length) {
       merged[merged.length - 1].e = e;
       merged[merged.length - 1].sp = speechSecIn(mask, merged[merged.length - 1].s, e, hopSec);
     } else if (sp >= minSubSpeech) {
-      merged.push({ s, e, sp });
+      merged.push({ s: s2, e, sp });
     }
   }
   if (merged.length <= 1) return [slice];
@@ -7325,9 +7325,9 @@ function applyCutsTrimmed(slice, cuts, mask, minSubSpeech = 0.25, hopSec = 0.01,
     const nextStart = k < voiced.length - 1 ? voiced[k + 1].s : sliceEndF;
     const padL = k === 0 ? Math.max(0, v.s - sliceStartF) : Math.min(padF, Math.floor((v.s - prevEnd) / 2));
     const padR = k === voiced.length - 1 ? Math.max(0, sliceEndF - v.e) : Math.min(padF, Math.floor((nextStart - v.e) / 2));
-    const s = round32((v.s - Math.max(0, padL)) * hopSec);
+    const s2 = round32((v.s - Math.max(0, padL)) * hopSec);
     const e = round32((v.e + Math.max(0, padR)) * hopSec);
-    return { start: s, end: e, speech: speechSecIn(mask, s, e, hopSec) };
+    return { start: s2, end: e, speech: speechSecIn(mask, s2, e, hopSec) };
   });
 }
 function findLocalSpeakerCuts(slice, windows, db, mask, opts = {}) {
@@ -7343,9 +7343,9 @@ function findLocalSpeakerCuts(slice, windows, db, mask, opts = {}) {
     const L = windows[k];
     const R = windows[k + winOff];
     if (spFrac(L) < 0.25 || spFrac(R) < 0.25) continue;
-    const s = dot(L.emb, R.emb);
-    adjSims.push(s);
-    curve.push({ t: (L.e + R.s) / 2, sim: s });
+    const s2 = dot(L.emb, R.emb);
+    adjSims.push(s2);
+    curve.push({ t: (L.e + R.s) / 2, sim: s2 });
   }
   if (curve.length < 2) return [];
   const sortedAdj = adjSims.slice().sort((a, b) => a - b);
@@ -7501,8 +7501,8 @@ async function refineSlicesBySpeaker(input) {
     localCutsByBase.push(cuts);
     for (const sub of applyCutsTrimmed(sl, cuts, mask)) preSlices.push({ ...sub, parent: idx });
   });
-  const preEmbs = preSlices.map((s) => scan1[s.parent]?.emb || null);
-  const preEmb2s = preSlices.map((s) => scan1[s.parent]?.emb2 || null);
+  const preEmbs = preSlices.map((s2) => scan1[s2.parent]?.emb || null);
+  const preEmb2s = preSlices.map((s2) => scan1[s2.parent]?.emb2 || null);
   const preSplitIdxs = preSlices.map((_, i) => i).filter((i) => localCutsByBase[preSlices[i].parent].length > 0);
   if (preSplitIdxs.length) {
     const subScan = await scanSlices(spec, wavPath, preSplitIdxs.map((i) => preSlices[i]), { ...scanOptsBase, windows: false });
@@ -7512,7 +7512,7 @@ async function refineSlicesBySpeaker(input) {
     });
   }
   const preDiar = diarize({
-    slices: preSlices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs[i], emb2: preEmb2s[i] })),
+    slices: preSlices.map((s2, i) => ({ start: s2.start, end: s2.end, speech: s2.speech, emb: preEmbs[i], emb2: preEmb2s[i] })),
     voiceprints,
     threshold
   });
@@ -7561,8 +7561,8 @@ async function refineSlicesBySpeaker(input) {
       emb2s: scan1.map((r) => r.emb2 || null)
     }, mask, spec, wavPath, scanOptsBase, origCount, ovCut.cuts);
   }
-  const candEmbs = candSlices.map((s) => scan1[s.parent]?.emb || null);
-  const candEmb2s = candSlices.map((s) => scan1[s.parent]?.emb2 || null);
+  const candEmbs = candSlices.map((s2) => scan1[s2.parent]?.emb || null);
+  const candEmb2s = candSlices.map((s2) => scan1[s2.parent]?.emb2 || null);
   const candSplitIdxs = candSlices.map((_, i) => i).filter((i) => candCutCount[candSlices[i].parent] > 0);
   if (candSplitIdxs.length) {
     const subScan = await scanSlices(spec, wavPath, candSplitIdxs.map((i) => candSlices[i]), { ...scanOptsBase, windows: false });
@@ -7572,7 +7572,7 @@ async function refineSlicesBySpeaker(input) {
     });
   }
   const candDiar = diarize({
-    slices: candSlices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: candEmbs[i], emb2: candEmb2s[i] })),
+    slices: candSlices.map((s2, i) => ({ start: s2.start, end: s2.end, speech: s2.speech, emb: candEmbs[i], emb2: candEmb2s[i] })),
     voiceprints,
     threshold
   });
@@ -7688,10 +7688,10 @@ async function splitIslands(cur, mask, spec, wavPath, scanOptsBase, origCount, o
   return done({ slices, embs, emb2s }, islands);
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var import_i18n6 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
 var DECISION_WORDS = [
   // 用户给的六个词，加上意思同样明确的几个；「安排 / 推进 / 下周」这类太泛，议程介绍里也到处是，不收
   "\u51B3\u5B9A",
@@ -8091,7 +8091,7 @@ var EN_TOPIC_LABELS = [
 ];
 var MEETING_TITLE_LABEL_RE = /(?:纪要|会议|周会|例会|晨会|夕会|月会|评审会|总结|记录|日程|议程)$/;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
 function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
@@ -8626,25 +8626,25 @@ function boardAskPrompt(i) {
   ].join("\n");
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
 function parseLlmJson(raw) {
   if (!raw) return null;
-  let s = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(s);
-  if (fence) s = fence[1].trim();
+  let s2 = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(s2);
+  if (fence) s2 = fence[1].trim();
   try {
-    return JSON.parse(s);
+    return JSON.parse(s2);
   } catch {
   }
   for (const open of ["{", "["]) {
     const close = open === "{" ? "}" : "]";
-    let start = s.indexOf(open);
+    let start = s2.indexOf(open);
     while (start >= 0) {
       let depth = 0;
       let inStr = false;
       let esc = false;
-      for (let i = start; i < s.length; i++) {
-        const c = s[i];
+      for (let i = start; i < s2.length; i++) {
+        const c = s2[i];
         if (inStr) {
           if (esc) esc = false;
           else if (c === "\\") esc = true;
@@ -8657,21 +8657,21 @@ function parseLlmJson(raw) {
           depth--;
           if (depth === 0) {
             try {
-              return JSON.parse(s.slice(start, i + 1));
+              return JSON.parse(s2.slice(start, i + 1));
             } catch {
               break;
             }
           }
         }
       }
-      start = s.indexOf(open, start + 1);
+      start = s2.indexOf(open, start + 1);
     }
   }
   return null;
 }
-function isDateStr(s) {
-  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const [y, m, d] = s.split("-").map(Number);
+function isDateStr(s2) {
+  if (typeof s2 !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s2)) return false;
+  const [y, m, d] = s2.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
@@ -8695,33 +8695,33 @@ function endOfDayMs(date) {
   return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
 }
 function fmtClock(sec) {
-  const s = Math.max(0, Math.floor(sec));
+  const s2 = Math.max(0, Math.floor(sec));
   const p = (x) => String(x).padStart(2, "0");
-  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+  return `${p(Math.floor(s2 / 3600))}:${p(Math.floor(s2 % 3600 / 60))}:${p(s2 % 60)}`;
 }
 function splitSentences(text) {
   const out = [];
   const re = /[^。！？!?；;\n]+[。！？!?；;]*|[。！？!?；;]+/g;
   let m;
   while (m = re.exec(text)) {
-    const s = m[0].trim();
-    if (s && !/^[。！？!?；;]+$/.test(s)) out.push(s);
+    const s2 = m[0].trim();
+    if (s2 && !/^[。！？!?；;]+$/.test(s2)) out.push(s2);
   }
   return out;
 }
-function truncate(s, n) {
-  const t = s.trim();
+function truncate(s2, n) {
+  const t = s2.trim();
   return t.length > n ? `${t.slice(0, n)}\u2026` : t;
 }
-function cnToInt(s) {
-  if (!s) return null;
-  if (CN_DIGITS_ONLY_RE.test(s) && s.length > 1) {
-    return Number(Array.from(s, (c) => CN_DIGIT[c]).join(""));
+function cnToInt(s2) {
+  if (!s2) return null;
+  if (CN_DIGITS_ONLY_RE.test(s2) && s2.length > 1) {
+    return Number(Array.from(s2, (c) => CN_DIGIT[c]).join(""));
   }
   let total = 0;
   let section = 0;
   let num2 = 0;
-  for (const c of s) {
+  for (const c of s2) {
     if (c in CN_DIGIT) num2 = CN_DIGIT[c];
     else if (c in CN_MAGNITUDE) {
       section += (num2 || 1) * CN_MAGNITUDE[c];
@@ -8734,9 +8734,9 @@ function cnToInt(s) {
   }
   return total + section + num2;
 }
-function normNum(s) {
-  const n = Number(s);
-  if (!Number.isFinite(n)) return s;
+function normNum(s2) {
+  const n = Number(s2);
+  if (!Number.isFinite(n)) return s2;
   return String(Math.round(n * 100) / 100);
 }
 function takeDateTokens(text, out) {
@@ -8811,8 +8811,8 @@ function guardNumbers(narrative2, allowed) {
       kept.push(line);
       continue;
     }
-    const ok = sents.filter((s) => {
-      const bad = numberTokens(s).some((n) => !numberAllowed(n, set));
+    const ok = sents.filter((s2) => {
+      const bad = numberTokens(s2).some((n) => !numberAllowed(n, set));
       if (bad) dropped++;
       return !bad;
     });
@@ -8822,9 +8822,9 @@ function guardNumbers(narrative2, allowed) {
 }
 function joinSentences(sents) {
   let out = "";
-  for (const s of sents) {
-    if (out && /[.!?;,]$/.test(out) && /^[A-Za-z0-9]/.test(s)) out += " ";
-    out += s;
+  for (const s2 of sents) {
+    if (out && /[.!?;,]$/.test(out) && /^[A-Za-z0-9]/.test(s2)) out += " ";
+    out += s2;
   }
   return out;
 }
@@ -8832,7 +8832,7 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
 var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
 var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
 var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
@@ -8871,9 +8871,9 @@ function stripAsrArtifacts(text, lang) {
   return t.replace(/\s+/g, " ").trim();
 }
 function parseCnDecimal(raw) {
-  const s = (raw || "").trim();
-  if (!s) return null;
-  const parts = s.split("\u70B9");
+  const s2 = (raw || "").trim();
+  if (!s2) return null;
+  const parts = s2.split("\u70B9");
   if (parts.length > 2) return null;
   const intPart = parts[0];
   if (!intPart) return null;
@@ -8947,10 +8947,10 @@ function normalizeSpokenNumbersZh(text) {
 function isContentChar(ch) {
   return /[\u3400-\u9fffA-Za-z0-9%‰]/.test(ch);
 }
-function isNumericInnerPunct(s, idx) {
-  const ch = s[idx];
+function isNumericInnerPunct(s2, idx) {
+  const ch = s2[idx];
   if (ch !== "." && ch !== ":" && ch !== ",") return false;
-  return /\d/.test(s[idx - 1] || "") && /\d/.test(s[idx + 1] || "");
+  return /\d/.test(s2[idx - 1] || "") && /\d/.test(s2[idx + 1] || "");
 }
 function normalizePunctMark(p, hasZh) {
   if (!hasZh) return p;
@@ -8959,13 +8959,13 @@ function normalizePunctMark(p, hasZh) {
 }
 function transferPunctuation(primary, secondary) {
   const p = (primary || "").trim();
-  const s = (secondary || "").trim();
-  if (!p || !s) return p;
+  const s2 = (secondary || "").trim();
+  if (!p || !s2) return p;
   const pCjk = (p.match(CJK_CHAR_RE) || []).length;
   const pPunct = (p.match(ZH_PUNCT_RE) || []).length;
   const punctEnough = pCjk < 30 ? 1 : Math.max(2, Math.floor(pCjk / 25));
   if (pCjk < 6 || pPunct >= punctEnough) return p;
-  if (!/[，。？！；：、,.?!;:]/.test(s)) return p;
+  if (!/[，。？！；：、,.?!;:]/.test(s2)) return p;
   const pChars = [];
   const pPos = [];
   for (let i = 0; i < p.length; i++) {
@@ -8976,12 +8976,12 @@ function transferPunctuation(primary, secondary) {
   }
   const sChars = [];
   const sPunctAfter = [];
-  for (let j = 0; j < s.length; j++) {
-    const ch = s[j];
+  for (let j = 0; j < s2.length; j++) {
+    const ch = s2[j];
     if (isContentChar(ch)) {
       sChars.push(ch.toLowerCase());
       sPunctAfter.push("");
-    } else if (PUNCT_CHAR_RE.test(ch) && !isNumericInnerPunct(s, j) && sPunctAfter.length > 0 && !sPunctAfter[sPunctAfter.length - 1]) {
+    } else if (PUNCT_CHAR_RE.test(ch) && !isNumericInnerPunct(s2, j) && sPunctAfter.length > 0 && !sPunctAfter[sPunctAfter.length - 1]) {
       sPunctAfter[sPunctAfter.length - 1] = normalizePunctMark(ch, pCjk >= 4);
     }
   }
@@ -9076,17 +9076,17 @@ function transferPunctuation(primary, secondary) {
 var MAX_BATCH_SEGS = 25;
 var MAX_BATCH_CHARS = 2800;
 var META_LEAK_RE = /^(?:校对后|修正后|校对结果|原文|注[:：]|说明[:：]|以下为)/;
-function plainContent(s) {
-  return (s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+function plainContent(s2) {
+  return (s2 || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 }
 function extractNumericTokens(text) {
   const out = /* @__PURE__ */ new Set();
   const addNum = (v) => {
     if (v !== null && Number.isFinite(v)) out.add(String(Math.round(v * 1e3) / 1e3));
   };
-  const s = text || "";
-  for (const m of s.matchAll(/\d+(?:\.\d+)?/g)) addNum(Number(m[0]));
-  for (const m of s.matchAll(/[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+(?![十百千万]))?/g)) {
+  const s2 = text || "";
+  for (const m of s2.matchAll(/\d+(?:\.\d+)?/g)) addNum(Number(m[0]));
+  for (const m of s2.matchAll(/[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+(?![十百千万]))?/g)) {
     const raw = m[0];
     const parsed = parseCnDecimal(raw);
     if (parsed !== null) addNum(Number(parsed));
@@ -9321,7 +9321,7 @@ function makeProofreadBatches(segments) {
 async function proofreadSegments(input) {
   const { segments } = input;
   if (!segments.length) return { segments, corrected: 0, rejected: 0, repaired: 0, llmAvailable: true };
-  const out = segments.map((s) => ({ ...s }));
+  const out = segments.map((s2) => ({ ...s2 }));
   const batches = makeProofreadBatches(out);
   const attendees = (input.attendeeNames || []).filter(Boolean).slice(0, 40).join("\u3001");
   const depts = (input.deptNames || []).filter(Boolean).slice(0, 30).join("\u3001");
@@ -9334,16 +9334,16 @@ async function proofreadSegments(input) {
     if (input.signal?.aborted) break;
     const indices = batches[b];
     const prevContext = b > 0 ? batches[b - 1].slice(-2).map((idx) => {
-      const s = out[idx];
-      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
-      return `[${fmtClock(s.start)}] ${who}: ${truncate(s.text, 200)}`;
+      const s2 = out[idx];
+      const who = input.speakerNames[s2.speakerLabel] || s2.speakerLabel;
+      return `[${fmtClock(s2.start)}] ${who}: ${truncate(s2.text, 200)}`;
     }).join("\n") : void 0;
     const itemLines = indices.map((idx, localPos) => {
-      const s = out[idx];
-      const who = input.speakerNames[s.speakerLabel] || s.speakerLabel;
+      const s2 = out[idx];
+      const who = input.speakerNames[s2.speakerLabel] || s2.speakerLabel;
       const alt = (input.altTexts?.[idx] || "").trim();
-      const showAlt = alt && plainContent(alt).length >= 3 && plainContent(alt) !== plainContent(s.text);
-      const base = `#${localPos + 1} [${fmtClock(s.start)}] ${who}: ${s.text}`;
+      const showAlt = alt && plainContent(alt).length >= 3 && plainContent(alt) !== plainContent(s2.text);
+      const base = `#${localPos + 1} [${fmtClock(s2.start)}] ${who}: ${s2.text}`;
       return showAlt ? `${base}
   [\u53C2\u8003]: ${alt}` : base;
     }).join("\n");
@@ -9429,13 +9429,13 @@ async function proofreadSegments(input) {
   return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var ORGANIZE_TRANSCRIPT_BUDGET = 6e4;
 function transcriptChars(segments, names) {
-  return segments.reduce((a, s, k) => a + `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `.length + s.text.replace(/\s+/g, " ").length + 1, 0);
+  return segments.reduce((a, s2, k) => a + `#${k + 1} [${fmtClock(s2.start)}] ${names[s2.speakerLabel] || s2.speakerLabel}: `.length + s2.text.replace(/\s+/g, " ").length + 1, 0);
 }
 function transcriptForLlm(segments, names, budget = ORGANIZE_TRANSCRIPT_BUDGET) {
-  const lines = segments.map((s, k) => ({ head: `#${k + 1} [${fmtClock(s.start)}] ${names[s.speakerLabel] || s.speakerLabel}: `, text: s.text.replace(/\s+/g, " ") }));
+  const lines = segments.map((s2, k) => ({ head: `#${k + 1} [${fmtClock(s2.start)}] ${names[s2.speakerLabel] || s2.speakerLabel}: `, text: s2.text.replace(/\s+/g, " ") }));
   const total = lines.reduce((a, l) => a + l.head.length + l.text.length + 1, 0);
   if (total <= budget) return lines.map((l) => l.head + l.text).join("\n");
   const heads = lines.reduce((a, l) => a + l.head.length + 2, 0);
@@ -9452,12 +9452,12 @@ function fallbackTopics(segments) {
     let cur = [];
     let blockStart = segments[0].start;
     for (let k = 0; k < segments.length; k++) {
-      const s = segments[k];
-      cur.push(s);
+      const s2 = segments[k];
+      cur.push(s2);
       const next = segments[k + 1];
       if (!next) break;
       const elapsed = next.start - blockStart;
-      const gap = next.start - s.end;
+      const gap = next.start - s2.end;
       if (elapsed >= target && gap >= 3 || elapsed >= target * 1.5) {
         blocks.push(cur);
         cur = [];
@@ -9466,11 +9466,11 @@ function fallbackTopics(segments) {
     }
     if (cur.length) blocks.push(cur);
   }
-  return blocks.map((b, k) => ({ id: `tp_${k + 1}`, title: topicTitle(b, k), segmentIds: b.map((s) => s.id) }));
+  return blocks.map((b, k) => ({ id: `tp_${k + 1}`, title: topicTitle(b, k), segmentIds: b.map((s2) => s2.id) }));
 }
 function topicTitle(block, k) {
-  for (const s of block) {
-    const sent = splitSentences(s.text).find((x) => x.replace(/[，,。.!！?？\s]/g, "").length >= 6);
+  for (const s2 of block) {
+    const sent = splitSentences(s2.text).find((x) => x.replace(/[，,。.!！?？\s]/g, "").length >= 6);
     if (sent) return truncate(sent.replace(/[。！？!?；;]+$/, ""), 18);
   }
   return (0, import_i18n6.t)("\u8BAE\u9898 {p0}", { p0: k + 1 });
@@ -9479,8 +9479,8 @@ function fallbackDecisions(segments, max = 15) {
   const found = [];
   const seen = /* @__PURE__ */ new Set();
   let order = 0;
-  for (const s of segments) {
-    for (const sent of splitSentences(s.text)) {
+  for (const s2 of segments) {
+    for (const sent of splitSentences(s2.text)) {
       const t = sent.trim();
       const plain = t.replace(/[，,。.!！?？；;\s]/g, "");
       if (plain.length < 8 || plain.length > 120) continue;
@@ -9489,17 +9489,17 @@ function fallbackDecisions(segments, max = 15) {
       if (!score) continue;
       if (seen.has(plain)) continue;
       seen.add(plain);
-      found.push({ text: t, segId: s.id, score, order: order++ });
+      found.push({ text: t, segId: s2.id, score, order: order++ });
     }
   }
   const picked = found.length > max ? found.slice().sort((a, b) => b.score - a.score || a.order - b.order).slice(0, max).sort((a, b) => a.order - b.order) : found;
   return picked.map((d, k) => ({ id: `dc_${k + 1}`, text: d.text, segmentIds: [d.segId] }));
 }
 function fallbackSummary(topics, segments, decisions) {
-  const byId = new Map(segments.map((s) => [s.id, s]));
+  const byId = new Map(segments.map((s2) => [s2.id, s2]));
   const lines = [];
   for (const tp of topics) {
-    const first = tp.segmentIds.map((id) => byId.get(id)).find((s) => s && splitSentences(s.text).some((x) => x.length >= 6));
+    const first = tp.segmentIds.map((id) => byId.get(id)).find((s2) => s2 && splitSentences(s2.text).some((x) => x.length >= 6));
     const sent = first ? splitSentences(first.text).find((x) => x.length >= 6) : void 0;
     if (sent) lines.push(truncate(sent, 60));
     if (lines.length >= 3) break;
@@ -9523,13 +9523,13 @@ function bestSegmentFor(text, segments) {
   const chars = new Set(text.replace(/[\s，,。.!！?？]/g, ""));
   let best = null;
   let bs = 0;
-  for (const s of segments) {
+  for (const s2 of segments) {
     let hit = 0;
-    for (const c of new Set(s.text)) if (chars.has(c)) hit++;
+    for (const c of new Set(s2.text)) if (chars.has(c)) hit++;
     const score = hit / Math.max(1, chars.size);
     if (score > bs) {
       bs = score;
-      best = s;
+      best = s2;
     }
   }
   return best && bs >= 0.4 ? [best.id] : [];
@@ -9555,7 +9555,7 @@ function sourceNumberTokens(text) {
 }
 function validateOrganize(raw, segments) {
   if (!raw || typeof raw !== "object") return null;
-  const allText = segments.map((s) => s.text).join("\n");
+  const allText = segments.map((s2) => s2.text).join("\n");
   const allowed = sourceNumberTokens(allText);
   let dropped = 0;
   let unbackedDecisions = 0;
@@ -9609,7 +9609,7 @@ function assignLeftovers(topics, segments) {
   const owner = /* @__PURE__ */ new Map();
   topics.forEach((t, k) => t.segmentIds.forEach((id) => owner.set(id, k)));
   let prev = -1;
-  const order = segments.map((s) => s.id);
+  const order = segments.map((s2) => s2.id);
   const firstOwned = order.find((id) => owner.has(id));
   const firstTopic = firstOwned !== void 0 ? owner.get(firstOwned) : 0;
   for (const id of order) {
@@ -9670,7 +9670,7 @@ async function organizeMinutes(i) {
   const topicOf = /* @__PURE__ */ new Map();
   topics.forEach((t) => t.segmentIds.forEach((id) => topicOf.set(id, t.id)));
   return {
-    segments: segments.map((s) => ({ ...s, topicId: topicOf.get(s.id) })),
+    segments: segments.map((s2) => ({ ...s2, topicId: topicOf.get(s2.id) })),
     topics,
     decisions,
     summaryLines,
@@ -9679,7 +9679,7 @@ async function organizeMinutes(i) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
 var import_fs3 = require("fs");
 var import_path3 = require("path");
 function parseDeclaredTime(text) {
@@ -9707,8 +9707,8 @@ function parseDeclaredTime(text) {
   }
   return out;
 }
-function parseClock(s) {
-  const m = /^\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?\s*$/.exec(s);
+function parseClock(s2) {
+  const m = /^\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?\s*$/.exec(s2);
   if (!m) return null;
   const h = m[1] ? Number(m[1]) : 0;
   const mi = Number(m[2]);
@@ -9813,7 +9813,7 @@ function attendeeListNames(lines) {
   return out;
 }
 function matchNickname(label, attendees) {
-  const clean = (s) => s.toLowerCase().replace(/[（(\[【][^）)\]】]*[）)\]】]/g, "").replace(/[\s·・._\-—]/g, "");
+  const clean = (s2) => s2.toLowerCase().replace(/[（(\[【][^）)\]】]*[）)\]】]/g, "").replace(/[\s·・._\-—]/g, "");
   const l = clean(label);
   if (!l || GENERIC_SPEAKER_RE.test(label.trim())) return null;
   const exact = attendees.filter((p) => clean(p.name) === l || p.wecomUserId && p.wecomUserId.toLowerCase() === label.trim().toLowerCase() || p.id.toLowerCase() === label.trim().toLowerCase());
@@ -10038,12 +10038,12 @@ function buildFromEntries(entries, o) {
     text: joinTexts(d.texts)
   }));
   const order = [];
-  for (const s of segments) if (!order.includes(s.speakerLabel)) order.push(s.speakerLabel);
+  for (const s2 of segments) if (!order.includes(s2.speakerLabel)) order.push(s2.speakerLabel);
   const speakers = order.map((label) => {
     const p = label === "S1" && !labeled ? null : matchNickname(label, o.attendees);
     return p ? { label, personId: p.id, matchedBy: "nickname" } : { label };
   });
-  return { segments, speakers, durationSec: Math.round(Math.max(...segments.map((s) => s.end))) };
+  return { segments, speakers, durationSec: Math.round(Math.max(...segments.map((s2) => s2.end))) };
 }
 function joinTexts(parts) {
   let out = "";
@@ -10095,7 +10095,7 @@ function decodeText(buf) {
   return utf8.replace(/^﻿/, "");
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
 var import_fs4 = require("fs");
 var import_os3 = require("os");
 var import_path4 = require("path");
@@ -10204,7 +10204,7 @@ async function enrollVoiceprint(audioPath) {
       return { ok: false, reason: (0, import_i18n7.t)("\u5F55\u97F3\u91CC\u50CF\u662F\u6709\u4E0D\u6B62\u4E00\u4E2A\u4EBA\u5728\u8BF4\u8BDD\u6216\u566A\u58F0\u5F88\u5927\uFF0C\u8BF7\u5355\u72EC\u5F55\u672C\u4EBA\u7684\u58F0\u97F3") };
     }
     const unitOf = (v) => {
-      const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+      const n = Math.sqrt(v.reduce((s2, x) => s2 + x * x, 0));
       return v.map((x) => x / (n || 1));
     };
     const r1 = (x) => Math.round(x * 10) / 10;
@@ -10261,7 +10261,7 @@ function cutClip(wavPath, ranges, outPath, minSec = 5, maxSec = 8) {
       total += d;
       if (total >= minSec) break;
     }
-    const n = chunks.reduce((s, c) => s + c.length, 0);
+    const n = chunks.reduce((s2, c) => s2 + c.length, 0);
     pcm = new Int16Array(n);
     let off = 0;
     for (const c of chunks) {
@@ -10304,9 +10304,9 @@ async function rebuildAudio(meeting, workDir) {
 }
 async function exportSpeakerClip(i) {
   const { meeting, label, workDir } = i;
-  const slot = (meeting.speakers || []).find((s) => s.label === label);
+  const slot = (meeting.speakers || []).find((s2) => s2.label === label);
   if (slot?.clipPath && (0, import_fs4.existsSync)(slot.clipPath)) return slot.clipPath;
-  const ranges = (meeting.segments || []).filter((s) => s.speakerLabel === label).map((s) => ({ start: s.start, end: s.end }));
+  const ranges = (meeting.segments || []).filter((s2) => s2.speakerLabel === label).map((s2) => ({ start: s2.start, end: s2.end }));
   if (!ranges.length) return null;
   let wav = (0, import_path4.join)(workDir, AUDIO_FILE);
   try {
@@ -10358,7 +10358,7 @@ async function meetingVoiceSample(workDir, ranges) {
         w += it.d;
       }
       if (!w) return void 0;
-      const n = Math.sqrt(acc.reduce((s, x) => s + x * x, 0));
+      const n = Math.sqrt(acc.reduce((s2, x) => s2 + x * x, 0));
       return n > 0 ? acc.map((x) => x / n) : void 0;
     };
     const c0 = meanOf(items);
@@ -10372,10 +10372,10 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_hotwordModel();
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
 var DROP_RE = /[\s，。？！；：、,.?!;:“”"'‘’（）()《》【】\[\]…—\-~·]/;
 var DIGIT_RE = /[0-9０-９零〇一二两三四五六七八九十百千万亿]/;
 function contentChars(text) {
@@ -10413,7 +10413,7 @@ function transplantGlossaryTerms(main, hw, glossary) {
   const n = a.chars.length;
   const m = b.chars.length;
   if (!n || !m || n * m > 2e6) return { text: main, changes: [] };
-  const lo = (s) => s.toLowerCase();
+  const lo = (s2) => s2.toLowerCase();
   const w = n + 1;
   const dp = new Uint32Array((m + 1) * w);
   for (let j2 = 0; j2 <= m; j2++) dp[j2 * w] = j2;
@@ -10446,22 +10446,22 @@ function transplantGlossaryTerms(main, hw, glossary) {
   const reps = [];
   for (const term of terms) {
     const t = Array.from(lo(term));
-    for (let s = 0; s + t.length <= m; s++) {
+    for (let s2 = 0; s2 + t.length <= m; s2++) {
       let hit = true;
-      for (let k = 0; k < t.length; k++) if (hwPoints[s + k] !== t[k]) {
+      for (let k = 0; k < t.length; k++) if (hwPoints[s2 + k] !== t[k]) {
         hit = false;
         break;
       }
       if (!hit) continue;
       let busy = false;
-      for (let k = s; k < s + t.length; k++) if (taken[k]) {
+      for (let k = s2; k < s2 + t.length; k++) if (taken[k]) {
         busy = true;
         break;
       }
       if (busy) continue;
-      for (let k = s; k < s + t.length; k++) taken[k] = 1;
-      const fs = used[s];
-      const fe = used[s + t.length];
+      for (let k = s2; k < s2 + t.length; k++) taken[k] = 1;
+      const fs = used[s2];
+      const fe = used[s2 + t.length];
       if (fe - fs !== t.length) continue;
       const span = a.chars.slice(fs, fe).join("");
       if (lo(span) === lo(term) || lo(span).includes(lo(term))) continue;
@@ -10486,7 +10486,7 @@ function transplantGlossaryTerms(main, hw, glossary) {
   return { text: out + main.slice(at), changes };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
 var ASR_MERGE_MAX_GAP_SEC = 3;
 var ASR_MERGE_MAX_SEC = 18;
 var ASR_PAD_SEC = 0.2;
@@ -10494,15 +10494,15 @@ var ASR_AUDIO_MAX_SEC = 20;
 function planAsrChunks(slices, labels) {
   const out = [];
   for (let i = 0; i < slices.length; i++) {
-    const s = slices[i];
+    const s2 = slices[i];
     const label = labels[i] || "S1";
     const prev = out[out.length - 1];
-    if (prev && prev.label === label && s.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s.end - prev.start <= ASR_MERGE_MAX_SEC) {
-      prev.end = s.end;
-      prev.speech = Math.round((prev.speech + s.speech) * 1e3) / 1e3;
+    if (prev && prev.label === label && s2.start - prev.end <= ASR_MERGE_MAX_GAP_SEC && s2.end - prev.start <= ASR_MERGE_MAX_SEC) {
+      prev.end = s2.end;
+      prev.speech = Math.round((prev.speech + s2.speech) * 1e3) / 1e3;
       prev.sliceIndices.push(i);
     } else {
-      out.push({ start: s.start, end: s.end, speech: s.speech, label, sliceIndices: [i] });
+      out.push({ start: s2.start, end: s2.end, speech: s2.speech, label, sliceIndices: [i] });
     }
   }
   return out;
@@ -10515,7 +10515,7 @@ function asrChunkAudio(chunks, pad4 = ASR_PAD_SEC) {
   });
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
 function deptAliases(d) {
@@ -10525,10 +10525,10 @@ function deptAliases(d) {
   return out.filter(Boolean);
 }
 function resolveDepts(v, depts) {
-  const matchExact = (s) => {
-    const byId = depts.find((d) => d.id === s);
+  const matchExact = (s2) => {
+    const byId = depts.find((d) => d.id === s2);
     if (byId) return byId.id;
-    const byName = depts.filter((d) => d.name.trim() === s);
+    const byName = depts.filter((d) => d.name.trim() === s2);
     return byName.length === 1 ? byName[0].id : null;
   };
   let raw;
@@ -10734,7 +10734,7 @@ async function generatePlan(i) {
   return { generatedAt: Date.now(), summary, items };
 }
 function decisionMaterial(meeting, maxChars = 8e3) {
-  const segText = new Map((meeting.segments || []).map((s) => [s.id, String(s.text || "").replace(/\s+/g, " ").trim()]));
+  const segText = new Map((meeting.segments || []).map((s2) => [s2.id, String(s2.text || "").replace(/\s+/g, " ").trim()]));
   const out = [];
   let total = 0;
   (meeting.decisions || []).forEach((d, k) => {
@@ -10995,7 +10995,7 @@ function diffPlan(before, after, org) {
   return { lines: out, ids };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/support.ts
 var BATCH = 12;
 var MAX_CHARS = 6e3;
 async function generateSupport(i) {
@@ -11026,7 +11026,7 @@ async function generateSupport(i) {
   return out;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
 var import_i18n9 = require("npm:@totalclaw/i18n");
 function isTaskOverdue2(t, now) {
   return (t.status === "not_started" || t.status === "in_progress") && isDateStr(t.due) && now > endOfDayMs(t.due);
@@ -11050,8 +11050,8 @@ function buildReportStats(tasks, now) {
   const completionRate = effective > 0 ? Math.round(done / effective * 100) : total > 0 ? 100 : 0;
   return { total, done, cancelled, overdue, onTime, late, completionRate };
 }
-function cell(s) {
-  return String(s ?? "").replace(/\|/g, "\uFF0F").replace(/\s*\n\s*/g, " ").trim() || "\u2014";
+function cell(s2) {
+  return String(s2 ?? "").replace(/\|/g, "\uFF0F").replace(/\s*\n\s*/g, " ").trim() || "\u2014";
 }
 function nameMaps(org) {
   const people = new Map(org.people.map((p) => [p.id, p.name]));
@@ -11096,7 +11096,7 @@ async function generateWeeklyReport(i) {
   const inPeriod = (ms) => !!ms && ms >= from && ms <= to;
   const doneInPeriod = tasks.filter((t) => t.status === "done" && inPeriod(t.doneAt));
   const createdInPeriod = tasks.filter((t) => inPeriod(t.createdAt));
-  const updates = tasks.reduce((s, t) => s + (t.progressLog || []).filter((l) => inPeriod(l.at)).length, 0);
+  const updates = tasks.reduce((s2, t) => s2 + (t.progressLog || []).filter((l) => inPeriod(l.at)).length, 0);
   const overdueList = tasks.filter((t) => isTaskOverdue2(t, to)).map((t) => ({ title: t.title, dept: names.dept(t.deptId), due: t.due, days: overdueDays(t, to), percent: t.percent })).sort((a, b) => b.days - a.days);
   const allObj = tasks.flatMap((t) => [...t.objectionHistory || [], ...t.objection ? [t.objection] : []]);
   const objRaised = allObj.filter((o) => inPeriod(o.raisedAt)).length;
@@ -11275,7 +11275,7 @@ async function generateProjectSummary(i) {
   return { id: randomId("rpt"), kind: "summary", generatedAt: now, markdown: md.join("\n"), stats };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 var MERGE_MAX_SEC = 120;
 var MERGE_MAX_CHARS = 600;
@@ -11300,7 +11300,7 @@ function makeReporter(onStage) {
 function checkAbort(signal) {
   if (signal?.aborted) throw abortError();
 }
-var normForMatch = (s) => s.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+var normForMatch = (s2) => s2.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 var HALLU_NORM = ASR_HALLUCINATIONS.map(normForMatch);
 var toSimplified = (0, import_t2cn.Converter)({ from: "t", to: "cn" });
 function simplifyZh(text, lang) {
@@ -11317,8 +11317,8 @@ function fullWidthPunct(text) {
 function echoesPrompt(raw, prompt) {
   const p = normForMatch(prompt || "");
   if (!p || !raw) return false;
-  return splitSentences(String(raw).replace(/\s+/g, " ").trim()).some((s) => {
-    const n = normForMatch(s);
+  return splitSentences(String(raw).replace(/\s+/g, " ").trim()).some((s2) => {
+    const n = normForMatch(s2);
     return n.length >= 4 && p.includes(n);
   });
 }
@@ -11330,8 +11330,8 @@ function cleanAsrText(text, names = []) {
   if (!t) return "";
   t = t.replace(/(?<=[㐀-鿿　-〿＀-￯])\s+(?=[㐀-鿿　-〿＀-￯])/g, "");
   const namesNorm = names.length ? normForMatch(names.join("")) : "";
-  const kept = splitSentences(t).filter((s) => {
-    const n = normForMatch(s);
+  const kept = splitSentences(t).filter((s2) => {
+    const n = normForMatch(s2);
     if (!n) return false;
     if (HALLU_NORM.some((h) => h && n.includes(h) && n.length <= h.length + HALLU_SENTENCE_SLACK)) return false;
     if (namesNorm && n.length >= 4 && namesNorm.includes(n)) return false;
@@ -11353,20 +11353,20 @@ function buildSegmentsWithAlts(slices, texts, labels, alts) {
     }
     cur = null;
   };
-  slices.forEach((s, i) => {
+  slices.forEach((s2, i) => {
     const text = (texts[i] || "").trim();
     if (!text) return;
     const alt = (alts?.[i] || "").trim();
     const label = labels[i] || "S1";
-    if (cur && cur.label === label && s.start - cur.end <= MERGE_MAX_GAP_SEC && s.end - cur.start <= MERGE_MAX_SEC && cur.chars + text.length <= MERGE_MAX_CHARS) {
-      cur.end = s.end;
+    if (cur && cur.label === label && s2.start - cur.end <= MERGE_MAX_GAP_SEC && s2.end - cur.start <= MERGE_MAX_SEC && cur.chars + text.length <= MERGE_MAX_CHARS) {
+      cur.end = s2.end;
       cur.parts.push(text);
       if (alt) cur.altParts.push(alt);
       cur.chars += text.length;
       return;
     }
     flush();
-    cur = { start: s.start, end: s.end, label, parts: [text], altParts: alt ? [alt] : [], chars: text.length };
+    cur = { start: s2.start, end: s2.end, label, parts: [text], altParts: alt ? [alt] : [], chars: text.length };
   });
   flush();
   return { segments, altTexts };
@@ -11374,9 +11374,9 @@ function buildSegmentsWithAlts(slices, texts, labels, alts) {
 function round2(x) {
   return Math.round(x * 100) / 100;
 }
-function sliceWavBase64(wavPath, s) {
+function sliceWavBase64(wavPath, s2) {
   const info = readWavInfo(wavPath);
-  const pcm = readPcmRange(wavPath, info, s.start, s.end);
+  const pcm = readPcmRange(wavPath, info, s2.start, s2.end);
   const data = Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength);
   return Buffer.concat([wavHeader(data.length), data]).toString("base64");
 }
@@ -11431,13 +11431,13 @@ async function runTranscripts(input, files, report) {
     const parsed = await parseTranscriptFile(f.path, f.name, { attendees: input.attendees });
     if (meetingTime === void 0 && parsed.meetingTime) meetingTime = parsed.meetingTime;
     declared = parsed.declaredDurationSec && declared >= 0 ? declared + parsed.declaredDurationSec : -1;
-    for (const s of parsed.segments) segments.push({ ...s, id: `seg_${segments.length + 1}`, start: round2(s.start + offset), end: round2(s.end + offset) });
+    for (const s2 of parsed.segments) segments.push({ ...s2, id: `seg_${segments.length + 1}`, start: round2(s2.start + offset), end: round2(s2.end + offset) });
     for (const sp of parsed.speakers) if (!speakers.some((x) => x.label === sp.label)) speakers.push(sp);
     offset += (parsed.durationSec || 0) + (parsed.segments.length ? 1 : 0);
     report("parse", 2 + Math.round((k + 1) / files.length * 48));
   }
   if (!segments.length) throw new Error((0, import_i18n10.t)("\u6587\u5B57\u8BB0\u5F55\u91CC\u6CA1\u6709\u53EF\u8BC6\u522B\u7684\u53D1\u8A00\u5185\u5BB9"));
-  const matched = speakers.filter((s) => s.personId).length;
+  const matched = speakers.filter((s2) => s2.personId).length;
   report("parse", 50, (0, import_i18n10.t)("\u89E3\u6790\u51FA {p0} \u6BB5\u53D1\u8A00\u3001{p1} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p2} \u4F4D\u5DF2\u6309\u6635\u79F0\u5339\u914D\u5230\u5458\u5DE5", { p0: segments.length, p1: speakers.length, p2: matched }));
   const durationSec = declared > 0 ? declared : offset > 0 ? Math.round(offset) : void 0;
   const r = await finish(input, segments, speakers, durationSec, report, 50);
@@ -11448,7 +11448,7 @@ async function finish(input, segments, speakers, durationSec, report, from) {
   report("organize", from, (0, import_i18n10.t)("\u6574\u7406\u8BAE\u9898\u3001\u51B3\u8BAE\u4E0E\u6458\u8981"));
   const byId = new Map(input.attendees.map((p) => [p.id, p.name]));
   const speakerNames = {};
-  for (const s of speakers) speakerNames[s.label] = s.personId && byId.get(s.personId) || s.label;
+  for (const s2 of speakers) speakerNames[s2.label] = s2.personId && byId.get(s2.personId) || s2.label;
   const org = await raceAbort(organizeMinutes({
     segments,
     speakerNames,
@@ -11623,7 +11623,7 @@ async function runAudio(input, files, rt, report) {
   let asrLabels = null;
   if (!useAgent && (engine === "firered" || engine === "sensevoice") && hasSpeakerModel && preEmbs) {
     preDiar = diarize({
-      slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: preEmbs[i] || null, emb2: preEmb2s?.[i] || null, island: !!islandFlags?.[i] })),
+      slices: slices.map((s2, i) => ({ start: s2.start, end: s2.end, speech: s2.speech, emb: preEmbs[i] || null, emb2: preEmb2s?.[i] || null, island: !!islandFlags?.[i] })),
       voiceprints: vpInputs,
       threshold: input.threshold
     });
@@ -11759,7 +11759,7 @@ async function runAudio(input, files, rt, report) {
   report("transcribe", 88, (0, import_i18n10.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u7528\u65F6 {p0} \u5206\u949F", { p0: Math.max(1, Math.round((Date.now() - started) / 6e4)) }));
   report("diarize", 89, (0, import_i18n10.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA"));
   const d = preDiar ?? diarize({
-    slices: slices.map((s, i) => ({ start: s.start, end: s.end, speech: s.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null, island: !!islandFlags?.[i] })),
+    slices: slices.map((s2, i) => ({ start: s2.start, end: s2.end, speech: s2.speech, emb: outs[i]?.emb || null, emb2: outs[i]?.emb2 || null, island: !!islandFlags?.[i] })),
     voiceprints: vpInputs,
     threshold: input.threshold
   });
@@ -11767,11 +11767,11 @@ async function runAudio(input, files, rt, report) {
   const rawSegments = built.segments;
   const rawAlts = built.altTexts;
   const order = [];
-  for (const s of rawSegments) if (!order.includes(s.speakerLabel)) order.push(s.speakerLabel);
+  for (const s2 of rawSegments) if (!order.includes(s2.speakerLabel)) order.push(s2.speakerLabel);
   const isUncertain = (l) => !!d.speakers.find((x) => x.label === l)?.uncertain;
   order.sort((a, b) => Number(isUncertain(a)) - Number(isUncertain(b)));
   const relabel = new Map(order.map((l, k) => [l, `S${k + 1}`]));
-  let segments = rawSegments.map((s) => ({ ...s, speakerLabel: relabel.get(s.speakerLabel) }));
+  let segments = rawSegments.map((s2) => ({ ...s2, speakerLabel: relabel.get(s2.speakerLabel) }));
   (0, import_fs5.mkdirSync)((0, import_path5.join)(workDir, CLIP_DIR), { recursive: true });
   const speakers = [];
   for (const old of order) {
@@ -11793,12 +11793,12 @@ async function runAudio(input, files, rt, report) {
     }
     speakers.push(slot);
   }
-  const matched = speakers.filter((s) => s.personId).length;
-  report("diarize", 92, (0, import_i18n10.t)("\u8BC6\u522B\u51FA {p0} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p1} \u4F4D\u5DF2\u6309\u58F0\u7EB9\u8BA4\u51FA", { p0: speakers.filter((s) => !s.uncertain).length, p1: matched }));
+  const matched = speakers.filter((s2) => s2.personId).length;
+  report("diarize", 92, (0, import_i18n10.t)("\u8BC6\u522B\u51FA {p0} \u4F4D\u53D1\u8A00\u4EBA\uFF0C\u5176\u4E2D {p1} \u4F4D\u5DF2\u6309\u58F0\u7EB9\u8BA4\u51FA", { p0: speakers.filter((s2) => !s2.uncertain).length, p1: matched }));
   checkAbort(signal);
   const byId = new Map(input.attendees.map((p) => [p.id, p.name]));
   const speakerNames = {};
-  for (const s of speakers) speakerNames[s.label] = s.personId && byId.get(s.personId) || s.label;
+  for (const s2 of speakers) speakerNames[s2.label] = s2.personId && byId.get(s2.personId) || s2.label;
   report("organize", 92, (0, import_i18n10.t)("\u6B63\u5728\u6821\u5BF9\u8F6C\u5199\u6587\u5B57\u4E0E\u6807\u70B9"));
   const pr = await proofreadSegments({
     segments,
@@ -11890,10 +11890,10 @@ function languageName(lang) {
   }
 }
 function fmtClock2(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor(s % 3600 / 60);
-  const ss = String(s % 60).padStart(2, "0");
+  const s2 = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s2 / 3600);
+  const m = Math.floor(s2 % 3600 / 60);
+  const ss = String(s2 % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, report, transcribe, concurrency = 2, preEmbs = null, preEmb2s = null, skipEmb = false) {
@@ -11921,13 +11921,13 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
     while (next < slices.length && !stop) {
       checkAbort(signal);
       const i = next++;
-      const s = slices[i];
-      if (s.end - s.start < 0.3) {
+      const s2 = slices[i];
+      if (s2.end - s2.start < 0.3) {
         done++;
         continue;
       }
       try {
-        const b64 = sliceWavBase64(wav, s);
+        const b64 = sliceWavBase64(wav, s2);
         let r = await transcribe(b64);
         if (!r.ok && !r.fatal && typeof r.attempts !== "number" && isRetryableAsr(r)) {
           await new Promise((res) => setTimeout(res, 2e3 + Math.floor(Math.random() * 1e3)));
@@ -11960,14 +11960,14 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
   return out;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 var import_i18n11 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
 var MM_BOARD_NO_PROJECT = "__none__";
 var MM_BOARD_OTHER_DEPT = "__other__";
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 function childrenMap(org) {
   const ids = new Set(org.depts.map((d) => d.id));
   const map = /* @__PURE__ */ new Map();
@@ -12120,7 +12120,7 @@ function computeBoard(input, scope, now, o = {}) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/dataScope.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/dataScope.ts
 var MM_ORG_SCOPES = ["self", "dept", "dept_tree", "project", "all"];
 function normalizePhone(v) {
   let d = String(v ?? "").replace(/\D/g, "");
@@ -12143,7 +12143,7 @@ function matchMember(person, members, trustWecomId) {
   return hit.length === 1 ? hit[0] : null;
 }
 function normalizeScopes(raw) {
-  const list = MM_ORG_SCOPES.filter((s) => (raw ?? []).includes(s));
+  const list = MM_ORG_SCOPES.filter((s2) => (raw ?? []).includes(s2));
   if (list.includes("all")) return ["all"];
   return list.length ? list : ["self"];
 }
@@ -12161,7 +12161,7 @@ function capScopes(target, cap) {
   const dept = Math.min(targetDept, capDept);
   if (dept === 2) out.add("dept_tree");
   else if (dept === 1) out.add("dept");
-  return MM_ORG_SCOPES.filter((s) => out.has(s));
+  return MM_ORG_SCOPES.filter((s2) => out.has(s2));
 }
 function orgConfigured(mine, table) {
   if (mine && table) return (Date.parse(table.issuedAt) || 0) >= (Date.parse(mine.issuedAt) || 0) ? !!table.configured : !!mine.configured;
@@ -12231,10 +12231,10 @@ function displayScopes(scopes) {
   if (!has.size || has.has("all")) return ["all"];
   if (has.has("dept_tree")) has.delete("dept");
   if (has.size > 1) has.delete("self");
-  return MM_ORG_SCOPES.filter((s) => has.has(s));
+  return MM_ORG_SCOPES.filter((s2) => has.has(s2));
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgPages.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgPages.ts
 var MM_ORG_PAGES = ["meetings", "tasks", "projects", "board", "settings"];
 var MM_PAGES_NONE = Object.freeze({ pages: [], admin: false, wholeBoard: false });
 var hasPageModules = (side) => {
@@ -12275,7 +12275,7 @@ function resolveOrgPages(i) {
   return { governed: true, via: "member", ...role };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var DAY2 = 864e5;
 var ASK_TIMEOUT_MS = 6e4;
@@ -12298,8 +12298,8 @@ async function askJson(llm, prompt, timeoutMs) {
 }
 function textOf(v, max, keepLines = false) {
   if (typeof v !== "string") return "";
-  const s = keepLines ? v.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim() : v.replace(/\s+/g, " ").trim();
-  return s.slice(0, max);
+  const s2 = keepLines ? v.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim() : v.replace(/\s+/g, " ").trim();
+  return s2.slice(0, max);
 }
 var tokensOf = (...texts) => allowedNumbers(texts.map((t) => t || ""));
 var guard = (text, allowed) => text ? guardNumbers(text, allowed).text : "";
@@ -12310,17 +12310,17 @@ function halfWidthChar(ch) {
   if (cp === 12288) return " ";
   return ch;
 }
-function toHalfWidth(s) {
+function toHalfWidth(s2) {
   let out = "";
-  for (const ch of s) out += halfWidthChar(ch);
+  for (const ch of s2) out += halfWidthChar(ch);
   return out;
 }
 var DROP_RE2 = /[\s\p{P}\p{S}]/u;
-function normalizeForMatch(s) {
+function normalizeForMatch(s2) {
   let text = "";
   const map = [];
   let i = 0;
-  for (const ch of String(s || "")) {
+  for (const ch of String(s2 || "")) {
     const h = halfWidthChar(ch);
     if (!DROP_RE2.test(h)) {
       for (const c of h.toLowerCase()) {
@@ -12349,10 +12349,10 @@ function containsQuote(source, quote) {
 function segRef(v, segs) {
   if (typeof v === "number" && Number.isInteger(v)) return segs[v - 1] ?? null;
   if (typeof v === "string") {
-    const s = v.trim();
-    const m = /^#?\s*(\d+)$/.exec(s);
+    const s2 = v.trim();
+    const m = /^#?\s*(\d+)$/.exec(s2);
     if (m) return segs[Number(m[1]) - 1] ?? null;
-    return segs.find((x) => x.id === s) ?? null;
+    return segs.find((x) => x.id === s2) ?? null;
   }
   return null;
 }
@@ -12390,31 +12390,31 @@ function capSegs(segs, cap) {
   }
   return out;
 }
-var numOf = (s) => /^\d+$/.test(s) ? Number(s) : cnToInt(s);
+var numOf = (s2) => /^\d+$/.test(s2) ? Number(s2) : cnToInt(s2);
 function extractPercent(text) {
-  const s = toHalfWidth(String(text || ""));
+  const s2 = toHalfWidth(String(text || ""));
   const hits = [];
   const push = (v, at) => {
     if (v !== null && Number.isFinite(v) && v >= 0 && v <= 100) hits.push({ v: Math.round(v), at });
   };
-  for (const m of s.matchAll(/(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b)/gi)) push(Number(m[1]), m.index);
-  for (const m of s.matchAll(/百分之\s*(\d{1,3}|[零〇一二两三四五六七八九十百]+)/g)) push(numOf(m[1]), m.index);
-  for (const m of s.matchAll(/(10|\d|[一二两三四五六七八九十])\s*成(?=$|[\s,.;:!?，。；：！？了左多的啦吧])/g)) {
+  for (const m of s2.matchAll(/(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b)/gi)) push(Number(m[1]), m.index);
+  for (const m of s2.matchAll(/百分之\s*(\d{1,3}|[零〇一二两三四五六七八九十百]+)/g)) push(numOf(m[1]), m.index);
+  for (const m of s2.matchAll(/(10|\d|[一二两三四五六七八九十])\s*成(?=$|[\s,.;:!?，。；：！？了左多的啦吧])/g)) {
     const d = numOf(m[1]);
     push(d === null ? null : d * 10, m.index);
   }
-  for (const m of s.matchAll(/(?<![多过超大])一半/g)) push(50, m.index);
-  for (const m of s.matchAll(/([二两三四五六七八九十])分之([一二三四五六七八九])/g)) {
+  for (const m of s2.matchAll(/(?<![多过超大])一半/g)) push(50, m.index);
+  for (const m of s2.matchAll(/([二两三四五六七八九十])分之([一二三四五六七八九])/g)) {
     const den = cnToInt(m[1]);
     const num2 = cnToInt(m[2]);
     if (den && num2 !== null && num2 <= den) push(num2 / den * 100, m.index);
   }
-  for (const m of s.matchAll(/\bhalf(?:way)?\b/gi)) push(50, m.index);
+  for (const m of s2.matchAll(/\bhalf(?:way)?\b/gi)) push(50, m.index);
   if (!hits.length) return null;
   const values = uniq(hits.map((h) => h.v));
   if (values.length === 1) return { value: values[0], ambiguous: false };
   const lead = /(进度|到了?|至|达到|达|目前|现在|已经|已|完成了?|做了|干了|弄了|写了|完了|约|大概|差不多|reached|now|at)\s*$/i;
-  const keyed = hits.filter((h) => lead.test(s.slice(Math.max(0, h.at - 6), h.at)));
+  const keyed = hits.filter((h) => lead.test(s2.slice(Math.max(0, h.at - 6), h.at)));
   const pick = keyed.length ? keyed[keyed.length - 1].v : Math.max(...values);
   return { value: pick, ambiguous: true };
 }
@@ -12422,16 +12422,16 @@ function mentionsRemaining(text) {
   return /(还剩|剩下|剩余|还差|还没|还未|尚未|还有[^，。,.；;！!？?]{0,8}(没|未)|未完成|没完成|没做完|没有完成|一部分|部分完成|接下来|下一步|\bnot (yet )?(done|finished)\b|\bremaining\b|\bstill need)/i.test(text);
 }
 function saysFinished(text) {
-  const s = toHalfWidth(String(text || ""));
-  if (/\b(?:all|is|it'?s|have|has|got it|everything(?:'s| is)?)\s+(?:done|finished|completed)\b/i.test(s) || /^\s*(?:done|finished|completed)[.!]*\s*$/i.test(s)) {
-    return /\b(?:not|almost|nearly)\s+(?:done|finished|completed)\b/i.test(s) ? null : "strong";
+  const s2 = toHalfWidth(String(text || ""));
+  if (/\b(?:all|is|it'?s|have|has|got it|everything(?:'s| is)?)\s+(?:done|finished|completed)\b/i.test(s2) || /^\s*(?:done|finished|completed)[.!]*\s*$/i.test(s2)) {
+    return /\b(?:not|almost|nearly)\s+(?:done|finished|completed)\b/i.test(s2) ? null : "strong";
   }
   let best = null;
-  for (const m of s.matchAll(/(全部|全都|都|已经|已)?\s*(完成|交付|搞定|弄好|做好|[^\s\d没未不快要将会能还尚，。,.；;！!？?、]{1,2}完(?!成))(了|啦)?/g)) {
-    const before = s.slice(Math.max(0, m.index - 4), m.index);
+  for (const m of s2.matchAll(/(全部|全都|都|已经|已)?\s*(完成|交付|搞定|弄好|做好|[^\s\d没未不快要将会能还尚，。,.；;！!？?、]{1,2}完(?!成))(了|啦)?/g)) {
+    const before = s2.slice(Math.max(0, m.index - 4), m.index);
     if (/(没|未|没有|尚未|还没|还未|不|快|快要|即将|马上|准备|预计|计划|争取|打算|将|将会|要|会|能|可以)$/.test(before)) continue;
     if (!m[1] && !m[3]) continue;
-    const after = s.slice(m.index + m[0].length);
+    const after = s2.slice(m.index + m[0].length);
     const atEnd = /^\s*(?:了|啦)?\s*(?:吧|呢|哈|啊|呀|哦)?\s*(?:$|[,.;:!?，。；：！？\n])/.test(after);
     if (atEnd) return "strong";
     best = "weak";
@@ -12487,9 +12487,9 @@ var ITEM_MARK_RE = /(^|[\s；;。])(\d{1,2}[.、)）](?!\d))/g;
 var PAREN_MARK_RE = /([（(]\d{1,2}[)）]|[①-⑳])/g;
 var LEAD_MARK_RE = /^\s*(?:[-*•·]|\d{1,2}[.、)）](?!\d)|[（(]\d{1,2}[)）]|[①-⑳])\s*/;
 function splitStandard(standard) {
-  const s = String(standard || "").replace(ITEM_MARK_RE, "$1\n$2").replace(PAREN_MARK_RE, "\n$1");
+  const s2 = String(standard || "").replace(ITEM_MARK_RE, "$1\n$2").replace(PAREN_MARK_RE, "\n$1");
   const out = [];
-  for (const line of s.split(/\r?\n|[；;]/)) {
+  for (const line of s2.split(/\r?\n|[；;]/)) {
     const x = line.replace(LEAD_MARK_RE, "").replace(/[。.，,\s]+$/, "").trim();
     if (Array.from(x).length >= 2 && !out.includes(x)) out.push(x);
   }
@@ -12580,7 +12580,7 @@ async function speakerBrief(i) {
   for (const x of Array.isArray(j.suspicious) ? j.suspicious : []) {
     const seg = segRef(x?.seg ?? x?.segmentId, segs);
     const reason = guard(textOf(x?.reason, 80), allowed);
-    if (!seg || !reason || suspicious.some((s) => s.segmentId === seg.id)) continue;
+    if (!seg || !reason || suspicious.some((s2) => s2.segmentId === seg.id)) continue;
     suspicious.push({ segmentId: seg.id, reason });
     if (suspicious.length >= 12) break;
   }
@@ -12588,14 +12588,14 @@ async function speakerBrief(i) {
 }
 var QUESTION_FILLER_RE = /(什么|怎么样|怎么|为什么|为何|是不是|有没有|会议上|会上|会议|大家|我们|你们|他们|这个|那个|哪些|哪个|哪位|多少|一下|请问|说了|提到|讨论|了吗|是否|吗|呢|吧|啊|的|了|谁|是|\b(what|who|when|where|why|how|did|does|the|a|an|is|are|was|were|in|on|of|to|about|meeting)\b)/gi;
 function gramsOf(text, dropFiller) {
-  let s = toHalfWidth(String(text || "")).toLowerCase();
-  if (dropFiller) s = s.replace(QUESTION_FILLER_RE, " ");
+  let s2 = toHalfWidth(String(text || "")).toLowerCase();
+  if (dropFiller) s2 = s2.replace(QUESTION_FILLER_RE, " ");
   const out = [];
-  for (const m of s.matchAll(/[㐀-鿿]+/g)) {
+  for (const m of s2.matchAll(/[㐀-鿿]+/g)) {
     const run = Array.from(m[0]);
     for (let k = 0; k + 1 < run.length; k++) out.push(run[k] + run[k + 1]);
   }
-  for (const m of s.matchAll(/[a-z0-9]+/g)) if (m[0].length >= 2 || /\d/.test(m[0])) out.push(`~${m[0]}`);
+  for (const m of s2.matchAll(/[a-z0-9]+/g)) if (m[0].length >= 2 || /\d/.test(m[0])) out.push(`~${m[0]}`);
   return out;
 }
 function pickRelevant(segs, question, o = {}) {
@@ -12979,7 +12979,7 @@ var daysBetween2 = (a, b) => {
   const [yb, mb, db] = b.split("-").map(Number);
   return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / DAY2);
 };
-var isYmd2 = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+var isYmd2 = (s2) => typeof s2 === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s2);
 function objectionImpact(i) {
   const out = [];
   if (i.suggestedDue && isYmd2(i.suggestedDue) && isYmd2(i.due)) {
@@ -13063,8 +13063,8 @@ var ymdLocal = (ms) => {
   const p = (x) => String(x).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
-var ymdStartMs = (s) => {
-  const [y, m, d] = s.split("-").map(Number);
+var ymdStartMs = (s2) => {
+  const [y, m, d] = s2.split("-").map(Number);
   return new Date(y, m - 1, d).getTime();
 };
 var pctOf = (x) => Math.round(Number(x.percent) || 0);
@@ -13173,8 +13173,8 @@ function weekdayIdx(ch) {
   return k >= 0 ? k : /[日天]/.test(ch) ? 6 : -1;
 }
 function parseTimePhrase(raw, now) {
-  const s = toHalfWidth(String(raw || "")).replace(/\s+/g, " ").trim().toLowerCase();
-  if (!s) return null;
+  const s2 = toHalfWidth(String(raw || "")).replace(/\s+/g, " ").trim().toLowerCase();
+  if (!s2) return null;
   const base = new Date(now);
   const today = new Date(base.getFullYear(), base.getMonth(), base.getDate());
   const plus = (n) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
@@ -13185,10 +13185,10 @@ function parseTimePhrase(raw, now) {
   const todayIdx = (today.getDay() + 6) % 7;
   let day = null;
   let m;
-  if (m = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/.exec(s)) {
+  if (m = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/.exec(s2)) {
     day = exact(Number(m[1]), Number(m[2]), Number(m[3]));
     if (!day) return null;
-  } else if (m = /(\d{1,2}|[一二三四五六七八九十]{1,3})\s*月\s*(\d{1,2}|[一二三四五六七八九十]{1,3})\s*[日号]?/.exec(s)) {
+  } else if (m = /(\d{1,2}|[一二三四五六七八九十]{1,3})\s*月\s*(\d{1,2}|[一二三四五六七八九十]{1,3})\s*[日号]?/.exec(s2)) {
     const mo = numOf(m[1]);
     const d2 = numOf(m[2]);
     if (!mo || !d2) return null;
@@ -13196,13 +13196,13 @@ function parseTimePhrase(raw, now) {
     if (dt && today.getTime() - dt.getTime() > 180 * DAY2) dt = exact(today.getFullYear() + 1, mo, d2);
     if (!dt) return null;
     day = dt;
-  } else if (/大后天/.test(s)) day = plus(3);
-  else if (/后天|day after tomorrow/.test(s)) day = plus(2);
-  else if (/明天|明日|明早|明晚|明儿|tomorrow/.test(s)) day = plus(1);
-  else if (/今天|今日|今早|今晚|今儿|today|tonight/.test(s)) day = plus(0);
-  else if (/前天/.test(s)) day = plus(-2);
-  else if (/昨天|昨日|昨晚|yesterday/.test(s)) day = plus(-1);
-  else if (m = /(下下|下个?|上个?|这个?|本)?\s*(?:周|星期|礼拜)\s*([一二三四五六日天1-7])/.exec(s)) {
+  } else if (/大后天/.test(s2)) day = plus(3);
+  else if (/后天|day after tomorrow/.test(s2)) day = plus(2);
+  else if (/明天|明日|明早|明晚|明儿|tomorrow/.test(s2)) day = plus(1);
+  else if (/今天|今日|今早|今晚|今儿|today|tonight/.test(s2)) day = plus(0);
+  else if (/前天/.test(s2)) day = plus(-2);
+  else if (/昨天|昨日|昨晚|yesterday/.test(s2)) day = plus(-1);
+  else if (m = /(下下|下个?|上个?|这个?|本)?\s*(?:周|星期|礼拜)\s*([一二三四五六日天1-7])/.exec(s2)) {
     const target = weekdayIdx(m[2]);
     if (target < 0) return null;
     const pre = m[1] || "";
@@ -13211,14 +13211,14 @@ function parseTimePhrase(raw, now) {
     else if (/^上/.test(pre)) day = plus(-7 - todayIdx + target);
     else if (pre) day = plus(target - todayIdx);
     else day = plus((target - todayIdx + 7) % 7);
-  } else if (m = /\b(next|this)?\s*(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.exec(s)) {
+  } else if (m = /\b(next|this)?\s*(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.exec(s2)) {
     const target = EN_WEEKDAYS.indexOf(m[2]);
     if (m[1] === "this") day = plus(target - todayIdx);
     else {
       const diff = (target - todayIdx + 7) % 7;
       day = plus(m[1] === "next" && diff === 0 ? 7 : diff);
     }
-  } else if (m = /(?:^|[^\d月])(\d{1,2}|[一二三四五六七八九十]{1,3})\s*[日号](?![楼线厂房车间仓门机位])/.exec(s)) {
+  } else if (m = /(?:^|[^\d月])(\d{1,2}|[一二三四五六七八九十]{1,3})\s*[日号](?![楼线厂房车间仓门机位])/.exec(s2)) {
     const d2 = numOf(m[1]);
     if (!d2) return null;
     let dt = exact(today.getFullYear(), today.getMonth() + 1, d2);
@@ -13229,24 +13229,24 @@ function parseTimePhrase(raw, now) {
     if (!dt) return null;
     day = dt;
   }
-  const pmWord = /(下午|午后|傍晚|晚上|今晚|明晚|昨晚|夜里|夜间)/.test(s) || /\b(pm|p\.m\.|evening|afternoon|tonight)\b/.test(s);
-  const amWord = /(凌晨|早上|早晨|清晨|上午|今早|明早)/.test(s) || /\b(am|a\.m\.|morning)\b/.test(s);
-  const noonWord = /中午|\bnoon\b/.test(s);
-  const eveningWord = /(晚上|今晚|明晚|昨晚|夜里|夜间)/.test(s) || /\b(evening|tonight)\b/.test(s);
+  const pmWord = /(下午|午后|傍晚|晚上|今晚|明晚|昨晚|夜里|夜间)/.test(s2) || /\b(pm|p\.m\.|evening|afternoon|tonight)\b/.test(s2);
+  const amWord = /(凌晨|早上|早晨|清晨|上午|今早|明早)/.test(s2) || /\b(am|a\.m\.|morning)\b/.test(s2);
+  const noonWord = /中午|\bnoon\b/.test(s2);
+  const eveningWord = /(晚上|今晚|明晚|昨晚|夜里|夜间)/.test(s2) || /\b(evening|tonight)\b/.test(s2);
   let hour = -1;
   let minute = 0;
   let explicitAmPm = false;
-  if (m = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/.exec(s)) {
+  if (m = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/.exec(s2)) {
     hour = Number(m[1]);
     minute = m[2] ? Number(m[2]) : 0;
     const pm = m[3].startsWith("p");
     if (pm && hour < 12) hour += 12;
     if (!pm && hour === 12) hour = 0;
     explicitAmPm = true;
-  } else if (m = /(\d{1,2})\s*[:：]\s*(\d{2})/.exec(s)) {
+  } else if (m = /(\d{1,2})\s*[:：]\s*(\d{2})/.exec(s2)) {
     hour = Number(m[1]);
     minute = Number(m[2]);
-  } else if (m = /(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*[点點时時](?:\s*(半|一刻|三刻|(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*分?))?/.exec(s)) {
+  } else if (m = /(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*[点點时時](?:\s*(半|一刻|三刻|(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*分?))?/.exec(s2)) {
     const h = numOf(m[1]);
     if (h === null) return null;
     hour = h;
@@ -13254,7 +13254,7 @@ function parseTimePhrase(raw, now) {
     else if (m[2] === "\u4E00\u523B") minute = 15;
     else if (m[2] === "\u4E09\u523B") minute = 45;
     else if (m[4]) minute = numOf(m[4]) ?? 0;
-  } else if (m = /\bat\s+(\d{1,2})(?::(\d{2}))?\b/.exec(s)) {
+  } else if (m = /\bat\s+(\d{1,2})(?::(\d{2}))?\b/.exec(s2)) {
     hour = Number(m[1]);
     minute = m[2] ? Number(m[2]) : 0;
   }
@@ -13323,10 +13323,75 @@ function matchPeople(names, people, meId) {
   }
   return { ids, unmatched: uniq(unmatched), ambiguous: uniq(ambiguous) };
 }
+function matchPersonExact(said, people, meId) {
+  const x = String(said || "").replace(/\s+/g, "").trim().slice(0, 40);
+  if (!x) return { id: null, ambiguous: false };
+  if (SELF_RE.test(x)) return { id: meId, ambiguous: false };
+  const norm3 = (n) => n.replace(/\s+/g, "").toLowerCase();
+  const exact = (w) => uniq(people.filter((p) => norm3(p.name) === w.toLowerCase()).map((p) => p.id));
+  let hit = exact(x);
+  let core = x;
+  if (!hit.length) {
+    const c = x.replace(TITLE_SUFFIX_RE, "");
+    if (c && c !== x && Array.from(c).length >= 2) {
+      core = c;
+      hit = exact(c);
+    } else if (c && c !== x) core = c;
+  }
+  if (hit.length === 1) return { id: hit[0], ambiguous: false };
+  if (hit.length > 1) return { id: null, ambiguous: true };
+  const bare = core.replace(/^[老小]/, "").toLowerCase();
+  const near = uniq(people.filter((p) => {
+    const n = p.name.replace(/\s+/g, "").toLowerCase();
+    if (Array.from(n).length < 2) return false;
+    if (Array.from(bare).length === 1) return /[\u4e00-\u9fff]/.test(bare) && n.startsWith(bare);
+    return n.includes(bare) || bare.includes(n);
+  }).map((p) => p.id));
+  if (near.length > 1) return { id: null, ambiguous: true };
+  if (near.length === 1) return { id: null, ambiguous: false, suggest: people.find((p) => p.id === near[0]).name };
+  return { id: null, ambiguous: false };
+}
+var NAME_END_WORD = /^(?:\s|[，,。.;；:：!！?？、"'“”「」『』()（）\[\]【】<>《》/\\|·~～-]|$|大后天|后天|明天|今天|今晚|明晚|上午|下午|中午|晚上|早上|傍晚|本周|这周|下周|下下周|上周|周[一二三四五六日天1-7]|星期|礼拜|月底|月末|年底|\d|老师|总监|总经理|经理|主管|主任|部长|处长|科长|组长|工程师|同学|老板|总|尽快|尽早|马上|立刻|立即|立马|赶紧|赶快|抓紧|务必|重新|继续|全权|全力|独立|独自|亲自|自己|自行|今年|明年|这个月|下个月|本月|月内|周内)/;
+var NAME_END_CHAR = /^[和与跟及同去来做负责处理跟进完成主持参加出席整理写准备检查核对确认联系调研统计提交出安排建派加拉移踢退也都一的吧了呢啊吗进入到在从把将给让叫是说看查改修测评审汇分设采对沟拜跑接领交发送通打约开组召牵协配帮带盯催问回签填录读算画拍剪买订办管推等这那每个项条位盘复招维优培报上下搬清收寄取拿搞弄讲演讨谈拟起草制编翻校验批续付支运装拆换补删减提升关停搭排列选挑请邀陪见访落执试找核搜归整再先还就要得必]/;
+function nameTail(text, at, name) {
+  const rest = text.slice(at);
+  if (NAME_END_WORD.test(rest) || NAME_END_CHAR.test(rest)) return "";
+  let extra = "";
+  for (const ch of Array.from(rest)) {
+    if (!/[\u4e00-\u9fff]/.test(ch) || Array.from(name).length + Array.from(extra).length >= 4) break;
+    const after = rest.slice(extra.length);
+    if (extra && (NAME_END_WORD.test(after) || NAME_END_CHAR.test(after))) break;
+    extra += ch;
+  }
+  return extra;
+}
+function namesInText(text, people) {
+  const t = String(text || "");
+  const sorted = people.filter((p) => Array.from(p.name.replace(/\s+/g, "")).length >= 2).sort((a, b) => b.name.length - a.name.length);
+  const taken = [];
+  const hits = [];
+  const near = [];
+  for (const p of sorted) {
+    const n = p.name.replace(/\s+/g, "");
+    let from = 0;
+    for (; ; ) {
+      const i = t.indexOf(n, from);
+      if (i < 0) break;
+      from = i + 1;
+      if (taken.some(([a, b]) => i >= a && i < b)) continue;
+      const extra = nameTail(t, i + n.length, n);
+      taken.push([i, i + n.length + extra.length]);
+      if (!extra) {
+        if (!hits.includes(p)) hits.push(p);
+      } else if (!near.some((x) => x.said === n + extra)) near.push({ said: n + extra, suggest: p.name });
+    }
+  }
+  return { hits, near };
+}
 function matchProjects(names, projects) {
   const ids = [];
   const unmatched = [];
-  const bare = (s) => s.replace(/\s+/g, "").replace(/(项目|project)$/i, "").toLowerCase();
+  const bare = (s2) => s2.replace(/\s+/g, "").replace(/(项目|project)$/i, "").toLowerCase();
   for (const raw of names) {
     const said = String(raw || "").trim().slice(0, 60);
     if (!said) continue;
@@ -13368,7 +13433,10 @@ async function draftMeeting(i) {
   } else {
     hints.push((0, import_i18n12.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u5DF2\u6309\u539F\u8BDD\u8BC6\u522B\uFF0C\u8BF7\u6838\u5BF9"));
     const norm3 = text.replace(/\s+/g, "");
-    peopleSaid = i.people.filter((p) => Array.from(p.name).length >= 2 && norm3.includes(p.name.replace(/\s+/g, ""))).map((p) => p.name);
+    if (i.exactNames) {
+      const found = namesInText(norm3, i.people);
+      peopleSaid = [...found.hits.map((p) => p.name), ...found.near.map((x) => x.said)];
+    } else peopleSaid = i.people.filter((p) => Array.from(p.name).length >= 2 && norm3.includes(p.name.replace(/\s+/g, ""))).map((p) => p.name);
     projectsSaid = i.projects.filter((p) => Array.from(p.name).length >= 2 && norm3.includes(p.name.replace(/\s+/g, ""))).map((p) => p.name);
   }
   if (!title) title = fallbackTitle;
@@ -13381,10 +13449,29 @@ async function draftMeeting(i) {
     else if (parsed.assumedPm) hints.push((0, import_i18n12.t)("\u6CA1\u8BF4\u4E0A\u5348\u8FD8\u662F\u4E0B\u5348\uFF0C\u6309 {p0} \u7B97\u7684\uFF0C\u8BF7\u6838\u5BF9", { p0: fmtLocal(parsed.time) }));
   }
   let hostId = i.meId;
-  if (hostSaid) {
+  if (hostSaid && i.exactNames) {
+    const h = matchPersonExact(hostSaid, i.people, i.meId);
+    if (h.id) hostId = h.id;
+    else if (h.suggest) hints.push((0, import_i18n12.t)("\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u4E3B\u6301\u4EBA\u300C{n}\u300D\uFF0C\u662F\u300C{m}\u300D\u5417\uFF1F\u5148\u6309\u4F60\u81EA\u5DF1\u586B\u7684\uFF0C\u8BF7\u5728\u5361\u7247\u4E0A\u9009", { n: hostSaid, m: h.suggest }));
+    else hints.push((0, import_i18n12.t)("\u6CA1\u627E\u5230\u4E3B\u6301\u4EBA\u300C{p0}\u300D\uFF0C\u5148\u6309\u4F60\u81EA\u5DF1\u586B\u7684", { p0: hostSaid }));
+  } else if (hostSaid) {
     const h = matchPeople([hostSaid], i.people, i.meId);
     if (h.ids.length === 1) hostId = h.ids[0];
     else hints.push((0, import_i18n12.t)("\u6CA1\u627E\u5230\u4E3B\u6301\u4EBA\u300C{p0}\u300D\uFF0C\u5148\u6309\u4F60\u81EA\u5DF1\u586B\u7684", { p0: hostSaid }));
+  }
+  if (i.exactNames) {
+    const ids = [];
+    for (const n of uniq(peopleSaid)) {
+      const r = matchPersonExact(n, i.people, i.meId);
+      if (r.id) {
+        if (!ids.includes(r.id)) ids.push(r.id);
+      } else if (r.ambiguous) hints.push((0, import_i18n12.t)("\u6709\u51E0\u4F4D\u540C\u540D\u7684\u300C{p0}\u300D\uFF0C\u8BF7\u81EA\u5DF1\u9009", { p0: n }));
+      else if (r.suggest) hints.push((0, import_i18n12.t)("\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{n}\u300D\uFF0C\u662F\u300C{m}\u300D\u5417\uFF1F\u8BF7\u5728\u5361\u7247\u4E0A\u9009", { n, m: r.suggest }));
+      else hints.push((0, import_i18n12.t)("\u901A\u8BAF\u5F55\u91CC\u6CA1\u627E\u5230\u300C{p0}\u300D\uFF0C\u8BF7\u81EA\u5DF1\u9009\u53C2\u4F1A\u4EBA", { p0: n }));
+    }
+    const pj2 = matchProjects(projectsSaid, i.projects);
+    for (const n of pj2.unmatched) hints.push((0, import_i18n12.t)("\u6CA1\u627E\u5230\u4F60\u80FD\u5173\u8054\u7684\u8FDB\u884C\u4E2D\u9879\u76EE\u300C{p0}\u300D", { p0: n }));
+    return { title, time, hostId, attendeeIds: ids.filter((id) => id !== hostId), projectIds: pj2.ids, hints: uniq(hints) };
   }
   const pm = matchPeople(peopleSaid, i.people, i.meId);
   for (const n of pm.ambiguous) hints.push((0, import_i18n12.t)("\u6709\u51E0\u4F4D\u540C\u540D\u7684\u300C{p0}\u300D\uFF0C\u8BF7\u81EA\u5DF1\u9009", { p0: n }));
@@ -13459,8 +13546,466 @@ async function answerBoard(i) {
   return { answer, taskIds: refs(j.tasks, i.facts.taskRefs), deptIds: refs(j.depts, i.facts.deptRefs) };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
+var import_i18n14 = require("npm:@totalclaw/i18n");
+
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistActions.ts
 var import_i18n13 = require("npm:@totalclaw/i18n");
+var Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
+var Q_END = /[?？]\s*$|(吗|呢|没有|么)[。.]?\s*$/;
+var Q_MARK = /(请问|能不能|能否|可不可以|可否|告诉我|我想知道|想知道|想了解|想问|怎么|怎样|如何|在哪|哪里|哪儿|哪些|哪个|哪场|哪位|哪天|哪一|什么|多少|几个|几项|几场|几次|几天|几位|几条|是否|有没有|有哪些|为什么|为啥|是不是|会不会|要不要|对不对|行不行|好不好|谁|吗|呢|[?？])/;
+var Q_MARK_EN = /\b(how|what|which|who|whom|whose|where|why|when|explain|tell me|show me|is there|are there)\b/i;
+var Q_LEAD_EN = /^(is|are|am|do|does|did|can|could|would|should|will|may|might|have|has|shall)\b/i;
+var CONTENT_ASKS = /^\s*(个|一个|一项|一条)?\s*(新的?)?\s*(任务|待办|会议|项目)?\s*(哪|什么|谁|几|多少|怎么|如何|为什么|为啥|是否|有没有|是不是|能不能|可不可以|要不要)/;
+var CONTENT_MODAL = /^\s*(个|一个|一项|一条)?\s*(新的?)?\s*(任务|待办|会议|项目)?\s*(需要|应该|可以|能够|得先|要先|有什么|是什么)/;
+var COMMAND_HEAD = /^(请你?|麻烦你?|帮我|帮忙|你帮我|给我)?\s*(新建|创建|新增|建个|建一个|建一条|建立|派个|派一个|安排个|安排一个|布置|加个|加一个|添加|给[^，,：:；;]{1,10}?(建|派|安排|布置|加)|让[^，,：:；;]{1,8}?去|叫[^，,：:；;]{1,8}?去|create\b|add\b|make\b|assign\b)/i;
+var BARE_COMMAND = /^(请你?|麻烦你?|帮我|帮忙|你帮我|给我)?\s*(新建|创建|新增|建个|建一个|建一条|建立|派个|派一个|安排个|安排一个|布置|加个|加一个|添加|create|add|make)\s*(个|一个|一项|一条|一场|a|an|new)?\s*(新的?)?\s*(任务|待办|会议|会|项目|task|meeting|project)?\s*$/i;
+function isQuestion(text) {
+  const t = toHalfWidth(String(text || "")).trim();
+  if (Q_START.test(t) || Q_END.test(t) || Q_LEAD_EN.test(t)) return true;
+  const m = COMMAND_HEAD.exec(t);
+  if (!m) return Q_MARK.test(t) || Q_MARK_EN.test(t);
+  const d = t.search(/[：:，,；;]/);
+  let cut = t;
+  if (d >= 0) {
+    cut = t.slice(0, d);
+    if (CONTENT_ASKS.test(t.slice(d + 1))) cut = t;
+    else if (!/[：:]/.test(t[d]) && BARE_COMMAND.test(cut)) cut = t;
+  } else {
+    let from = [];
+    if (/(给|让|叫)/.test(m[0])) {
+      cut = m[0];
+      from = [cut.length];
+    } else {
+      const g = /(派给|交给|分给|给|让|叫|for|to)\s*([\u4e00-\u9fa5]{1,3}|[A-Za-z]+(?:\s+[A-Za-z]+)?)/i.exec(t.slice(m[0].length));
+      if (g) {
+        cut = t.slice(0, m[0].length + g.index + g[0].length);
+        const nameAt = m[0].length + g.index + g[0].lastIndexOf(g[2]);
+        from = /^[a-z]/i.test(g[2]) ? [cut.length] : [nameAt + 2, nameAt + 3];
+      }
+    }
+    if (from.some((k) => CONTENT_ASKS.test(t.slice(k)) || CONTENT_MODAL.test(t.slice(k)))) cut = t;
+  }
+  return Q_MARK.test(cut) || Q_MARK_EN.test(cut);
+}
+var ACTION_VERB = /(新建|创建|新增|建(一|个|立|场|任务|会议|项目)|开(一|个)(会|场)|约(个|一个|一场)?会|添加|加(一|个)|安排|派(给|个|一|了)|指派|分派|转给|交给|改派|转派|接收|接下|接了|领了|更新进度|进度(改|更新|报|填|到|是)|做完|完成了|已完成|标记完成|搞定|删|移出|移除|踢出|拉.{0,8}进|加.{0,8}(成员|进项目|到项目|进来)|结项|关闭项目|重试|重新处理|重跑|再处理|汇总报告|进度报告|周报|申请|延期|推迟|延后|提前|改|换成|调整|催|下发|确认|通过|驳回|关联|挂到|上传|发送|发给|通知|重新转写|重转|\bcreate\b|\bmake (a|an)\b|\badd\b|\bassign\b|\bdelete\b|\bremove\b|\bclose\b|\bretry\b|\bchange\b|\bset\b|\bupdate\b|\bmark\b|\baccept\b|\bmove\b|\bpostpone\b|\bsend\b|\bupload\b)/i;
+function mentionsAction(text) {
+  return ACTION_VERB.test(String(text || ""));
+}
+var READ_LEAD = /^(请|麻烦)?\s*(帮我|给我)?\s*(告诉我|我想知道|想知道|我想看|想看看|列出|列一下|列个|看看|看一下|看下|查一下|查查|查下|查询|找一下|找找|统计一下|统计下|汇总一下|说说|讲讲|总结一下|解释|show\b|list\b|tell me\b|find\b|explain\b)/i;
+var POLITE_LEAD = /^(请你?|麻烦你?|劳驾|帮我|帮忙|你帮我|给我|please\b|kindly\b)\s*/i;
+var ACTION_START = /^(把|将|给.{1,10}?(建|派|安排|布置)|新建|创建|新增|建|添加|加|安排|派|指派|分派|转给|交给|改派|转派|接收|接下|更新|标记|删|移出|移除|结项|关闭|重试|重新处理|重跑|生成|申请|延期|推迟|提前|改|调整|催|下发|确认|通过|驳回|关联|开|约|create\b|add\b|assign\b|delete\b|remove\b|close\b|retry\b|change\b|set\b|update\b|mark\b|accept\b|move\b|postpone\b|generate\b|make\b|schedule\b)/i;
+function isWriteRequest(text) {
+  const t0 = toHalfWidth(String(text || "")).trim();
+  if (!t0 || READ_LEAD.test(t0) || isQuestion(t0)) return false;
+  const t = t0.replace(ATTRIBUTIVE, " ").trim();
+  if (!t) return false;
+  let rest = t;
+  let polite = false;
+  for (let k = 0; k < 3; k++) {
+    const m = POLITE_LEAD.exec(rest);
+    if (!m || !m[0]) break;
+    polite = true;
+    rest = rest.slice(m[0].length);
+  }
+  if (SEND_SOMEONE.test(rest)) return true;
+  if (!ACTION_VERB.test(t)) return false;
+  return !polite || ACTION_START.test(rest);
+}
+var ATTRIBUTIVE = /(?:已经?|被|最近|刚刚?|刚才)?\s*(?:删除|删掉|删了|删去|新建|创建|新增|添加|加入|拉进|完成|做完|搞定|结项|关闭|取消|作废|指派|分派|派|转给|交给|改派|转派|接收|接下|领|下发|确认|通过|驳回|上传|发送|通知|安排|推迟|延期|延后|提前|调整|移出|移除|更新|标记|重试|重新处理)\s*(?:好|过|完)?\s*(?:了)?的/g;
+var SEND_SOMEONE = /^(让|叫)[\u4e00-\u9fa5A-Za-z]{1,6}?\s*(明天|今天|后天|下周.?|本周.?|周.|马上|尽快)?\s*去/;
+var NEG_CANCEL = /(不要|不用|别|无需|不必|不需要|没必要|先不|暂不|不)\s*(要)?\s*(把[^，,。；;]{0,12})?\s*(删除|删掉|删了|删去|删|作废|取消)/;
+var CANCEL_END = String.raw`(?=\s*(?:本身)?\s*(?:吧|了|掉|啊|呀)*\s*(?:[，,。.!！;；]|$))`;
+var CANCEL_OBJ = new RegExp(String.raw`((删除|删掉|删了|删去|作废|取消)\s*(掉)?\s*(这个|该|此|整个|这条|本)?\s*任务${CANCEL_END}|(这个|该|此|整个|这条|本)\s*任务\s*(本身)?\s*(直接)?\s*(删除|删掉|删了|删去|作废|取消)${CANCEL_END}|任务本身\s*(直接)?\s*(删除|删掉|删了|作废|取消)${CANCEL_END}|\b(delete|cancel|drop)\s+(the|this)\s+task\b(?=\s*([.!,;]|$)))`, "i");
+var CANCEL_BARE = /^(那就|就|直接|请)?\s*(删除|删掉|删了|作废|delete( it)?|cancel( it)?)\s*(吧|它|掉|掉吧|它吧)?\s*[。.!！]?$/i;
+function saysCancelTask(text) {
+  const t = toHalfWidth(String(text || "")).trim();
+  if (!t || NEG_CANCEL.test(t)) return false;
+  return CANCEL_BARE.test(t) || CANCEL_OBJ.test(t);
+}
+var CREATE_VERB = /(新建|创建|新增|建(一|个|立|场|任务|会议|项目)|开(一|个)(会|场)|约(个|一个|一场)?会|安排(一|个)?场?会|添加|加(一|个)(新的?)?(任务|会议|项目)|\bcreate\b|\badd (a|an)\b|\bmake (a|an)\b|\bschedule (a|an)\b)/i;
+var MEETING_WORD = /(会议|开会|例会|周会|评审会|讨论会|复盘会|(个|场|次)会|\bmeeting\b)/i;
+var PROJECT_WORD = /(项目|\bproject\b)/i;
+var TASK_WORD = /(任务|待办|\btask\b|\btodo\b)/i;
+var REASSIGN = /(改派|转派|指派给|转给|交给|换成.{1,8}(做|来做|负责|接)|(把|将).{0,20}(派给|分给|给)|\breassign\b|\bassign\b.*\bto\b)/i;
+var NEW_FOR = /(派(个|一个|一项|一条)|安排(个|一个|一项)?.{0,6}任务|给.{1,10}(派|安排|布置)(个|一个|一项)?|让.{1,10}去|叫.{1,10}去)/;
+function heuristicActionTool(message, available) {
+  const t = toHalfWidth(String(message || "")).trim().replace(ATTRIBUTIVE, " ").trim();
+  if (!t) return null;
+  const has = (x) => available.includes(x);
+  const boardStats = /(看板|完成率|逾期率|统计)/.test(t);
+  if (/(删除|删掉|删了|删去|\bdelete\b|\bremove\b)/i.test(t) && MEETING_WORD.test(t) && !TASK_WORD.test(t)) return has("delete_meeting") ? "delete_meeting" : null;
+  if (/(重试|重新处理|重跑|再处理|\bretry\b|\breprocess\b)/i.test(t) && !/(重新转写|重转)/.test(t)) return has("retry_meeting") ? "retry_meeting" : null;
+  const creating = CREATE_VERB.test(t) || NEW_FOR.test(t) && !REASSIGN.test(t);
+  if (creating) {
+    if (MEETING_WORD.test(t) && !TASK_WORD.test(t)) return has("create_meeting") ? "create_meeting" : null;
+    if (PROJECT_WORD.test(t) && !TASK_WORD.test(t)) return has("create_project") ? "create_project" : null;
+    if (has("create_task") && (TASK_WORD.test(t) || NEW_FOR.test(t))) return "create_task";
+  }
+  if (REASSIGN.test(t) && has("assign_task")) return "assign_task";
+  if (/(成员|拉.{0,8}进|移出|踢出|\bmembers?\b)/i.test(t) && has("edit_project_members")) return "edit_project_members";
+  if (/(结项|关闭项目|项目结束|收尾|\bclose\b.*\bproject\b)/i.test(t) && has("close_project")) return "close_project";
+  if (/(汇总报告|进度报告|周报|\breport\b)/i.test(t) && has("generate_report")) return "generate_report";
+  if (/(接收|接下|接了|领了|\baccept\b)/i.test(t) && !/(驳回|异议)/.test(t) && has("accept_task")) return "accept_task";
+  if (/(开始日期|起始日期|开始时间|开工|\bstart date\b)/i.test(t) && has("set_task_start")) return "set_task_start";
+  if (/(截止|期限|延期|推迟|延后|往后|提前|改.{0,4}(内容|要求|标准)|申请变更|提异议|\bdeadline\b|\bdue\b|\bpostpone\b)/i.test(t) && has("request_change")) return "request_change";
+  if (!boardStats && /(进度|做完|完成了|已完成|标记完成|搞定|做了一半|\bprogress\b|\bdone\b|\bfinished\b)/i.test(t) && has("update_progress")) return "update_progress";
+  if (creating && has("create_task")) return "create_task";
+  return null;
+}
+function unsupportedReason(message, o = {}) {
+  const r = unsupportedText(message, o);
+  return r ? { code: r[0], text: r[1] } : null;
+}
+function unsupportedText(message, o) {
+  const t = toHalfWidth(String(message || "")).trim();
+  if (/看板/.test(t) && /(统计|数字|数据|完成率|逾期率|比例|改|调|修改)/.test(t)) return ["board", (0, import_i18n13.t)("\u770B\u677F\u4E0A\u7684\u6570\u5B57\u662F\u6309\u4EFB\u52A1\u7B97\u51FA\u6765\u7684\uFF0C\u4E0D\u80FD\u76F4\u63A5\u6539\uFF1B\u8981\u6539\u5C31\u6539\u5BF9\u5E94\u7684\u4EFB\u52A1\u3002")];
+  if (/(完成率|逾期率|统计数)/.test(t) && /(改|调|修改)/.test(t)) return ["board", (0, import_i18n13.t)("\u770B\u677F\u4E0A\u7684\u6570\u5B57\u662F\u6309\u4EFB\u52A1\u7B97\u51FA\u6765\u7684\uFF0C\u4E0D\u80FD\u76F4\u63A5\u6539\uFF1B\u8981\u6539\u5C31\u6539\u5BF9\u5E94\u7684\u4EFB\u52A1\u3002")];
+  if (/(重新转写|重转|换.{0,6}模型.{0,6}转写)/.test(t)) return ["reprocess", (0, import_i18n13.t)("\u300C\u91CD\u65B0\u8F6C\u5199\u300D\u5DF2\u7ECF\u4E0D\u63D0\u4F9B\u4E86\uFF1B\u5904\u7406\u5931\u8D25\u7684\u4F1A\u8BAE\u53EF\u4EE5\u91CD\u65B0\u5904\u7406\u3002")];
+  if (/(上传|传一下|传上去|\bupload\b)/i.test(t)) return ["upload", (0, import_i18n13.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6\u8981\u5728\u4F1A\u8BAE\u9875\u4E0A\u9009\u6587\u4EF6\uFF0C\u52A9\u624B\u8FD9\u91CC\u4F20\u4E0D\u4E86\u3002")];
+  if (PROJECT_WORD.test(t) && /(删除|删掉|删了|\bdelete\b)/i.test(t) && !MEETING_WORD.test(t) && !TASK_WORD.test(t)) return ["project_delete", (0, import_i18n13.t)("\u9879\u76EE\u4E0D\u80FD\u5220\u9664\uFF1B\u505A\u5B8C\u4E86\u53EF\u4EE5\u53D1\u8D77\u7ED3\u9879\uFF0C\u7ED3\u9879\u5BA1\u6838\u901A\u8FC7\u540E\u5F52\u6863\uFF08\u53EA\u8BFB\uFF09\u3002")];
+  if (PROJECT_WORD.test(t) && /(改名|重命名|名称|名字|说明|描述|简介)/.test(t) && /(改|换|修改|重命名)/.test(t)) return ["project_edit", (0, import_i18n13.t)("\u9879\u76EE\u5EFA\u597D\u540E\u540D\u79F0\u548C\u8BF4\u660E\u4E0D\u80FD\u6539\u3002")];
+  if (PROJECT_WORD.test(t) && /(重新打开|重开|恢复|激活|取消结项)/.test(t)) return ["project_reopen", (0, import_i18n13.t)("\u7ED3\u9879\u4E2D / \u5DF2\u5F52\u6863\u7684\u9879\u76EE\u4E0D\u80FD\u91CD\u65B0\u6253\u5F00\u3002")];
+  if (TASK_WORD.test(t) && /(删除|删掉|删了|取消|作废|\bdelete\b|\bcancel\b)/i.test(t) && !NEG_CANCEL.test(t)) return ["task_delete", (0, import_i18n13.t)("\u4EFB\u52A1\u4E0D\u80FD\u76F4\u63A5\u5220\u9664\uFF1A\u6267\u884C\u4EBA\u5BF9\u4EFB\u52A1\u63D0\u5F02\u8BAE\u540E\uFF0C\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u590D\u6838\uFF08\u6216\u9879\u76EE\u8D1F\u8D23\u4EBA\u88C1\u51B3\uFF09\u65F6\u53EF\u4EE5\u5220\u9664\u8BE5\u4EFB\u52A1\u3002")];
+  if (/(截止|期限|到期日|deadline|\bdue\b)/i.test(t) && /(改|延|推迟|提前|调整|换)/.test(t)) return ["task_due", (0, import_i18n13.t)("\u4EFB\u52A1\u7684\u622A\u6B62\u65E5\u671F\u4E0D\u80FD\u76F4\u63A5\u6539\uFF1A\u7531\u6267\u884C\u4EBA\u5728\u4EFB\u52A1\u9875\u63D0\u5F02\u8BAE\uFF08\u7533\u8BF7\u53D8\u66F4\uFF09\uFF0C\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u590D\u6838\u540C\u610F\u540E\u624D\u6539\u3002")];
+  if (TASK_WORD.test(t) && /(名称|名字|标题|交付标准|标准|内容|要求)/.test(t) && /(改|换|修改|调整)/.test(t)) return ["task_edit", (0, import_i18n13.t)("\u4EFB\u52A1\u4E0B\u53D1\u540E\u540D\u79F0\u548C\u4EA4\u4ED8\u6807\u51C6\u4E0D\u80FD\u76F4\u63A5\u6539\uFF1A\u7531\u6267\u884C\u4EBA\u63D0\u5F02\u8BAE\uFF0C\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u590D\u6838\u91C7\u7EB3\u65F6\u4E00\u8D77\u6539\u3002")];
+  if (MEETING_WORD.test(t) && /(主题|标题|名字|时间|日期|参会|与会|主持人)/.test(t) && /(改|换|修改|调整|加|删|去掉)/.test(t)) return ["meeting_edit", (0, import_i18n13.t)("\u4F1A\u8BAE\u5EFA\u597D\u540E\u4E3B\u9898\u3001\u65F6\u95F4\u3001\u4E3B\u6301\u4EBA\u548C\u53C2\u4F1A\u4EBA\u4E0D\u80FD\u6539\uFF1B\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE\u53EF\u4EE5\u6539\u3002")];
+  if (/(发消息|发邮件|发短信|发微信|群发|对外|发给客户|通知所有人|\bemail\b|\bsms\b)/i.test(t)) return ["send", (0, import_i18n13.t)("\u52A9\u624B\u4E0D\u66FF\u4F60\u5BF9\u5916\u53D1\u6D88\u606F\uFF1B\u80FD\u505A\u7684\u662F\u50AC\u529E\u5728\u7B49\u4F60\u7684\u4E8B\uFF0C\u901A\u77E5\u6309\u7CFB\u7EDF\u8BBE\u7F6E\u63A8\u9001\u3002")];
+  if (/(设置|权限|声纹|管理员|角色|通讯录|企业微信)/.test(t) && /(改|设|加|删|开|关|配置|同步)/.test(t)) return ["settings", (0, import_i18n13.t)("\u7CFB\u7EDF\u8BBE\u7F6E\u3001\u6743\u9650\u3001\u58F0\u7EB9\u3001\u901A\u8BAF\u5F55\u7531\u7BA1\u7406\u5458\u5728\u300C\u7CFB\u7EDF\u8BBE\u7F6E\u300D\u6216\u4F01\u4E1A\u7BA1\u7406\u91CC\u64CD\u4F5C\uFF0C\u52A9\u624B\u4E0D\u6539\u3002")];
+  if (!o.onObject && /(终审|定稿|确认发言|审核|审批|裁决|异议|驳回)/.test(t)) return ["sign_off", (0, import_i18n13.t)("\u786E\u8BA4\u53D1\u8A00\u3001\u7EC8\u5BA1\u3001\u5BA1\u6838\u8FDB\u5EA6\u3001\u5904\u7406\u5F02\u8BAE\u8FD9\u7C7B\u7B7E\u6838\u8981\u5148\u6253\u5F00\u90A3\u573A\u4F1A\u8BAE\u6216\u90A3\u4E2A\u4EFB\u52A1\uFF0C\u52A9\u624B\u53EA\u5BF9\u6B63\u5728\u770B\u7684\u90A3\u4E00\u9879\u51FA\u786E\u8BA4\u5361\u3002")];
+  return null;
+}
+var s = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+function taskSpansFromArgs(args) {
+  return {
+    title: stripDatePhrases(s(args.title, 80)),
+    assignee: s(args.assignee, 40),
+    due: s(args.due, 40),
+    start: s(args.start, 40),
+    dept: s(args.dept, 40),
+    project: s(args.project, 60),
+    standard: s(args.standard, 500)
+  };
+}
+var DATE_SRC = String.raw`(?:\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*[日号]?|\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|[一二三四五六七八九十]{1,2}月[一二三四五六七八九十]{1,3}[日号]?|\d{1,2}\s*[日号]|大后天|后天|明天|今天|今晚|明晚|(?:下下?个?|上个?|本|这个?)?\s*(?:周|星期|礼拜)\s*[一二三四五六日天1-7]|(?:本|这个?|下个?)?月底|(?:下个?)?月末|年底|年末|(?:本|这个?|下个?)?周末|下周|本周|这周|(?:next\s+|this\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|tomorrow|today|end of (?:the |this |next )?month)`;
+var DUE_AFTER = String.raw`(?:之前|以前|前|为止|截止|到期)`;
+var DUE_DONE = String.raw`(?:完成|做完|搞定|弄好)`;
+var NOT_ATTRIBUTIVE = String.raw`(?!\s*(?:付|货|齐|生效|执行|实施|施行|上线|发布|启用|到账|结束|截止|开始|开工|交付|完成|提交|到期|做完)?\s*的)`;
+var START_RE = new RegExp(String.raw`(?:从|自)?\s*(${DATE_SRC})\s*(?:开始|起)${NOT_ATTRIBUTIVE}`, "i");
+var DUE_RE = new RegExp(String.raw`(?:(?:截止(?:到|日期是?|于)?|到期(?:日是?)?|\bdue\b|\bby\b|\bbefore\b|\bdeadline\b)\s*(${DATE_SRC})${NOT_ATTRIBUTIVE})|(?:(${DATE_SRC})\s*(?:${DUE_AFTER}|(?:要|得|必须)?\s*(?:完成|交|提交|做完|搞定|弄好|到期))${NOT_ATTRIBUTIVE})`, "i");
+var LEAD_START = new RegExp(String.raw`^(?:从|自)?\s*${DATE_SRC}\s*(?:开始|起)\s*(?:做|干|弄|搞)?\s*[，,、;；\s]*`, "i");
+var LEAD_DUE = new RegExp(String.raw`^(?:(?:截止(?:到|于)?|\bby\b|\bbefore\b)\s*${DATE_SRC}|(?:在|于|到)?\s*${DATE_SRC}\s*${DUE_AFTER}\s*${DUE_DONE}?)\s*[，,、;；:：\s]*`, "i");
+var TAIL_DUE = new RegExp(String.raw`[，,、;；\s]*(?:(?:在|于|到|截止(?:到)?)?\s*${DATE_SRC}\s*(?:${DUE_AFTER}\s*(?:${DUE_DONE}|交|提交)?|${DUE_DONE}|交|提交)|(?:\bby\b|\bbefore\b)\s*${DATE_SRC})\s*[。.!！]?$`, "i");
+var CREATE_LEAD = /^(请|麻烦|帮我|帮忙|你帮我|给我)?\s*(新建|创建|建立|建一个|建个|\bcreate\b)/i;
+var LEAD_CMD = /^(请|麻烦|帮我|帮忙|你帮我|给我)?\s*(新建|创建|新增|建立|建|添加|加|安排|布置|派)?\s*(一个|一条|一项|个|条|项)?\s*(新的?)?\s*(任务|待办)?\s*[:：，,]?\s*/;
+function stripDatePhrases(title) {
+  let t = String(title || "").trim();
+  for (let k = 0; k < 3; k++) {
+    const before = t;
+    t = t.replace(LEAD_START, "").replace(LEAD_DUE, "").trim();
+    if (t === before) break;
+  }
+  t = t.replace(TAIL_DUE, "").trim();
+  t = t.replace(/^[\s:：，,。.、]+|[\s:：，,。.、！!]+$/g, "").trim();
+  return /^(交|提交|完成|做完|搞定|弄好|开始|做)$/.test(t) ? "" : t;
+}
+var escRe2 = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var ASSIGN_MARK = /(派给|交给|分给|转给|给|让|叫|安排|由)\s*/g;
+var JOIN = /^\s*(和|与|及|以及|跟|、|,|，|&)\s*/;
+function assigneeGroup(raw, people) {
+  const named = people.map((p) => p.name.replace(/\s+/g, "")).filter((n) => Array.from(n).length >= 2).sort((a, b) => b.length - a.length);
+  ASSIGN_MARK.lastIndex = 0;
+  let m;
+  while (m = ASSIGN_MARK.exec(raw)) {
+    let pos = m.index + m[0].length;
+    const names = [];
+    for (; ; ) {
+      const rest = raw.slice(pos);
+      const n = named.find((x) => rest.startsWith(x));
+      if (!n) break;
+      const said = n + nameTail(raw, pos + n.length, n);
+      names.push(said);
+      pos += said.length;
+      const j = JOIN.exec(raw.slice(pos));
+      if (!j || !named.some((x) => raw.slice(pos + j[0].length).startsWith(x))) break;
+      pos += j[0].length;
+    }
+    if (names.length) return { names, from: m.index, to: pos };
+  }
+  return null;
+}
+function taskSpansFallback(message, people) {
+  const raw = String(message || "").replace(/\s+/g, " ").trim().slice(0, 500);
+  let title = raw;
+  let assignee = "";
+  const g = assigneeGroup(raw, people);
+  if (g) {
+    assignee = g.names.join("\u3001");
+    title = `${raw.slice(0, g.from)} ${raw.slice(g.to).replace(/^\s*(去|来|做|负责|处理|跟进|完成)/, "")}`;
+  } else {
+    const said = namesInText(raw, people);
+    const one = said.hits.length === 1 && !said.near.length ? said.hits[0].name : !said.hits.length && said.near.length === 1 ? said.near[0].said : "";
+    if (one) {
+      assignee = one;
+      title = title.replace(new RegExp(`${escRe2(one)}\\s*(\u53BB|\u6765|\u505A|\u8D1F\u8D23|\u5904\u7406|\u8DDF\u8FDB|\u5B8C\u6210)?`), " ");
+    }
+  }
+  const dueHit = DUE_RE.exec(raw);
+  const startHit = START_RE.exec(raw);
+  title = title.replace(/\s{2,}/g, " ").trim().replace(LEAD_CMD, "").replace(/^(去|来|做|负责)/, "");
+  return {
+    title: stripDatePhrases(title).slice(0, 80),
+    assignee,
+    due: dueHit ? (dueHit[1] || dueHit[2] || "").trim() : "",
+    start: startHit ? startHit[1].trim() : "",
+    dept: "",
+    project: "",
+    standard: ""
+  };
+}
+function splitNames(said) {
+  return String(said || "").split(/\s*(?:和|与|以及|及|跟|、|,|，|&|\band\b)\s*/i).map((x) => x.trim()).filter(Boolean);
+}
+function cleanTitle(title, message, fallback) {
+  const t = guardNumbers(String(title || "").trim(), allowedNumbers([message])).text.trim().slice(0, 80);
+  return t || fallback;
+}
+var pad22 = (x) => String(x).padStart(2, "0");
+var ymdOf = (ms) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad22(d.getMonth() + 1)}-${pad22(d.getDate())}`;
+};
+function ymdAfter(now, days) {
+  const d = new Date(now);
+  return ymdOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime());
+}
+var addDays2 = (ymd2, n) => {
+  const [y, m, d] = ymd2.split("-").map(Number);
+  return ymdOf(new Date(y, m - 1, d + n).getTime());
+};
+var DEFAULT_DUE_DAYS = 7;
+function dayOf(words, now) {
+  const w = toHalfWidth(String(words || "")).trim().toLowerCase();
+  if (!w) return "";
+  const base = new Date(now);
+  const y = base.getFullYear();
+  const mo = base.getMonth();
+  const idx = (base.getDay() + 6) % 7;
+  if (/下个?月(底|末)|end of next month/.test(w)) return ymdOf(new Date(y, mo + 2, 0).getTime());
+  if (/月(底|末)|end of (the |this )?month/.test(w)) return ymdOf(new Date(y, mo + 1, 0).getTime());
+  if (/年(底|末)/.test(w)) return ymdOf(new Date(y, 11, 31).getTime());
+  if (/下个?周末/.test(w)) return ymdOf(new Date(y, mo, base.getDate() + (6 - idx) + 7).getTime());
+  if (/周末|this weekend/.test(w)) return ymdOf(new Date(y, mo, base.getDate() + (6 - idx)).getTime());
+  const p = parseTimePhrase(w, now);
+  return p?.dayGiven ? ymdOf(p.time) : "";
+}
+function taskDates(i) {
+  const today = ymdAfter(i.now, 0);
+  const msg = toHalfWidth(String(i.message || ""));
+  const scan = i.scan !== false;
+  const startHit = START_RE.exec(msg);
+  const startWords = i.start || (startHit ? startHit[1] : "");
+  const start = dayOf(startWords, i.now);
+  const dueHit = DUE_RE.exec(msg);
+  const dueWords = i.due || (scan && dueHit ? dueHit[1] || dueHit[2] || "" : "");
+  let due = dayOf(dueWords, i.now);
+  if (due && start && due === start && !dueHit) due = "";
+  if (due && start && due < start && /^(周|星期|礼拜)\s*[一二三四五六日天1-7]$/.test(dueWords.trim())) {
+    while (due < start) due = addDays2(due, 7);
+  }
+  const later = !!start && start > today;
+  const fallback = later ? addDays2(start, DEFAULT_DUE_DAYS) : ymdAfter(i.now, DEFAULT_DUE_DAYS);
+  const startNote = start ? (0, import_i18n13.t)("\u300C{w}\u300D\u5F53\u4F5C\u5F00\u59CB\u65E5\u671F\uFF08{d}\uFF09\uFF1B", { w: startWords.trim(), d: start }) : "";
+  if (!due) {
+    return {
+      due: fallback,
+      start,
+      hint: startNote + (later ? (0, import_i18n13.t)("\u6CA1\u8BF4\u622A\u6B62\u65E5\u671F\uFF0C\u5148\u6309\u5F00\u59CB\u540E\u4E00\u5468\uFF08{d}\uFF09\u586B\u7684\uFF0C\u8BF7\u6838\u5BF9", { d: fallback }) : (0, import_i18n13.t)("\u6CA1\u8BF4\u622A\u6B62\u65E5\u671F\uFF0C\u5148\u6309\u4E00\u5468\u540E\uFF08{d}\uFF09\u586B\u7684\uFF0C\u8BF7\u6838\u5BF9", { d: fallback }))
+    };
+  }
+  if (due < today) return { due: fallback, start, hint: startNote + (0, import_i18n13.t)("\u8BF4\u7684\u622A\u6B62\u65E5\u671F {a} \u5DF2\u7ECF\u8FC7\u4E86\uFF0C\u5148\u6309\u4E00\u5468\u540E\uFF08{d}\uFF09\u586B\u7684\uFF0C\u8BF7\u6838\u5BF9", { a: due, d: fallback }) };
+  if (start && due < start) return { due, start, hint: (0, import_i18n13.t)("\u622A\u6B62\u65E5\u671F {a} \u65E9\u4E8E\u5F00\u59CB\u65E5\u671F {b}\uFF0C\u8BF7\u6838\u5BF9", { a: due, b: start }) };
+  return { due, start, hint: "" };
+}
+function matchDept(said, depts) {
+  const x = String(said || "").replace(/\s+/g, "").trim();
+  if (!x) return null;
+  const bare = (v) => v.replace(/\s+/g, "").replace(/(部门|部|中心|组|科|处|室)$/, "").toLowerCase();
+  let hit = depts.filter((d) => d.name.replace(/\s+/g, "") === x);
+  if (!hit.length && bare(x)) hit = depts.filter((d) => bare(d.name) === bare(x));
+  if (!hit.length && Array.from(bare(x)).length >= 2) hit = depts.filter((d) => {
+    const n = bare(d.name);
+    return Array.from(n).length >= 2 && (n.includes(bare(x)) || bare(x).includes(n));
+  });
+  return hit.length === 1 ? hit[0].id : null;
+}
+function matchPerson(said, people, meId) {
+  const x = String(said || "").trim();
+  if (!x) return { id: null, ambiguous: false };
+  const r = matchPersonExact(x, people, meId);
+  if (r.id || r.ambiguous) return r;
+  if (/^[a-z0-9._-]+$/i.test(x)) {
+    const low = x.toLowerCase();
+    const hit = people.filter((p) => p.id.toLowerCase() === low || (p.wecomUserId || "").toLowerCase() === low);
+    if (hit.length === 1) return { id: hit[0].id, ambiguous: false };
+  }
+  return r;
+}
+function changeTarget(text) {
+  const t = String(text || "");
+  if (/(截止|期限|延期|推迟|延后|往后|提前|日期|时间|天|周|月|\bdeadline\b|\bdue\b|\bpostpone\b)/i.test(t)) return "time";
+  if (/(标准|要求|验收|交付物|\brequirement)/i.test(t)) return "requirement";
+  return "content";
+}
+function quotedNames(message) {
+  return [...String(message || "").matchAll(/[「“"『]([^」”"』]{2,60})[」”"』]/g)].map((m) => m[1].trim()).filter(Boolean);
+}
+var POINTING = /(这个|这场|这次|这项|这条|这一?个|该(任务|会议|会|项目)|此(任务|会议|会|项目)|本(任务|会议|场会|项目)|当前|它|\bthis\b|\bthat\b|\bit\b|\bcurrent\b)/i;
+var OBJ_NOUN = {
+  task: /(任务|待办|\btasks?\b|\btodos?\b)/gi,
+  meeting: /(会议|会|\bmeetings?\b)/gi,
+  project: /(项目|\bprojects?\b)/gi
+};
+var PH_TAIL = /(?:那个|这个|那场|这场|这次|那次|这条|那条|这项|那项|该|此|它|这|那|的|个|场|条|项|一下|一个|一场)+$/;
+var PH_HEAD = /^(?:请你?|麻烦你?|帮我|帮忙|你帮我|给我|把|将|我要|我想|就是|也就是|那就|就|直接|这个|这场|这次|这项|这条|那个|那场|该|此|当前|本场|本次|删除|删掉|删了|删去|取消|作废|重试|重新处理|重跑|再处理|结项|关闭|接收|接下|接了|领了|更新|标记|完成|做完|开始|移出|拉进|指派|改派|转派|生成|发起|看看|我的|你的|自己的|一下)+/;
+var PH_STOP_EN = /* @__PURE__ */ new Set(["the", "this", "that", "my", "a", "an", "it", "delete", "remove", "cancel", "retry", "reprocess", "close", "mark", "update", "accept", "assign", "reassign", "move", "please", "for", "of", "to", "current", "set", "change"]);
+function objectPhrase(message, kind) {
+  return objectPhraseSaid(message, kind).core;
+}
+function objectPhraseSaid(message, kind) {
+  const t = toHalfWidth(String(message || ""));
+  const re = new RegExp(OBJ_NOUN[kind].source, "gi");
+  let m;
+  while (m = re.exec(t)) {
+    const before = t.slice(0, m.index);
+    if (/^[a-z]/i.test(m[0])) {
+      const words = before.trim().split(/\s+/).slice(-4).map((w) => w.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff-]/g, ""));
+      let k = words.length;
+      while (k > 0 && words[k - 1] && !PH_STOP_EN.has(words[k - 1])) k--;
+      const own = words.slice(k).filter(Boolean).join(" ");
+      if (own) return { core: own, said: `${own} ${m[0]}` };
+      continue;
+    }
+    let p = before.slice(before.search(/[^\s,，。.;；:：!！?？、"'“”「」『』]*$/));
+    for (let k = 0; k < 3; k++) p = p.replace(PH_TAIL, "").replace(PH_HEAD, "");
+    if (Array.from(p).length >= 2 && /[\u4e00-\u9fffA-Za-z]/.test(p)) return { core: p, said: p + m[0] };
+  }
+  return { core: "", said: "" };
+}
+var cjkCount = (x) => (x.match(/[\u4e00-\u9fff]/g) || []).length;
+var distinctive = (x) => cjkCount(x) >= 4 || x.replace(/[\u4e00-\u9fff]/g, "").length >= 6;
+function distinctiveOverlap(message, name, exclude = "") {
+  const norm3 = (x) => toHalfWidth(String(x || "")).replace(/\s+/g, "").toLowerCase();
+  const a = norm3(message);
+  const b = norm3(name);
+  const ex = norm3(exclude);
+  if (!a || !b) return "";
+  let best = "";
+  let prev = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = new Array(b.length + 1).fill(0);
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] !== b[j - 1]) continue;
+      cur[j] = prev[j - 1] + 1;
+      if (cur[j] <= best.length) continue;
+      for (let L = cur[j]; L > best.length; L--) {
+        const sub = b.slice(j - L, j);
+        if (!distinctive(sub)) break;
+        if (!ex || !ex.includes(sub)) {
+          best = sub;
+          break;
+        }
+      }
+    }
+    prev = cur;
+  }
+  return best;
+}
+function phraseFits(phrase, name) {
+  const p = toHalfWidth(phrase).replace(/\s+/g, "").toLowerCase();
+  const n = toHalfWidth(name).replace(/\s+/g, "").toLowerCase();
+  if (!p || !n) return false;
+  if (n.includes(p)) return true;
+  let best = 0;
+  for (let i = 0; i < p.length; i++) for (let j = i + best + 1; j <= p.length; j++) {
+    if (n.includes(p.slice(i, j))) best = j - i;
+    else break;
+  }
+  return best >= Math.max(2, Math.ceil(Array.from(p).length * 0.6));
+}
+function namedInMessage(message, list, nameOf, focusedName = "") {
+  const t = String(message || "").replace(/\s+/g, "");
+  const pointing = /(这个|这场|这次|这项|这条|该|此|当前|本场|\bthis\b|\bcurrent\b)/i.test(String(message || ""));
+  const f = focusedName.replace(/\s+/g, "");
+  const hit = list.filter((x) => {
+    const n = nameOf(x).replace(/\s+/g, "");
+    if (Array.from(n).length < 2 || !t.includes(n)) return false;
+    return !(pointing && f && n !== f && f.includes(n));
+  });
+  const len = (x) => nameOf(x).replace(/\s+/g, "").length;
+  return hit.filter((x) => !hit.some((y) => y !== x && len(y) > len(x) && nameOf(y).replace(/\s+/g, "").includes(nameOf(x).replace(/\s+/g, ""))));
+}
+var CN_NUM = { \u4E00: 1, \u4E8C: 2, \u4E24: 2, \u4E09: 3, \u56DB: 4, \u4E94: 5, \u516D: 6, \u4E03: 7, \u516B: 8, \u4E5D: 9, \u5341: 10 };
+function smallNum(x) {
+  if (/^\d+$/.test(x)) return Number(x);
+  if (x === "\u5341") return 10;
+  if (/^十[一二三四五六七八九]$/.test(x)) return 10 + (CN_NUM[x[1]] ?? 0);
+  if (/^[一二两三四五六七八九]十[一二三四五六七八九]?$/.test(x)) return (CN_NUM[x[0]] ?? 0) * 10 + (x[2] ? CN_NUM[x[2]] ?? 0 : 0);
+  return CN_NUM[x] ?? null;
+}
+var MOVED_TO = new RegExp(String.raw`(?:推迟|延期|延后|顺延|延|改|提前|挪|调整|调|放)\s*(?:到|至)\s*(${DATE_SRC})`, "i");
+function movedToDay(message, now) {
+  const m = MOVED_TO.exec(toHalfWidth(String(message || "")));
+  return m ? dayOf(m[1], now) : "";
+}
+var MEMBER_REMOVE = /(移出|移除|踢出|去掉|删掉|删除|拿掉|退出|撤出|剔除|\bremove\b|\bkick\b)/i;
+var MEMBER_ADD = /(拉进|拉入|拉到|加入|加进|加到|加上|添加|邀请|进来|加|\badd\b|\binvite\b)/i;
+function membersSaid(message, people, skip = "") {
+  const clauses = toHalfWidth(String(message || "")).split(/[,;.!?，；。！？、\n]|然后|并且|而且|同时|另外|再|\band then\b|\bthen\b/i).map((x) => x.trim()).filter(Boolean);
+  const rows = clauses.map((c) => {
+    const d = peopleSaidDetail(c, people, skip);
+    return { verb: MEMBER_REMOVE.test(c) ? "remove" : MEMBER_ADD.test(c) ? "add" : null, names: [...d.hits.map((p) => p.name), ...d.near.map((x) => x.said)] };
+  });
+  const add = [];
+  const remove = [];
+  rows.forEach((r, k) => {
+    const verb = r.verb ?? rows.slice(k + 1).find((x) => x.verb)?.verb ?? rows.slice(0, k).reverse().find((x) => x.verb)?.verb ?? "add";
+    for (const n of r.names) (verb === "remove" ? remove : add).push(n);
+  });
+  return { add: [...new Set(add)], remove: [...new Set(remove)] };
+}
+function shiftedDue(message, base) {
+  const t = toHalfWidth(String(message || ""));
+  const m = /(推迟|延期|延后|往后|顺延|晚|提前|往前|早)\s*(\d{1,3}|[一二两三四五六七八九十]{1,3})\s*(个)?\s*(天|日|周|星期|礼拜|个月|月)/.exec(t);
+  if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(base)) return "";
+  const n = smallNum(m[2]);
+  if (!n) return "";
+  const unit3 = m[4];
+  const sign = /^(提前|往前|早)$/.test(m[1]) ? -1 : 1;
+  const [y, mo, d] = base.split("-").map(Number);
+  const dt = /月/.test(unit3) ? new Date(y, mo - 1 + sign * n, d) : new Date(y, mo - 1, d + sign * n * (/^(周|星期|礼拜)$/.test(unit3) ? 7 : 1));
+  return ymdOf(dt.getTime());
+}
+function reasonOf(message) {
+  const m = /(因为|由于|原因是|原因：|原因:|理由是)\s*(.+)$/.exec(String(message || "").trim());
+  return m ? m[2].replace(/[。.！!]+$/, "").trim().slice(0, 500) : "";
+}
+function projectNameFallback(message) {
+  const t = String(message || "").replace(/\s+/g, " ").trim();
+  const q = /[「“"『]([^」”"』]{2,60})[」”"』]/.exec(t);
+  if (q) return q[1].trim();
+  const named = /(叫做?|名为|名叫|名字是|名称是|命名为)\s*([^，,。;；]{2,60})/.exec(t);
+  const raw = named ? named[2] : t.replace(/^(请|麻烦|帮我|帮忙|你帮我|给我)?\s*(新建|创建|新增|建立|建|添加|加|开)\s*(一个|个)?\s*(新的?)?\s*/, "").split(/[，,。;；]/)[0];
+  return raw.replace(/^(项目)\s*[:：]?\s*/, "").replace(/的?项目$/, "").trim().slice(0, 100);
+}
+function peopleSaidDetail(message, people, skip = "") {
+  let t = String(message || "").replace(/\s+/g, "");
+  const k = String(skip || "").replace(/\s+/g, "");
+  if (k) t = t.split(k).join(" ");
+  return namesInText(t, people);
+}
+
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
 var ROUTE_TIMEOUT_MS = 3e4;
 var LONG_TIMEOUT_MS2 = 9e4;
 var TRANSCRIPT_MAX_EDITS = 40;
@@ -13478,8 +14023,8 @@ async function askJson2(llm, prompt, timeoutMs) {
 }
 function textOf2(v, max, keepLines = false) {
   if (typeof v !== "string") return "";
-  const s = keepLines ? v.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim() : v.replace(/\s+/g, " ").trim();
-  return s.slice(0, max);
+  const s2 = keepLines ? v.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim() : v.replace(/\s+/g, " ").trim();
+  return s2.slice(0, max);
 }
 var uniq2 = (xs) => [...new Set(xs)];
 var TOOL_SPECS = {
@@ -13497,39 +14042,98 @@ var TOOL_SPECS = {
   approve_minutes: { name: "approve_minutes", use: "approve (final review) the minutes of the meeting the user is looking at, which locks and finalizes them." },
   review_progress: { name: "review_progress", use: "approve or reject the progress update waiting for review on the task the user is looking at.", args: '{ "decision": "approve" | "reject", "reason": <why, when rejecting; "" if the user did not say> }' },
   handle_objection: { name: "handle_objection", use: "handle the open objection on the task the user is looking at (see the objection in the context).", args: `{ "decision": <one of the decisions listed for the objection in the context>, "note": <the user's comment or reason; "" if none> }` },
-  link_task: { name: "link_task", use: "change which project or meeting the task the user is looking at belongs to.", args: '{ "project": <project ref P1 \u2026, "" = no project, omit = keep>, "meeting": <meeting ref M1 \u2026, "" = no meeting, omit = keep> }' }
+  link_task: { name: "link_task", use: "change which project or meeting the task the user is looking at belongs to.", args: '{ "project": <project ref P1 \u2026, "" = no project, omit = keep>, "meeting": <meeting ref M1 \u2026, "" = no meeting, omit = keep> }' },
+  // 2.13.0：建任务 / 会议 / 项目（哪个页签都能用）；按名字办这个人能处理的任务 / 会议 / 项目。参数只要原话里的词，换算和对人由代码做
+  create_task: {
+    name: "create_task",
+    use: "create a new task and send it to someone (any page; the user does not need to be looking at anything). Not for questions about how to create tasks, and not for adding an item to an execution plan the user is editing (that is revise_plan).",
+    args: `{ "title": <what to do, in the user's own words, without the person and the deadline>, "assignee": <who should do it, the name(s) exactly as the user said them; "" if not said>, "due": <the deadline words exactly as said, e.g. "by Friday"; "" if no deadline was said - a date that is part of the work itself ("today's minutes") or when the work starts is not a deadline>, "start": <the start-date words as said, e.g. "from next Monday"; "" if not said>, "dept": <department name as said; "" if not said>, "project": <project name as said; "" if not said>, "standard": <deliverable / acceptance criteria as said; "" if not said> }`
+  },
+  create_meeting: { name: "create_meeting", use: "create (schedule) a new meeting." },
+  create_project: {
+    name: "create_project",
+    use: "create a new project.",
+    args: '{ "name": <project name as said>, "owner": <owner name as said; "" = the user>, "members": [<member names as said>], "desc": <description as said; ""> }'
+  },
+  assign_task: { name: "assign_task", use: "hand an existing task over to another person (reassign it).", args: `{ "task": <task ref TK1 \u2026>, "to": <the person's name exactly as the user said it>, "note": <a note for the person, as said; ""> }` },
+  accept_task: { name: "accept_task", use: "accept a task that was sent to the user.", args: '{ "task": <task ref TK1 \u2026> }' },
+  update_progress: { name: "update_progress", use: "report progress on, or mark complete, a task the user is doing.", args: '{ "task": <task ref TK1 \u2026> }' },
+  set_task_start: { name: "set_task_start", use: "change the start date of a task the user owns.", args: '{ "task": <task ref TK1 \u2026>, "start": <the date words as said; "" = clear it> }' },
+  request_change: {
+    name: "request_change",
+    use: "as the person doing a task, ask its owner to change the due date or the content (raise an objection / change request; the owner decides).",
+    args: `{ "task": <task ref TK1 \u2026>, "due": <the new due-date words as said; "">, "reason": <why, in the user's words; ""> }`
+  },
+  delete_meeting: { name: "delete_meeting", use: "delete a meeting together with its files, minutes and tasks.", args: '{ "meeting": <meeting ref MG1 \u2026> }' },
+  retry_meeting: { name: "retry_meeting", use: "process again a meeting whose processing failed.", args: '{ "meeting": <meeting ref MG1 \u2026> }' },
+  edit_project_members: { name: "edit_project_members", use: "add or remove members of a project the user owns.", args: '{ "project": <project ref PJ1 \u2026>, "add": [<names as said>], "remove": [<names as said>] }' },
+  close_project: { name: "close_project", use: "start closing (wrapping up) a project the user owns.", args: '{ "project": <project ref PJ1 \u2026> }' },
+  generate_report: { name: "generate_report", use: "generate the progress summary report of a project.", args: '{ "project": <project ref PJ1 \u2026> }' }
 };
-var Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
-var Q_END = /[?？]\s*$|(吗|呢|没有|么)[。.]?\s*$/;
+var ANYWHERE_TOOLS = /* @__PURE__ */ new Set([
+  "create_task",
+  "create_meeting",
+  "create_project",
+  "assign_task",
+  "accept_task",
+  "update_progress",
+  "set_task_start",
+  "request_change",
+  "delete_meeting",
+  "retry_meeting",
+  "edit_project_members",
+  "close_project",
+  "generate_report"
+]);
+var ASK_TOOLS = /* @__PURE__ */ new Set(["ask_meeting", "ask_overall"]);
+var Q_START2 = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
+var Q_END2 = /[?？]\s*$|(吗|呢|没有|么)[。.]?\s*$/;
 function looksLikeQuestion(text) {
   const t = String(text || "").trim();
-  return Q_START.test(t) || Q_END.test(t);
+  return Q_START2.test(t) || Q_END2.test(t);
 }
 var EDIT_VERB = /(改|换成|替换|合并|拆成|拆分|删|去掉|加上|加一|补上|补充|调整|重写|缩短|精简|写短|写长|移到|挪到|\bchange\b|\breplace\b|\bmerge\b|\bsplit\b|\bremove\b|\bdelete\b|\badd\b|\brewrite\b|\bshorten\b|\bmove\b|\brename\b)/i;
+var PLAN_ITEM = /(第\s*[\d一二三四五六七八九十两]+\s*(项|条)|(新增|添加|增加|再加|加|补|添)\s*(一|1)\s*(项|条)|(方案|清单|计划)里)/;
+function explicitEditor(t, has) {
+  if (!EDIT_VERB.test(t)) return null;
+  if (has("revise_transcript") && /(发言|原话|原文|转写|识别|错字|听错|\btranscript\b|\bwording\b|\btypo)/i.test(t)) return "revise_transcript";
+  if (has("revise_minutes") && /(摘要|议题|纪要|\bsummary\b|\btopics?\b|\bminutes\b)/i.test(t)) return "revise_minutes";
+  if (has("revise_plan") && /(任务|方案|部门|截止|完成时间|交付|下发给|\btasks?\b|\bplan\b|\bdue\b)/i.test(t)) return "revise_plan";
+  if (has("revise_summary") && /(报告|总结|章节|\breport\b|\bsection\b)/i.test(t)) return "revise_summary";
+  return null;
+}
 function heuristicTool(message, available) {
   const t = String(message || "").trim();
   const has = (x) => available.includes(x);
   const question = looksLikeQuestion(t);
+  const request = isWriteRequest(t);
   if (!question) {
     if (has("nudge") && /(催|提醒一下|\bnudge\b|\bchase\b|\bremind\b)/i.test(t)) return "nudge";
     if (has("dispatch_plan") && /(下发|派发|确认方案|\bdispatch\b|send (the )?tasks)/i.test(t)) return "dispatch_plan";
     if (has("confirm_speech") && /(确认|没问题|无误|\bconfirm)/i.test(t) && /(发言|我说的|我的话|\bspeech|\bwhat i said)/i.test(t)) return "confirm_speech";
     if (has("approve_minutes") && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return "approve_minutes";
-    if (has("handle_objection") && /(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t)) return "handle_objection";
+    if (has("handle_objection") && (/(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t) || request && saysCancelTask(t))) return "handle_objection";
     if (has("review_progress") && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return "review_progress";
     if (has("plan_support") && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return "plan_support";
     if (has("link_meeting_projects") && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return "link_meeting_projects";
     if (has("link_task") && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return "link_task";
+    if (request) {
+      if (has("revise_plan") && PLAN_ITEM.test(t)) return "revise_plan";
+      const act = heuristicActionTool(t, available);
+      if (act?.startsWith("create_") && CREATE_LEAD.test(t)) return act;
+      const ed = explicitEditor(t, has);
+      if (ed) return ed;
+      if (act) return act;
+    }
     if (EDIT_VERB.test(t)) {
-      if (has("revise_transcript") && /(发言|原话|原文|转写|识别|错字|听错|\btranscript\b|\bwording\b|\btypo)/i.test(t)) return "revise_transcript";
-      if (has("revise_minutes") && /(摘要|议题|纪要|\bsummary\b|\btopics?\b|\bminutes\b)/i.test(t)) return "revise_minutes";
-      if (has("revise_plan") && /(任务|方案|部门|截止|完成时间|交付|下发给|\btasks?\b|\bplan\b|\bdue\b)/i.test(t)) return "revise_plan";
-      if (has("revise_summary") && /(报告|总结|章节|\breport\b|\bsection\b)/i.test(t)) return "revise_summary";
+      const ed = explicitEditor(t, has);
+      if (ed) return ed;
       const editors = ["revise_transcript", "revise_minutes", "revise_plan", "revise_summary"].filter(has);
       if (editors.length === 1) return editors[0];
       if (has("revise_transcript") && literalReplacePair(t)) return "revise_transcript";
     }
   }
+  if (request) return null;
   if (has("ask_overall") && OVERALL_WORDS.test(t) && !THIS_MEETING_WORDS.test(t)) return "ask_overall";
   if (has("ask_meeting")) return "ask_meeting";
   if (has("ask_overall")) return "ask_overall";
@@ -13539,23 +14143,46 @@ var OVERALL_WORDS = /(逾期|超期|延期|待办|待处理|待跟进|我的任�
 var THIS_MEETING_WORDS = /(会上|这场|本场|这次会|本次会|会议上|纪要|发言|谁说|说了什么|决定|决议|定了|\bin the meeting\b|\bthis meeting\b|\bdecided\b)/i;
 async function routeAssist(i) {
   const tools = uniq2(i.tools);
-  const fallback = () => ({ tool: heuristicTool(i.message, tools) ?? "none", args: {}, viaModel: false });
+  const msg = String(i.message || "");
+  const request = isWriteRequest(msg);
+  const fallback = () => ({ tool: heuristicTool(msg, tools) ?? "none", args: {}, viaModel: false });
+  const ask = () => ({ tool: heuristicTool(msg, tools.filter((x) => ASK_TOOLS.has(x))) ?? tools.find((x) => ASK_TOOLS.has(x)) ?? "none", args: {}, viaModel: false });
   if (!tools.length) return { tool: "none", args: {}, viaModel: false };
   if (tools.length === 1) {
-    return { tool: heuristicTool(i.message, tools) ?? tools[0], args: {}, viaModel: false };
+    return { tool: heuristicTool(msg, tools) ?? (request ? "none" : tools[0]), args: {}, viaModel: false };
+  }
+  const here = tools.filter((x) => !ANYWHERE_TOOLS.has(x));
+  if (here.length === 1 && ASK_TOOLS.has(here[0]) && isQuestion(msg) && !mentionsAction(msg)) {
+    return { tool: here[0], args: {}, viaModel: false };
   }
   const j = await askJson2(i.llm, assistRoutePrompt({
     tools: tools.map((x) => TOOL_SPECS[x]),
     context: i.context,
     history: i.history,
-    message: String(i.message || "").slice(0, 500)
+    message: msg.slice(0, 500)
   }), ROUTE_TIMEOUT_MS);
   if (!j) return fallback();
   const tool = String(j.tool ?? "").trim();
   const args = j.args && typeof j.args === "object" && !Array.isArray(j.args) ? j.args : {};
-  if (tool === "none") return { tool: "none", args: {}, viaModel: true };
-  if (tools.includes(tool)) return { tool, args, viaModel: true };
-  return fallback();
+  if (tool === "none") return request ? { tool: "none", args: {}, viaModel: true } : ask();
+  if (!tools.includes(tool)) return fallback();
+  const picked = tool;
+  if (ASK_TOOLS.has(picked)) {
+    if (request) {
+      if (tools.includes("revise_plan") && PLAN_ITEM.test(msg)) return { tool: "revise_plan", args: {}, viaModel: false };
+      const act = heuristicActionTool(msg, tools);
+      if (act?.startsWith("create_")) return { tool: act, args: {}, viaModel: false };
+      if (!act && unsupportedReason(msg)) return { tool: "none", args: {}, viaModel: false };
+    }
+    return { tool: picked, args, viaModel: true };
+  }
+  if (ANYWHERE_TOOLS.has(picked) && !request && isQuestion(msg)) return ask();
+  if (ANYWHERE_TOOLS.has(picked) && tools.includes("revise_plan") && PLAN_ITEM.test(msg)) return { tool: "revise_plan", args: {}, viaModel: false };
+  if (ANYWHERE_TOOLS.has(picked) && !picked.startsWith("create_") && request) {
+    const ed = explicitEditor(msg, (x) => tools.includes(x));
+    if (ed && ed !== "revise_plan") return { tool: ed, args: {}, viaModel: false };
+  }
+  return { tool: picked, args, viaModel: true };
 }
 var REJECT_WORDS = /(驳回|退回|不通过|不同意|不批|打回|\breject|\bdecline|\bdeny)/i;
 var APPROVE_WORDS = /(通过|批准|同意|可以|没问题|\bapprove|\baccept\b|\bok\b)/i;
@@ -13575,8 +14202,10 @@ var OBJECTION_DECISIONS = {
 function objectionDecision(message, stage, args) {
   const allowed = OBJECTION_DECISIONS[stage];
   const d = String(args.decision ?? "").trim().toLowerCase();
-  if (allowed.includes(d)) return d;
   const t = String(message || "");
+  const cancel = stage !== "dept_reply" && saysCancelTask(t);
+  if (cancel) return "cancel";
+  if (allowed.includes(d)) return d;
   if (stage === "review") {
     if (REJECT_WORDS.test(t)) return "reject";
     if (/(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i.test(t)) return "adopt";
@@ -13591,12 +14220,12 @@ function objectionDecision(message, stage, args) {
 }
 function refOf(raw, prefix, map) {
   if (raw === null || raw === void 0) return null;
-  let s = String(raw).trim().toUpperCase();
-  if (/^\d+$/.test(s)) s = `${prefix}${s}`;
-  return map.get(s) ?? null;
+  let s2 = String(raw).trim().toUpperCase();
+  if (/^\d+$/.test(s2)) s2 = `${prefix}${s2}`;
+  return map.get(s2) ?? null;
 }
 var QUOTE_RE = /^[「『“"'‘【《\s]+|[」』”"'’】》\s]+$/g;
-var unquote = (s) => s.replace(QUOTE_RE, "").trim();
+var unquote = (s2) => s2.replace(QUOTE_RE, "").trim();
 function literalReplacePair(instruction) {
   const t = String(instruction || "").trim().replace(/[。！!；;]+$/, "");
   const pats = [
@@ -13621,17 +14250,17 @@ function literalReplace(segs, from, to) {
 }
 async function reviseTranscript(i) {
   const instruction = String(i.instruction || "").trim().slice(0, 500);
-  if (!instruction) return { reply: (0, import_i18n13.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"), edits: [], skipped: [], unsupported: true };
-  if (!i.segs.length) return { reply: (0, import_i18n13.t)("\u6CA1\u6709\u4F60\u80FD\u4FEE\u6539\u7684\u53D1\u8A00"), edits: [], skipped: [], unsupported: true };
+  if (!instruction) return { reply: (0, import_i18n14.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"), edits: [], skipped: [], unsupported: true };
+  if (!i.segs.length) return { reply: (0, import_i18n14.t)("\u6CA1\u6709\u4F60\u80FD\u4FEE\u6539\u7684\u53D1\u8A00"), edits: [], skipped: [], unsupported: true };
   const pair = literalReplacePair(instruction);
   if (pair) {
     const edits2 = literalReplace(i.segs, pair.from, pair.to).slice(0, TRANSCRIPT_MAX_EDITS);
     if (edits2.length) {
       const total = literalReplace(i.segs, pair.from, pair.to).length;
       return {
-        reply: (0, import_i18n13.t)("\u628A\u300C{from}\u300D\u6539\u6210\u4E86\u300C{to}\u300D\uFF0C\u5171 {n} \u6BB5\u3002", { from: pair.from, to: pair.to, n: edits2.length }),
+        reply: (0, import_i18n14.t)("\u628A\u300C{from}\u300D\u6539\u6210\u4E86\u300C{to}\u300D\uFF0C\u5171 {n} \u6BB5\u3002", { from: pair.from, to: pair.to, n: edits2.length }),
         edits: edits2,
-        skipped: total > edits2.length ? [(0, import_i18n13.t)("\u8FD8\u6709 {n} \u6BB5\u4E5F\u6709\u300C{from}\u300D\uFF0C\u4E00\u6B21\u6700\u591A\u6539 {max} \u6BB5\uFF0C\u5E94\u7528\u540E\u518D\u8BF4\u4E00\u6B21", { n: total - edits2.length, from: pair.from, max: TRANSCRIPT_MAX_EDITS })] : []
+        skipped: total > edits2.length ? [(0, import_i18n14.t)("\u8FD8\u6709 {n} \u6BB5\u4E5F\u6709\u300C{from}\u300D\uFF0C\u4E00\u6B21\u6700\u591A\u6539 {max} \u6BB5\uFF0C\u5E94\u7528\u540E\u518D\u8BF4\u4E00\u6B21", { n: total - edits2.length, from: pair.from, max: TRANSCRIPT_MAX_EDITS })] : []
       };
     }
   }
@@ -13647,33 +14276,33 @@ async function reviseTranscript(i) {
   const history = i.history.map((h) => `Q: ${h.q}
 A: ${h.a}`).join("\n");
   const j = await askJson2(i.llm, transcriptRevisePrompt({ meeting: i.meeting, transcript, history, instruction }), LONG_TIMEOUT_MS2);
-  if (!j) throw new Error((0, import_i18n13.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
+  if (!j) throw new Error((0, import_i18n14.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
   const reply = textOf2(j.reply, 300);
-  if (j.unsupported === true) return { reply: reply || (0, import_i18n13.t)("\u8FD9\u53E5\u8BDD\u4E0D\u662F\u5728\u6539\u53D1\u8A00\u7684\u6587\u5B57"), edits: [], skipped: [], unsupported: true };
+  if (j.unsupported === true) return { reply: reply || (0, import_i18n14.t)("\u8FD9\u53E5\u8BDD\u4E0D\u662F\u5728\u6539\u53D1\u8A00\u7684\u6587\u5B57"), edits: [], skipped: [], unsupported: true };
   const skipped = [];
   const out = /* @__PURE__ */ new Map();
   for (const e of Array.isArray(j.edits) ? j.edits : []) {
     const n = Number(String(e?.seg ?? "").replace(/^#/, ""));
     const g = Number.isInteger(n) && n >= 1 && n <= shown.length ? shown[n - 1] : null;
     if (!g) {
-      skipped.push((0, import_i18n13.t)("\u7B2C {n} \u6BB5\u4E0D\u5728\u4F60\u80FD\u6539\u7684\u53D1\u8A00\u91CC\uFF0C\u6CA1\u6539", { n: String(e?.seg ?? "?") }));
+      skipped.push((0, import_i18n14.t)("\u7B2C {n} \u6BB5\u4E0D\u5728\u4F60\u80FD\u6539\u7684\u53D1\u8A00\u91CC\uFF0C\u6CA1\u6539", { n: String(e?.seg ?? "?") }));
       continue;
     }
     const text = typeof e?.text === "string" ? e.text.trim() : "";
     if (!text) {
-      skipped.push((0, import_i18n13.t)("{who} {at} \u8FD9\u6BB5\u6539\u5B8C\u662F\u7A7A\u7684\uFF0C\u6CA1\u6539", { who: g.speakerName, at: fmtClock(g.start) }));
+      skipped.push((0, import_i18n14.t)("{who} {at} \u8FD9\u6BB5\u6539\u5B8C\u662F\u7A7A\u7684\uFF0C\u6CA1\u6539", { who: g.speakerName, at: fmtClock(g.start) }));
       continue;
     }
     if (text.length > SEG_MAX) {
-      skipped.push((0, import_i18n13.t)("{who} {at} \u8FD9\u6BB5\u6539\u5B8C\u592A\u957F\uFF0C\u6CA1\u6539", { who: g.speakerName, at: fmtClock(g.start) }));
+      skipped.push((0, import_i18n14.t)("{who} {at} \u8FD9\u6BB5\u6539\u5B8C\u592A\u957F\uFF0C\u6CA1\u6539", { who: g.speakerName, at: fmtClock(g.start) }));
       continue;
     }
     if (text === g.text.trim()) continue;
     out.set(g.id, text);
   }
   const edits = [...out].slice(0, TRANSCRIPT_MAX_EDITS).map(([segmentId, text]) => ({ segmentId, text }));
-  if (!edits.length) return { reply: reply && !skipped.length ? reply : (0, import_i18n13.t)("\u6CA1\u6709\u627E\u5230\u8981\u6539\u7684\u5730\u65B9"), edits: [], skipped };
-  return { reply: reply || (0, import_i18n13.t)("\u6539\u4E86 {n} \u6BB5\u53D1\u8A00\u3002", { n: edits.length }), edits, skipped };
+  if (!edits.length) return { reply: reply && !skipped.length ? reply : (0, import_i18n14.t)("\u6CA1\u6709\u627E\u5230\u8981\u6539\u7684\u5730\u65B9"), edits: [], skipped };
+  return { reply: reply || (0, import_i18n14.t)("\u6539\u4E86 {n} \u6BB5\u53D1\u8A00\u3002", { n: edits.length }), edits, skipped };
 }
 function overallFacts(i, o = {}) {
   const refs = /* @__PURE__ */ new Map();
@@ -13713,7 +14342,7 @@ async function answerOverall(i) {
   const question = String(i.question || "").trim().slice(0, 500);
   const allowed = allowedNumbers(i.facts.text, { strict: true });
   let j = await askJson2(i.llm, overallAskPrompt({ facts: i.facts.text, question, history: i.history }), LONG_TIMEOUT_MS2);
-  if (!j) throw new Error((0, import_i18n13.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
+  if (!j) throw new Error((0, import_i18n14.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
   let answer = textOf2(j.answer, 1500, true);
   let bad = unverified(answer, allowed);
   if (bad.length) {
@@ -13727,21 +14356,21 @@ async function answerOverall(i) {
   }
   if (bad.length) {
     const kept = guardNumbers(answer, allowed).text;
-    const note = (0, import_i18n13.t)("\uFF08\u90E8\u5206\u6570\u5B57\u65E0\u6CD5\u6838\u5BF9\uFF0C\u5DF2\u7701\u7565\uFF09");
+    const note = (0, import_i18n14.t)("\uFF08\u90E8\u5206\u6570\u5B57\u65E0\u6CD5\u6838\u5BF9\uFF0C\u5DF2\u7701\u7565\uFF09");
     answer = kept ? `${kept}${note}` : note;
   }
-  if (j.noAnswer === true) return { answer: answer || (0, import_i18n13.t)("\u6CA1\u6709\u627E\u5230\u76F8\u5173\u5185\u5BB9"), links: [], noAnswer: true };
-  if (!answer) return { answer: (0, import_i18n13.t)("\u6CA1\u80FD\u56DE\u7B54\u8FD9\u4E2A\u95EE\u9898\uFF0C\u6362\u4E2A\u95EE\u6CD5\u8BD5\u8BD5"), links: [], noAnswer: true };
+  if (j.noAnswer === true) return { answer: answer || (0, import_i18n14.t)("\u6CA1\u6709\u627E\u5230\u76F8\u5173\u5185\u5BB9"), links: [], noAnswer: true };
+  if (!answer) return { answer: (0, import_i18n14.t)("\u6CA1\u80FD\u56DE\u7B54\u8FD9\u4E2A\u95EE\u9898\uFF0C\u6362\u4E2A\u95EE\u6CD5\u8BD5\u8BD5"), links: [], noAnswer: true };
   const links = uniq2((Array.isArray(j.refs) ? j.refs : []).map((x) => String(x ?? "").trim().toUpperCase())).map((r) => i.facts.refs.get(r)).filter((x) => !!x).slice(0, 12);
   return { answer, links };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
-var import_i18n17 = require("npm:@totalclaw/i18n");
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+var import_i18n18 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
 var import_node_crypto2 = require("node:crypto");
-var import_i18n14 = require("npm:@totalclaw/i18n");
+var import_i18n15 = require("npm:@totalclaw/i18n");
 var import_userFacingError3 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var AIBOT_WS_URL = "wss://openws.work.weixin.qq.com";
 var HEARTBEAT_MS = 3e4;
@@ -13752,21 +14381,21 @@ var AIBOT_MARKDOWN_MAX_BYTES = 2e4;
 function aibotErrorText(errcode, errmsg = "") {
   switch (errcode) {
     case 846609:
-      return (0, import_i18n14.t)("\u673A\u5668\u4EBA\u7684\u8FDE\u63A5\u5DF2\u5931\u6548\uFF0C\u6B63\u5728\u91CD\u8FDE\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
+      return (0, import_i18n15.t)("\u673A\u5668\u4EBA\u7684\u8FDE\u63A5\u5DF2\u5931\u6548\uFF0C\u6B63\u5728\u91CD\u8FDE\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
     case 45009:
     case 45033:
-      return (0, import_i18n14.t)("\u53D1\u5F97\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u4F1A\u8BDD\u6BCF\u5206\u949F\u6700\u591A 30 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
+      return (0, import_i18n15.t)("\u53D1\u5F97\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u4F1A\u8BDD\u6BCF\u5206\u949F\u6700\u591A 30 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
     case -2:
-      return (0, import_i18n14.t)("\u7B49\u4F01\u4E1A\u5FAE\u4FE1\u56DE\u6267\u8D85\u65F6\uFF0C\u6D88\u606F\u53EF\u80FD\u6CA1\u53D1\u51FA\u53BB");
+      return (0, import_i18n15.t)("\u7B49\u4F01\u4E1A\u5FAE\u4FE1\u56DE\u6267\u8D85\u65F6\uFF0C\u6D88\u606F\u53EF\u80FD\u6CA1\u53D1\u51FA\u53BB");
     default:
-      return (0, import_i18n14.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
+      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
   }
 }
-var utf8Bytes = (s) => Buffer.byteLength(s, "utf8");
-function clip(s, max) {
-  if (utf8Bytes(s) <= max) return s;
+var utf8Bytes = (s2) => Buffer.byteLength(s2, "utf8");
+function clip(s2, max) {
+  if (utf8Bytes(s2) <= max) return s2;
   let out = "";
-  for (const c of Array.from(s)) {
+  for (const c of Array.from(s2)) {
     if (utf8Bytes(out + c) + 3 > max) break;
     out += c;
   }
@@ -13809,7 +14438,7 @@ var WecomAiBot = class {
   stop() {
     this.stopped = true;
     this.clearTimers();
-    this.failPending((0, import_i18n14.t)("\u673A\u5668\u4EBA\u8FDE\u63A5\u5DF2\u5173\u95ED"));
+    this.failPending((0, import_i18n15.t)("\u673A\u5668\u4EBA\u8FDE\u63A5\u5DF2\u5173\u95ED"));
     const ws = this.ws;
     this.ws = null;
     try {
@@ -13818,11 +14447,11 @@ var WecomAiBot = class {
     }
     this.setState("off");
   }
-  setState(s, error = "") {
-    this.stateValue = s;
+  setState(s2, error = "") {
+    this.stateValue = s2;
     this.errorValue = error;
     try {
-      this.o.onState?.(s, error || void 0);
+      this.o.onState?.(s2, error || void 0);
     } catch {
     }
   }
@@ -13857,7 +14486,7 @@ var WecomAiBot = class {
     try {
       ws = this.o.createSocket ? this.o.createSocket(AIBOT_WS_URL) : defaultSocket(AIBOT_WS_URL);
     } catch (e) {
-      this.scheduleReconnect((0, import_i18n14.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF1A{p0}", { p0: (0, import_userFacingError3.userFacingError)(e, (0, import_i18n14.t)("\u8FDE\u63A5\u5931\u8D25")) }));
+      this.scheduleReconnect((0, import_i18n15.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF1A{p0}", { p0: (0, import_userFacingError3.userFacingError)(e, (0, import_i18n15.t)("\u8FDE\u63A5\u5931\u8D25")) }));
       return;
     }
     this.ws = ws;
@@ -13865,7 +14494,7 @@ var WecomAiBot = class {
       if (this.ws !== ws) return;
       this.rawSend({ cmd: "aibot_subscribe", headers: { req_id: this.rid("aibot_subscribe") }, body: { bot_id: this.o.botId, secret: this.o.secret } });
       this.authTimer = setTimeout(() => {
-        if (this.ws === ws && this.stateValue === "connecting") this.dropAndRetry((0, import_i18n14.t)("\u9274\u6743\u8D85\u65F6"));
+        if (this.ws === ws && this.stateValue === "connecting") this.dropAndRetry((0, import_i18n15.t)("\u9274\u6743\u8D85\u65F6"));
       }, AUTH_TIMEOUT_MS);
     });
     ws.on("message", (data) => {
@@ -13877,9 +14506,9 @@ var WecomAiBot = class {
     ws.on("close", () => {
       if (this.ws !== ws) return;
       this.ws = null;
-      this.failPending((0, import_i18n14.t)("\u673A\u5668\u4EBA\u8FDE\u63A5\u65AD\u5F00\u4E86\uFF0C\u6D88\u606F\u53EF\u80FD\u6CA1\u53D1\u51FA\u53BB"));
+      this.failPending((0, import_i18n15.t)("\u673A\u5668\u4EBA\u8FDE\u63A5\u65AD\u5F00\u4E86\uFF0C\u6D88\u606F\u53EF\u80FD\u6CA1\u53D1\u51FA\u53BB"));
       if (this.stopped || this.stateValue === "kicked" || this.stateValue === "auth_failed") return;
-      this.scheduleReconnect((0, import_i18n14.t)("\u8FDE\u63A5\u65AD\u5F00\uFF0C\u6B63\u5728\u91CD\u8FDE"));
+      this.scheduleReconnect((0, import_i18n15.t)("\u8FDE\u63A5\u65AD\u5F00\uFF0C\u6B63\u5728\u91CD\u8FDE"));
     });
   }
   dropAndRetry(reason) {
@@ -13922,14 +14551,14 @@ var WecomAiBot = class {
       const eventType = f.cmd === "aibot_event_callback" ? String(b.event?.eventtype || "") : void 0;
       if (eventType === "disconnected_event") {
         this.clearTimers();
-        this.failPending((0, import_i18n14.t)("\u673A\u5668\u4EBA\u5728\u522B\u5904\u8FDE\u4E0A\u4E86"));
+        this.failPending((0, import_i18n15.t)("\u673A\u5668\u4EBA\u5728\u522B\u5904\u8FDE\u4E0A\u4E86"));
         const ws = this.ws;
         this.ws = null;
         try {
           ws?.close();
         } catch {
         }
-        this.setState("kicked", (0, import_i18n14.t)("\u8FD9\u4E2A\u673A\u5668\u4EBA\u5728\u522B\u5904\u4E5F\u8FDE\u4E0A\u4E86\uFF08\u53E6\u4E00\u53F0\u7535\u8111\uFF0C\u6216\u5E94\u7528\u300C\u6D88\u606F\u5E73\u53F0\u300D\u91CC\u914D\u4E86\u540C\u4E00\u4E2A\u673A\u5668\u4EBA\uFF09\u3002\u540C\u4E00\u4E2A\u673A\u5668\u4EBA\u53EA\u80FD\u6709\u4E00\u6761\u8FDE\u63A5\uFF0C\u4F1A\u8BAE\u901A\u77E5\u8BF7\u5355\u72EC\u5EFA\u4E00\u4E2A\u673A\u5668\u4EBA"));
+        this.setState("kicked", (0, import_i18n15.t)("\u8FD9\u4E2A\u673A\u5668\u4EBA\u5728\u522B\u5904\u4E5F\u8FDE\u4E0A\u4E86\uFF08\u53E6\u4E00\u53F0\u7535\u8111\uFF0C\u6216\u5E94\u7528\u300C\u6D88\u606F\u5E73\u53F0\u300D\u91CC\u914D\u4E86\u540C\u4E00\u4E2A\u673A\u5668\u4EBA\uFF09\u3002\u540C\u4E00\u4E2A\u673A\u5668\u4EBA\u53EA\u80FD\u6709\u4E00\u6761\u8FDE\u63A5\uFF0C\u4F1A\u8BAE\u901A\u77E5\u8BF7\u5355\u72EC\u5EFA\u4E00\u4E2A\u673A\u5668\u4EBA"));
         return;
       }
       const chatType = b.chattype === "single" ? "single" : "group";
@@ -13952,7 +14581,7 @@ var WecomAiBot = class {
       }
       if (Number(f.errcode) !== 0) {
         this.authFailures += 1;
-        const reason = (0, import_i18n14.t)("\u673A\u5668\u4EBA\u9274\u6743\u5931\u8D25\uFF1ABot ID \u6216 Secret \u4E0D\u5BF9\uFF08{p0}\uFF09", { p0: f.errmsg || f.errcode });
+        const reason = (0, import_i18n15.t)("\u673A\u5668\u4EBA\u9274\u6743\u5931\u8D25\uFF1ABot ID \u6216 Secret \u4E0D\u5BF9\uFF08{p0}\uFF09", { p0: f.errmsg || f.errcode });
         const ws = this.ws;
         this.ws = null;
         try {
@@ -13973,7 +14602,7 @@ var WecomAiBot = class {
       this.setState("online");
       this.heartbeat = setInterval(() => {
         if (this.missedPong >= 2) {
-          this.dropAndRetry((0, import_i18n14.t)("\u5FC3\u8DF3\u6CA1\u6709\u56DE\u5E94\uFF0C\u6B63\u5728\u91CD\u8FDE"));
+          this.dropAndRetry((0, import_i18n15.t)("\u5FC3\u8DF3\u6CA1\u6709\u56DE\u5E94\uFF0C\u6B63\u5728\u91CD\u8FDE"));
           return;
         }
         this.missedPong += 1;
@@ -14023,7 +14652,7 @@ var WecomAiBot = class {
     });
   }
   offlineText() {
-    return this.stateValue === "auth_failed" || this.stateValue === "kicked" ? this.errorValue : (0, import_i18n14.t)("\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u6CA1\u8FDE\u4E0A\uFF08{p0}\uFF09\uFF0C\u6D88\u606F\u6CA1\u53D1\u51FA\u53BB", { p0: this.errorValue || this.stateValue });
+    return this.stateValue === "auth_failed" || this.stateValue === "kicked" ? this.errorValue : (0, import_i18n15.t)("\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u6CA1\u8FDE\u4E0A\uFF08{p0}\uFF09\uFF0C\u6D88\u606F\u6CA1\u53D1\u51FA\u53BB", { p0: this.errorValue || this.stateValue });
   }
   /** 主动推送：单聊 chatId = 对方企微账号；群聊 chatId = 群 chatid。前提是这个会话里先有人给机器人发过消息 */
   async send(chatId, chatType, markdown) {
@@ -14041,7 +14670,7 @@ var WecomAiBot = class {
   }
 };
 function defaultSocket(url, Ctor = globalThis.WebSocket) {
-  if (typeof Ctor !== "function") throw new Error((0, import_i18n14.t)("\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u652F\u6301\u957F\u8FDE\u63A5"));
+  if (typeof Ctor !== "function") throw new Error((0, import_i18n15.t)("\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u652F\u6301\u957F\u8FDE\u63A5"));
   const sock = new Ctor(url);
   try {
     sock.binaryType = "arraybuffer";
@@ -14063,12 +14692,12 @@ function defaultSocket(url, Ctor = globalThis.WebSocket) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
-var import_i18n16 = require("npm:@totalclaw/i18n");
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+var import_i18n17 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto3 = require("node:crypto");
-var import_i18n15 = require("npm:@totalclaw/i18n");
+var import_i18n16 = require("npm:@totalclaw/i18n");
 var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var WECOM_API_BASE = "https://qyapi.weixin.qq.com/cgi-bin";
 function e2eWecomUrl(url) {
@@ -14106,63 +14735,63 @@ function wecomErrorText(errcode, errmsg = "") {
   const ip = ipIn(errmsg);
   switch (errcode) {
     case -1:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
     case 40001:
     case 40091:
-      return (0, import_i18n15.t)("Secret \u4E0D\u6B63\u786E\uFF1A\u8BF7\u786E\u8BA4\u586B\u7684\u662F\u8FD9\u4E2A\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF08\u6CA1\u6709\u88AB\u91CD\u7F6E\uFF09\uFF0C\u4E14\u5E94\u7528\u6CA1\u6709\u505C\u7528");
+      return (0, import_i18n16.t)("Secret \u4E0D\u6B63\u786E\uFF1A\u8BF7\u786E\u8BA4\u586B\u7684\u662F\u8FD9\u4E2A\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF08\u6CA1\u6709\u88AB\u91CD\u7F6E\uFF09\uFF0C\u4E14\u5E94\u7528\u6CA1\u6709\u505C\u7528");
     case 40013:
-      return (0, import_i18n15.t)("CorpID \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u6211\u7684\u4F01\u4E1A \u2192 \u4F01\u4E1A\u4FE1\u606F\u300D\u5E95\u90E8\u590D\u5236\u4F01\u4E1A ID");
+      return (0, import_i18n16.t)("CorpID \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u6211\u7684\u4F01\u4E1A \u2192 \u4F01\u4E1A\u4FE1\u606F\u300D\u5E95\u90E8\u590D\u5236\u4F01\u4E1A ID");
     case 41002:
-      return (0, import_i18n15.t)("\u6CA1\u6709\u586B\u5199 CorpID");
+      return (0, import_i18n16.t)("\u6CA1\u6709\u586B\u5199 CorpID");
     case 41004:
-      return (0, import_i18n15.t)("\u6CA1\u6709\u586B\u5199 Secret");
+      return (0, import_i18n16.t)("\u6CA1\u6709\u586B\u5199 Secret");
     case 40014:
     case 42001:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8BBF\u95EE\u4EE4\u724C\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u8BD5");
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8BBF\u95EE\u4EE4\u724C\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u8BD5");
     case 40056:
-      return (0, import_i18n15.t)("AgentId \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B AgentId");
+      return (0, import_i18n16.t)("AgentId \u4E0D\u6B63\u786E\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B AgentId");
     case 301002:
-      return (0, import_i18n15.t)("AgentId \u4E0E Secret \u4E0D\u5C5E\u4E8E\u540C\u4E00\u4E2A\u5E94\u7528\uFF1A\u8BF7\u6838\u5BF9\u4E24\u8005\u90FD\u53D6\u81EA\u540C\u4E00\u4E2A\u81EA\u5EFA\u5E94\u7528");
+      return (0, import_i18n16.t)("AgentId \u4E0E Secret \u4E0D\u5C5E\u4E8E\u540C\u4E00\u4E2A\u5E94\u7528\uFF1A\u8BF7\u6838\u5BF9\u4E24\u8005\u90FD\u53D6\u81EA\u540C\u4E00\u4E2A\u81EA\u5EFA\u5E94\u7528");
     case 60020:
-      return ip ? (0, import_i18n15.t)("\u672C\u673A\u51FA\u53E3 IP\uFF08{p0}\uFF09\u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u5B83\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548", { p0: ip }) : (0, import_i18n15.t)("\u672C\u673A\u51FA\u53E3 IP \u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u672C\u673A\u7684\u51FA\u53E3 IP\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548");
+      return ip ? (0, import_i18n16.t)("\u672C\u673A\u51FA\u53E3 IP\uFF08{p0}\uFF09\u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u5B83\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548", { p0: ip }) : (0, import_i18n16.t)("\u672C\u673A\u51FA\u53E3 IP \u4E0D\u5728\u4F01\u4E1A\u53EF\u4FE1 IP \u4E2D\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A\u672C\u673A\u7684\u51FA\u53E3 IP\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548");
     case 48002:
-      return (0, import_i18n15.t)("\u5E94\u7528\u6CA1\u6709\u8C03\u7528\u8FD9\u4E2A\u63A5\u53E3\u7684\u6743\u9650\uFF1A\u8BF7\u68C0\u67E5\u5E94\u7528\u7684\u901A\u8BAF\u5F55\u8BFB\u53D6\u6743\u9650\u4E0E\u63A5\u53E3\u6743\u9650");
+      return (0, import_i18n16.t)("\u5E94\u7528\u6CA1\u6709\u8C03\u7528\u8FD9\u4E2A\u63A5\u53E3\u7684\u6743\u9650\uFF1A\u8BF7\u68C0\u67E5\u5E94\u7528\u7684\u901A\u8BAF\u5F55\u8BFB\u53D6\u6743\u9650\u4E0E\u63A5\u53E3\u6743\u9650");
     case 48008:
-      return (0, import_i18n15.t)("\u5F53\u524D Secret \u53EA\u6709\u901A\u8BAF\u5F55\u7F16\u8F91\u6388\u6743\uFF0C\u4E0D\u80FD\u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret");
+      return (0, import_i18n16.t)("\u5F53\u524D Secret \u53EA\u6709\u901A\u8BAF\u5F55\u7F16\u8F91\u6388\u6743\uFF0C\u4E0D\u80FD\u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret");
     case 48009:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u4E0D\u518D\u5141\u8BB8\u300C\u901A\u8BAF\u5F55\u540C\u6B65\u300DSecret \u4ECE\u65B0 IP \u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF0C\u5E76\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u4E0D\u518D\u5141\u8BB8\u300C\u901A\u8BAF\u5F55\u540C\u6B65\u300DSecret \u4ECE\u65B0 IP \u8BFB\u53D6\u901A\u8BAF\u5F55\u8BE6\u60C5\uFF1A\u8BF7\u6539\u7528\u81EA\u5EFA\u5E94\u7528\u7684 Secret\uFF0C\u5E76\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
     case 48001:
-      return (0, import_i18n15.t)("\u8FD9\u4E2A\u63A5\u53E3\u529F\u80FD\u672A\u6388\u6743");
+      return (0, import_i18n16.t)("\u8FD9\u4E2A\u63A5\u53E3\u529F\u80FD\u672A\u6388\u6743");
     case 48005:
-      return (0, import_i18n15.t)("\u8FD9\u4E2A\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5DF2\u505C\u7528");
+      return (0, import_i18n16.t)("\u8FD9\u4E2A\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5DF2\u505C\u7528");
     case 48006:
-      return (0, import_i18n15.t)("\u5E94\u7528\u7684\u63A5\u53E3\u6743\u9650\u5DF2\u88AB\u6536\u56DE\uFF08\u5E94\u7528\u957F\u671F\u672A\u4F7F\u7528\uFF09\uFF1A\u8BF7\u7BA1\u7406\u5458\u5728\u540E\u53F0\u91CD\u65B0\u542F\u7528\u5E94\u7528");
+      return (0, import_i18n16.t)("\u5E94\u7528\u7684\u63A5\u53E3\u6743\u9650\u5DF2\u88AB\u6536\u56DE\uFF08\u5E94\u7528\u957F\u671F\u672A\u4F7F\u7528\uFF09\uFF1A\u8BF7\u7BA1\u7406\u5458\u5728\u540E\u53F0\u91CD\u65B0\u542F\u7528\u5E94\u7528");
     case 50003:
-      return (0, import_i18n15.t)("\u5E94\u7528\u5DF2\u88AB\u7981\u7528\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u542F\u7528\u8BE5\u5E94\u7528");
+      return (0, import_i18n16.t)("\u5E94\u7528\u5DF2\u88AB\u7981\u7528\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u542F\u7528\u8BE5\u5E94\u7528");
     case 60011:
-      return (0, import_i18n15.t)("\u6CA1\u6709\u901A\u8BAF\u5F55\u6743\u9650\uFF1A\u8981\u8BFB\u53D6\u7684\u90E8\u95E8\u6216\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF0C\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
+      return (0, import_i18n16.t)("\u6CA1\u6709\u901A\u8BAF\u5F55\u6743\u9650\uFF1A\u8981\u8BFB\u53D6\u7684\u90E8\u95E8\u6216\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF0C\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8");
     case 60021:
     case 60030:
     case 92e3:
-      return (0, import_i18n15.t)("\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF1A\u8BF7\u6269\u5927\u5E94\u7528\u53EF\u89C1\u8303\u56F4");
+      return (0, import_i18n16.t)("\u6210\u5458\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF1A\u8BF7\u6269\u5927\u5E94\u7528\u53EF\u89C1\u8303\u56F4");
     case 60003:
-      return (0, import_i18n15.t)("\u90E8\u95E8\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u88AB\u5220\u9664\u6216\u4E0D\u5728\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
+      return (0, import_i18n16.t)("\u90E8\u95E8\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u88AB\u5220\u9664\u6216\u4E0D\u5728\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
     case 60111:
-      return (0, import_i18n15.t)("\u6210\u5458\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
+      return (0, import_i18n16.t)("\u6210\u5458\u4E0D\u5B58\u5728\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\uFF09");
     case 40003:
-      return (0, import_i18n15.t)("\u6210\u5458 UserID \u65E0\u6548\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\u6216\u4E0D\u5728\u901A\u8BAF\u5F55\u4E2D\uFF09");
+      return (0, import_i18n16.t)("\u6210\u5458 UserID \u65E0\u6548\uFF08\u53EF\u80FD\u5DF2\u79BB\u804C\u6216\u4E0D\u5728\u901A\u8BAF\u5F55\u4E2D\uFF09");
     case 81013:
-      return (0, import_i18n15.t)("\u63A5\u6536\u4EBA\u5168\u90E8\u65E0\u6548\uFF1A\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185");
+      return (0, import_i18n16.t)("\u63A5\u6536\u4EBA\u5168\u90E8\u65E0\u6548\uFF1A\u53EF\u80FD\u5DF2\u79BB\u804C\uFF0C\u6216\u4E0D\u5728\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185");
     case 82001:
-      return (0, import_i18n15.t)("\u6CA1\u6709\u53EF\u53D1\u9001\u7684\u63A5\u6536\u4EBA");
+      return (0, import_i18n16.t)("\u6CA1\u6709\u53EF\u53D1\u9001\u7684\u63A5\u6536\u4EBA");
     case 45009:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8C03\u7528\u6B21\u6570\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8C03\u7528\u6B21\u6570\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
     case 45033:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5E76\u53D1\u8C03\u7528\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u5E76\u53D1\u8C03\u7528\u8D85\u8FC7\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5");
     case 40058:
-      return (0, import_i18n15.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
+      return (0, import_i18n16.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
     default:
-      return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
+      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
   }
 }
 var tokenCache = /* @__PURE__ */ new Map();
@@ -14170,9 +14799,9 @@ var tokenInflight = /* @__PURE__ */ new Map();
 var routeCache = /* @__PURE__ */ new Map();
 function wecomUntrustedText(relayIp, localIp, relayReason = "") {
   if (!relayReason) {
-    return (0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7684\u300C\u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u8FD8\u6CA1\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A {p0}\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548\u3002\u5168\u516C\u53F8\u53EA\u7528\u52A0\u8FD9\u4E00\u6B21\uFF0C\u4EE5\u540E\u6362\u7535\u8111\u3001\u6362\u7F51\u7EDC\u3001\u65B0\u540C\u4E8B\u88C5\u673A\u90FD\u4E0D\u7528\u518D\u6539\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp });
+    return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7684\u300C\u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u8FD8\u6CA1\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\u91CC\u52A0\u4E0A {p0}\uFF0C\u7EA6 1 \u5206\u949F\u540E\u751F\u6548\u3002\u5168\u516C\u53F8\u53EA\u7528\u52A0\u8FD9\u4E00\u6B21\uFF0C\u4EE5\u540E\u6362\u7535\u8111\u3001\u6362\u7F51\u7EDC\u3001\u65B0\u540C\u4E8B\u88C5\u673A\u90FD\u4E0D\u7528\u518D\u6539\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp });
   }
-  return (0, import_i18n15.t)("\u4F01\u4E1A\u53EF\u4FE1 IP \u91CC\u8981\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP {p0}\uFF08\u5168\u516C\u53F8\u53EA\u7528\u52A0\u4E00\u6B21\uFF0C\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\uFF09\u3002\u8FD9\u4E00\u6B21\u672C\u673A\u76F4\u8FDE\u88AB\u4F01\u4E1A\u5FAE\u4FE1\u62D2\u7EDD\uFF08\u672C\u673A\u51FA\u53E3 IP {p1} \u4E0D\u5728\u53EF\u4FE1 IP \u91CC\uFF09\uFF0C\u6539\u4ECE\u8F6C\u53D1\u670D\u52A1\u5668\u51FA\u53BB\u4E5F\u6CA1\u6210\u529F\uFF1A{p2}\u3002\u8BF7\u7A0D\u540E\u91CD\u8BD5\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp, p1: localIp || "-", p2: relayReason });
+  return (0, import_i18n16.t)("\u4F01\u4E1A\u53EF\u4FE1 IP \u91CC\u8981\u6709\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7684\u56FA\u5B9A IP {p0}\uFF08\u5168\u516C\u53F8\u53EA\u7528\u52A0\u4E00\u6B21\uFF0C\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528 \u2192 \u4F01\u4E1A\u53EF\u4FE1 IP\u300D\uFF09\u3002\u8FD9\u4E00\u6B21\u672C\u673A\u76F4\u8FDE\u88AB\u4F01\u4E1A\u5FAE\u4FE1\u62D2\u7EDD\uFF08\u672C\u673A\u51FA\u53E3 IP {p1} \u4E0D\u5728\u53EF\u4FE1 IP \u91CC\uFF09\uFF0C\u6539\u4ECE\u8F6C\u53D1\u670D\u52A1\u5668\u51FA\u53BB\u4E5F\u6CA1\u6210\u529F\uFF1A{p2}\u3002\u8BF7\u7A0D\u540E\u91CD\u8BD5\uFF08\u4F01\u4E1A\u5FAE\u4FE1\u9519\u8BEF\u7801 60020\uFF09", { p0: relayIp, p1: localIp || "-", p2: relayReason });
 }
 var str = (v) => v === void 0 || v === null ? "" : String(v);
 async function mapLimit(items, limit, fn) {
@@ -14215,18 +14844,18 @@ var WecomClient = class {
       if (agent.close === 1) return { ok: false, error: wecomErrorText(50003), agentName: agent.name };
       const visible = (agent.allow_userinfos?.user?.length ?? 0) + (agent.allow_partys?.partyid?.length ?? 0) + (agent.allow_tags?.tagid?.length ?? 0);
       if (agent.allow_userinfos || agent.allow_partys || agent.allow_tags) {
-        if (visible === 0) return { ok: false, error: (0, import_i18n15.t)("\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u4E3A\u7A7A\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"), agentName: agent.name };
+        if (visible === 0) return { ok: false, error: (0, import_i18n16.t)("\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u4E3A\u7A7A\uFF1A\u8BF7\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"), agentName: agent.name };
       }
       return { ok: true, agentName: agent.name, ...this.relay ? { route: this.route() } : {} };
     } catch (e) {
-      return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n15.t)("\u8FDE\u63A5\u5931\u8D25")) };
+      return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n16.t)("\u8FDE\u63A5\u5931\u8D25")) };
     }
   }
   /** 全量拉通讯录：部门（上级、负责人顺序）、成员（主部门、职务、直属上级）。失败抛中文错误 */
   async fetchOrg() {
     this.checkConfig(false);
     const wxDepts = await this.fetchDepts();
-    if (!wxDepts.length) throw new Error((0, import_i18n15.t)("\u6CA1\u6709\u8BFB\u5230\u4EFB\u4F55\u90E8\u95E8\uFF1A\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"));
+    if (!wxDepts.length) throw new Error((0, import_i18n16.t)("\u6CA1\u6709\u8BFB\u5230\u4EFB\u4F55\u90E8\u95E8\uFF1A\u8BF7\u628A\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u8BBE\u4E3A\u9700\u8981\u540C\u6B65\u7684\u90E8\u95E8"));
     const users = await this.fetchUsers(wxDepts.map((d) => str(d.id)));
     const depts = wxDepts.map((d) => {
       const parent = str(d.parentid);
@@ -14272,13 +14901,13 @@ var WecomClient = class {
       const users = [...new Set(toUserIds.map((x) => str(x).trim()).filter(Boolean))];
       if (!users.length) return { ok: false, error: wecomErrorText(82001) };
       const url = str(card.url).trim();
-      if (!/^https?:\/\//i.test(url)) return { ok: false, error: (0, import_i18n15.t)("\u5361\u7247\u94FE\u63A5\u9700\u8981\u4EE5 http:// \u6216 https:// \u5F00\u5934\uFF08\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\u6216\u914D\u7F6E\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF09") };
-      if (Buffer.byteLength(url, "utf8") > TEXTCARD_LIMITS.urlBytes) return { ok: false, error: (0, import_i18n15.t)("\u5361\u7247\u94FE\u63A5\u592A\u957F\uFF08\u8D85\u8FC7 2048 \u5B57\u8282\uFF09") };
+      if (!/^https?:\/\//i.test(url)) return { ok: false, error: (0, import_i18n16.t)("\u5361\u7247\u94FE\u63A5\u9700\u8981\u4EE5 http:// \u6216 https:// \u5F00\u5934\uFF08\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\u6216\u914D\u7F6E\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF09") };
+      if (Buffer.byteLength(url, "utf8") > TEXTCARD_LIMITS.urlBytes) return { ok: false, error: (0, import_i18n16.t)("\u5361\u7247\u94FE\u63A5\u592A\u957F\uFF08\u8D85\u8FC7 2048 \u5B57\u8282\uFF09") };
       const textcard = {
         title: clipChars(str(card.title).trim() || " ", TEXTCARD_LIMITS.title),
         description: formatTextcardDescription(str(card.description)),
         url,
-        btntxt: clipChars(str(card.btntxt).trim() || (0, import_i18n15.t)("\u8BE6\u60C5"), TEXTCARD_LIMITS.btntxt, "")
+        btntxt: clipChars(str(card.btntxt).trim() || (0, import_i18n16.t)("\u8BE6\u60C5"), TEXTCARD_LIMITS.btntxt, "")
       };
       const chunks = users.includes("@all") ? [["@all"]] : [];
       if (!chunks.length) for (let i = 0; i < users.length; i += MAX_TOUSER) chunks.push(users.slice(i, i + MAX_TOUSER));
@@ -14288,18 +14917,18 @@ var WecomClient = class {
           method: "POST",
           body: { touser: chunk.join("|"), msgtype: "textcard", agentid: Number(this.cfg.agentId), textcard }
         });
-        for (const s of [r.invaliduser, r.unlicenseduser]) if (s) invalid.push(...String(s).split("|").filter(Boolean));
+        for (const s2 of [r.invaliduser, r.unlicenseduser]) if (s2) invalid.push(...String(s2).split("|").filter(Boolean));
       }
       return invalid.length ? { ok: true, invalidUsers: [...new Set(invalid)] } : { ok: true };
     } catch (e) {
-      return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n15.t)("\u53D1\u9001\u5931\u8D25")) };
+      return { ok: false, error: (0, import_userFacingError4.userFacingError)(e, (0, import_i18n16.t)("\u53D1\u9001\u5931\u8D25")) };
     }
   }
   // ── 内部 ───────────────────────────────────────────
   checkConfig(needAgent) {
     if (!this.cfg.corpId) throw new Error(wecomErrorText(41002));
     if (!this.cfg.secret) throw new Error(wecomErrorText(41004));
-    if (needAgent && !/^\d+$/.test(this.cfg.agentId)) throw new Error((0, import_i18n15.t)("AgentId \u5E94\u4E3A\u6570\u5B57\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B"));
+    if (needAgent && !/^\d+$/.test(this.cfg.agentId)) throw new Error((0, import_i18n16.t)("AgentId \u5E94\u4E3A\u6570\u5B57\uFF1A\u8BF7\u5230\u4F01\u4E1A\u5FAE\u4FE1\u7BA1\u7406\u540E\u53F0\u300C\u5E94\u7528\u7BA1\u7406 \u2192 \u672C\u5E94\u7528\u300D\u67E5\u770B"));
   }
   async fetchDepts() {
     try {
@@ -14377,7 +15006,7 @@ var WecomClient = class {
         corpid: this.cfg.corpId,
         corpsecret: this.cfg.secret
       });
-      if (!r.access_token) throw new WecomApiError((0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6709\u8FD4\u56DE\u8BBF\u95EE\u4EE4\u724C"), -2, "", "gettoken");
+      if (!r.access_token) throw new WecomApiError((0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6709\u8FD4\u56DE\u8BBF\u95EE\u4EE4\u724C"), -2, "", "gettoken");
       const ttlMs = Math.max(6e4, (Number(r.expires_in) || 7200) * 1e3 - TOKEN_EARLY_MS);
       tokenCache.set(this.cacheKey, { token: r.access_token, expiresAt: Date.now() + ttlMs });
       return r.access_token;
@@ -14448,7 +15077,7 @@ var WecomClient = class {
     try {
       res = route === "relay" && this.relay ? await this.relay.fetch(url, init) : await this.fetchImpl(url, init);
     } catch (e) {
-      const reason = e?.name === "TimeoutError" ? (0, import_i18n15.t)("\u8BF7\u6C42\u8D85\u65F6") : str(e?.message) || "network";
+      const reason = e?.name === "TimeoutError" ? (0, import_i18n16.t)("\u8BF7\u6C42\u8D85\u65F6") : str(e?.message) || "network";
       if (route === "relay") {
         const re = e;
         try {
@@ -14456,19 +15085,19 @@ var WecomClient = class {
         } catch {
         }
         const sent = re.phase !== "connect";
-        const msg = sent && method === "POST" ? (0, import_i18n15.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u53D1\u9001\u65F6\u8FDE\u63A5\u65AD\u5F00\uFF0C\u8FD9\u6761\u6D88\u606F\u53EF\u80FD\u5DF2\u7ECF\u53D1\u51FA\uFF1A\u8BF7\u5148\u786E\u8BA4\u5BF9\u65B9\u6709\u6CA1\u6709\u6536\u5230\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u91CD\u53D1") : (0, import_i18n15.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason });
+        const msg = sent && method === "POST" ? (0, import_i18n16.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u53D1\u9001\u65F6\u8FDE\u63A5\u65AD\u5F00\uFF0C\u8FD9\u6761\u6D88\u606F\u53EF\u80FD\u5DF2\u7ECF\u53D1\u51FA\uFF1A\u8BF7\u5148\u786E\u8BA4\u5BF9\u65B9\u6709\u6CA1\u6709\u6536\u5230\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u91CD\u53D1") : (0, import_i18n16.t)("\u7ECF\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u8FDE\u4F01\u4E1A\u5FAE\u4FE1\u6CA1\u6210\u529F\uFF1A{p0}", { p0: reason });
         const err = tag(new WecomApiError(msg, -2, reason, api), !sent);
         err.relayCode = str(re.code);
         throw err;
       }
-      throw tag(new WecomApiError((0, import_i18n15.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api));
+      throw tag(new WecomApiError((0, import_i18n16.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }), -2, reason, api));
     }
-    if (!res.ok) throw tag(new WecomApiError((0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }), -2, `HTTP ${res.status}`, api));
+    if (!res.ok) throw tag(new WecomApiError((0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }), -2, `HTTP ${res.status}`, api));
     let data;
     try {
       data = await res.json();
     } catch {
-      throw tag(new WecomApiError((0, import_i18n15.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790"), -2, "bad json", api));
+      throw tag(new WecomApiError((0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790"), -2, "bad json", api));
     }
     const code = Number(data?.errcode ?? 0);
     if (code !== 0) throw tag(new WecomApiError(wecomErrorText(code, str(data?.errmsg)), code, str(data?.errmsg), api));
@@ -14478,17 +15107,17 @@ var WecomClient = class {
 function relayReasonText(e) {
   switch (e.relayCode) {
     case "signed-out":
-      return (0, import_i18n15.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7");
+      return (0, import_i18n16.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7");
     case "denied":
-      return (0, import_i18n15.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+      return (0, import_i18n16.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
     case "busy":
-      return (0, import_i18n15.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9");
+      return (0, import_i18n16.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9");
     case "tls":
-      return (0, import_i18n15.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765");
+      return (0, import_i18n16.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765");
     case "unreachable":
-      return (0, import_i18n15.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668");
+      return (0, import_i18n16.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668");
     default:
-      return (0, import_i18n15.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528");
+      return (0, import_i18n16.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528");
   }
 }
 function canSwitch(e, method) {
@@ -14513,17 +15142,17 @@ function bothFailed(e1, e2, relay, api) {
   return direct;
 }
 var HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-var escapeCardText = (s) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
-function clipChars(s, max, ellipsis = "\u2026") {
-  const cps = Array.from(s);
-  if (cps.length <= max) return s;
+var escapeCardText = (s2) => s2.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
+function clipChars(s2, max, ellipsis = "\u2026") {
+  const cps = Array.from(s2);
+  if (cps.length <= max) return s2;
   const keep = Math.max(0, max - Array.from(ellipsis).length);
   return cps.slice(0, keep).join("") + ellipsis;
 }
-var isCardMarkup = (s) => /<div\b[^>]*>|<br\s*\/?>/i.test(s);
+var isCardMarkup = (s2) => /<div\b[^>]*>|<br\s*\/?>/i.test(s2);
 function formatTextcardDescription(raw) {
   const max = TEXTCARD_LIMITS.description;
-  const len = (s2) => Array.from(s2).length;
+  const len = (s3) => Array.from(s3).length;
   const fromPlain = (plain) => plain.split("\n").map((l) => l.trim()).filter(Boolean).map(escapeCardText).join("<br>");
   const fitPlain = (plain) => {
     const whole = fromPlain(plain);
@@ -14539,16 +15168,16 @@ function formatTextcardDescription(raw) {
     return `${fromPlain(cps.slice(0, lo).join(""))}\u2026`;
   };
   if (!isCardMarkup(raw)) return fitPlain(raw.replace(/\r\n?/g, "\n"));
-  const s = raw.trim();
-  if (len(s) <= max) return s;
+  const s2 = raw.trim();
+  if (len(s2) <= max) return s2;
   const blockRe = /<div\b[^>]*>[\s\S]*?<\/div>/gi;
-  const blocks = s.match(blockRe) ?? [];
-  if (blocks.length && !s.replace(blockRe, "").trim()) {
+  const blocks = s2.match(blockRe) ?? [];
+  if (blocks.length && !s2.replace(blockRe, "").trim()) {
     const kept = [...blocks];
     while (kept.length > 1 && len(kept.join("")) > max) kept.pop();
     if (len(kept.join("")) <= max) return kept.join("");
   }
-  const unescaped = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/div>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot);/g, (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[k] ?? "");
+  const unescaped = s2.replace(/<br\s*\/?>/gi, "\n").replace(/<\/div>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot);/g, (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[k] ?? "");
   return fitPlain(unescaped);
 }
 function diffOrg(prev, next) {
@@ -14570,20 +15199,20 @@ function diffOrg(prev, next) {
   return { added, changed, left };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS2 = 15e3;
 var WEBHOOK_MARKDOWN_MAX_BYTES = 4096;
 var WEBHOOK_TEXT_MAX_BYTES = 2048;
 var WEBHOOK_PER_MINUTE = 20;
 function normalizeWebhookUrl(raw) {
-  const s = String(raw ?? "").trim();
-  if (!s) return null;
+  const s2 = String(raw ?? "").trim();
+  if (!s2) return null;
   const keyRe = /^[A-Za-z0-9-]{16,64}$/;
-  if (keyRe.test(s)) return `${WEBHOOK_SEND_URL}?key=${s}`;
+  if (keyRe.test(s2)) return `${WEBHOOK_SEND_URL}?key=${s2}`;
   let u;
   try {
-    u = new URL(s);
+    u = new URL(s2);
   } catch {
     return null;
   }
@@ -14598,25 +15227,25 @@ function maskWebhookUrl(url) {
 function webhookErrorText(errcode, errmsg = "") {
   switch (errcode) {
     case 93e3:
-      return (0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u5730\u5740\u65E0\u6548\uFF1A\u53EF\u80FD\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF0C\u6216 key \u5DF2\u91CD\u7F6E\u3002\u8BF7\u5728\u7FA4\u804A\u300C\u6D88\u606F\u63A8\u9001\u300D\u91CC\u91CD\u65B0\u590D\u5236\u5730\u5740");
+      return (0, import_i18n17.t)("\u7FA4\u673A\u5668\u4EBA\u5730\u5740\u65E0\u6548\uFF1A\u53EF\u80FD\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF0C\u6216 key \u5DF2\u91CD\u7F6E\u3002\u8BF7\u5728\u7FA4\u804A\u300C\u6D88\u606F\u63A8\u9001\u300D\u91CC\u91CD\u65B0\u590D\u5236\u5730\u5740");
     case 45009:
-      return (0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u53D1\u9001\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u673A\u5668\u4EBA\u6BCF\u5206\u949F\u6700\u591A 20 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
+      return (0, import_i18n17.t)("\u7FA4\u673A\u5668\u4EBA\u53D1\u9001\u592A\u9891\u7E41\uFF1A\u6BCF\u4E2A\u673A\u5668\u4EBA\u6BCF\u5206\u949F\u6700\u591A 20 \u6761\uFF0C\u8BF7\u7A0D\u540E\u5728\u63A8\u9001\u5931\u8D25\u8BB0\u5F55\u91CC\u91CD\u53D1");
     case 93004:
-      return (0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u6240\u5728\u7684\u7FA4\u5DF2\u89E3\u6563\u6216\u673A\u5668\u4EBA\u88AB\u505C\u7528");
+      return (0, import_i18n17.t)("\u7FA4\u673A\u5668\u4EBA\u6240\u5728\u7684\u7FA4\u5DF2\u89E3\u6563\u6216\u673A\u5668\u4EBA\u88AB\u505C\u7528");
     case 93008:
-      return (0, import_i18n16.t)("\u4E0D\u5728\u7FA4\u91CC\uFF0C\u4E0D\u80FD\u53D1\u6D88\u606F\uFF08\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF09");
+      return (0, import_i18n17.t)("\u4E0D\u5728\u7FA4\u91CC\uFF0C\u4E0D\u80FD\u53D1\u6D88\u606F\uFF08\u673A\u5668\u4EBA\u5DF2\u88AB\u79FB\u51FA\u7FA4\u804A\uFF09");
     case 40058:
-      return (0, import_i18n16.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
+      return (0, import_i18n17.t)("\u8BF7\u6C42\u53C2\u6570\u4E0D\u5408\u6CD5\uFF1A{p0}", { p0: errmsg || String(errcode) });
     case -1:
-      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      return (0, import_i18n17.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7CFB\u7EDF\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
     default:
-      return (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
+      return (0, import_i18n17.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u9519\u8BEF {p0}\uFF1A{p1}", { p0: errcode, p1: errmsg || "-" });
   }
 }
-var utf8Bytes2 = (s) => Buffer.byteLength(s, "utf8");
-function clipBytes(s, maxBytes) {
-  if (utf8Bytes2(s) <= maxBytes) return s;
-  const cps = Array.from(s);
+var utf8Bytes2 = (s2) => Buffer.byteLength(s2, "utf8");
+function clipBytes(s2, maxBytes) {
+  if (utf8Bytes2(s2) <= maxBytes) return s2;
+  const cps = Array.from(s2);
   let out = "";
   for (const c of cps) {
     if (utf8Bytes2(out + c) + 3 > maxBytes) break;
@@ -14625,21 +15254,21 @@ function clipBytes(s, maxBytes) {
   return `${out}\u2026`;
 }
 var MD_LOOKALIKE = { "*": "\uFF0A", "`": "\uFF07", "[": "\uFF3B", "]": "\uFF3D", "<": "\uFF1C", ">": "\uFF1E", "#": "\uFF03" };
-function escapeMarkdown(s) {
-  return String(s ?? "").replace(/[*`[\]<>#]/g, (c) => MD_LOOKALIKE[c]).replace(/\s*\r?\n+\s*/g, " ").trim();
+function escapeMarkdown(s2) {
+  return String(s2 ?? "").replace(/[*`[\]<>#]/g, (c) => MD_LOOKALIKE[c]).replace(/\s*\r?\n+\s*/g, " ").trim();
 }
 function lanLinkNote() {
-  return (0, import_i18n16.t)("\u516C\u53F8\u5185\u7F51\u94FE\u63A5\uFF1A\u624B\u673A\u8FDE\u516C\u53F8 Wi-Fi \u624D\u80FD\u6253\u5F00\uFF0C\u7528 4G \u6253\u4E0D\u5F00");
+  return (0, import_i18n17.t)("\u516C\u53F8\u5185\u7F51\u94FE\u63A5\uFF1A\u624B\u673A\u8FDE\u516C\u53F8 Wi-Fi \u624D\u80FD\u6253\u5F00\uFF0C\u7528 4G \u6253\u4E0D\u5F00");
 }
 function buildGroupMessage(i) {
   const real = i.mentions.filter((m) => m.mobile || m.userId);
   if (!real.length) return { msgtype: "markdown", content: groupMessageMarkdown(i) };
-  const plain = (s) => String(s ?? "").replace(/\s*\r?\n+\s*/g, " ").trim();
+  const plain = (s2) => String(s2 ?? "").replace(/\s*\r?\n+\s*/g, " ").trim();
   const rest = i.mentions.filter((m) => !m.mobile && !m.userId).map((m) => `@${plain(m.name)}`);
   const tail = [
-    rest.length ? (0, import_i18n16.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n16.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
-    i.url ? (0, import_i18n16.t)("{p0}\uFF1A{p1}", { p0: plain(i.buttonText), p1: i.url }) : (0, import_i18n16.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
-    i.url && i.lanOnly ? (0, import_i18n16.t)("\uFF08{p0}\uFF09", { p0: lanLinkNote() }) : ""
+    rest.length ? (0, import_i18n17.t)("\u8BF7 {p0} \u548C\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406", { p0: rest.join(" ") }) : (0, import_i18n17.t)("\u8BF7\u4E0B\u9762\u88AB\u63D0\u9192\u7684\u540C\u4E8B\u5904\u7406"),
+    i.url ? (0, import_i18n17.t)("{p0}\uFF1A{p1}", { p0: plain(i.buttonText), p1: i.url }) : (0, import_i18n17.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406"),
+    i.url && i.lanOnly ? (0, import_i18n17.t)("\uFF08{p0}\uFF09", { p0: lanLinkNote() }) : ""
   ].filter(Boolean).join("\n");
   const head2 = `\u3010${plain(i.label)}\u3011${plain(i.title)}`;
   const room = WEBHOOK_TEXT_MAX_BYTES - utf8Bytes2(head2) - utf8Bytes2(tail) - 4;
@@ -14656,8 +15285,8 @@ function groupMessageMarkdown(i) {
   const who = i.mentions.map((m) => `@${escapeMarkdown(m.name)}`).join(" ");
   const head2 = `**\u3010${escapeMarkdown(i.label)}\u3011**${escapeMarkdown(i.title)}`;
   const tail = [
-    who ? (0, import_i18n16.t)("\u8BF7 {p0} \u5904\u7406", { p0: who }) : "",
-    i.url ? `[${escapeMarkdown(i.buttonText)}](${i.url})` : `<font color="comment">${(0, import_i18n16.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406")}</font>`,
+    who ? (0, import_i18n17.t)("\u8BF7 {p0} \u5904\u7406", { p0: who }) : "",
+    i.url ? `[${escapeMarkdown(i.buttonText)}](${i.url})` : `<font color="comment">${(0, import_i18n17.t)("\u8BF7\u5728\u7535\u8111\u7AEF\u6216\u624B\u673A\u9875\u5904\u7406")}</font>`,
     i.url && i.lanOnly ? `<font color="comment">${lanLinkNote()}</font>` : ""
   ].filter(Boolean).join("\n");
   const room = WEBHOOK_MARKDOWN_MAX_BYTES - utf8Bytes2(head2) - utf8Bytes2(tail) - 8;
@@ -14718,27 +15347,27 @@ var WecomWebhook = class {
         signal: typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS2) : void 0
       });
     } catch (e) {
-      const reason = e?.name === "TimeoutError" ? (0, import_i18n16.t)("\u8BF7\u6C42\u8D85\u65F6") : String(e?.message || "network");
-      return { ok: false, error: (0, import_i18n16.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }) };
+      const reason = e?.name === "TimeoutError" ? (0, import_i18n17.t)("\u8BF7\u6C42\u8D85\u65F6") : String(e?.message || "network");
+      return { ok: false, error: (0, import_i18n17.t)("\u8FDE\u4E0D\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\uFF08{p0}\uFF09\uFF1A\u8BF7\u68C0\u67E5\u672C\u673A\u7F51\u7EDC\uFF0C\u80FD\u5426\u8BBF\u95EE qyapi.weixin.qq.com", { p0: reason }) };
     }
-    if (!res.ok) return { ok: false, error: (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }) };
+    if (!res.ok) return { ok: false, error: (0, import_i18n17.t)("\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3\u8FD4\u56DE HTTP {p0}", { p0: res.status }) };
     let data;
     try {
       data = await res.json();
     } catch {
-      return { ok: false, error: (0, import_i18n16.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790") };
+      return { ok: false, error: (0, import_i18n17.t)("\u4F01\u4E1A\u5FAE\u4FE1\u8FD4\u56DE\u7684\u5185\u5BB9\u65E0\u6CD5\u89E3\u6790") };
     }
     const code = Number(data?.errcode ?? 0);
     return code === 0 ? { ok: true } : { ok: false, errcode: code, error: webhookErrorText(code, String(data?.errmsg ?? "")) };
   }
   /** 设置页「测试发送」 */
   test() {
-    return this.sendMarkdown(`**${(0, import_i18n16.t)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406")}**
-${(0, import_i18n16.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u8BAE\u7EAA\u8981\u786E\u8BA4\u3001\u4EFB\u52A1\u6D3E\u53D1\u3001\u8FDB\u5EA6\u63D0\u9192\u7B49\u901A\u77E5\u4F1A\u53D1\u5230\u8FD9\u4E2A\u7FA4\u91CC\u3002")}`);
+    return this.sendMarkdown(`**${(0, import_i18n17.t)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406")}**
+${(0, import_i18n17.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u8BAE\u7EAA\u8981\u786E\u8BA4\u3001\u4EFB\u52A1\u6D3E\u53D1\u3001\u8FDB\u5EA6\u63D0\u9192\u7B49\u901A\u77E5\u4F1A\u53D1\u5230\u8FD9\u4E2A\u7FA4\u91CC\u3002")}`);
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var BOT_LIST_TTL_MS = 30 * 6e4;
 var BOT_PENDING_TTL_MS = 10 * 6e4;
@@ -14748,7 +15377,7 @@ var GROUP_HINT_MS = 10 * 6e4;
 var BOT_MAX_PER_MINUTE = 20;
 var LIST_MAX = 20;
 var HINTS_MAX = 5;
-var CN_NUM = "\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u4E24";
+var CN_NUM2 = "\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u4E24";
 var IDX = "([0-9]{1,2}|[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u4E24]{1,3})";
 var RE = {
   confirm: /^(确认|是|好)$/,
@@ -14771,11 +15400,11 @@ function normalizeBotText(raw) {
   return String(raw ?? "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65296 + 48)).replace(/％/g, "%").replace(/[　\s]+/g, " ").trim();
 }
 function parseBotIndex(raw) {
-  const s = String(raw ?? "").trim();
-  if (!s) return null;
-  if (/^[0-9]+$/.test(s)) return Number(s) || null;
-  const v = Array.from(s).map((ch) => {
-    const i = CN_NUM.indexOf(ch);
+  const s2 = String(raw ?? "").trim();
+  if (!s2) return null;
+  if (/^[0-9]+$/.test(s2)) return Number(s2) || null;
+  const v = Array.from(s2).map((ch) => {
+    const i = CN_NUM2.indexOf(ch);
     return i < 0 ? -1 : i === 10 ? 2 : i + 1;
   });
   if (v.some((x) => x < 0)) return null;
@@ -14796,23 +15425,23 @@ function splitIndex(text) {
   }
   return { index: null, rest: text };
 }
-var utf8Bytes3 = (s) => Buffer.byteLength(s, "utf8");
-function clipBytes2(s, max) {
-  if (utf8Bytes3(s) <= max) return s;
+var utf8Bytes3 = (s2) => Buffer.byteLength(s2, "utf8");
+function clipBytes2(s2, max) {
+  if (utf8Bytes3(s2) <= max) return s2;
   let out = "";
-  for (const c of Array.from(s)) {
+  for (const c of Array.from(s2)) {
     if (utf8Bytes3(out + c) + 3 > max) break;
     out += c;
   }
   return `${out}\u2026`;
 }
-function oneLine(s, max = 60) {
-  const t = escapeMarkdown(String(s ?? "").replace(/\s+/g, " ").trim());
+function oneLine(s2, max = 60) {
+  const t = escapeMarkdown(String(s2 ?? "").replace(/\s+/g, " ").trim());
   return t.length > max ? `${t.slice(0, max)}\u2026` : t;
 }
 var BLOCK_LOOKALIKE = { "[": "\uFF3B", "]": "\uFF3D", "<": "\uFF1C", ">": "\uFF1E" };
-function safeBlock(s) {
-  return String(s ?? "").replace(/[[\]<>]/g, (c) => BLOCK_LOOKALIKE[c]);
+function safeBlock(s2) {
+  return String(s2 ?? "").replace(/[[\]<>]/g, (c) => BLOCK_LOOKALIKE[c]);
 }
 function taskStamp(t) {
   return [t.status, Number(t.percent) || 0, t.pendingProgress?.at ?? "", Array.isArray(t.progressLog) ? t.progressLog.length : "", t.objection?.stage ?? ""].join("|");
@@ -14844,9 +15473,9 @@ var WecomBotBridge = class {
     } catch {
     }
   }
-  status(s, error) {
+  status(s2, error) {
     try {
-      this.deps.onStatus(s, error);
+      this.deps.onStatus(s2, error);
     } catch (e) {
       this.log("wecom bot onStatus failed", { error: e?.message });
     }
@@ -14870,8 +15499,8 @@ var WecomBotBridge = class {
       onInbound: (m) => {
         void this.handleInbound(m);
       },
-      onState: (s, err) => {
-        if (this.bot === bot) this.onBotState(s, err);
+      onState: (s2, err) => {
+        if (this.bot === bot) this.onBotState(s2, err);
       }
     });
     this.bot = bot;
@@ -14893,8 +15522,8 @@ var WecomBotBridge = class {
     this.groupHintAt.clear();
     this.recent.clear();
   }
-  onBotState(s, err) {
-    switch (s) {
+  onBotState(s2, err) {
+    switch (s2) {
       case "online":
         this.status("online");
         return;
@@ -14906,7 +15535,7 @@ var WecomBotBridge = class {
         return;
       case "auth_failed":
       case "kicked":
-        this.status("error", err || (0, import_i18n17.t)("\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u8FDE\u4E0D\u4E0A\uFF0C\u8BF7\u68C0\u67E5 Bot ID \u548C Secret"));
+        this.status("error", err || (0, import_i18n18.t)("\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u8FDE\u4E0D\u4E0A\uFF0C\u8BF7\u68C0\u67E5 Bot ID \u548C Secret"));
         return;
       default:
         this.status("off");
@@ -14953,8 +15582,8 @@ var WecomBotBridge = class {
     if (r.ok) return;
     this.log("wecom bot reply failed", { error: r.error, errcode: r.errcode });
     if ((r.errcode ?? 0) > 0) {
-      const s = await bot.send(m.chatId, m.chatType, text);
-      if (!s.ok) this.log("wecom bot send failed", { error: s.error, errcode: s.errcode });
+      const s2 = await bot.send(m.chatId, m.chatType, text);
+      if (!s2.ok) this.log("wecom bot send failed", { error: s2.error, errcode: s2.errcode });
     }
   }
   /** 算出给这条消息的回复（markdown）；null = 不回。不发送（单测直接调） */
@@ -14973,7 +15602,7 @@ var WecomBotBridge = class {
 ${m.userId}`;
       if (now - (this.groupHintAt.get(k) ?? -Infinity) < GROUP_HINT_MS) return null;
       this.groupHintAt.set(k, now);
-      return (0, import_i18n17.t)("\u4EFB\u52A1\u4FE1\u606F\u4E0D\u5728\u7FA4\u91CC\u516C\u5F00\u3002\u8981\u63A5\u4EFB\u52A1\u3001\u4EA4\u8FDB\u5C55\u3001\u95EE\u4EFB\u52A1\uFF0C\u8BF7\u5355\u72EC\u7ED9\u6211\u53D1\u6D88\u606F\uFF08\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u70B9\u5F00\u6211\uFF0C\u53D1\u79C1\u4FE1\uFF09\u3002");
+      return (0, import_i18n18.t)("\u4EFB\u52A1\u4FE1\u606F\u4E0D\u5728\u7FA4\u91CC\u516C\u5F00\u3002\u8981\u63A5\u4EFB\u52A1\u3001\u4EA4\u8FDB\u5C55\u3001\u95EE\u4EFB\u52A1\uFF0C\u8BF7\u5355\u72EC\u7ED9\u6211\u53D1\u6D88\u606F\uFF08\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u70B9\u5F00\u6211\uFF0C\u53D1\u79C1\u4FE1\uFF09\u3002");
     }
     let personId = null;
     try {
@@ -14984,10 +15613,10 @@ ${m.userId}`;
     if (!personId) {
       if (now - (this.unknownAt.get(m.userId) ?? -Infinity) < BOT_UNKNOWN_NOTE_MS) return null;
       this.unknownAt.set(m.userId, now);
-      return (0, import_i18n17.t)("\u4F60\u7684\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u8FD8\u6CA1\u548C\u4F1A\u8BAE\u7BA1\u7406\u7CFB\u7EDF\u91CC\u7684\u4EBA\u5BF9\u4E0A\uFF0C\u6682\u65F6\u4E0D\u80FD\u5728\u8FD9\u91CC\u529E\u4E8B\u3002\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u5728\u300C\u901A\u8BAF\u5F55\u300D\u91CC\u7ED9\u4F60\u586B\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u3002");
+      return (0, import_i18n18.t)("\u4F60\u7684\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u8FD8\u6CA1\u548C\u4F1A\u8BAE\u7BA1\u7406\u7CFB\u7EDF\u91CC\u7684\u4EBA\u5BF9\u4E0A\uFF0C\u6682\u65F6\u4E0D\u80FD\u5728\u8FD9\u91CC\u529E\u4E8B\u3002\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u5728\u300C\u901A\u8BAF\u5F55\u300D\u91CC\u7ED9\u4F60\u586B\u4E0A\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7\u3002");
     }
     const text = normalizeBotText(m.text);
-    if (!text) return `${(0, import_i18n17.t)("\u6682\u65F6\u53EA\u80FD\u770B\u61C2\u6587\u5B57\u6D88\u606F\u3002")}
+    if (!text) return `${(0, import_i18n18.t)("\u6682\u65F6\u53EA\u80FD\u770B\u61C2\u6587\u5B57\u6D88\u606F\u3002")}
 
 ${this.helpText()}`;
     try {
@@ -14995,90 +15624,90 @@ ${this.helpText()}`;
     } catch (e) {
       if (e instanceof BotReply) return e.message;
       this.log("wecom bot action failed", { error: e?.message });
-      return (0, import_userFacingError5.userFacingError)(e, (0, import_i18n17.t)("\u6CA1\u529E\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\uFF0C\u6216\u5230\u624B\u673A\u9875\u91CC\u64CD\u4F5C"));
+      return (0, import_userFacingError5.userFacingError)(e, (0, import_i18n18.t)("\u6CA1\u529E\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\uFF0C\u6216\u5230\u624B\u673A\u9875\u91CC\u64CD\u4F5C"));
     }
   }
   // ─── 会话状态 ───────────────────────────────────────────────────────
   session(userId) {
-    let s = this.sessions.get(userId);
-    if (!s) {
+    let s2 = this.sessions.get(userId);
+    if (!s2) {
       if (this.sessions.size > 500) this.prune();
-      s = {};
-      this.sessions.set(userId, s);
+      s2 = {};
+      this.sessions.set(userId, s2);
     }
     const t = this.now();
-    if (s.pending && t - s.pending.at > BOT_PENDING_TTL_MS) {
-      s.pending = void 0;
-      s.expired = true;
+    if (s2.pending && t - s2.pending.at > BOT_PENDING_TTL_MS) {
+      s2.pending = void 0;
+      s2.expired = true;
     }
-    if (s.list && t - s.list.at > BOT_LIST_TTL_MS) s.list = void 0;
-    if (s.pick && t - s.pick.at > PICK_TTL_MS) s.pick = void 0;
-    return s;
+    if (s2.list && t - s2.list.at > BOT_LIST_TTL_MS) s2.list = void 0;
+    if (s2.pick && t - s2.pick.at > PICK_TTL_MS) s2.pick = void 0;
+    return s2;
   }
   prune() {
     const t = this.now();
-    for (const [k, s] of this.sessions) {
-      const live = s.pending && t - s.pending.at <= BOT_PENDING_TTL_MS || s.list && t - s.list.at <= BOT_LIST_TTL_MS || s.pick && t - s.pick.at <= PICK_TTL_MS;
+    for (const [k, s2] of this.sessions) {
+      const live = s2.pending && t - s2.pending.at <= BOT_PENDING_TTL_MS || s2.list && t - s2.list.at <= BOT_LIST_TTL_MS || s2.pick && t - s2.pick.at <= PICK_TTL_MS;
       if (!live) this.sessions.delete(k);
     }
   }
   // ─── 分派 ───────────────────────────────────────────────────────────
   async handleText(userId, personId, text) {
-    const s = this.session(userId);
+    const s2 = this.session(userId);
     const bare = text.replace(RE.tailPunct, "");
-    const expired = !!s.expired;
-    s.expired = false;
+    const expired = !!s2.expired;
+    s2.expired = false;
     if (RE.confirm.test(bare)) {
-      const p = s.pending;
-      s.pending = void 0;
-      s.pick = void 0;
+      const p = s2.pending;
+      s2.pending = void 0;
+      s2.pick = void 0;
       if (!p) {
-        return expired ? (0, import_i18n17.t)("\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u7ECF\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002") : (0, import_i18n17.t)("\u73B0\u5728\u6CA1\u6709\u7B49\u4F60\u786E\u8BA4\u7684\u64CD\u4F5C\u3002\u56DE\u590D\u300C\u5E2E\u52A9\u300D\u770B\u6211\u80FD\u505A\u4EC0\u4E48\u3002");
+        return expired ? (0, import_i18n18.t)("\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u7ECF\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002") : (0, import_i18n18.t)("\u73B0\u5728\u6CA1\u6709\u7B49\u4F60\u786E\u8BA4\u7684\u64CD\u4F5C\u3002\u56DE\u590D\u300C\u5E2E\u52A9\u300D\u770B\u6211\u80FD\u505A\u4EC0\u4E48\u3002");
       }
       return this.execute(personId, p);
     }
     let prefix = "";
-    if (s.pending) {
-      s.pending = void 0;
-      prefix = `${(0, import_i18n17.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u4F5C\u5E9F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
+    if (s2.pending) {
+      s2.pending = void 0;
+      prefix = `${(0, import_i18n18.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u4F5C\u5E9F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
 
 `;
-    } else if (expired) prefix = `${(0, import_i18n17.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
+    } else if (expired) prefix = `${(0, import_i18n18.t)("\uFF08\u4E0A\u4E00\u6761\u5F85\u786E\u8BA4\u7684\u64CD\u4F5C\u5DF2\u8D85\u8FC7 10 \u5206\u949F\uFF0C\u6CA1\u6709\u6267\u884C\uFF09")}
 
 `;
-    return prefix + await this.route(personId, s, text, bare);
+    return prefix + await this.route(personId, s2, text, bare);
   }
-  async route(personId, s, text, bare) {
-    const pick = s.pick;
-    s.pick = void 0;
+  async route(personId, s2, text, bare) {
+    const pick = s2.pick;
+    s2.pick = void 0;
     if (RE.help.test(bare)) return this.helpText();
-    if (RE.list.test(bare)) return this.listReply(personId, s);
+    if (RE.list.test(bare)) return this.listReply(personId, s2);
     let m = RE.accept.exec(bare);
-    if (m) return this.acceptFlow(personId, s, parseBotIndex(m[1]));
+    if (m) return this.acceptFlow(personId, s2, parseBotIndex(m[1]));
     m = RE.background.exec(bare) || RE.backgroundNumFirst.exec(bare);
-    if (m) return this.backgroundFlow(personId, s, parseBotIndex(m[1]));
+    if (m) return this.backgroundFlow(personId, s2, parseBotIndex(m[1]));
     m = RE.number.exec(bare);
     if (m) {
       const idx = parseBotIndex(m[1]);
-      if (pick?.kind === "accept") return this.acceptFlow(personId, s, idx);
-      if (pick?.kind === "progress") return this.progressFlow(personId, s, pick.text, idx);
-      return this.backgroundFlow(personId, s, idx);
+      if (pick?.kind === "accept") return this.acceptFlow(personId, s2, idx);
+      if (pick?.kind === "progress") return this.progressFlow(personId, s2, pick.text, idx);
+      return this.backgroundFlow(personId, s2, idx);
     }
     const { index, rest } = splitIndex(text);
     if (RE.progressCue.test(rest) || pick?.kind === "progress" && index !== null) {
       const say = rest && RE.progressCue.test(rest) ? rest : pick?.kind === "progress" ? pick.text : rest;
-      return this.progressFlow(personId, s, say, index);
+      return this.progressFlow(personId, s2, say, index);
     }
     return this.helpText(true);
   }
   helpText(unrecognized = false) {
     return [
-      unrecognized ? (0, import_i18n17.t)("\u6CA1\u770B\u61C2\u8FD9\u53E5\u8BDD\u3002\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A") : (0, import_i18n17.t)("\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A"),
-      (0, import_i18n17.t)("- \u300C\u6211\u7684\u4EFB\u52A1\u300D\uFF1A\u770B\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08\u5E26\u7F16\u53F7\uFF09"),
-      (0, import_i18n17.t)("- \u300C\u6536\u5230\u300D\u6216\u300C\u63A5\u6536 2\u300D\uFF1A\u63A5\u6536\u4EFB\u52A1"),
-      (0, import_i18n17.t)("- \u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u300C2 \u505A\u5B8C\u4E86\u300D\uFF1AAI \u5E2E\u4F60\u6574\u7406\u6210\u8FDB\u5C55"),
-      (0, import_i18n17.t)("- \u300C\u80CC\u666F 2\u300D\uFF1A\u770B\u4EFB\u52A1\u7684\u622A\u6B62\u65E5\u671F\u3001\u4EA4\u4ED8\u6807\u51C6\u548C\u8981\u6C42"),
-      (0, import_i18n17.t)("\u6539\u72B6\u6001\u7684\u64CD\u4F5C\u90FD\u4F1A\u5148\u7ED9\u4F60\u770B\u4E00\u773C\uFF0C\u56DE\u590D\u300C\u786E\u8BA4\u300D\u624D\u6267\u884C\u3002")
+      unrecognized ? (0, import_i18n18.t)("\u6CA1\u770B\u61C2\u8FD9\u53E5\u8BDD\u3002\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A") : (0, import_i18n18.t)("\u6211\u80FD\u5E2E\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u76F4\u63A5\u5904\u7406\u4F1A\u8BAE\u4EFB\u52A1\uFF1A"),
+      (0, import_i18n18.t)("- \u300C\u6211\u7684\u4EFB\u52A1\u300D\uFF1A\u770B\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08\u5E26\u7F16\u53F7\uFF09"),
+      (0, import_i18n18.t)("- \u300C\u6536\u5230\u300D\u6216\u300C\u63A5\u6536 2\u300D\uFF1A\u63A5\u6536\u4EFB\u52A1"),
+      (0, import_i18n18.t)("- \u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u300C2 \u505A\u5B8C\u4E86\u300D\uFF1AAI \u5E2E\u4F60\u6574\u7406\u6210\u8FDB\u5C55"),
+      (0, import_i18n18.t)("- \u300C\u80CC\u666F 2\u300D\uFF1A\u770B\u4EFB\u52A1\u7684\u622A\u6B62\u65E5\u671F\u3001\u4EA4\u4ED8\u6807\u51C6\u548C\u8981\u6C42"),
+      (0, import_i18n18.t)("\u6539\u72B6\u6001\u7684\u64CD\u4F5C\u90FD\u4F1A\u5148\u7ED9\u4F60\u770B\u4E00\u773C\uFF0C\u56DE\u590D\u300C\u786E\u8BA4\u300D\u624D\u6267\u884C\u3002")
     ].join("\n");
   }
   // ─── 动作 ───────────────────────────────────────────────────────────
@@ -15092,82 +15721,82 @@ ${this.helpText()}`;
   }
   taskLine(t) {
     const parts = [
-      (0, import_i18n17.t)("\u622A\u6B62 {p0}", { p0: t.due || "-" }),
+      (0, import_i18n18.t)("\u622A\u6B62 {p0}", { p0: t.due || "-" }),
       t.status === "in_progress" || t.status === "not_started" ? `${taskStatusLabel(t.status)} ${Number(t.percent) || 0}%` : taskStatusLabel(t.status)
     ];
-    if (t.overdue && t.overdueDays) parts.push((0, import_i18n17.t)("\u903E\u671F {n} \u5929", { n: t.overdueDays }));
-    if (hasObjection(t)) parts.push((0, import_i18n17.t)("\u5F02\u8BAE\u5904\u7406\u4E2D"));
-    if (t.pendingReview) parts.push((0, import_i18n17.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279"));
+    if (t.overdue && t.overdueDays) parts.push((0, import_i18n18.t)("\u903E\u671F {n} \u5929", { n: t.overdueDays }));
+    if (hasObjection(t)) parts.push((0, import_i18n18.t)("\u5F02\u8BAE\u5904\u7406\u4E2D"));
+    if (t.pendingReview) parts.push((0, import_i18n18.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279"));
     return `\u300C${oneLine(t.title)}\u300D \xB7 ${parts.join(" \xB7 ")}`;
   }
   /** 列出来并记住编号 */
-  renderList(s, tasks) {
+  renderList(s2, tasks) {
     const shown = tasks.slice(0, LIST_MAX);
-    s.list = { ids: shown.map((t) => t.id), at: this.now() };
+    s2.list = { ids: shown.map((t) => t.id), at: this.now() };
     const lines = shown.map((t, i) => `${i + 1}. ${this.taskLine(t)}`);
-    if (tasks.length > shown.length) lines.push((0, import_i18n17.t)("\u2026\u8FD8\u6709 {n} \u9879\uFF0C\u5728\u624B\u673A\u9875\u300C\u4EFB\u52A1\u300D\u91CC\u770B\u5168\u90E8", { n: tasks.length - shown.length }));
+    if (tasks.length > shown.length) lines.push((0, import_i18n18.t)("\u2026\u8FD8\u6709 {n} \u9879\uFF0C\u5728\u624B\u673A\u9875\u300C\u4EFB\u52A1\u300D\u91CC\u770B\u5168\u90E8", { n: tasks.length - shown.length }));
     return lines.join("\n");
   }
-  async listReply(personId, s) {
+  async listReply(personId, s2) {
     const tasks = await this.openTasks(personId);
     if (!tasks.length) {
-      s.list = void 0;
-      return (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
+      s2.list = void 0;
+      return (0, import_i18n18.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
     }
     return [
-      (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08{n} \u9879\uFF09\uFF1A", { n: tasks.length }),
-      this.renderList(s, tasks),
+      (0, import_i18n18.t)("\u4F60\u624B\u4E0A\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\uFF08{n} \u9879\uFF09\uFF1A", { n: tasks.length }),
+      this.renderList(s2, tasks),
       "",
-      (0, import_i18n17.t)("\u56DE\u590D\u300C\u6536\u5230 \u7F16\u53F7\u300D\u63A5\u6536\u4EFB\u52A1\uFF0C\u300C\u80CC\u666F \u7F16\u53F7\u300D\u770B\u8981\u6C42\uFF0C\u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF08\u5982\u300C2 \u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\uFF09\u4EA4\u8FDB\u5C55\u3002")
+      (0, import_i18n18.t)("\u56DE\u590D\u300C\u6536\u5230 \u7F16\u53F7\u300D\u63A5\u6536\u4EFB\u52A1\uFF0C\u300C\u80CC\u666F \u7F16\u53F7\u300D\u770B\u8981\u6C42\uFF0C\u76F4\u63A5\u8BF4\u8FDB\u5C55\uFF08\u5982\u300C2 \u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\uFF09\u4EA4\u8FDB\u5C55\u3002")
     ].join("\n");
   }
   /** 按编号取任务：编号对的是最近一次给他看的列表 */
-  byIndex(s, index, tasks) {
-    if (!s.list) throw new BotReply((0, import_i18n17.t)("\u7F16\u53F7\u5BF9\u4E0D\u4E0A\uFF08\u8FD8\u6CA1\u770B\u8FC7\u5217\u8868\uFF0C\u6216\u5217\u8868\u5DF2\u8D85\u8FC7 30 \u5206\u949F\uFF09\u3002\u8BF7\u5148\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002"));
-    const id = s.list.ids[index - 1];
-    if (!id) throw new BotReply((0, import_i18n17.t)("\u6CA1\u6709\u7B2C {n} \u9879\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002", { n: index }));
+  byIndex(s2, index, tasks) {
+    if (!s2.list) throw new BotReply((0, import_i18n18.t)("\u7F16\u53F7\u5BF9\u4E0D\u4E0A\uFF08\u8FD8\u6CA1\u770B\u8FC7\u5217\u8868\uFF0C\u6216\u5217\u8868\u5DF2\u8D85\u8FC7 30 \u5206\u949F\uFF09\u3002\u8BF7\u5148\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002"));
+    const id = s2.list.ids[index - 1];
+    if (!id) throw new BotReply((0, import_i18n18.t)("\u6CA1\u6709\u7B2C {n} \u9879\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u7F16\u53F7\u3002", { n: index }));
     const t = tasks.find((x) => x.id === id);
-    if (!t) throw new BotReply((0, import_i18n17.t)("\u7B2C {n} \u9879\u5DF2\u7ECF\u4E0D\u5728\u4F60\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u91CC\u4E86\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u5217\u8868\u3002", { n: index }));
+    if (!t) throw new BotReply((0, import_i18n18.t)("\u7B2C {n} \u9879\u5DF2\u7ECF\u4E0D\u5728\u4F60\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u91CC\u4E86\u3002\u8BF7\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u6700\u65B0\u5217\u8868\u3002", { n: index }));
     return t;
   }
   /** 没给编号又不止一项：列出来问是哪一项 */
-  askWhich(s, kind, text, tasks, question) {
-    const list = this.renderList(s, tasks);
-    s.pick = { kind, text, at: this.now() };
+  askWhich(s2, kind, text, tasks, question) {
+    const list = this.renderList(s2, tasks);
+    s2.pick = { kind, text, at: this.now() };
     return `${question}
 ${list}
 
-${(0, import_i18n17.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u300C1\u300D\u3002")}`;
+${(0, import_i18n18.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u300C1\u300D\u3002")}`;
   }
-  async acceptFlow(personId, s, index) {
+  async acceptFlow(personId, s2, index) {
     const tasks = await this.openTasks(personId);
     let t;
     if (index !== null) {
-      t = this.byIndex(s, index, tasks);
+      t = this.byIndex(s2, index, tasks);
     } else {
       const cands = tasks.filter((x) => x.status === "to_accept" && !hasObjection(x));
-      if (!cands.length) return (0, import_i18n17.t)("\u4F60\u73B0\u5728\u6CA1\u6709\u7B49\u63A5\u6536\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
-      if (cands.length > 1) return this.askWhich(s, "accept", "", cands, (0, import_i18n17.t)("\u6709 {n} \u9879\u4EFB\u52A1\u7B49\u4F60\u63A5\u6536\uFF0C\u63A5\u6536\u54EA\u4E00\u9879\uFF1F", { n: cands.length }));
+      if (!cands.length) return (0, import_i18n18.t)("\u4F60\u73B0\u5728\u6CA1\u6709\u7B49\u63A5\u6536\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
+      if (cands.length > 1) return this.askWhich(s2, "accept", "", cands, (0, import_i18n18.t)("\u6709 {n} \u9879\u4EFB\u52A1\u7B49\u4F60\u63A5\u6536\uFF0C\u63A5\u6536\u54EA\u4E00\u9879\uFF1F", { n: cands.length }));
       t = cands[0];
     }
-    if (t.status !== "to_accept") return (0, import_i18n17.t)("\u300C{p0}\u300D\u73B0\u5728\u662F\u300C{p1}\u300D\uFF0C\u4E0D\u7528\u518D\u63A5\u6536\u3002", { p0: oneLine(t.title), p1: taskStatusLabel(t.status) });
-    if (hasObjection(t)) return (0, import_i18n17.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u73B0\u5728\u4E0D\u80FD\u63A5\u6536\u3002", { p0: oneLine(t.title) });
+    if (t.status !== "to_accept") return (0, import_i18n18.t)("\u300C{p0}\u300D\u73B0\u5728\u662F\u300C{p1}\u300D\uFF0C\u4E0D\u7528\u518D\u63A5\u6536\u3002", { p0: oneLine(t.title), p1: taskStatusLabel(t.status) });
+    if (hasObjection(t)) return (0, import_i18n18.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u73B0\u5728\u4E0D\u80FD\u63A5\u6536\u3002", { p0: oneLine(t.title) });
     const fresh = (await this.call(personId, "task.get", { id: t.id }))?.task ?? t;
-    s.pending = { kind: "accept", taskId: t.id, title: oneLine(t.title), stamp: taskStamp(fresh), at: this.now() };
+    s2.pending = { kind: "accept", taskId: t.id, title: oneLine(t.title), stamp: taskStamp(fresh), at: this.now() };
     return [
-      (0, import_i18n17.t)("\u5C06\u63A5\u6536\u4EFB\u52A1\u300C{p0}\u300D\uFF08\u622A\u6B62 {p1}\uFF09\u3002\u63A5\u6536\u540E\u7531\u4F60\u6267\u884C\uFF0C\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\u3002", { p0: oneLine(t.title), p1: t.due || "-" }),
+      (0, import_i18n18.t)("\u5C06\u63A5\u6536\u4EFB\u52A1\u300C{p0}\u300D\uFF08\u622A\u6B62 {p1}\uFF09\u3002\u63A5\u6536\u540E\u7531\u4F60\u6267\u884C\uFF0C\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\u3002", { p0: oneLine(t.title), p1: t.due || "-" }),
       "",
-      (0, import_i18n17.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u6267\u884C\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F")
+      (0, import_i18n18.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u6267\u884C\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F")
     ].join("\n");
   }
-  async backgroundFlow(personId, s, index) {
+  async backgroundFlow(personId, s2, index) {
     const tasks = await this.openTasks(personId);
     let t;
     if (index !== null) {
-      t = this.byIndex(s, index, tasks);
+      t = this.byIndex(s2, index, tasks);
     } else {
-      if (!tasks.length) return (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
-      if (tasks.length > 1) return this.askWhich(s, "background", "", tasks, (0, import_i18n17.t)("\u60F3\u770B\u54EA\u4E00\u9879\u4EFB\u52A1\uFF1F"));
+      if (!tasks.length) return (0, import_i18n18.t)("\u4F60\u624B\u4E0A\u73B0\u5728\u6CA1\u6709\u6CA1\u529E\u5B8C\u7684\u4EFB\u52A1\u3002");
+      if (tasks.length > 1) return this.askWhich(s2, "background", "", tasks, (0, import_i18n18.t)("\u60F3\u770B\u54EA\u4E00\u9879\u4EFB\u52A1\uFF1F"));
       t = tasks[0];
     }
     const d = await this.call(personId, "task.get", { id: t.id });
@@ -15175,47 +15804,47 @@ ${(0, import_i18n17.t)("\u56DE\u590D\u7F16\u53F7\u5C31\u884C\uFF0C\u4F8B\u5982\u
     const support = String(task.support ?? "").trim();
     const head2 = [
       `\u300C${oneLine(task.title, 120)}\u300D`,
-      `${(0, import_i18n17.t)("\u622A\u6B62 {p0}", { p0: task.due || "-" })} \xB7 ${taskStatusLabel(task.status)} ${Number(task.percent) || 0}%`,
+      `${(0, import_i18n18.t)("\u622A\u6B62 {p0}", { p0: task.due || "-" })} \xB7 ${taskStatusLabel(task.status)} ${Number(task.percent) || 0}%`,
       "",
-      (0, import_i18n17.t)("\u4EA4\u4ED8\u6807\u51C6\uFF1A"),
+      (0, import_i18n18.t)("\u4EA4\u4ED8\u6807\u51C6\uFF1A"),
       safeBlock(String(task.standard ?? "").trim()) || "-"
     ].join("\n");
     if (!support) return head2;
     const tail = `
 
-${(0, import_i18n17.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
+${(0, import_i18n18.t)("AI\u5206\u6790\u5EFA\u8BAE\uFF08\u4EC5\u4F9B\u53C2\u8003\uFF09\uFF1A")}
 `;
     const room = AIBOT_MARKDOWN_MAX_BYTES - utf8Bytes3(head2 + tail) - 16;
     return head2 + tail + (room > 0 ? clipBytes2(safeBlock(support), room) : "");
   }
-  async progressFlow(personId, s, text, index) {
+  async progressFlow(personId, s2, text, index) {
     const tasks = await this.openTasks(personId);
     let t;
     if (index !== null) {
-      t = this.byIndex(s, index, tasks);
+      t = this.byIndex(s2, index, tasks);
     } else {
       const cands = tasks.filter(canProgress);
       if (!cands.length) {
-        return tasks.some((x) => x.status === "to_accept") ? (0, import_i18n17.t)("\u4F60\u7684\u4EFB\u52A1\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002") : (0, import_i18n17.t)("\u4F60\u624B\u4E0A\u6CA1\u6709\u80FD\u4EA4\u8FDB\u5C55\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
+        return tasks.some((x) => x.status === "to_accept") ? (0, import_i18n18.t)("\u4F60\u7684\u4EFB\u52A1\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002") : (0, import_i18n18.t)("\u4F60\u624B\u4E0A\u6CA1\u6709\u80FD\u4EA4\u8FDB\u5C55\u7684\u4EFB\u52A1\u3002\u56DE\u590D\u300C\u6211\u7684\u4EFB\u52A1\u300D\u770B\u5168\u90E8\u3002");
       }
-      if (cands.length > 1) return this.askWhich(s, "progress", text, cands, (0, import_i18n17.t)("\u8FD9\u662F\u54EA\u4E00\u9879\u4EFB\u52A1\u7684\u8FDB\u5C55\uFF1F"));
+      if (cands.length > 1) return this.askWhich(s2, "progress", text, cands, (0, import_i18n18.t)("\u8FD9\u662F\u54EA\u4E00\u9879\u4EFB\u52A1\u7684\u8FDB\u5C55\uFF1F"));
       t = cands[0];
     }
     const title = oneLine(t.title);
     const d = await this.call(personId, "task.get", { id: t.id });
     const can = d?.can ?? {};
     if (!can.progress) {
-      if (t.status === "to_accept") return (0, import_i18n17.t)("\u300C{p0}\u300D\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002", { p0: title });
-      if (hasObjection(t)) return (0, import_i18n17.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u6682\u65F6\u4E0D\u80FD\u4EA4\u8FDB\u5C55\u3002", { p0: title });
-      return (0, import_i18n17.t)("\u300C{p0}\u300D\u73B0\u5728\u4E0D\u80FD\u4EA4\u8FDB\u5C55\uFF08{p1}\uFF09\u3002", { p0: title, p1: taskStatusLabel(t.status) });
+      if (t.status === "to_accept") return (0, import_i18n18.t)("\u300C{p0}\u300D\u8FD8\u6CA1\u63A5\u6536\uFF0C\u5148\u56DE\u590D\u300C\u6536\u5230\u300D\u63A5\u6536\uFF0C\u518D\u4EA4\u8FDB\u5C55\u3002", { p0: title });
+      if (hasObjection(t)) return (0, import_i18n18.t)("\u300C{p0}\u300D\u6B63\u5728\u5904\u7406\u5F02\u8BAE\uFF0C\u6682\u65F6\u4E0D\u80FD\u4EA4\u8FDB\u5C55\u3002", { p0: title });
+      return (0, import_i18n18.t)("\u300C{p0}\u300D\u73B0\u5728\u4E0D\u80FD\u4EA4\u8FDB\u5C55\uFF08{p1}\uFF09\u3002", { p0: title, p1: taskStatusLabel(t.status) });
     }
-    if (!text.trim()) return (0, import_i18n17.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\u662F\u4EC0\u4E48\uFF1F\u76F4\u63A5\u8BF4\u4E00\u53E5\u5C31\u884C\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: title });
+    if (!text.trim()) return (0, import_i18n18.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\u662F\u4EC0\u4E48\uFF1F\u76F4\u63A5\u8BF4\u4E00\u53E5\u5C31\u884C\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 60%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: title });
     let draft;
     try {
       draft = await this.call(personId, "assist.progress.draft", { taskId: t.id, text: text.slice(0, 500) });
     } catch (e) {
-      throw new BotReply(`${(0, import_userFacingError5.userFacingError)(e, (0, import_i18n17.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528"))}
-${(0, import_i18n17.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u52A1\u91CC\u76F4\u63A5\u586B\u8FDB\u5C55\u3002")}`);
+      throw new BotReply(`${(0, import_userFacingError5.userFacingError)(e, (0, import_i18n18.t)("AI \u6682\u65F6\u4E0D\u53EF\u7528"))}
+${(0, import_i18n18.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u52A1\u91CC\u76F4\u63A5\u586B\u8FDB\u5C55\u3002")}`);
     }
     const wantComplete = !!draft?.complete;
     const complete = wantComplete && !!can.complete;
@@ -15226,18 +15855,18 @@ ${(0, import_i18n17.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
     const names = d?.names ?? {};
     const review = d?.review;
     const needReview = !!review?.needed;
-    const reviewers = needReview ? (review?.reviewerIds ?? []).map((id) => names[id]?.name || "").filter(Boolean).join((0, import_i18n17.t)("\u3001")) || (0, import_i18n17.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") : "";
+    const reviewers = needReview ? (review?.reviewerIds ?? []).map((id) => names[id]?.name || "").filter(Boolean).join((0, import_i18n18.t)("\u3001")) || (0, import_i18n18.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") : "";
     const pending = { kind: "progress", taskId: t.id, stamp: taskStamp(d?.task ?? t), title, complete, percent, note, reviewers, at: this.now() };
-    s.pending = pending;
+    s2.pending = pending;
     const lines = [
-      (0, import_i18n17.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF08AI \u6574\u7406\uFF0C\u63D0\u4EA4\u524D\u8BF7\u6838\u5BF9\uFF09\uFF1A", { p0: title }),
-      complete ? (0, import_i18n17.t)("- \u63D0\u4EA4\u4E3A\uFF1A\u6807\u8BB0\u5B8C\u6210") : (0, import_i18n17.t)("- \u8FDB\u5EA6\uFF1A{n}%", { n: percent }),
-      (0, import_i18n17.t)("- \u8BF4\u660E\uFF1A{p0}", { p0: oneLine(note, 500) || (0, import_i18n17.t)("\uFF08\u65E0\uFF09") })
+      (0, import_i18n18.t)("\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF08AI \u6574\u7406\uFF0C\u63D0\u4EA4\u524D\u8BF7\u6838\u5BF9\uFF09\uFF1A", { p0: title }),
+      complete ? (0, import_i18n18.t)("- \u63D0\u4EA4\u4E3A\uFF1A\u6807\u8BB0\u5B8C\u6210") : (0, import_i18n18.t)("- \u8FDB\u5EA6\uFF1A{n}%", { n: percent }),
+      (0, import_i18n18.t)("- \u8BF4\u660E\uFF1A{p0}", { p0: oneLine(note, 500) || (0, import_i18n18.t)("\uFF08\u65E0\uFF09") })
     ];
-    if (wantComplete && !complete) lines.push((0, import_i18n17.t)("\uFF08\u4EFB\u52A1\u8FD8\u6CA1\u8BB0\u8FC7\u8FDB\u5EA6\uFF0C\u8981\u5148\u4EA4\u4E00\u6B21\u8FDB\u5EA6\u624D\u80FD\u6807\u8BB0\u5B8C\u6210\uFF1B\u8FD9\u6B21\u6309\u8FDB\u5EA6 {n}% \u63D0\u4EA4\uFF09", { n: percent }));
-    if (hints.length) lines.push("", (0, import_i18n17.t)("\u8FD8\u53EF\u4EE5\u8865\u5145\uFF1A"), ...hints.map((h) => `- ${h}`));
-    if (needReview) lines.push("", (0, import_i18n17.t)("\u63D0\u4EA4\u540E\u8981 {p0} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: reviewers }));
-    lines.push("", (0, import_i18n17.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u63D0\u4EA4\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F\uFF08\u60F3\u6539\u5C31\u76F4\u63A5\u91CD\u8BF4\u4E00\u904D\u8FDB\u5C55\uFF09"));
+    if (wantComplete && !complete) lines.push((0, import_i18n18.t)("\uFF08\u4EFB\u52A1\u8FD8\u6CA1\u8BB0\u8FC7\u8FDB\u5EA6\uFF0C\u8981\u5148\u4EA4\u4E00\u6B21\u8FDB\u5EA6\u624D\u80FD\u6807\u8BB0\u5B8C\u6210\uFF1B\u8FD9\u6B21\u6309\u8FDB\u5EA6 {n}% \u63D0\u4EA4\uFF09", { n: percent }));
+    if (hints.length) lines.push("", (0, import_i18n18.t)("\u8FD8\u53EF\u4EE5\u8865\u5145\uFF1A"), ...hints.map((h) => `- ${h}`));
+    if (needReview) lines.push("", (0, import_i18n18.t)("\u63D0\u4EA4\u540E\u8981 {p0} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: reviewers }));
+    lines.push("", (0, import_i18n18.t)("\u56DE\u590D\u300C\u786E\u8BA4\u300D\u63D0\u4EA4\uFF0C\u56DE\u590D\u5176\u5B83\u5185\u5BB9\u4F5C\u5E9F\uFF08\u60F3\u6539\u5C31\u76F4\u63A5\u91CD\u8BF4\u4E00\u904D\u8FDB\u5C55\uFF09"));
     return lines.join("\n");
   }
   async execute(personId, p) {
@@ -15248,65 +15877,65 @@ ${(0, import_i18n17.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
       now = void 0;
     }
     if (!now || taskStamp(now) !== p.stamp) {
-      return (0, import_i18n17.t)("\u300C{p0}\u300D\u5728\u4F60\u786E\u8BA4\u524D\u6709\u4E86\u53D8\u5316\uFF08\u73B0\u5728\u662F\u300C{p1}\u300D\uFF09\uFF0C\u8FD9\u6B21\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002", { p0: p.title, p1: now ? taskStatusLabel(now.status) : (0, import_i18n17.t)("\u770B\u4E0D\u5230\u4E86") });
+      return (0, import_i18n18.t)("\u300C{p0}\u300D\u5728\u4F60\u786E\u8BA4\u524D\u6709\u4E86\u53D8\u5316\uFF08\u73B0\u5728\u662F\u300C{p1}\u300D\uFF09\uFF0C\u8FD9\u6B21\u6CA1\u6709\u6267\u884C\u3002\u8BF7\u91CD\u65B0\u8BF4\u4E00\u904D\u3002", { p0: p.title, p1: now ? taskStatusLabel(now.status) : (0, import_i18n18.t)("\u770B\u4E0D\u5230\u4E86") });
     }
     if (p.kind === "accept") {
       await this.call(personId, "task.accept", { id: p.taskId });
-      return (0, import_i18n17.t)("\u5DF2\u63A5\u6536\u300C{p0}\u300D\u3002\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 30%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: p.title });
+      return (0, import_i18n18.t)("\u5DF2\u63A5\u6536\u300C{p0}\u300D\u3002\u6709\u8FDB\u5C55\u76F4\u63A5\u56DE\u590D\u6211\uFF0C\u4F8B\u5982\u300C\u8FDB\u5EA6 30%\uFF0C\u6837\u54C1\u5DF2\u5230\u300D\u3002", { p0: p.title });
     }
     const r = p.complete ? await this.call(personId, "task.complete", { id: p.taskId, note: p.note }) : await this.call(personId, "task.progress", { id: p.taskId, percent: p.percent, note: p.note });
-    if (r?.pendingReview) return (0, import_i18n17.t)("\u5DF2\u63D0\u4EA4\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF0C\u7B49 {p1} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: p.title, p1: p.reviewers || (0, import_i18n17.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") });
-    return p.complete ? (0, import_i18n17.t)("\u5DF2\u628A\u300C{p0}\u300D\u6807\u8BB0\u5B8C\u6210\u3002", { p0: p.title }) : (0, import_i18n17.t)("\u5DF2\u628A\u300C{p0}\u300D\u7684\u8FDB\u5EA6\u66F4\u65B0\u5230 {n}%\u3002", { p0: p.title, n: r && Number.isFinite(Number(r.percent)) ? Number(r.percent) : p.percent });
+    if (r?.pendingReview) return (0, import_i18n18.t)("\u5DF2\u63D0\u4EA4\u300C{p0}\u300D\u7684\u8FDB\u5C55\uFF0C\u7B49 {p1} \u5BA1\u6279\uFF0C\u901A\u8FC7\u540E\u624D\u751F\u6548\u3002", { p0: p.title, p1: p.reviewers || (0, import_i18n18.t)("\u90E8\u95E8\u8D1F\u8D23\u4EBA") });
+    return p.complete ? (0, import_i18n18.t)("\u5DF2\u628A\u300C{p0}\u300D\u6807\u8BB0\u5B8C\u6210\u3002", { p0: p.title }) : (0, import_i18n18.t)("\u5DF2\u628A\u300C{p0}\u300D\u7684\u8FDB\u5EA6\u66F4\u65B0\u5230 {n}%\u3002", { p0: p.title, n: r && Number.isFinite(Number(r.percent)) ? Number(r.percent) : p.percent });
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
 var import_node_fs3 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path3 = require("node:path");
-var import_i18n18 = require("npm:@totalclaw/i18n");
+var import_i18n19 = require("npm:@totalclaw/i18n");
 var CLIP_PAD_SEC = 0.2;
 var CLIP_GAP_SEC = 0.5;
 var CLIP_MAX_SEGMENTS = 500;
 var r3 = (v) => Math.round(v * 1e3) / 1e3;
 function orderSegments(all, ids) {
   const want = new Set(ids);
-  return all.filter((s) => want.has(s.id) && Number.isFinite(s.start) && Number.isFinite(s.end) && s.end > s.start).sort((a, b) => a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return all.filter((s2) => want.has(s2.id) && Number.isFinite(s2.start) && Number.isFinite(s2.end) && s2.end > s2.start).sort((a, b) => a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 function spanAt(spans, t, preferEnd = false) {
   for (let k = 0; k < spans.length; k++) {
-    const s = spans[k];
-    const a = s.offsetSec;
-    const b = s.offsetSec + s.durationSec;
+    const s2 = spans[k];
+    const a = s2.offsetSec;
+    const b = s2.offsetSec + s2.durationSec;
     if (preferEnd ? t > a && t <= b : t >= a && t < b) return k;
   }
   return -1;
 }
 function padRanges(selected, all, total, spans, pad4 = CLIP_PAD_SEC) {
-  const sorted = [...all].filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end)).sort((a, b) => a.start - b.start);
-  return selected.map((s) => {
-    let lo = Math.max(0, s.start - pad4);
-    let hi = Math.min(total > 0 ? total : Infinity, s.end + pad4);
+  const sorted = [...all].filter((s2) => Number.isFinite(s2.start) && Number.isFinite(s2.end)).sort((a, b) => a.start - b.start);
+  return selected.map((s2) => {
+    let lo = Math.max(0, s2.start - pad4);
+    let hi = Math.min(total > 0 ? total : Infinity, s2.end + pad4);
     let prevEnd = -Infinity;
     let nextStart = Infinity;
     for (const o of sorted) {
-      if (o.start === s.start && o.end === s.end) continue;
-      if (o.start < s.start) prevEnd = Math.max(prevEnd, o.end);
-      if (o.start > s.start) {
+      if (o.start === s2.start && o.end === s2.end) continue;
+      if (o.start < s2.start) prevEnd = Math.max(prevEnd, o.end);
+      if (o.start > s2.start) {
         nextStart = Math.min(nextStart, o.start);
       }
     }
-    if (prevEnd > -Infinity) lo = Math.max(lo, prevEnd >= s.start ? s.start : s.start - (s.start - prevEnd) / 2);
-    if (nextStart < Infinity) hi = Math.min(hi, nextStart <= s.end ? s.end : s.end + (nextStart - s.end) / 2);
+    if (prevEnd > -Infinity) lo = Math.max(lo, prevEnd >= s2.start ? s2.start : s2.start - (s2.start - prevEnd) / 2);
+    if (nextStart < Infinity) hi = Math.min(hi, nextStart <= s2.end ? s2.end : s2.end + (nextStart - s2.end) / 2);
     if (spans?.length) {
-      const a = spanAt(spans, s.start);
+      const a = spanAt(spans, s2.start);
       if (a >= 0) lo = Math.max(lo, spans[a].offsetSec);
-      const b = spanAt(spans, s.end, true);
+      const b = spanAt(spans, s2.end, true);
       if (b >= 0) hi = Math.min(hi, spans[b].offsetSec + spans[b].durationSec);
     }
-    lo = Math.min(lo, s.start);
-    hi = Math.max(hi, Math.min(s.end, total > 0 ? total : s.end));
-    return { id: s.id, start: r3(lo), end: r3(hi) };
+    lo = Math.min(lo, s2.start);
+    hi = Math.max(hi, Math.min(s2.end, total > 0 ? total : s2.end));
+    return { id: s2.id, start: r3(lo), end: r3(hi) };
   });
 }
 function mapToSources(ranges, spans, gap = CLIP_GAP_SEC) {
@@ -15321,10 +15950,10 @@ function mapToSources(ranges, spans, gap = CLIP_GAP_SEC) {
     for (let k = 0; k < spans.length; k++) {
       const a = spans[k].offsetSec;
       const b = a + spans[k].durationSec;
-      const s = Math.max(r.start, a);
+      const s2 = Math.max(r.start, a);
       const e = Math.min(r.end, b);
-      if (e - s < 1e-3) continue;
-      out.push({ segId: r.id, start: r3(s), end: r3(e), gapBefore: first ? gapBefore : 0, source: { index: k, from: r3(s - a), to: r3(e - a) } });
+      if (e - s2 < 1e-3) continue;
+      out.push({ segId: r.id, start: r3(s2), end: r3(e), gapBefore: first ? gapBefore : 0, source: { index: k, from: r3(s2 - a), to: r3(e - a) } });
       first = false;
     }
     if (first) out.push({ segId: r.id, start: r.start, end: r.end, gapBefore, source: null });
@@ -15332,18 +15961,18 @@ function mapToSources(ranges, spans, gap = CLIP_GAP_SEC) {
   return out;
 }
 function sanitizeFileName(raw, fallback = "meeting", max = 100) {
-  let s = String(raw ?? "").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, "_").replace(/\s+/g, " ").replace(/_{2,}/g, "_").trim().replace(/^[.\s]+|[.\s]+$/g, "");
-  if (Array.from(s).length > max) s = Array.from(s).slice(0, max).join("").replace(/[.\s]+$/g, "");
-  if (!s) s = fallback;
-  if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(s)) s = `_${s}`;
-  return s;
+  let s2 = String(raw ?? "").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, "_").replace(/\s+/g, " ").replace(/_{2,}/g, "_").trim().replace(/^[.\s]+|[.\s]+$/g, "");
+  if (Array.from(s2).length > max) s2 = Array.from(s2).slice(0, max).join("").replace(/[.\s]+$/g, "");
+  if (!s2) s2 = fallback;
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(s2)) s2 = `_${s2}`;
+  return s2;
 }
 function fileClock(sec) {
   const t = Math.max(0, Math.floor(sec));
   const h = Math.floor(t / 3600);
   const m = Math.floor(t % 3600 / 60);
-  const s = String(t % 60).padStart(2, "0");
-  return h > 0 ? (0, import_i18n18.t)("{h}\u65F6{m}\u5206{s}\u79D2", { h, m: String(m).padStart(2, "0"), s }) : (0, import_i18n18.t)("{m}\u5206{s}\u79D2", { m, s });
+  const s2 = String(t % 60).padStart(2, "0");
+  return h > 0 ? (0, import_i18n19.t)("{h}\u65F6{m}\u5206{s}\u79D2", { h, m: String(m).padStart(2, "0"), s: s2 }) : (0, import_i18n19.t)("{m}\u5206{s}\u79D2", { m, s: s2 });
 }
 function textClock(sec) {
   const t = Math.max(0, Math.floor(sec));
@@ -15353,24 +15982,24 @@ function textClock(sec) {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 function clipBaseName(meetingTitle, segs) {
-  const title = meetingTitle.trim() || (0, import_i18n18.t)("\u4F1A\u8BAE");
+  const title = meetingTitle.trim() || (0, import_i18n19.t)("\u4F1A\u8BAE");
   if (segs.length === 1) {
-    const s = segs[0];
-    return sanitizeFileName(`${title}_${s.speakerName}_${fileClock(s.start)}-${fileClock(s.end)}`);
+    const s2 = segs[0];
+    return sanitizeFileName(`${title}_${s2.speakerName}_${fileClock(s2.start)}-${fileClock(s2.end)}`);
   }
-  const names = [...new Set(segs.map((s) => s.speakerName))];
-  const n = (0, import_i18n18.t)("\u6240\u9009{n}\u6BB5", { n: segs.length });
+  const names = [...new Set(segs.map((s2) => s2.speakerName))];
+  const n = (0, import_i18n19.t)("\u6240\u9009{n}\u6BB5", { n: segs.length });
   return sanitizeFileName(names.length === 1 ? `${title}_${names[0]}_${n}` : `${title}_${n}`);
 }
 function clipsText(o) {
-  const lines = [(0, import_i18n18.t)("\u4F1A\u8BAE\uFF1A{p0}", { p0: o.meetingTitle })];
-  if (o.meetingTime) lines.push((0, import_i18n18.t)("\u4F1A\u8BAE\u65F6\u95F4\uFF1A{p0}", { p0: o.meetingTime }));
-  lines.push((0, import_i18n18.t)("\u5BFC\u51FA {n} \u6BB5\u53D1\u8A00\uFF08\u6309\u65F6\u95F4\u987A\u5E8F\uFF0C\u5F55\u97F3\u91CC\u6BB5\u4E0E\u6BB5\u4E4B\u95F4\u6709\u7EA6 0.5 \u79D2\u9759\u97F3\uFF09", { n: o.segs.length }));
+  const lines = [(0, import_i18n19.t)("\u4F1A\u8BAE\uFF1A{p0}", { p0: o.meetingTitle })];
+  if (o.meetingTime) lines.push((0, import_i18n19.t)("\u4F1A\u8BAE\u65F6\u95F4\uFF1A{p0}", { p0: o.meetingTime }));
+  lines.push((0, import_i18n19.t)("\u5BFC\u51FA {n} \u6BB5\u53D1\u8A00\uFF08\u6309\u65F6\u95F4\u987A\u5E8F\uFF0C\u5F55\u97F3\u91CC\u6BB5\u4E0E\u6BB5\u4E4B\u95F4\u6709\u7EA6 0.5 \u79D2\u9759\u97F3\uFF09", { n: o.segs.length }));
   if (o.note) lines.push(o.note);
   lines.push("");
-  for (const s of o.segs) {
-    lines.push(`[${textClock(s.start)} - ${textClock(s.end)}] ${s.speakerName}`);
-    lines.push(String(s.text || "").trim());
+  for (const s2 of o.segs) {
+    lines.push(`[${textClock(s2.start)} - ${textClock(s2.end)}] ${s2.speakerName}`);
+    lines.push(String(s2.text || "").trim());
     lines.push("");
   }
   return lines.join("\n").replace(/\n+$/, "\n");
@@ -15401,9 +16030,9 @@ async function probeSource(ffprobe, path, signal) {
     try {
       const j = JSON.parse(r?.stdout || "{}");
       const list = Array.isArray(j.streams) ? j.streams : [];
-      for (const s of list) {
-        rate = Math.max(rate, Number(s.sample_rate) || 0);
-        channels = Math.max(channels, Number(s.channels) || 0);
+      for (const s2 of list) {
+        rate = Math.max(rate, Number(s2.sample_rate) || 0);
+        channels = Math.max(channels, Number(s2.channels) || 0);
       }
     } catch {
     }
@@ -15456,7 +16085,7 @@ function writeAll(fd, buf, pos) {
 }
 async function renderClips(o) {
   const { pieces, signal } = o;
-  if (!pieces.length) throw new Error((0, import_i18n18.t)("\u8BF7\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u53D1\u8A00"));
+  if (!pieces.length) throw new Error((0, import_i18n19.t)("\u8BF7\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u53D1\u8A00"));
   const useSrc = !!(o.ffmpeg && o.sources?.length);
   const probes = /* @__PURE__ */ new Map();
   if (useSrc) {
@@ -15512,8 +16141,8 @@ async function renderClips(o) {
       }
       pos = writeAll(fd, data, pos);
     }
-    if (missingCopy && !fromOriginal && !fromCopy) throw new Error((0, import_i18n18.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
-    if (missingCopy) throw new Error((0, import_i18n18.t)("\u6709\u51E0\u6BB5\u5728\u539F\u59CB\u5F55\u97F3\u91CC\u622A\u53D6\u5931\u8D25\uFF0C\u8F6C\u5199\u526F\u672C\u4E5F\u4E0D\u5728\u4E86\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
+    if (missingCopy && !fromOriginal && !fromCopy) throw new Error((0, import_i18n19.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
+    if (missingCopy) throw new Error((0, import_i18n19.t)("\u6709\u51E0\u6BB5\u5728\u539F\u59CB\u5F55\u97F3\u91CC\u622A\u53D6\u5931\u8D25\uFF0C\u8F6C\u5199\u526F\u672C\u4E5F\u4E0D\u5728\u4E86\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
     writeAll(fd, header(pos - 44, rate, channels), 0);
     (0, import_node_fs3.closeSync)(fd);
     fd = null;
@@ -15535,73 +16164,73 @@ async function renderClips(o) {
   }
   const info = readWavInfo(o.outPath);
   const from = fromCopy === 0 ? "original" : fromOriginal === 0 ? "transcode16k" : "mixed";
-  const note = from === "original" ? void 0 : !useSrc ? (0, import_i18n18.t)("\u539F\u59CB\u5F55\u97F3\u4E0D\u53EF\u7528\uFF08\u6216\u8FD9\u573A\u4F1A\u8BAE\u7684\u65F6\u95F4\u8F74\u5BF9\u4E0D\u4E0A\u539F\u59CB\u6587\u4EF6\uFF09\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C\u5BFC\u51FA\uFF0C\u97F3\u8D28\u4F1A\u5DEE\u4E00\u4E9B") : (0, import_i18n18.t)("\u6709 {n} \u6BB5\u6CA1\u80FD\u4ECE\u539F\u59CB\u5F55\u97F3\u622A\u53D6\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C", { n: fromCopy });
+  const note = from === "original" ? void 0 : !useSrc ? (0, import_i18n19.t)("\u539F\u59CB\u5F55\u97F3\u4E0D\u53EF\u7528\uFF08\u6216\u8FD9\u573A\u4F1A\u8BAE\u7684\u65F6\u95F4\u8F74\u5BF9\u4E0D\u4E0A\u539F\u59CB\u6587\u4EF6\uFF09\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C\u5BFC\u51FA\uFF0C\u97F3\u8D28\u4F1A\u5DEE\u4E00\u4E9B") : (0, import_i18n19.t)("\u6709 {n} \u6BB5\u6CA1\u80FD\u4ECE\u539F\u59CB\u5F55\u97F3\u622A\u53D6\uFF0C\u5DF2\u6539\u7528\u8F6C\u5199\u7528\u7684 16k \u5355\u58F0\u9053\u526F\u672C", { n: fromCopy });
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 init_hotwordModel();
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
-var import_i18n19 = require("npm:@totalclaw/i18n");
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
+var import_i18n20 = require("npm:@totalclaw/i18n");
 var LINE_MAX = 60;
 var PLAN_LINES = 3;
 function noticeTypeLabel(type) {
   switch (type) {
     case "speech_confirm":
-      return (0, import_i18n19.t)("\u53D1\u8A00\u5F85\u786E\u8BA4");
+      return (0, import_i18n20.t)("\u53D1\u8A00\u5F85\u786E\u8BA4");
     case "speech_remind":
-      return (0, import_i18n19.t)("\u53D1\u8A00\u786E\u8BA4\u50AC\u529E");
+      return (0, import_i18n20.t)("\u53D1\u8A00\u786E\u8BA4\u50AC\u529E");
     case "minutes_review":
-      return (0, import_i18n19.t)("\u7EAA\u8981\u5F85\u7EC8\u5BA1");
+      return (0, import_i18n20.t)("\u7EAA\u8981\u5F85\u7EC8\u5BA1");
     case "minutes_final":
-      return (0, import_i18n19.t)("\u6B63\u5F0F\u7EAA\u8981\u5DF2\u751F\u6210");
+      return (0, import_i18n20.t)("\u6B63\u5F0F\u7EAA\u8981\u5DF2\u751F\u6210");
     case "plan_confirm":
-      return (0, import_i18n19.t)("\u6267\u884C\u65B9\u6848\u5F85\u786E\u8BA4");
+      return (0, import_i18n20.t)("\u6267\u884C\u65B9\u6848\u5F85\u786E\u8BA4");
     case "task_new":
-      return (0, import_i18n19.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536");
+      return (0, import_i18n20.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536");
     case "task_progress_remind":
-      return (0, import_i18n19.t)("\u8FDB\u5EA6\u66F4\u65B0\u63D0\u9192");
+      return (0, import_i18n20.t)("\u8FDB\u5EA6\u66F4\u65B0\u63D0\u9192");
     case "task_due_remind":
-      return (0, import_i18n19.t)("\u4EFB\u52A1\u5230\u671F\u63D0\u9192");
+      return (0, import_i18n20.t)("\u4EFB\u52A1\u5230\u671F\u63D0\u9192");
     case "task_overdue":
-      return (0, import_i18n19.t)("\u4EFB\u52A1\u903E\u671F\u63D0\u9192");
+      return (0, import_i18n20.t)("\u4EFB\u52A1\u903E\u671F\u63D0\u9192");
     case "objection_review":
-      return (0, import_i18n19.t)("\u5F02\u8BAE\u5F85\u590D\u6838");
+      return (0, import_i18n20.t)("\u5F02\u8BAE\u5F85\u590D\u6838");
     case "plan_adjusted":
-      return (0, import_i18n19.t)("\u8C03\u6574\u540E\u65B9\u6848\u5F85\u786E\u8BA4");
+      return (0, import_i18n20.t)("\u8C03\u6574\u540E\u65B9\u6848\u5F85\u786E\u8BA4");
     case "arbitration":
-      return (0, import_i18n19.t)("\u5F02\u8BAE\u5F85\u88C1\u51B3");
+      return (0, import_i18n20.t)("\u5F02\u8BAE\u5F85\u88C1\u51B3");
     case "arbitration_result":
-      return (0, import_i18n19.t)("\u88C1\u51B3\u7ED3\u679C");
+      return (0, import_i18n20.t)("\u88C1\u51B3\u7ED3\u679C");
     case "progress_report":
-      return (0, import_i18n19.t)("\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A");
+      return (0, import_i18n20.t)("\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A");
     case "summary_review":
-      return (0, import_i18n19.t)("\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838");
+      return (0, import_i18n20.t)("\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838");
     case "project_archived":
-      return (0, import_i18n19.t)("\u9879\u76EE\u5DF2\u5F52\u6863");
+      return (0, import_i18n20.t)("\u9879\u76EE\u5DF2\u5F52\u6863");
     case "task_done":
-      return (0, import_i18n19.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210");
+      return (0, import_i18n20.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210");
     case "task_progress":
-      return (0, import_i18n19.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0");
+      return (0, import_i18n20.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0");
     case "speech_dispute":
-      return (0, import_i18n19.t)("\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA");
+      return (0, import_i18n20.t)("\u53D1\u8A00\u4EBA\u8BF4\u4E0D\u662F\u672C\u4EBA");
     case "transcribe_done":
-      return (0, import_i18n19.t)("\u8F6C\u5199\u5B8C\u6210");
+      return (0, import_i18n20.t)("\u8F6C\u5199\u5B8C\u6210");
     case "transcribe_failed":
-      return (0, import_i18n19.t)("\u8F6C\u5199\u5931\u8D25");
+      return (0, import_i18n20.t)("\u8F6C\u5199\u5931\u8D25");
     case "nudge":
-      return (0, import_i18n19.t)("\u50AC\u529E");
+      return (0, import_i18n20.t)("\u50AC\u529E");
     case "meeting_upload":
-      return (0, import_i18n19.t)("\u4F1A\u8BAE\u5F85\u4E0A\u4F20");
+      return (0, import_i18n20.t)("\u4F1A\u8BAE\u5F85\u4E0A\u4F20");
     case "summary_failed":
-      return (0, import_i18n19.t)("\u603B\u7ED3\u62A5\u544A\u672A\u751F\u6210");
+      return (0, import_i18n20.t)("\u603B\u7ED3\u62A5\u544A\u672A\u751F\u6210");
     case "progress_review":
-      return (0, import_i18n19.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279");
+      return (0, import_i18n20.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279");
     case "progress_result":
-      return (0, import_i18n19.t)("\u8FDB\u5C55\u5BA1\u6279\u7ED3\u679C");
+      return (0, import_i18n20.t)("\u8FDB\u5C55\u5BA1\u6279\u7ED3\u679C");
     default:
-      return (0, import_i18n19.t)("\u901A\u77E5");
+      return (0, import_i18n20.t)("\u901A\u77E5");
   }
 }
 function noticeButtonText(type) {
@@ -15609,30 +16238,30 @@ function noticeButtonText(type) {
     case "speech_confirm":
     case "speech_remind":
     case "plan_confirm":
-      return (0, import_i18n19.t)("\u53BB\u786E\u8BA4");
+      return (0, import_i18n20.t)("\u53BB\u786E\u8BA4");
     case "minutes_review":
-      return (0, import_i18n19.t)("\u53BB\u7EC8\u5BA1");
+      return (0, import_i18n20.t)("\u53BB\u7EC8\u5BA1");
     case "task_new":
     case "plan_adjusted":
-      return (0, import_i18n19.t)("\u53BB\u63A5\u6536");
+      return (0, import_i18n20.t)("\u53BB\u63A5\u6536");
     case "task_progress_remind":
     case "task_due_remind":
-      return (0, import_i18n19.t)("\u53BB\u66F4\u65B0");
+      return (0, import_i18n20.t)("\u53BB\u66F4\u65B0");
     case "objection_review":
-      return (0, import_i18n19.t)("\u53BB\u590D\u6838");
+      return (0, import_i18n20.t)("\u53BB\u590D\u6838");
     case "arbitration":
-      return (0, import_i18n19.t)("\u53BB\u88C1\u51B3");
+      return (0, import_i18n20.t)("\u53BB\u88C1\u51B3");
     case "summary_review":
-      return (0, import_i18n19.t)("\u53BB\u5BA1\u6838");
+      return (0, import_i18n20.t)("\u53BB\u5BA1\u6838");
     case "meeting_upload":
-      return (0, import_i18n19.t)("\u53BB\u4E0A\u4F20");
+      return (0, import_i18n20.t)("\u53BB\u4E0A\u4F20");
     case "progress_review":
-      return (0, import_i18n19.t)("\u53BB\u5BA1\u6279");
+      return (0, import_i18n20.t)("\u53BB\u5BA1\u6279");
     case "speech_dispute":
     case "transcribe_failed":
     case "summary_failed":
     case "nudge":
-      return (0, import_i18n19.t)("\u53BB\u5904\u7406");
+      return (0, import_i18n20.t)("\u53BB\u5904\u7406");
     case "task_overdue":
     case "minutes_final":
     case "arbitration_result":
@@ -15642,11 +16271,11 @@ function noticeButtonText(type) {
     case "task_progress":
     case "transcribe_done":
     default:
-      return (0, import_i18n19.t)("\u67E5\u770B");
+      return (0, import_i18n20.t)("\u67E5\u770B");
   }
 }
-var splitLines = (s) => (s ?? "").split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•·]\s+|\d{1,2}[.、)）]\s*(?!\d))/, "").trim()).filter(Boolean);
-var splitSentences2 = (s) => s.split(/(?<=[。；;！？!?])/).map((x) => x.trim()).filter(Boolean);
+var splitLines = (s2) => (s2 ?? "").split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•·]\s+|\d{1,2}[.、)）]\s*(?!\d))/, "").trim()).filter(Boolean);
+var splitSentences2 = (s2) => s2.split(/(?<=[。；;！？!?])/).map((x) => x.trim()).filter(Boolean);
 function oneLine2(summary) {
   const first = splitLines(summary)[0] ?? "";
   if (Array.from(first).length <= LINE_MAX) return first;
@@ -15665,13 +16294,13 @@ function bodyLines(n) {
     case "task_new": {
       if (lines.length <= PLAN_LINES) return { lines: lines.map((l) => clipChars(l, LINE_MAX)) };
       const head2 = lines.slice(0, PLAN_LINES - 1).map((l) => clipChars(l, LINE_MAX));
-      return { lines: [...head2, (0, import_i18n19.t)("\u2026\u7B49\u5171 {p0} \u9879\u4EFB\u52A1", { p0: lines.length })] };
+      return { lines: [...head2, (0, import_i18n20.t)("\u2026\u7B49\u5171 {p0} \u9879\u4EFB\u52A1", { p0: lines.length })] };
     }
     case "progress_report":
       return { lines: lines.slice(0, 2).map((l) => clipChars(l, LINE_MAX)), highlight: 0 };
     case "project_archived": {
       const extra = oneLine2(n.summary);
-      const fixed = (0, import_i18n19.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B");
+      const fixed = (0, import_i18n20.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B");
       return { lines: extra && extra !== fixed ? [fixed, extra] : [fixed] };
     }
     case "transcribe_done":
@@ -15720,7 +16349,7 @@ var cardSummary = {
   },
   /** 单个任务：任务名（截止 YYYY-MM-DD） */
   task(t) {
-    return t.due ? (0, import_i18n19.t)("{p0}\uFF08\u622A\u6B62 {p1}\uFF09", { p0: t.title.trim(), p1: t.due }) : t.title.trim();
+    return t.due ? (0, import_i18n20.t)("{p0}\uFF08\u622A\u6B62 {p1}\uFF09", { p0: t.title.trim(), p1: t.due }) : t.title.trim();
   },
   /** 执行方案：每项一行「任务名（截止 日期）」 */
   plan(items) {
@@ -15728,40 +16357,40 @@ var cardSummary = {
   },
   /** 进度汇总报告：完成率 + 逾期数 */
   report(stats) {
-    return (0, import_i18n19.t)("\u5B8C\u6210\u7387 {p0}\uFF08{p1}/{p2}\uFF09 \xB7 \u903E\u671F {p3} \u9879", { p0: pct(stats.completionRate), p1: stats.done, p2: stats.total, p3: stats.overdue });
+    return (0, import_i18n20.t)("\u5B8C\u6210\u7387 {p0}\uFF08{p1}/{p2}\uFF09 \xB7 \u903E\u671F {p3} \u9879", { p0: pct(stats.completionRate), p1: stats.done, p2: stats.total, p3: stats.overdue });
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
-var import_i18n20 = require("npm:@totalclaw/i18n");
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
+var import_i18n21 = require("npm:@totalclaw/i18n");
 function transcribeRecipients(m) {
   const out = [];
   for (const id of [m.process?.by, m.hostId]) if (id && !out.includes(id)) out.push(id);
   return out;
 }
 function transcribeCounts(m) {
-  const unresolvedLabels = new Set(m.speakers.filter((s) => !s.personId && s.kind !== "external" && s.kind !== "ignored").map((s) => s.label));
-  const known = new Set(m.speakers.map((s) => s.label));
+  const unresolvedLabels = new Set(m.speakers.filter((s2) => !s2.personId && s2.kind !== "external" && s2.kind !== "ignored").map((s2) => s2.label));
+  const known = new Set(m.speakers.map((s2) => s2.label));
   const unresolved = m.segments.filter((g) => unresolvedLabels.has(g.speakerLabel) || !known.has(g.speakerLabel)).length;
   return { segments: m.segments.length, unresolved };
 }
 function countsText(c) {
-  return c.unresolved > 0 ? (0, import_i18n20.t)("\u5171 {n} \u6BB5\u53D1\u8A00\uFF0C{m} \u6BB5\u5F85\u786E\u8BA4", { n: c.segments, m: c.unresolved }) : (0, import_i18n20.t)("\u5171 {n} \u6BB5\u53D1\u8A00", { n: c.segments });
+  return c.unresolved > 0 ? (0, import_i18n21.t)("\u5171 {n} \u6BB5\u53D1\u8A00\uFF0C{m} \u6BB5\u5F85\u786E\u8BA4", { n: c.segments, m: c.unresolved }) : (0, import_i18n21.t)("\u5171 {n} \u6BB5\u53D1\u8A00", { n: c.segments });
 }
 function nextStep(m, to, pending) {
   const host = to === m.hostId;
   switch (m.status) {
     case "pending_assign":
-      return host ? (0, import_i18n20.t)("\u8BF7\u8BD5\u542C\u540E\u6307\u8BA4\u53D1\u8A00\u4EBA") : (0, import_i18n20.t)("\u7B49\u4E3B\u6301\u4EBA\u6307\u8BA4\u53D1\u8A00\u4EBA");
+      return host ? (0, import_i18n21.t)("\u8BF7\u8BD5\u542C\u540E\u6307\u8BA4\u53D1\u8A00\u4EBA") : (0, import_i18n21.t)("\u7B49\u4E3B\u6301\u4EBA\u6307\u8BA4\u53D1\u8A00\u4EBA");
     case "pending_confirm":
-      return (0, import_i18n20.t)("\u5DF2\u901A\u77E5 {n} \u4F4D\u53D1\u8A00\u4EBA\u786E\u8BA4", { n: pending.length });
+      return (0, import_i18n21.t)("\u5DF2\u901A\u77E5 {n} \u4F4D\u53D1\u8A00\u4EBA\u786E\u8BA4", { n: pending.length });
     case "pending_review":
-      return host ? (0, import_i18n20.t)("\u8BF7\u7EC8\u5BA1\u7EAA\u8981") : (0, import_i18n20.t)("\u7B49\u4E3B\u6301\u4EBA\u7EC8\u5BA1");
+      return host ? (0, import_i18n21.t)("\u8BF7\u7EC8\u5BA1\u7EAA\u8981") : (0, import_i18n21.t)("\u7B49\u4E3B\u6301\u4EBA\u7EC8\u5BA1");
     default:
       return "";
   }
 }
-var join22 = (a, b) => a && b ? `${a}${(0, import_i18n20.t)("\uFF1B")}${b}` : a || b;
+var join22 = (a, b) => a && b ? `${a}${(0, import_i18n21.t)("\uFF1B")}${b}` : a || b;
 function planTranscribeDone(m, pending, projectName) {
   const link = { kind: "meeting", id: m.id };
   const counts = transcribeCounts(m);
@@ -15777,16 +16406,16 @@ function planTranscribeDone(m, pending, projectName) {
           to,
           type: "speech_confirm",
           link,
-          title: (0, import_i18n20.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
-          summary: join22(ct, (0, import_i18n20.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }))
+          title: (0, import_i18n21.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+          summary: join22(ct, (0, import_i18n21.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }))
         });
       } else {
         drafts.push({
           to,
           type: "speech_confirm",
           link,
-          title: (0, import_i18n20.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
-          summary: (0, import_i18n20.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName })
+          title: (0, import_i18n21.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+          summary: (0, import_i18n21.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName })
         });
       }
     }
@@ -15796,8 +16425,8 @@ function planTranscribeDone(m, pending, projectName) {
       to: m.hostId,
       type: "minutes_review",
       link,
-      title: (0, import_i18n20.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
-      summary: join22(ct, (0, import_i18n20.t)("\u6CA1\u6709\u8981\u5458\u5DE5\u786E\u8BA4\u7684\u53D1\u8A00\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }))
+      title: (0, import_i18n21.t)("\u8F6C\u5199\u5B8C\u6210\uFF0C\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
+      summary: join22(ct, (0, import_i18n21.t)("\u6CA1\u6709\u8981\u5458\u5DE5\u786E\u8BA4\u7684\u53D1\u8A00\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }))
     });
   }
   for (const to of recipients) {
@@ -15806,36 +16435,36 @@ function planTranscribeDone(m, pending, projectName) {
       to,
       type: "transcribe_done",
       link,
-      title: (0, import_i18n20.t)("\u8F6C\u5199\u5B8C\u6210\uFF1A{p0}", { p0: m.title }),
-      summary: (0, import_i18n20.t)("{p0}\uFF08{p1}\uFF09", { p0: join22(ct, nextStep(m, to, pending)), p1: projectName })
+      title: (0, import_i18n21.t)("\u8F6C\u5199\u5B8C\u6210\uFF1A{p0}", { p0: m.title }),
+      summary: (0, import_i18n21.t)("{p0}\uFF08{p1}\uFF09", { p0: join22(ct, nextStep(m, to, pending)), p1: projectName })
     });
   }
   return {
     drafts,
-    desktop: { title: (0, import_i18n20.t)("\u300A{p0}\u300B\u8F6C\u5199\u5B8C\u6210", { p0: m.title }), body: join22(ct, nextStep(m, m.hostId, pending)), link }
+    desktop: { title: (0, import_i18n21.t)("\u300A{p0}\u300B\u8F6C\u5199\u5B8C\u6210", { p0: m.title }), body: join22(ct, nextStep(m, m.hostId, pending)), link }
   };
 }
 function planTranscribeFailed(m, error, projectName) {
   const link = { kind: "meeting", id: m.id };
-  const reason = (0, import_i18n20.t)("\u539F\u56E0\uFF1A{p0}", { p0: String(error || (0, import_i18n20.t)("\u5904\u7406\u5931\u8D25")).slice(0, 200) });
+  const reason = (0, import_i18n21.t)("\u539F\u56E0\uFF1A{p0}", { p0: String(error || (0, import_i18n21.t)("\u5904\u7406\u5931\u8D25")).slice(0, 200) });
   const restored = !!m.process?.restoredAt && m.status !== "failed";
-  const tail = restored ? (0, import_i18n20.t)("\u91CD\u65B0\u8F6C\u5199\u6CA1\u6709\u5B8C\u6210\uFF0C\u5DF2\u6062\u590D\u6210\u91CD\u8F6C\u524D\u7684\u7ED3\u679C") : (0, import_i18n20.t)("\u53EF\u4EE5\u5728\u4F1A\u8BAE\u8BE6\u60C5\u91CC\u91CD\u8BD5\u6216\u6362\u6587\u4EF6\u91CD\u65B0\u4E0A\u4F20");
+  const tail = restored ? (0, import_i18n21.t)("\u91CD\u65B0\u8F6C\u5199\u6CA1\u6709\u5B8C\u6210\uFF0C\u5DF2\u6062\u590D\u6210\u91CD\u8F6C\u524D\u7684\u7ED3\u679C") : (0, import_i18n21.t)("\u53EF\u4EE5\u5728\u4F1A\u8BAE\u8BE6\u60C5\u91CC\u91CD\u8BD5\u6216\u6362\u6587\u4EF6\u91CD\u65B0\u4E0A\u4F20");
   const drafts = transcribeRecipients(m).map((to) => ({
     to,
     type: "transcribe_failed",
     link,
-    title: (0, import_i18n20.t)("\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: m.title }),
-    summary: (0, import_i18n20.t)("{p0}\uFF08{p1}\uFF09", { p0: join22(reason, tail), p1: projectName })
+    title: (0, import_i18n21.t)("\u8F6C\u5199\u5931\u8D25\uFF1A{p0}", { p0: m.title }),
+    summary: (0, import_i18n21.t)("{p0}\uFF08{p1}\uFF09", { p0: join22(reason, tail), p1: projectName })
   }));
   return {
     drafts,
-    desktop: { title: (0, import_i18n20.t)("\u300A{p0}\u300B\u8F6C\u5199\u5931\u8D25", { p0: m.title }), body: join22(reason, restored ? tail : ""), link }
+    desktop: { title: (0, import_i18n21.t)("\u300A{p0}\u300B\u8F6C\u5199\u5931\u8D25", { p0: m.title }), body: join22(reason, restored ? tail : ""), link }
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto4 = require("node:crypto");
-var import_i18n21 = require("npm:@totalclaw/i18n");
+var import_i18n22 = require("npm:@totalclaw/i18n");
 var COLS = {
   name: ["\u59D3\u540D", "\u540D\u5B57", "name"],
   userId: ["\u8D26\u53F7", "\u5E10\u53F7", "userid", "user id", "\u6210\u5458id", "\u4F01\u5FAE\u8D26\u53F7", "\u4F01\u4E1A\u5FAE\u4FE1\u8D26\u53F7"],
@@ -15848,17 +16477,17 @@ var COLS = {
 var YES = /^(是|上级|负责人|部门负责人|y|yes|true|1|√|✓)$/i;
 var norm2 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 var key = (v) => norm2(v).toLowerCase().replace(/[\s_（）()]/g, "");
-var shortHash = (s) => (0, import_node_crypto4.createHash)("sha1").update(s).digest("hex").slice(0, 10);
+var shortHash = (s2) => (0, import_node_crypto4.createHash)("sha1").update(s2).digest("hex").slice(0, 10);
 function normalizeMobile(v) {
-  let s = norm2(v).replace(/[\s\-()（）]/g, "").replace(/^00/, "+");
-  const cn = /^(?:\+?86)(1\d{10})$/.exec(s);
-  if (cn) s = cn[1];
-  const m = /^(\+?\d{6,15})$/.exec(s);
+  let s2 = norm2(v).replace(/[\s\-()（）]/g, "").replace(/^00/, "+");
+  const cn = /^(?:\+?86)(1\d{10})$/.exec(s2);
+  if (cn) s2 = cn[1];
+  const m = /^(\+?\d{6,15})$/.exec(s2);
   return m ? m[1] : "";
 }
 function normalizeWecomUserId(v) {
-  const s = norm2(v);
-  return /^[A-Za-z0-9][A-Za-z0-9_.@-]{0,63}$/.test(s) ? s : "";
+  const s2 = norm2(v);
+  return /^[A-Za-z0-9][A-Za-z0-9_.@-]{0,63}$/.test(s2) ? s2 : "";
 }
 function findHeader(rows) {
   for (let r = 0; r < Math.min(rows.length, 20); r++) {
@@ -15876,13 +16505,13 @@ function findHeader(rows) {
 }
 function parseOrgTable(rows) {
   const header2 = findHeader(rows);
-  if (!header2) throw new Error((0, import_i18n21.t)("\u6CA1\u8BA4\u51FA\u8868\u5934\uFF1A\u8868\u683C\u91CC\u8981\u6709\u4E00\u884C\u5199\u7740\u300C\u59D3\u540D\u300D\uFF0C\u4EE5\u53CA\u300C\u8D26\u53F7\u300D\u300C\u90E8\u95E8\u300D\u300C\u624B\u673A\u300D\u4E2D\u7684\u81F3\u5C11\u4E00\u5217"));
+  if (!header2) throw new Error((0, import_i18n22.t)("\u6CA1\u8BA4\u51FA\u8868\u5934\uFF1A\u8868\u683C\u91CC\u8981\u6709\u4E00\u884C\u5199\u7740\u300C\u59D3\u540D\u300D\uFF0C\u4EE5\u53CA\u300C\u8D26\u53F7\u300D\u300C\u90E8\u95E8\u300D\u300C\u624B\u673A\u300D\u4E2D\u7684\u81F3\u5C11\u4E00\u5217"));
   const { col } = header2;
   const at = (row, k) => col[k] >= 0 ? norm2(row[col[k]]) : "";
   const warnings = [];
   const deptByPath = /* @__PURE__ */ new Map();
   const deptOf2 = (path) => {
-    const p = path || (0, import_i18n21.t)("\u672A\u5206\u914D\u90E8\u95E8");
+    const p = path || (0, import_i18n22.t)("\u672A\u5206\u914D\u90E8\u95E8");
     let d = deptByPath.get(p);
     if (!d) {
       const parts = p.split(/[/／\\>＞]/).map((x) => x.trim()).filter(Boolean);
@@ -15905,7 +16534,7 @@ function parseOrgTable(rows) {
     if (mobileRaw && !mobile) badMobile += 1;
     const id = uid || `p_${shortHash(`${name}|${mobile}`)}`;
     if (seen.has(id)) {
-      warnings.push((0, import_i18n21.t)("\u300C{p0}\u300D\u5728\u8868\u91CC\u51FA\u73B0\u4E86\u4E0D\u6B62\u4E00\u6B21\uFF0C\u53EA\u53D6\u7B2C\u4E00\u884C", { p0: name }));
+      warnings.push((0, import_i18n22.t)("\u300C{p0}\u300D\u5728\u8868\u91CC\u51FA\u73B0\u4E86\u4E0D\u6B62\u4E00\u6B21\uFF0C\u53EA\u53D6\u7B2C\u4E00\u884C", { p0: name }));
       continue;
     }
     seen.add(id);
@@ -15917,7 +16546,7 @@ function parseOrgTable(rows) {
     if (leader) rawLeader.set(id, leader.split(/[;；,，]/)[0].trim());
     if (YES.test(at(row, "isLeader").split(/[;；,，\n]/)[0]?.trim() || "")) dept.leaderIds.push(id);
   }
-  if (!people.length) throw new Error((0, import_i18n21.t)("\u8868\u683C\u91CC\u6CA1\u6709\u8BFB\u5230\u4EBA\u5458\uFF1A\u8868\u5934\u4E0B\u9762\u6BCF\u884C\u8981\u6709\u59D3\u540D"));
+  if (!people.length) throw new Error((0, import_i18n22.t)("\u8868\u683C\u91CC\u6CA1\u6709\u8BFB\u5230\u4EBA\u5458\uFF1A\u8868\u5934\u4E0B\u9762\u6BCF\u884C\u8981\u6709\u59D3\u540D"));
   const byUid = new Map(people.filter((p) => p.wecomUserId).map((p) => [p.wecomUserId, p.id]));
   const byName = /* @__PURE__ */ new Map();
   for (const p of people) byName.set(p.name, byName.has(p.name) ? null : p.id);
@@ -15930,14 +16559,14 @@ function parseOrgTable(rows) {
   const depts = [...deptByPath.values()];
   const noLeader = depts.filter((d) => !d.leaderIds.length).map((d) => d.name);
   if (noLeader.length) {
-    warnings.push((0, import_i18n21.t)("{p0} \u4E2A\u90E8\u95E8\u6CA1\u6709\u6807\u8D1F\u8D23\u4EBA\uFF0C\u6D3E\u7ED9\u8FD9\u4E9B\u90E8\u95E8\u7684\u4EFB\u52A1\u6CA1\u4EBA\u63A5\u6536\uFF1A{p1}\u3002\u53EF\u5728\u8868\u91CC\u52A0\u4E00\u5217\u300C\u662F\u5426\u90E8\u95E8\u8D1F\u8D23\u4EBA\u300D\u586B\u300C\u662F\u300D\u540E\u91CD\u65B0\u5BFC\u5165", {
+    warnings.push((0, import_i18n22.t)("{p0} \u4E2A\u90E8\u95E8\u6CA1\u6709\u6807\u8D1F\u8D23\u4EBA\uFF0C\u6D3E\u7ED9\u8FD9\u4E9B\u90E8\u95E8\u7684\u4EFB\u52A1\u6CA1\u4EBA\u63A5\u6536\uFF1A{p1}\u3002\u53EF\u5728\u8868\u91CC\u52A0\u4E00\u5217\u300C\u662F\u5426\u90E8\u95E8\u8D1F\u8D23\u4EBA\u300D\u586B\u300C\u662F\u300D\u540E\u91CD\u65B0\u5BFC\u5165", {
       p0: noLeader.length,
-      p1: noLeader.slice(0, 8).join((0, import_i18n21.t)("\u3001")) + (noLeader.length > 8 ? "\u2026" : "")
+      p1: noLeader.slice(0, 8).join((0, import_i18n22.t)("\u3001")) + (noLeader.length > 8 ? "\u2026" : "")
     }));
   }
-  if (badMobile) warnings.push((0, import_i18n21.t)("{p0} \u4E2A\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF0C\u5DF2\u5FFD\u7565\uFF08\u7FA4\u6D88\u606F\u6309\u624B\u673A\u53F7\u63D0\u9192\u4E0D\u5230\u8FD9\u4E9B\u4EBA\uFF09", { p0: badMobile }));
+  if (badMobile) warnings.push((0, import_i18n22.t)("{p0} \u4E2A\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF0C\u5DF2\u5FFD\u7565\uFF08\u7FA4\u6D88\u606F\u6309\u624B\u673A\u53F7\u63D0\u9192\u4E0D\u5230\u8FD9\u4E9B\u4EBA\uFF09", { p0: badMobile }));
   const noMention = people.filter((p) => !p.wecomUserId && !p.mobile).length;
-  if (noMention) warnings.push((0, import_i18n21.t)("{p0} \u4EBA\u65E2\u6CA1\u6709\u4F01\u5FAE\u8D26\u53F7\u4E5F\u6CA1\u6709\u624B\u673A\u53F7\uFF1A\u7FA4\u6D88\u606F\u91CC\u53EA\u80FD\u5199\u59D3\u540D\uFF0C\u63D0\u9192\u4E0D\u5230\u672C\u4EBA", { p0: noMention }));
+  if (noMention) warnings.push((0, import_i18n22.t)("{p0} \u4EBA\u65E2\u6CA1\u6709\u4F01\u5FAE\u8D26\u53F7\u4E5F\u6CA1\u6709\u624B\u673A\u53F7\uFF1A\u7FA4\u6D88\u606F\u91CC\u53EA\u80FD\u5199\u59D3\u540D\uFF0C\u63D0\u9192\u4E0D\u5230\u672C\u4EBA", { p0: noMention }));
   return { depts, people, warnings };
 }
 function keepOrgIds(prev, next) {
@@ -16020,15 +16649,15 @@ ${dept}` : "";
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/spreadsheetRead.ts");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs4 = require("node:fs");
 var import_node_os2 = require("node:os");
 var import_node_path4 = require("node:path");
-var import_i18n22 = require("npm:@totalclaw/i18n");
+var import_i18n23 = require("npm:@totalclaw/i18n");
 init_runtime();
 init_hotwordModel();
 var import_userFacingError6 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -16085,9 +16714,9 @@ var ALLOWED_MEETING_MODEL_IDS = /* @__PURE__ */ new Set([MEETING_ASR_IDS.sensevo
 function modelLabel(id) {
   if (id === MEETING_ASR_IDS.firered) return "FireRedASR2";
   if (id === MEETING_ASR_IDS.sensevoice) return "SenseVoice";
-  if (id === SPEAKER_INSTALL_ID) return (0, import_i18n22.t)("\u58F0\u7EB9\u6A21\u578B CAM++");
-  if (id === OVERLAP_INSTALL_ID) return (0, import_i18n22.t)("\u91CD\u53E0\u8BF4\u8BDD\u68C0\u6D4B\u6A21\u578B");
-  if (id === MEETING_HOTWORD_ID) return (0, import_i18n22.t)("\u70ED\u8BCD\u589E\u5F3A\u6A21\u578B");
+  if (id === SPEAKER_INSTALL_ID) return (0, import_i18n23.t)("\u58F0\u7EB9\u6A21\u578B CAM++");
+  if (id === OVERLAP_INSTALL_ID) return (0, import_i18n23.t)("\u91CD\u53E0\u8BF4\u8BDD\u68C0\u6D4B\u6A21\u578B");
+  if (id === MEETING_HOTWORD_ID) return (0, import_i18n23.t)("\u70ED\u8BCD\u589E\u5F3A\u6A21\u578B");
   return id;
 }
 async function resolveCdnTarget(id) {
@@ -16139,10 +16768,10 @@ async function inspectMeetingModelFiles(id, opts = {}) {
 function sha256File(filePath) {
   return new Promise((resolve4, reject) => {
     const h = (0, import_node_crypto5.createHash)("sha256");
-    const s = (0, import_node_fs4.createReadStream)(filePath, { highWaterMark: 1024 * 1024 });
-    s.on("data", (chunk) => h.update(chunk));
-    s.on("error", reject);
-    s.on("end", () => resolve4(h.digest("hex")));
+    const s2 = (0, import_node_fs4.createReadStream)(filePath, { highWaterMark: 1024 * 1024 });
+    s2.on("data", (chunk) => h.update(chunk));
+    s2.on("error", reject);
+    s2.on("end", () => resolve4(h.digest("hex")));
   });
 }
 function safeReplaceFile(from, to) {
@@ -16173,7 +16802,7 @@ async function downloadOneFile(url, dest, spec, opts) {
   (0, import_node_fs4.mkdirSync)((0, import_node_path4.dirname)(dest), { recursive: true });
   let lastErr = "";
   for (let attempt = 1; attempt <= opts.maxRetries; attempt++) {
-    if (opts.signal?.aborted) throw new Error((0, import_i18n22.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+    if (opts.signal?.aborted) throw new Error((0, import_i18n23.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
     let offset = 0;
     try {
       if ((0, import_node_fs4.existsSync)(part)) {
@@ -16196,7 +16825,7 @@ async function downloadOneFile(url, dest, spec, opts) {
       let ws = null;
       let wsErr = null;
       try {
-        if (opts.signal?.aborted) throw new Error((0, import_i18n22.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+        if (opts.signal?.aborted) throw new Error((0, import_i18n23.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         bump();
         const headers = offset > 0 ? { Range: `bytes=${offset}-` } : {};
         const resp = await opts.fetchImpl(url, { headers, signal: ctrl.signal });
@@ -16281,11 +16910,11 @@ async function downloadOneFile(url, dest, spec, opts) {
           } catch {
           }
         }
-        if (opts.signal?.aborted) throw new Error((0, import_i18n22.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+        if (opts.signal?.aborted) throw new Error((0, import_i18n23.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
         const streamErr = wsErr;
         const errno = streamErr?.code || e?.code;
         if (errno === "ENOSPC" || errno === "EDQUOT" || isDiskFullError(e)) throw diskFullError((0, import_node_path4.dirname)(dest), Math.max(0, spec.bytes - offset));
-        lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n22.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
+        lastErr = streamErr ? String(streamErr.message || streamErr) : ctrl.signal.aborted ? (0, import_i18n23.t)("\u4E0B\u8F7D\u8FDE\u63A5\u8D85\u65F6") : String(e?.message || e);
         if (attempt < opts.maxRetries) continue;
         throw new Error(lastErr);
       } finally {
@@ -16295,7 +16924,7 @@ async function downloadOneFile(url, dest, spec, opts) {
     }
     const actualSize = (0, import_node_fs4.existsSync)(part) ? (0, import_node_fs4.statSync)(part).size : 0;
     if (actualSize !== spec.bytes) {
-      lastErr = (0, import_i18n22.t)("\u6587\u4EF6\u4E0B\u8F7D\u4E0D\u5B8C\u6574\uFF08{p0}/{p1}\uFF09", { p0: String(actualSize), p1: String(spec.bytes) });
+      lastErr = (0, import_i18n23.t)("\u6587\u4EF6\u4E0B\u8F7D\u4E0D\u5B8C\u6574\uFF08{p0}/{p1}\uFF09", { p0: String(actualSize), p1: String(spec.bytes) });
       if (actualSize > spec.bytes) try {
         (0, import_node_fs4.unlinkSync)(part);
       } catch {
@@ -16309,7 +16938,7 @@ async function downloadOneFile(url, dest, spec, opts) {
         (0, import_node_fs4.unlinkSync)(part);
       } catch {
       }
-      lastErr = (0, import_i18n22.t)("\u6587\u4EF6\u6821\u9A8C\u4E0D\u901A\u8FC7\uFF1A{p0}", { p0: spec.file });
+      lastErr = (0, import_i18n23.t)("\u6587\u4EF6\u6821\u9A8C\u4E0D\u901A\u8FC7\uFF1A{p0}", { p0: spec.file });
       if (attempt < opts.maxRetries) continue;
       throw new Error(lastErr);
     }
@@ -16317,14 +16946,14 @@ async function downloadOneFile(url, dest, spec, opts) {
     opts.onBytes(spec.bytes);
     return;
   }
-  throw new Error(lastErr || (0, import_i18n22.t)("\u4E0B\u8F7D\u5931\u8D25"));
+  throw new Error(lastErr || (0, import_i18n23.t)("\u4E0B\u8F7D\u5931\u8D25"));
 }
 async function downloadMeetingModelFromCdn(id, opts = {}) {
   const target = opts.targetOverride ?? await resolveCdnTarget(id);
-  if (!target) return { ok: false, error: (0, import_i18n22.t)("\u4E0D\u652F\u6301\u7684\u6A21\u578B\uFF1A{p0}", { p0: id }), code: "unsupported" };
+  if (!target) return { ok: false, error: (0, import_i18n23.t)("\u4E0D\u652F\u6301\u7684\u6A21\u578B\uFF1A{p0}", { p0: id }), code: "unsupported" };
   const base = (opts.baseUrl || process.env.TOTALCLAW_MEETING_MODELS_CDN || MEETING_MODELS_CDN_BASE).replace(/\/+$/, "");
   const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
-  const totalBytes = target.files.reduce((s, f) => s + f.bytes, 0) || 1;
+  const totalBytes = target.files.reduce((s2, f) => s2 + f.bytes, 0) || 1;
   const chunkTimeoutMs = opts.chunkTimeoutMs ?? 3e4;
   const maxRetries = opts.maxRetries ?? 3;
   let completed = 0;
@@ -16340,7 +16969,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
       percent,
       bytes: got,
       totalBytes,
-      line: line ?? (0, import_i18n22.t)("\u6B63\u5728\u4E0B\u8F7D {p0}\uFF1A{p1} MB / {p2} MB\uFF08{p3}%\uFF09", {
+      line: line ?? (0, import_i18n23.t)("\u6B63\u5728\u4E0B\u8F7D {p0}\uFF1A{p1} MB / {p2} MB\uFF08{p3}%\uFF09", {
         p0: target.label,
         p1: Math.floor(got / 1048576),
         p2: Math.max(1, Math.ceil(totalBytes / 1048576)),
@@ -16350,16 +16979,16 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
   };
   try {
     (0, import_node_fs4.mkdirSync)(target.destDir, { recursive: true });
-    report(0, true, opts.force ? (0, import_i18n22.t)("\u6B63\u5728\u6838\u5BF9\u672C\u673A {p0} \u6A21\u578B\u6587\u4EF6\uFF08SHA-256\uFF09\u2026", { p0: target.label }) : void 0);
+    report(0, true, opts.force ? (0, import_i18n23.t)("\u6B63\u5728\u6838\u5BF9\u672C\u673A {p0} \u6A21\u578B\u6587\u4EF6\uFF08SHA-256\uFF09\u2026", { p0: target.label }) : void 0);
     const need = [];
     for (const f of target.files) {
-      if (opts.signal?.aborted) throw new Error((0, import_i18n22.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
+      if (opts.signal?.aborted) throw new Error((0, import_i18n23.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88"));
       const st = await checkModelFile((0, import_node_path4.join)(target.destDir, f.file), f, !!opts.force);
       if (st === "ok") completed += f.bytes;
       else need.push(f);
     }
     if (!need.length) {
-      report(0, true, opts.force ? (0, import_i18n22.t)("{p0} \u672C\u673A\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u901A\u8FC7\uFF0C\u65E0\u9700\u91CD\u65B0\u4E0B\u8F7D", { p0: target.label }) : void 0);
+      report(0, true, opts.force ? (0, import_i18n23.t)("{p0} \u672C\u673A\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u901A\u8FC7\uFF0C\u65E0\u9700\u91CD\u65B0\u4E0B\u8F7D", { p0: target.label }) : void 0);
     } else {
       let partBytes = 0;
       for (const f of need) {
@@ -16369,7 +16998,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
         } catch {
         }
       }
-      ensureFreeSpace(target.destDir, need.reduce((s, f) => s + f.bytes, 0) - partBytes);
+      ensureFreeSpace(target.destDir, need.reduce((s2, f) => s2 + f.bytes, 0) - partBytes);
       report(0, true);
       for (const f of need) {
         const dest = (0, import_node_path4.join)(target.destDir, f.file);
@@ -16394,7 +17023,7 @@ async function downloadMeetingModelFromCdn(id, opts = {}) {
     return { ok: true, destDir: target.destDir };
   } catch (e) {
     const code = isDiskFullError(e) ? "disk_full" : opts.signal?.aborted ? "cancelled" : "failed";
-    return { ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n22.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), code };
+    return { ok: false, error: (0, import_userFacingError6.userFacingError)(e, (0, import_i18n23.t)("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), code };
   }
 }
 async function quarantineCorruptMeetingModelFiles(id, opts = {}) {
@@ -16435,7 +17064,7 @@ async function verifyMeetingModelIntegrity(id, opts = {}) {
   return !!insp && insp.files.every((f) => f.status === "ok");
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
 var ownersOf = (t) => Array.isArray(t.ownerIds) && t.ownerIds.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
 var MEETING_SCHEDULER_INTERVAL_MS = 10 * 60 * 1e3;
 var MEETING_SCHEDULER_FIRST_TICK_MS = 30 * 1e3;
@@ -16473,23 +17102,23 @@ function param(v, def, min) {
   const n = Number(v);
   return Number.isFinite(n) && n >= min ? n : def;
 }
-function params(s) {
+function params(s2) {
   return {
-    confirmMs: param(s?.confirmTimeoutHours, MM_DEFAULT_SETTINGS.confirmTimeoutHours, 0.01) * HOUR2,
-    dueDays: Math.floor(param(s?.dueRemindDays, MM_DEFAULT_SETTINGS.dueRemindDays, 0)),
-    trackMs: param(s?.trackCycleDays, MM_DEFAULT_SETTINGS.trackCycleDays, 0.01) * DAY3,
-    reportMs: param(s?.reportCycleDays, MM_DEFAULT_SETTINGS.reportCycleDays, 0.01) * DAY3
+    confirmMs: param(s2?.confirmTimeoutHours, MM_DEFAULT_SETTINGS.confirmTimeoutHours, 0.01) * HOUR2,
+    dueDays: Math.floor(param(s2?.dueRemindDays, MM_DEFAULT_SETTINGS.dueRemindDays, 0)),
+    trackMs: param(s2?.trackCycleDays, MM_DEFAULT_SETTINGS.trackCycleDays, 0.01) * DAY3,
+    reportMs: param(s2?.reportCycleDays, MM_DEFAULT_SETTINGS.reportCycleDays, 0.01) * DAY3
   };
 }
 var maxOf = (...xs) => xs.reduce((m, x) => typeof x === "number" && Number.isFinite(x) && x > m ? x : m, 0);
-function dueReminders(s, now) {
+function dueReminders(s2, now) {
   const hour = new Date(now).getHours();
   if (hour < DAILY_REMIND_HOUR || hour >= QUIET_HOUR) return [];
-  const p = params(s.settings);
-  const projectById = new Map((s.projects ?? []).map((x) => [x.id, x]));
+  const p = params(s2.settings);
+  const projectById = new Map((s2.projects ?? []).map((x) => [x.id, x]));
   const archived = (projectId) => projectById.get(projectId)?.status === "archived";
   const out = [];
-  for (const m of s.meetings ?? []) {
+  for (const m of s2.meetings ?? []) {
     if (m.status !== "pending_confirm" || archived(m.projectId)) continue;
     const startFallback = maxOf(m.process?.finishedAt, m.createdAt);
     for (const c of m.confirmations ?? []) {
@@ -16505,7 +17134,7 @@ function dueReminders(s, now) {
   }
   const dailyOk = new Date(now).getHours() >= DAILY_REMIND_HOUR;
   const today = localDay(now);
-  for (const t of s.tasks ?? []) {
+  for (const t of s2.tasks ?? []) {
     if (!TRACKED.has(t.status) || archived(t.projectId)) continue;
     const r = t.reminders ?? {};
     const left = daysUntil(t.due, now);
@@ -16529,12 +17158,12 @@ function dueReminders(s, now) {
     if (last && now - last >= p.trackMs) out.push({ kind: "task_progress_remind", taskId: t.id, notify: notifyAssignee });
   }
   const tasksByProject = /* @__PURE__ */ new Map();
-  for (const t of s.tasks ?? []) {
+  for (const t of s2.tasks ?? []) {
     const list = tasksByProject.get(t.projectId) ?? [];
     list.push(t);
     tasksByProject.set(t.projectId, list);
   }
-  for (const pr of s.projects ?? []) {
+  for (const pr of s2.projects ?? []) {
     if (pr.status !== "active") continue;
     const tasks = tasksByProject.get(pr.id) ?? [];
     if (!tasks.length) continue;
@@ -16589,7 +17218,7 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto6 = require("node:crypto");
 var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
@@ -16597,7 +17226,7 @@ var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
 var MM_MOBILE_TEXT = {
   appTitle: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -17373,7 +18002,7 @@ function mmText(path, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_m, k) => vars[k] == null ? "" : String(vars[k])) : v;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
 var MM_MOBILE_CSS = String.raw`
 :root{--pri:#5b5bf0;--pri2:#4c4ce0;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1b1f26;--ink2:#4d5562;--ink3:#848c99;
 --bg:#f6f7fa;--card:#fff;--barBg:rgba(255,255,255,.94);--topBg:rgba(246,247,250,.88);--line:#e9ecf2;--mutedBg:#f0f2f6;--bad:#dc2626;--badSoft:#fef2f2;--badLine:#f4c7c8;--warn:#d97706;--warnSoft:#fffbeb;
@@ -17599,7 +18228,7 @@ audio{width:100%;margin:8px 0}
 @media(prefers-reduced-motion:reduce){.page,.seg-ctx.open .ctx-list{animation:none}.btn:active,.chip:active,.item:active,.stat:active,.tabs a:active,.top .side:active,.rec:active{transform:none}.sheet{transition:opacity 140ms ease}}
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
 var MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
@@ -17958,7 +18587,7 @@ function splitBlocks(src) {
 function joinBlocks(blocks) { return blocks.map(function (b) { return String(b).trim(); }).filter(Boolean).join('\n\n') + '\n'; }
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
 var MM_APP_JS = String.raw`
 var APP = document.getElementById('app');
 var BOOT = null;
@@ -20131,7 +20760,7 @@ async function start() {
 window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: md, splitBlocks: splitBlocks, joinBlocks: joinBlocks, ready: start() };
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
 var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
@@ -20401,14 +21030,14 @@ async function startVoice() {
 window.__mmVoice = { state: V, ready: startVoice() };
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
 var LS = String.fromCharCode(8232);
 var PS = String.fromCharCode(8233);
 function scriptSafeJson(v) {
   return JSON.stringify(v).replace(/</g, "\\u003c").split(LS).join("\\u2028").split(PS).join("\\u2029");
 }
-function escHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function escHtml(s2) {
+  return s2.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 function head(title) {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="format-detection" content="telephone=no"><meta name="referrer" content="no-referrer"><title>${escHtml(title)}</title><style>${MM_MOBILE_CSS}</style></head>`;
@@ -20429,7 +21058,7 @@ var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody
 var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
 var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
@@ -20643,8 +21272,8 @@ function freeBytesOf(dir) {
   let p = dir;
   for (let i = 0; i < 8; i++) {
     try {
-      const s = (0, import_node_fs5.statfsSync)(p);
-      return Number(s.bavail) * Number(s.bsize);
+      const s2 = (0, import_node_fs5.statfsSync)(p);
+      return Number(s2.bavail) * Number(s2.bsize);
     } catch {
     }
     const up = (0, import_node_path5.resolve)(p, "..");
@@ -20745,12 +21374,12 @@ function sendPage(req, res, page, status = 200) {
   res.end(gz ? page.gz : page.html);
 }
 function decodeClip(r) {
-  const fromDataUrl = (s) => {
-    if (!s.startsWith("data:")) return null;
-    const comma = s.indexOf(",");
+  const fromDataUrl = (s2) => {
+    if (!s2.startsWith("data:")) return null;
+    const comma = s2.indexOf(",");
     if (comma < 0) return null;
-    const meta = s.slice(5, comma);
-    const body = s.slice(comma + 1);
+    const meta = s2.slice(5, comma);
+    const body = s2.slice(comma + 1);
     const isB64 = /;base64$/i.test(meta) || /;base64;/i.test(meta);
     const mime = meta.split(";")[0] || "audio/wav";
     const buf = isB64 ? Buffer.from(body, "base64") : Buffer.from(decodeURIComponent(body), "utf-8");
@@ -21206,7 +21835,7 @@ ${label}`;
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
 var import_userFacingError8 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var isCompanyAdmin = (role) => role === "owner" || role === "admin";
@@ -21225,7 +21854,7 @@ function defaultExternals() {
     createWebhook: (url) => new WecomWebhook(url),
     diffOrg: (prev, next) => diffOrg(prev, next),
     noticeCard: (n, ctx) => noticeCard(n, ctx),
-    dueReminders: (s, now) => dueReminders(s, now),
+    dueReminders: (s2, now) => dueReminders(s2, now),
     startScheduler: (tick, ms) => startMeetingScheduler(tick, ms),
     startMobileServer: (o) => startMeetingMobileServer(o),
     seal: { can: import_sealedSecret.canSealSecret, seal: import_sealedSecret.sealSecret, unseal: import_sealedSecret.unsealSecret },
@@ -21335,8 +21964,8 @@ var PRE_BIND_MANAGED_OK = /* @__PURE__ */ new Set(["setup.finish"]);
 var MANAGED_SYNC_EVERY_MS = 12 * 36e5;
 var MANAGED_RETRY_MS = 10 * 6e4;
 var MANAGED_CFG_RETRY_MS = 6e4;
-var managedWecomMessage = () => (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7531\u4F01\u4E1A\u7BA1\u7406\u7EDF\u4E00\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FEE\u6539");
-var unavailableWecomMessage = (why) => why === "old-app" ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u7684\u6CF0\u9014 App \u7248\u672C\u592A\u65E7\uFF0C\u6536\u4E0D\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u8BF7\u66F4\u65B0\u5230\u6700\u65B0\u7248") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u8FD8\u6CA1\u6536\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u4F01\u4E1A\u5FAE\u4FE1\u914D\u7F6E\uFF1A\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FDD\u5B58\u4E00\u6B21\u540E\u4F1A\u81EA\u52A8\u6536\u5230\uFF08\u4F01\u4E1A\u7BA1\u7406\u91CC\u6709\u4EFB\u4F55\u6539\u52A8\u4E5F\u4F1A\uFF09");
+var managedWecomMessage = () => (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7531\u4F01\u4E1A\u7BA1\u7406\u7EDF\u4E00\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FEE\u6539");
+var unavailableWecomMessage = (why) => why === "old-app" ? (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u7684\u6CF0\u9014 App \u7248\u672C\u592A\u65E7\uFF0C\u6536\u4E0D\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u8BF7\u66F4\u65B0\u5230\u6700\u65B0\u7248") : (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u8FD8\u6CA1\u6536\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u4F01\u4E1A\u5FAE\u4FE1\u914D\u7F6E\uFF1A\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FDD\u5B58\u4E00\u6B21\u540E\u4F1A\u81EA\u52A8\u6536\u5230\uFF08\u4F01\u4E1A\u7BA1\u7406\u91CC\u6709\u4EFB\u4F55\u6539\u52A8\u4E5F\u4F1A\uFF09");
 function companyDirToOrg(d) {
   const depts = d.depts.map((x) => ({ id: x.id, name: x.name, ...x.parentId ? { parentId: x.parentId } : {}, leaderIds: [...x.leaderIds || []] }));
   const known = new Set(depts.map((x) => x.id));
@@ -21354,7 +21983,7 @@ function companyDirToOrg(d) {
       .../^p_[0-9a-f]{10}$/.test(p.id) ? {} : { wecomUserId: p.id }
     };
   });
-  if (orphan && !known.has(orphanId)) depts.push({ id: orphanId, name: (0, import_i18n23.t)("\u672A\u5206\u914D\u90E8\u95E8"), leaderIds: [] });
+  if (orphan && !known.has(orphanId)) depts.push({ id: orphanId, name: (0, import_i18n24.t)("\u672A\u5206\u914D\u90E8\u95E8"), leaderIds: [] });
   return { depts, people };
 }
 var PC_SELF = Symbol("pc-self");
@@ -21372,6 +22001,7 @@ var SEGMENT_AUDIO_MAX_SEC = 180;
 var str2 = (v, max = 500) => String(v ?? "").trim().slice(0, max);
 var strArr = (v) => Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? "").trim()).filter(Boolean))] : [];
 var ASSIST_TRANSCRIPT_STATUSES = ["pending_assign", "pending_confirm"];
+var ASSIST_CANDIDATES = 20;
 var MEETING_STATUS_EN = {
   pending_upload: "waiting for upload",
   processing: "processing",
@@ -21503,8 +22133,8 @@ var MeetingMgmtService = class {
   touchMeeting(id) {
     const now = this.nowFn();
     if (!this.s().meetings.some((m) => m.id === id)) return;
-    this.store.update((s) => {
-      const m = s.meetings.find((x) => x.id === id);
+    this.store.update((s2) => {
+      const m = s2.meetings.find((x) => x.id === id);
       if (m && (m.updatedAt ?? 0) < now) m.updatedAt = now;
     });
   }
@@ -21546,10 +22176,10 @@ var MeetingMgmtService = class {
   async dispatch(actorIdIn, action, payload, origin = "pc") {
     this.ensureInit();
     const name = String(action || "");
-    if (origin === "mobile" && MOBILE_BLOCKED.has(name)) throw new Error((0, import_i18n23.t)("\u624B\u673A\u9875\u4E0D\u80FD\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u7AEF\u64CD\u4F5C"));
-    if (PC_ONLY_IPC.has(name)) throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
+    if (origin === "mobile" && MOBILE_BLOCKED.has(name)) throw new Error((0, import_i18n24.t)("\u624B\u673A\u9875\u4E0D\u80FD\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C\uFF0C\u8BF7\u5728\u7535\u8111\u7AEF\u64CD\u4F5C"));
+    if (PC_ONLY_IPC.has(name)) throw new Error((0, import_i18n24.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
     const fn = Object.hasOwn(this.actions, name) ? this.actions[name] : void 0;
-    if (!fn) throw new Error((0, import_i18n23.t)("\u672A\u77E5\u64CD\u4F5C\uFF1A{p0}", { p0: name }));
+    if (!fn) throw new Error((0, import_i18n24.t)("\u672A\u77E5\u64CD\u4F5C\uFF1A{p0}", { p0: name }));
     const p = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
     const wait = this.orgAccessFirstLoad();
     if (wait) await wait;
@@ -21600,14 +22230,14 @@ var MeetingMgmtService = class {
   }
   initRoot() {
     const now = this.nowFn();
-    const s = this.store.read();
-    const interrupted = s.meetings.filter((m) => m.status === "processing" && !this.jobs.has(m.id));
-    const stuckPlans = s.meetings.filter((m) => m.status === "finalized" && m.taskDecision === "generate" && !this.planJobs.has(m.id));
-    const meBad = !activePerson(s.org, s.meId);
+    const s2 = this.store.read();
+    const interrupted = s2.meetings.filter((m) => m.status === "processing" && !this.jobs.has(m.id));
+    const stuckPlans = s2.meetings.filter((m) => m.status === "finalized" && m.taskDecision === "generate" && !this.planJobs.has(m.id));
+    const meBad = !activePerson(s2.org, s2.meId);
     if (!interrupted.length && !stuckPlans.length && !meBad) return;
     this.store.update((st) => {
       for (const m of st.meetings) {
-        if (interrupted.some((x) => x.id === m.id)) failProcessing(m, (0, import_i18n23.t)("\u5904\u7406\u88AB\u4E2D\u65AD\uFF08\u5E94\u7528\u9000\u51FA\u6216\u91CD\u542F\uFF09\uFF0C\u8BF7\u91CD\u8BD5"), now);
+        if (interrupted.some((x) => x.id === m.id)) failProcessing(m, (0, import_i18n24.t)("\u5904\u7406\u88AB\u4E2D\u65AD\uFF08\u5E94\u7528\u9000\u51FA\u6216\u91CD\u542F\uFF09\uFF0C\u8BF7\u91CD\u8BD5"), now);
         if (stuckPlans.some((x) => x.id === m.id)) m.taskDecision = void 0;
       }
       if (!activePerson(st.org, st.meId)) st.meId = st.settings.adminIds.find((id) => activePerson(st.org, id)) ?? null;
@@ -21621,8 +22251,8 @@ var MeetingMgmtService = class {
     const root = this.store.root();
     if (this.demoCheckedRoot === root) return;
     this.demoCheckedRoot = root;
-    const s = this.store.read();
-    if (s.org.source !== "none" || s.org.people.length || s.settings.adminIds.length || this.orgGoverned()) return;
+    const s2 = this.store.read();
+    if (s2.org.source !== "none" || s2.org.people.length || s2.settings.adminIds.length || this.orgGoverned()) return;
     this.loadDemo(this.nowFn(), null);
   }
   // ─── 身份与权限 ─────────────────────────────────────────────────────
@@ -21630,16 +22260,16 @@ var MeetingMgmtService = class {
     return this.store.read();
   }
   isAdmin(id) {
-    const s = this.s();
-    if (!id || !activePerson(s.org, id)) return false;
+    const s2 = this.s();
+    if (!id || !activePerson(s2.org, id)) return false;
     const op = this.orgPages(id);
     if (op.governed) return op.admin;
-    return s.settings.adminIds.includes(id);
+    return s2.settings.adminIds.includes(id);
   }
   hasActiveAdmin() {
-    const s = this.s();
+    const s2 = this.s();
     if (this.orgGoverned()) return true;
-    return s.settings.adminIds.some((id) => !!activePerson(s.org, id));
+    return s2.settings.adminIds.some((id) => !!activePerson(s2.org, id));
   }
   /** 看板看全公司（管理层）：在组织里 = 看板页上的角色有「读取明细」；否则 = 工作台自己的管理层名单 */
   isManager(id) {
@@ -21647,6 +22277,11 @@ var MeetingMgmtService = class {
     const op = this.orgPages(id);
     if (op.governed) return op.wholeBoard;
     return (this.s().settings.managerIds ?? []).includes(id);
+  }
+  /** 这个人能不能进某个页签（和界面上页签的判断一样：在组织里看授了哪些页面，不在组织里会议 / 任务 / 项目都能进） */
+  pageAllowed(pid, page) {
+    const op = this.orgPages(pid);
+    return !op.governed || op.pages.includes(page);
   }
   // ─── 组织页面权限（2.9.0，口径见 orgPages.ts）──────────────────────────
   orgAccessData() {
@@ -21704,19 +22339,19 @@ var MeetingMgmtService = class {
     return out.sort((a, b) => a.role === b.role ? 0 : a.role === "owner" ? -1 : 1).slice(0, 5);
   }
   /** 会议里已经有企业微信组织架构（同步或导入的通讯录，不是演示组织），可以对应身份了 */
-  orgReadyForBinding(s = this.s()) {
-    return s.org.source !== "demo" && s.org.source !== "none" && s.org.people.some((p) => !p.left);
+  orgReadyForBinding(s2 = this.s()) {
+    return s2.org.source !== "demo" && s2.org.source !== "none" && s2.org.people.some((p) => !p.left);
   }
   /** 登录账号对应的人（在职、通讯录不是演示组织）；没对应 / 对应的人离职了 = null */
-  boundPersonId(acct = this.orgAccount(), s = this.s()) {
-    if (!acct || !this.orgReadyForBinding(s)) return null;
+  boundPersonId(acct = this.orgAccount(), s2 = this.s()) {
+    if (!acct || !this.orgReadyForBinding(s2)) return null;
     if (acct.cloud) {
       const uid = acct.wecom?.userId.toLowerCase();
-      return uid ? s.org.people.find((p) => !p.left && wecomIdOf(p).toLowerCase() === uid)?.id ?? null : null;
+      return uid ? s2.org.people.find((p) => !p.left && wecomIdOf(p).toLowerCase() === uid)?.id ?? null : null;
     }
-    const link = s.accountLink;
+    const link = s2.accountLink;
     if (!link || link.userId !== acct.userId) return null;
-    return activePerson(s.org, link.personId)?.id ?? null;
+    return activePerson(s2.org, link.personId)?.id ?? null;
   }
   /** 还没对应身份时能不能配置企业微信组织架构：能进「设置」的人；本机还没有企业微信组织架构时谁都能 */
   canConfigureBeforeBind() {
@@ -21735,15 +22370,15 @@ var MeetingMgmtService = class {
       const why = this.wecomUnavailable();
       if (why) return unavailableWecomMessage(why);
       if (this.managedWecom()) {
-        return isCompanyAdmin(acct?.companyRole) ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF08\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C\uFF09\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A");
+        return isCompanyAdmin(acct?.companyRole) ? (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF08\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C\uFF09\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A") : (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A");
       }
-      return (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+      return (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5148\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u518D\u5BF9\u5E94\u4F60\u7684\u8EAB\u4EFD\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
     }
     if (acct?.cloud) {
-      if (acct.wecom) return (0, import_i18n23.t)("\u4F60\u5BF9\u5E94\u7684\u662F\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u300C{p0}\u300D\uFF0C\u8FD9\u53F0\u7535\u8111\u4E0A\u7684\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u6CA1\u6709\u8FD9\u4E2A\u4EBA\uFF1A\u5148\u540C\u6B65\u4F01\u4E1A\u5FAE\u4FE1\u901A\u8BAF\u5F55", { p0: acct.wecom.name });
-      return isCompanyAdmin(acct.companyRole) ? (0, import_i18n23.t)("\u4F60\u662F\u4F01\u4E1A\u7BA1\u7406\u5458\uFF0C\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u81EA\u5DF1\u6388\u6743\u4F1A\u8BAE\uFF08\u5DF2\u7ECF\u6709\u6388\u6743\u7684\u70B9\u300C\u7F16\u8F91\u300D\uFF09\uFF0C\u6388\u6743\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01") : (0, import_i18n23.t)("\u4F60\u7684\u8D26\u53F7\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u8BF7\u8054\u7CFB\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u6388\u6743\u4F1A\u8BAE\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01");
+      if (acct.wecom) return (0, import_i18n24.t)("\u4F60\u5BF9\u5E94\u7684\u662F\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u300C{p0}\u300D\uFF0C\u8FD9\u53F0\u7535\u8111\u4E0A\u7684\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u6CA1\u6709\u8FD9\u4E2A\u4EBA\uFF1A\u5148\u540C\u6B65\u4F01\u4E1A\u5FAE\u4FE1\u901A\u8BAF\u5F55", { p0: acct.wecom.name });
+      return isCompanyAdmin(acct.companyRole) ? (0, import_i18n24.t)("\u4F60\u662F\u4F01\u4E1A\u7BA1\u7406\u5458\uFF0C\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u81EA\u5DF1\u6388\u6743\u4F1A\u8BAE\uFF08\u5DF2\u7ECF\u6709\u6388\u6743\u7684\u70B9\u300C\u7F16\u8F91\u300D\uFF09\uFF0C\u6388\u6743\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01") : (0, import_i18n24.t)("\u4F60\u7684\u8D26\u53F7\u8FD8\u6CA1\u6709\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF1A\u8BF7\u8054\u7CFB\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u6388\u6743\u4F1A\u8BAE\u65F6\u9009\u51FA\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u662F\u8C01");
     }
-    return (0, import_i18n23.t)("\u5148\u5BF9\u5E94\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u662F\u54EA\u4E00\u4F4D\uFF0C\u5BF9\u5E94\u597D\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
+    return (0, import_i18n24.t)("\u5148\u5BF9\u5E94\u4F60\u5728\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u662F\u54EA\u4E00\u4F4D\uFF0C\u5BF9\u5E94\u597D\u4E4B\u540E\u624D\u80FD\u64CD\u4F5C");
   }
   /**
    * 2.11.0：把企业微信组织架构传到组织（宿主 App 2.0.37 起），企业管理员在「工作台权限」授权时从里面选人。
@@ -21752,20 +22387,20 @@ var MeetingMgmtService = class {
   async uploadWecomDirectory() {
     const oa = this.ext.orgAccess;
     if (!oa?.uploadWecomDirectory || !this.orgAccount()?.cloud) return;
-    const s = this.s();
-    if (s.settings.wecom.managed || s.cloudDirVer) return;
-    if (s.org.source !== "wecom" && s.org.source !== "import") return;
-    const deptName2 = new Map(s.org.depts.map((d) => [d.id, d]));
+    const s2 = this.s();
+    if (s2.settings.wecom.managed || s2.cloudDirVer) return;
+    if (s2.org.source !== "wecom" && s2.org.source !== "import") return;
+    const deptName2 = new Map(s2.org.depts.map((d) => [d.id, d]));
     const pathOf = (id) => {
       const names = [];
       for (let d = deptName2.get(id), n = 0; d && n < 12; d = d.parentId ? deptName2.get(d.parentId) : void 0, n += 1) names.unshift(d.name);
       return (names.length > 1 ? names.slice(1) : names).join(" / ");
     };
-    const people = s.org.people.filter((p) => !p.left).map((p) => ({ userId: wecomIdOf(p), name: p.name, dept: pathOf(p.deptId) }));
+    const people = s2.org.people.filter((p) => !p.left).map((p) => ({ userId: wecomIdOf(p), name: p.name, dept: pathOf(p.deptId) }));
     if (!people.length) return;
-    const hash = (0, import_node_crypto7.createHash)("sha256").update(JSON.stringify([s.org.source, [...people].sort((a, b) => a.userId < b.userId ? -1 : 1)])).digest("hex").slice(0, 32);
-    if (s.wecomDirSent?.hash === hash) return;
-    const r = await oa.uploadWecomDirectory({ source: s.org.source, people });
+    const hash = (0, import_node_crypto7.createHash)("sha256").update(JSON.stringify([s2.org.source, [...people].sort((a, b) => a.userId < b.userId ? -1 : 1)])).digest("hex").slice(0, 32);
+    if (s2.wecomDirSent?.hash === hash) return;
+    const r = await oa.uploadWecomDirectory({ source: s2.org.source, people });
     if (!r.ok) {
       this.warn("wecom directory upload refused", { code: r.code, message: r.message });
       if (r.code !== "FORBIDDEN") return;
@@ -21806,17 +22441,17 @@ var MeetingMgmtService = class {
   kickManagedWecom() {
     if (this.managedWecomRun) return this.managedWecomRun;
     const m = this.managedWecom();
-    const s = this.s();
+    const s2 = this.s();
     if (!m) {
-      if (s.settings.wecom.managed && !this.orgGoverned()) this.clearManagedWecom();
+      if (s2.settings.wecom.managed && !this.orgGoverned()) this.clearManagedWecom();
       return null;
     }
     const now = this.nowFn();
-    const haveVer = s.settings.wecom.managed?.ver ?? "";
-    const cfgStale = haveVer !== m.ver && (!!m.ver || !!s.settings.wecom.managed) && now - this.managedCfgFailedAt > MANAGED_CFG_RETRY_MS;
-    const appReady = m.configured && !!s.settings.wecom.managed && this.wecomConfigured();
+    const haveVer = s2.settings.wecom.managed?.ver ?? "";
+    const cfgStale = haveVer !== m.ver && (!!m.ver || !!s2.settings.wecom.managed) && now - this.managedCfgFailedAt > MANAGED_CFG_RETRY_MS;
+    const appReady = m.configured && !!s2.settings.wecom.managed && this.wecomConfigured();
     const retryOk = now - this.managedSyncTriedAt > MANAGED_RETRY_MS;
-    const dirStale = appReady ? this.appSyncDue(s, now) && (!s.org.lastSync?.error || retryOk) : !m.configured && !!m.dir && m.dir.ver !== (s.cloudDirVer ?? "") && (m.dir.ver !== this.managedDirTriedVer || retryOk);
+    const dirStale = appReady ? this.appSyncDue(s2, now) && (!s2.org.lastSync?.error || retryOk) : !m.configured && !!m.dir && m.dir.ver !== (s2.cloudDirVer ?? "") && (m.dir.ver !== this.managedDirTriedVer || retryOk);
     if (!cfgStale && !dirStale) return null;
     this.managedWecomRun = (async () => {
       try {
@@ -21835,14 +22470,14 @@ var MeetingMgmtService = class {
           }
         }
         const by = this.boundPersonId() || "";
-        const s2 = this.s();
-        const client = s2.settings.wecom.managed ? this.wecomClient() : null;
+        const s22 = this.s();
+        const client = s22.settings.wecom.managed ? this.wecomClient() : null;
         if (client) {
-          if (fresh || this.appSyncDue(s2, this.nowFn()) && (!s2.org.lastSync?.error || this.nowFn() - this.managedSyncTriedAt > MANAGED_RETRY_MS)) {
+          if (fresh || this.appSyncDue(s22, this.nowFn()) && (!s22.org.lastSync?.error || this.nowFn() - this.managedSyncTriedAt > MANAGED_RETRY_MS)) {
             this.managedSyncTriedAt = this.nowFn();
             await this.syncOrgFromWecom(client, by);
           }
-        } else if (m.dir && m.dir.ver !== (s2.cloudDirVer ?? "")) {
+        } else if (m.dir && m.dir.ver !== (s22.cloudDirVer ?? "")) {
           this.managedSyncTriedAt = this.nowFn();
           this.managedDirTriedVer = m.dir.ver;
           await this.pullOrgFromCompany(by);
@@ -21856,8 +22491,8 @@ var MeetingMgmtService = class {
     return this.managedWecomRun;
   }
   /** 有自建应用时该不该自动同步：本机还不是企业微信通讯录、没同步过、上次失败、或超过 12 小时 */
-  appSyncDue(s, now) {
-    return s.org.source !== "wecom" || !s.org.lastSync || !!s.org.lastSync.error || now - s.org.lastSync.at > MANAGED_SYNC_EVERY_MS;
+  appSyncDue(s2, now) {
+    return s2.org.source !== "wecom" || !s2.org.lastSync || !!s2.org.lastSync.error || now - s2.org.lastSync.at > MANAGED_SYNC_EVERY_MS;
   }
   /** 企业管理下发的配置存进本机：Secret、群机器人地址用系统钥匙串加密（本机不能加密时不存，只用企业管理里导入的通讯录） */
   applyManagedWecom(c) {
@@ -21896,7 +22531,7 @@ var MeetingMgmtService = class {
     try {
       next = await client.fetchOrg();
     } catch (e) {
-      const result2 = { at: this.nowFn(), by, source: "wecom", added: [], changed: [], left: [], error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u540C\u6B65\u5931\u8D25")) };
+      const result2 = { at: this.nowFn(), by, source: "wecom", added: [], changed: [], left: [], error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u540C\u6B65\u5931\u8D25")) };
       this.store.update((st) => {
         st.org.lastSync = result2;
       });
@@ -21911,7 +22546,7 @@ var MeetingMgmtService = class {
   /** 取企业管理里导入 / 同步的通讯录换上（没有自建应用时用）；企业管理里没有名单 = null */
   async pullOrgFromCompany(by) {
     const r = await this.ext.orgAccess.pullWecomDirectory();
-    if (!r.ok) throw new Error(r.message || (0, import_i18n23.t)("\u8BFB\u53D6\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u901A\u8BAF\u5F55\u5931\u8D25"));
+    if (!r.ok) throw new Error(r.message || (0, import_i18n24.t)("\u8BFB\u53D6\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u901A\u8BAF\u5F55\u5931\u8D25"));
     if (!r.meta || !r.people.length) return null;
     const next = this.keepIds(companyDirToOrg(r));
     const source = r.meta.source === "wecom" ? "wecom" : "import";
@@ -21969,11 +22604,11 @@ var MeetingMgmtService = class {
    * 否则是当前身份。不经 isAdmin（isAdmin 要用到它）。
    */
   ownPersonaId(d) {
-    const s = this.s();
+    const s2 = this.s();
     const acct = this.orgAccount();
-    if (acct) return this.boundPersonId(acct, s);
-    const operator = activePerson(s.org, s.operatorId);
-    return operator && accountPages(d.mine).admin ? operator.id : s.meId;
+    if (acct) return this.boundPersonId(acct, s2);
+    const operator = activePerson(s2.org, s2.operatorId);
+    return operator && accountPages(d.mine).admin ? operator.id : s2.meId;
   }
   /** 这个人在这次调用里能进哪些页面、是不是管理员；governed=false = 按工作台原来的规则 */
   orgPages(pid) {
@@ -21985,15 +22620,15 @@ var MeetingMgmtService = class {
     const origin = frame?.origin ?? "pc";
     let r = { governed: false };
     if (d) {
-      const s = this.s();
-      const person = s.org.people.find((x) => x.id === pid);
+      const s2 = this.s();
+      const person = s2.org.people.find((x) => x.id === pid);
       r = resolveOrgPages({
         mine: d.mine,
         table: d.table,
         person,
         origin,
         ownPersona: origin === "pc" && pid === this.ownPersonaId(d),
-        trustWecomId: s.org.source === "wecom" || s.org.source === "import" || !!person?.wecomIdManual
+        trustWecomId: s2.org.source === "wecom" || s2.org.source === "import" || !!person?.wecomIdManual
       });
     }
     if (frame) (frame.pages ??= /* @__PURE__ */ new Map()).set(pid, r);
@@ -22001,7 +22636,7 @@ var MeetingMgmtService = class {
   }
   me(c) {
     const p = activePerson(this.s().org, c.actorId);
-    if (!p) throw new Error(c.origin === "pc" && this.orgAccount() ? this.unboundMessage() : (0, import_i18n23.t)("\u5F53\u524D\u8EAB\u4EFD\u65E0\u6548\uFF0C\u8BF7\u5148\u9009\u62E9\u8EAB\u4EFD"));
+    if (!p) throw new Error(c.origin === "pc" && this.orgAccount() ? this.unboundMessage() : (0, import_i18n24.t)("\u5F53\u524D\u8EAB\u4EFD\u65E0\u6548\uFF0C\u8BF7\u5148\u9009\u62E9\u8EAB\u4EFD"));
     return p;
   }
   requireAdmin(c, what) {
@@ -22009,12 +22644,12 @@ var MeetingMgmtService = class {
       return { id: "", name: this.orgAccount()?.name || "", deptId: "" };
     }
     const p = this.me(c);
-    if (!this.isAdmin(p.id)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5{p0}", { p0: what }));
+    if (!this.isAdmin(p.id)) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5{p0}", { p0: what }));
     return p;
   }
   meView(id) {
-    const s = this.s();
-    const person = activePerson(s.org, id);
+    const s2 = this.s();
+    const person = activePerson(s2.org, id);
     const acct = !person ? this.orgAccount() : null;
     if (acct) {
       return {
@@ -22063,23 +22698,23 @@ var MeetingMgmtService = class {
       this.warn("org access read failed", { error: e?.message });
       return MM_SCOPE_OPEN;
     }
-    const s = this.s();
-    const person = s.org.people.find((x) => x.id === pid);
-    const operator = activePerson(s.org, s.operatorId);
+    const s2 = this.s();
+    const person = s2.org.people.find((x) => x.id === pid);
+    const operator = activePerson(s2.org, s2.operatorId);
     const acct = this.orgAccount();
     const switched = !acct && !!operator && this.isAdmin(operator.id) && operator.id !== pid;
-    return buildDataScope(s.org, person, resolveOrgScopes({
+    return buildDataScope(s2.org, person, resolveOrgScopes({
       mine,
       table,
       person,
       origin,
-      ownPersona: origin === "pc" && pid === (acct ? this.boundPersonId(acct, s) : s.meId) && !switched,
-      trustWecomId: s.org.source === "wecom" || s.org.source === "import" || !!person?.wecomIdManual
+      ownPersona: origin === "pc" && pid === (acct ? this.boundPersonId(acct, s2) : s2.meId) && !switched,
+      trustWecomId: s2.org.source === "wecom" || s2.org.source === "import" || !!person?.wecomIdManual
     }));
   }
-  taskInScope(ds, pid, t, p, s = this.s()) {
-    const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : void 0;
-    return taskInScope(ds, pid, t, { org: s.org, project: p, meeting: m, meetingProjects: m ? this.meetingProjects(m, s) : [] });
+  taskInScope(ds, pid, t, p, s2 = this.s()) {
+    const m = t.meetingId ? s2.meetings.find((x) => x.id === t.meetingId) : void 0;
+    return taskInScope(ds, pid, t, { org: s2.org, project: p, meeting: m, meetingProjects: m ? this.meetingProjects(m, s2) : [] });
   }
   /** 这个项目的全部内容（所有会议、任务、覆盖整个项目的报告）这个人是不是都能看 */
   projectFullyVisible(pid, p) {
@@ -22090,11 +22725,11 @@ var MeetingMgmtService = class {
    * 算统计、拼卡片用的会议和任务：没有数据范围限制 → 全部（和原来一样）；有限制 → 只算这个人看得到的
    * （不然项目卡片上的完成数、「最近一场会议」「最近要到期的任务」会把他看不到的东西带出来）。
    */
-  viewOf(pid, s = this.s()) {
-    if (!this.dataScope(pid).restricted) return { meetings: s.meetings, tasks: s.tasks };
+  viewOf(pid, s2 = this.s()) {
+    if (!this.dataScope(pid).restricted) return { meetings: s2.meetings, tasks: s2.tasks };
     return {
-      meetings: s.meetings.filter((m) => this.canSeeMeeting(pid, m, this.meetingProjects(m, s))),
-      tasks: s.tasks.filter((t) => this.canSeeTask(pid, t, taskProject(t, s.projects)))
+      meetings: s2.meetings.filter((m) => this.canSeeMeeting(pid, m, this.meetingProjects(m, s2))),
+      tasks: s2.tasks.filter((t) => this.canSeeTask(pid, t, taskProject(t, s2.projects)))
     };
   }
   /**
@@ -22102,29 +22737,29 @@ var MeetingMgmtService = class {
    * 有限制时只算这个人数据范围里的任务；范围里有「本部门的」时，部门也收到这些部门。没有看板返回 null。
    */
   boardFor(pid) {
-    const s = this.s();
+    const s2 = this.s();
     const op = this.orgPages(pid);
     if (op.governed && !op.pages.includes("board")) return null;
-    const scope = boardScopeFor(s.org, pid, { isAdmin: op.governed ? false : this.isAdmin(pid), isManager: this.isManager(pid) });
+    const scope = boardScopeFor(s2.org, pid, { isAdmin: op.governed ? false : this.isAdmin(pid), isManager: this.isManager(pid) });
     if (!scope) return null;
     const ds = this.dataScope(pid);
-    if (!ds.restricted) return { scope, tasks: s.tasks };
-    const tasks = s.tasks.filter((t) => this.taskInScope(ds, pid, t, taskProject(t, s.projects), s));
+    if (!ds.restricted) return { scope, tasks: s2.tasks };
+    const tasks = s2.tasks.filter((t) => this.taskInScope(ds, pid, t, taskProject(t, s2.projects), s2));
     const orgScope = displayScopes(ds.scopes);
     const range = ds.deptIds;
-    const deptIds = range ? (scope.all ? s.org.depts.map((d) => d.id) : scope.deptIds).filter((id) => range.has(id)) : [];
+    const deptIds = range ? (scope.all ? s2.org.depts.map((d) => d.id) : scope.deptIds).filter((id) => range.has(id)) : [];
     if (!deptIds.length) return { scope, tasks, orgScope };
     const inRange = new Set(deptIds);
     const lead = scope.all ? [] : scope.leadDeptIds.filter((id) => inRange.has(id));
     const top = deptIds.filter((id) => {
-      const parent = s.org.depts.find((d) => d.id === id)?.parentId;
+      const parent = s2.org.depts.find((d) => d.id === id)?.parentId;
       return !parent || !inRange.has(parent);
     });
     return { scope: { all: false, deptIds, leadDeptIds: lead.length ? lead : top }, tasks, orgScope };
   }
   computeBoardFor(b, now, projectId) {
-    const s = this.s();
-    const board = computeBoard({ org: s.org, tasks: b.tasks, projects: s.projects, meetings: s.meetings }, b.scope, now, {
+    const s2 = this.s();
+    const board = computeBoard({ org: s2.org, tasks: b.tasks, projects: s2.projects, meetings: s2.meetings }, b.scope, now, {
       ...projectId !== void 0 ? { projectId } : {},
       isPendingApproval: (t) => !!t.pendingProgress
     });
@@ -22151,28 +22786,28 @@ var MeetingMgmtService = class {
     return !ds.restricted || projectInScope(ds, pid, p);
   }
   /** 会议关联的、还存在的项目（2.1.0 起可以没有，也可以多个） */
-  meetingProjects(m, s = this.s()) {
-    return meetingProjects(m, s.projects);
+  meetingProjects(m, s2 = this.s()) {
+    return meetingProjects(m, s2.projects);
   }
   /**
    * 要关联的项目：去重、必须存在、在进行中，而且操作的人是项目成员（或管理员）。返回规整后的 id 列表。
    * （会议 / 任务的关联都用它：不能把东西挂进自己不在的项目，也不能挂进结项中 / 已归档的项目）
    */
-  linkableProjectIds(actorId, raw, s = this.s()) {
+  linkableProjectIds(actorId, raw, s2 = this.s()) {
     const ids = strArr(Array.isArray(raw) ? raw : raw ? [raw] : []);
-    if (ids.length > 20) throw new Error((0, import_i18n23.t)("\u4E00\u573A\u4F1A\u8BAE\u6700\u591A\u5173\u8054 20 \u4E2A\u9879\u76EE"));
+    if (ids.length > 20) throw new Error((0, import_i18n24.t)("\u4E00\u573A\u4F1A\u8BAE\u6700\u591A\u5173\u8054 20 \u4E2A\u9879\u76EE"));
     for (const id of ids) {
-      const pj = this.findProject(s, id);
-      if (!this.canSeeProject(actorId, pj)) throw new Error((0, import_i18n23.t)("\u4F60\u4E0D\u662F\u9879\u76EE\u300C{p0}\u300D\u7684\u6210\u5458\uFF0C\u4E0D\u80FD\u5173\u8054\u5230\u8FD9\u4E2A\u9879\u76EE", { p0: pj.name }));
+      const pj = this.findProject(s2, id);
+      if (!this.canSeeProject(actorId, pj)) throw new Error((0, import_i18n24.t)("\u4F60\u4E0D\u662F\u9879\u76EE\u300C{p0}\u300D\u7684\u6210\u5458\uFF0C\u4E0D\u80FD\u5173\u8054\u5230\u8FD9\u4E2A\u9879\u76EE", { p0: pj.name }));
       assertProjectActive(pj);
     }
     return ids;
   }
   /** 任务要关联的会议：存在、看得到、没冻结（关联的项目没全部归档） */
-  assertMeetingLinkable(actorId, meetingId, s = this.s()) {
-    const m = this.findMeeting(s, meetingId);
-    if (!this.canSeeMeeting(actorId, m, this.meetingProjects(m, s))) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u4E0D\u80FD\u5173\u8054\u5230\u5B83"));
-    assertMeetingNotFrozen(m, s.projects);
+  assertMeetingLinkable(actorId, meetingId, s2 = this.s()) {
+    const m = this.findMeeting(s2, meetingId);
+    if (!this.canSeeMeeting(actorId, m, this.meetingProjects(m, s2))) throw new Error((0, import_i18n24.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u4E0D\u80FD\u5173\u8054\u5230\u5B83"));
+    assertMeetingNotFrozen(m, s2.projects);
     return m;
   }
   /** 原来的规则：管理员、创建人、主持人、参会人、方案的任务负责人、要确认发言的人，或看得到它关联的任何一个项目 */
@@ -22192,7 +22827,7 @@ var MeetingMgmtService = class {
   assertMeetingWritable(m, ps = this.meetingProjects(m)) {
     if (!ps.length) return;
     assertMeetingNotFrozen(m, ps);
-    if (!ps.some((p) => p.status === "active")) throw new Error((0, import_i18n23.t)("\u9879\u76EE\u7ED3\u9879\u4E2D\uFF0C\u4F1A\u8BAE\u53EA\u8BFB"));
+    if (!ps.some((p) => p.status === "active")) throw new Error((0, import_i18n24.t)("\u9879\u76EE\u7ED3\u9879\u4E2D\uFF0C\u4F1A\u8BAE\u53EA\u8BFB"));
   }
   /**
    * 能删会议：关联的项目都在进行中（结项中 / 已归档的项目里的会议不能删），且是管理员 / 主持人 / 创建人 / 任何一个关联项目的负责人。
@@ -22208,12 +22843,12 @@ var MeetingMgmtService = class {
    * 没挂项目的任务，看得到它来自的那场会议的人也看得到（挂了项目的照旧按项目成员算，不因为参加了会议就看到项目里的全部任务）。
    */
   baseSeeTask(pid, t, p) {
-    const s = this.s();
+    const s2 = this.s();
     if (this.isAdmin(pid) || !!p && this.baseSeeProject(pid, p) || t.assigneeId === pid || taskOwners(t).includes(pid) || t.createdBy === pid) return true;
-    if (taskDeptLead(t, s.org) === pid || pendingReviewers(t, s.org).includes(pid)) return true;
+    if (taskDeptLead(t, s2.org) === pid || pendingReviewers(t, s2.org).includes(pid)) return true;
     if (t.projectId) return false;
-    const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : void 0;
-    return !!m && this.baseSeeMeeting(pid, m, this.meetingProjects(m, s));
+    const m = t.meetingId ? s2.meetings.find((x) => x.id === t.meetingId) : void 0;
+    return !!m && this.baseSeeMeeting(pid, m, this.meetingProjects(m, s2));
   }
   /** 先过上面原来的规则，再过组织数据范围 */
   canSeeTask(pid, t, p = taskProject(t, this.s().projects)) {
@@ -22221,48 +22856,48 @@ var MeetingMgmtService = class {
     const ds = this.dataScope(pid);
     return !ds.restricted || this.taskInScope(ds, pid, t, p);
   }
-  findProject(s, id) {
-    const p = s.projects.find((x) => x.id === id);
-    if (!p) throw new Error((0, import_i18n23.t)("\u9879\u76EE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+  findProject(s2, id) {
+    const p = s2.projects.find((x) => x.id === id);
+    if (!p) throw new Error((0, import_i18n24.t)("\u9879\u76EE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return p;
   }
-  findMeeting(s, id) {
-    const m = s.meetings.find((x) => x.id === id);
-    if (!m) throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+  findMeeting(s2, id) {
+    const m = s2.meetings.find((x) => x.id === id);
+    if (!m) throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return m;
   }
-  findTask(s, id) {
-    const t = s.tasks.find((x) => x.id === id);
-    if (!t) throw new Error((0, import_i18n23.t)("\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+  findTask(s2, id) {
+    const t = s2.tasks.find((x) => x.id === id);
+    if (!t) throw new Error((0, import_i18n24.t)("\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
     return t;
   }
   visibleMeeting(c, id) {
     const me = this.me(c);
-    const s = this.s();
-    const m = this.findMeeting(s, id);
-    const ps = this.meetingProjects(m, s);
-    if (!this.canSeeMeeting(me.id, m, ps)) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u573A\u4F1A\u8BAE"));
+    const s2 = this.s();
+    const m = this.findMeeting(s2, id);
+    const ps = this.meetingProjects(m, s2);
+    if (!this.canSeeMeeting(me.id, m, ps)) throw new Error((0, import_i18n24.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u573A\u4F1A\u8BAE"));
     return { m, ps };
   }
   visibleTask(c, id) {
     const me = this.me(c);
-    const s = this.s();
-    const t = this.findTask(s, id);
-    const p = taskProject(t, s.projects);
-    if (!this.canSeeTask(me.id, t, p)) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u4E2A\u4EFB\u52A1"));
+    const s2 = this.s();
+    const t = this.findTask(s2, id);
+    const p = taskProject(t, s2.projects);
+    if (!this.canSeeTask(me.id, t, p)) throw new Error((0, import_i18n24.t)("\u4F60\u6CA1\u6709\u53C2\u4E0E\u8FD9\u4E2A\u4EFB\u52A1"));
     return { t, p };
   }
   /** 某人对某个任务现在能做什么（task.get 的 can；2.2.0 助手按同一套判权限） */
   taskCan(meId, t, project) {
-    const s = this.s();
+    const s2 = this.s();
     const live = !project || project.status !== "archived";
     const o = hasOpenObjection(t) ? t.objection : void 0;
     const isAssignee = t.assigneeId === meId;
     const isOwner = taskOwners(t).includes(meId);
-    const isLead = taskDeptLead(t, s.org) === meId;
+    const isLead = taskDeptLead(t, s2.org) === meId;
     const pending = t.pendingProgress;
     const running = t.status === "not_started" || t.status === "in_progress";
-    const reviewers = progressReviewers(t, s.org);
+    const reviewers = progressReviewers(t, s2.org);
     return {
       accept: live && isAssignee && t.status === "to_accept" && !o,
       object: live && isAssignee && t.status === "to_accept" && !o,
@@ -22285,7 +22920,7 @@ var MeetingMgmtService = class {
   }
   nameOf = (id) => personName(this.s().org, id);
   /** 多个人名用顿号连起来（任务负责人可以多位） */
-  namesOf = (ids) => ids.map((id) => this.nameOf(id)).filter(Boolean).join((0, import_i18n23.t)("\u3001"));
+  namesOf = (ids) => ids.map((id) => this.nameOf(id)).filter(Boolean).join((0, import_i18n24.t)("\u3001"));
   // ─── 令牌与链接 ─────────────────────────────────────────────────────
   /**
    * 手机页服务调用：令牌 → 人员 id；令牌不对返回 null。
@@ -22302,8 +22937,8 @@ var MeetingMgmtService = class {
     const cur = this.s().tokens[personId];
     if (cur && !reset) return cur;
     const token = (0, import_node_crypto7.randomBytes)(18).toString("base64url");
-    this.store.update((s) => {
-      s.tokens[personId] = token;
+    this.store.update((s2) => {
+      s2.tokens[personId] = token;
     });
     return token;
   }
@@ -22355,7 +22990,7 @@ var MeetingMgmtService = class {
       });
     }
     try {
-      this.serve = f.create({ deviceId, localPort: () => this.mobile?.port ?? null, onChange: (s) => this.onServeChange(s) });
+      this.serve = f.create({ deviceId, localPort: () => this.mobile?.port ?? null, onChange: (s2) => this.onServeChange(s2) });
       this.serve.kick();
     } catch (e) {
       this.serve = null;
@@ -22378,8 +23013,8 @@ var MeetingMgmtService = class {
       const saved = this.s().serve;
       if (saved && (saved.url !== st.url || saved.account !== account)) {
         const url = st.url;
-        this.store.update((s) => {
-          if (s.serve) s.serve = { ...s.serve, url, ...account ? { account } : {} };
+        this.store.update((s2) => {
+          if (s2.serve) s2.serve = { ...s2.serve, url, ...account ? { account } : {} };
         });
       }
     }
@@ -22449,17 +23084,17 @@ var MeetingMgmtService = class {
    * （主持人连着改很多段发言人时，发言人只收到一条）。
    */
   notify(drafts, now, opts = {}) {
-    const s = this.s();
+    const s2 = this.s();
     const seen = /* @__PURE__ */ new Set();
     const list = [];
     const refresh = [];
     for (const d of drafts) {
-      if (!d.to || !activePerson(s.org, d.to)) continue;
+      if (!d.to || !activePerson(s2.org, d.to)) continue;
       const key2 = `${d.to}|${d.type}|${d.link.kind}|${d.link.id}`;
       if (seen.has(key2)) continue;
       seen.add(key2);
       if (opts.coalesce) {
-        const prev = s.notices.find((n) => n.to === d.to && n.type === d.type && n.link.kind === d.link.kind && n.link.id === d.link.id && !n.read && now - n.at >= 0 && now - n.at < MM_NOTICE_COALESCE_MS);
+        const prev = s2.notices.find((n) => n.to === d.to && n.type === d.type && n.link.kind === d.link.kind && n.link.id === d.link.id && !n.read && now - n.at >= 0 && now - n.at < MM_NOTICE_COALESCE_MS);
         if (prev) {
           refresh.push({ id: prev.id, summary: d.summary });
           continue;
@@ -22492,23 +23127,23 @@ var MeetingMgmtService = class {
       let r;
       const person = this.s().org.people.find((p) => p.id === n.to);
       if (!base) {
-        r = { ok: false, error: (0, import_i18n23.t)("\u6CA1\u6709\u53EF\u7528\u7684\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF1A\u8BF7\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740") };
+        r = { ok: false, error: (0, import_i18n24.t)("\u6CA1\u6709\u53EF\u7528\u7684\u5361\u7247\u8DF3\u8F6C\u5730\u5740\uFF1A\u8BF7\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF0C\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740") };
       } else {
         try {
           const card = this.ext.noticeCard(n, { linkFor: (pid, link) => this.personUrl(pid, { link }), footnote: this.lanOnly() ? lanLinkNote() : void 0 });
           const uid = person?.wecomUserId || n.to;
-          if (uid.startsWith("@")) throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u4EBA\u7684\u4F01\u5FAE\u8D26\u53F7\u65E0\u6548\uFF0C\u8BF7\u5728\u901A\u8BAF\u5F55\u91CC\u6539\u6B63"));
+          if (uid.startsWith("@")) throw new Error((0, import_i18n24.t)("\u8FD9\u4E2A\u4EBA\u7684\u4F01\u5FAE\u8D26\u53F7\u65E0\u6548\uFF0C\u8BF7\u5728\u901A\u8BAF\u5F55\u91CC\u6539\u6B63"));
           const sent = await client.sendCard([uid], card);
-          r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: (0, import_i18n23.t)("\u63A5\u6536\u4EBA\u4E0D\u5728\u4F01\u5FAE\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\u6216\u5DF2\u79BB\u804C\uFF0C\u6536\u4E0D\u5230\u5361\u7247") } : sent;
+          r = sent.ok && sent.invalidUsers?.includes(uid) ? { ok: false, error: (0, import_i18n24.t)("\u63A5\u6536\u4EBA\u4E0D\u5728\u4F01\u5FAE\u5E94\u7528\u53EF\u89C1\u8303\u56F4\u5185\u6216\u5DF2\u79BB\u804C\uFF0C\u6536\u4E0D\u5230\u5361\u7247") } : sent;
         } catch (e) {
-          r = { ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25")) };
+          r = { ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25")) };
         }
       }
       const at = this.nowFn();
       try {
-        this.store.update((s) => {
-          const x = s.notices.find((y) => y.id === n.id);
-          if (x) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25") };
+        this.store.update((s2) => {
+          const x = s2.notices.find((y) => y.id === n.id);
+          if (x) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25") };
         });
       } catch {
       }
@@ -22594,13 +23229,13 @@ var MeetingMgmtService = class {
           lanOnly: !!base && isLanOnlyUrl(base)
         }));
       } catch (e) {
-        r = { ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25")) };
+        r = { ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25")) };
       }
       const at = this.nowFn();
       const ids = new Set(g.map((n) => n.id));
       try {
-        this.store.update((s) => {
-          for (const x of s.notices) if (ids.has(x.id)) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25") };
+        this.store.update((s2) => {
+          for (const x of s2.notices) if (ids.has(x.id)) x.wecom = r.ok ? { sentAt: at } : { error: r.error || (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25") };
         });
       } catch {
       }
@@ -22614,16 +23249,16 @@ var MeetingMgmtService = class {
    * 是 → 返回各有多少（给确认框用）；否 → null（空的，或本来就是演示数据）。
    */
   realDataSummary() {
-    const s = this.s();
-    const realOrg = s.org.source === "wecom" || s.org.source === "import";
-    const realWork = !s.demoLoaded && (s.projects.length > 0 || s.meetings.length > 0 || s.tasks.length > 0);
+    const s2 = this.s();
+    const realOrg = s2.org.source === "wecom" || s2.org.source === "import";
+    const realWork = !s2.demoLoaded && (s2.projects.length > 0 || s2.meetings.length > 0 || s2.tasks.length > 0);
     if (!realOrg && !realWork) return null;
     return {
-      people: s.org.people.filter((x) => !x.left).length,
-      projects: s.projects.length,
-      meetings: s.meetings.length,
-      tasks: s.tasks.length,
-      voiceprints: s.voiceprints.length
+      people: s2.org.people.filter((x) => !x.left).length,
+      projects: s2.projects.length,
+      meetings: s2.meetings.length,
+      tasks: s2.tasks.length,
+      voiceprints: s2.voiceprints.length
     };
   }
   loadDemo(now, by) {
@@ -22631,26 +23266,26 @@ var MeetingMgmtService = class {
     const data = buildDemoData(now);
     const old = this.s().meetings.map((m) => m.id);
     const valid = (id) => !!id && org.people.some((p) => p.id === id);
-    this.store.update((s) => {
-      s.org = {
+    this.store.update((s2) => {
+      s2.org = {
         depts: org.depts,
         people: org.people,
         source: "demo",
         lastSync: { at: now, by: by || DEMO_ADMIN_ID, source: "demo", added: org.people.map((p) => p.id), changed: [], left: [] }
       };
-      s.projects = data.projects;
-      s.meetings = data.meetings;
-      s.tasks = data.tasks;
-      s.notices = data.notices;
-      s.demoLoaded = true;
-      s.settings.adminIds = s.settings.adminIds.filter(valid);
-      if (!s.settings.adminIds.length) s.settings.adminIds = [DEMO_ADMIN_ID];
-      s.settings.projectCreatorIds = s.settings.projectCreatorIds.filter(valid);
-      s.settings.managerIds = (s.settings.managerIds ?? []).filter(valid);
-      if (!valid(s.meId)) s.meId = s.settings.adminIds[0];
-      if (!valid(s.operatorId)) s.operatorId = s.settings.adminIds[0];
-      s.voiceprints = s.voiceprints.filter((v) => valid(v.personId));
-      s.tokens = Object.fromEntries(Object.entries(s.tokens).filter(([pid]) => valid(pid)));
+      s2.projects = data.projects;
+      s2.meetings = data.meetings;
+      s2.tasks = data.tasks;
+      s2.notices = data.notices;
+      s2.demoLoaded = true;
+      s2.settings.adminIds = s2.settings.adminIds.filter(valid);
+      if (!s2.settings.adminIds.length) s2.settings.adminIds = [DEMO_ADMIN_ID];
+      s2.settings.projectCreatorIds = s2.settings.projectCreatorIds.filter(valid);
+      s2.settings.managerIds = (s2.settings.managerIds ?? []).filter(valid);
+      if (!valid(s2.meId)) s2.meId = s2.settings.adminIds[0];
+      if (!valid(s2.operatorId)) s2.operatorId = s2.settings.adminIds[0];
+      s2.voiceprints = s2.voiceprints.filter((v) => valid(v.personId));
+      s2.tokens = Object.fromEntries(Object.entries(s2.tokens).filter(([pid]) => valid(pid)));
     });
     for (const id of old) this.store.removeMeetingFiles(id);
   }
@@ -22689,9 +23324,9 @@ var MeetingMgmtService = class {
   /** 「我的项目」三级树（项目 → 会议 → 任务），可见性按本模块的权限规则 */
   projectTree(pid, now) {
     const full = this.s();
-    const s = this.dataScope(pid).restricted ? { ...full, ...this.viewOf(pid, full) } : full;
-    return buildProjectTree(s, pid, now, {
-      related: (p) => this.inProject(pid, p) || s.tasks.some((t) => t.projectId === p.id && t.status !== "cancelled" && (t.assigneeId === pid || taskOwners(t).includes(pid))) || s.meetings.some((m) => meetingProjectIds(m).includes(p.id) && (m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid))),
+    const s2 = this.dataScope(pid).restricted ? { ...full, ...this.viewOf(pid, full) } : full;
+    return buildProjectTree(s2, pid, now, {
+      related: (p) => this.inProject(pid, p) || s2.tasks.some((t) => t.projectId === p.id && t.status !== "cancelled" && (t.assigneeId === pid || taskOwners(t).includes(pid))) || s2.meetings.some((m) => meetingProjectIds(m).includes(p.id) && (m.hostId === pid || m.attendeeIds.includes(pid) || planOwners(m.plan).includes(pid))),
       seeMeeting: (m) => this.canSeeMeeting(pid, m),
       seeTask: (t, p) => this.canSeeTask(pid, t, p)
     });
@@ -22715,8 +23350,8 @@ var MeetingMgmtService = class {
   }
   /** 我的待跟进（带同一轮的催办记录） */
   myFollowups(c) {
-    const s = this.s();
-    return computeFollowups(s, c.actorId, c.now, s.nudges);
+    const s2 = this.s();
+    return computeFollowups(s2, c.actorId, c.now, s2.nudges);
   }
   /** 只催其中几位（p.personIds，2.10.0）：留下这件事在等的人里点到的；没传 = 全部 */
   nudgeTargets(f, personIds) {
@@ -22725,17 +23360,17 @@ var MeetingMgmtService = class {
     return { ...f, targets: f.targets.filter((t) => ids.has(t.id)) };
   }
   meetingCard(m, needsMe, actorId) {
-    const s = this.s();
-    const ps = this.meetingProjects(m, s);
+    const s2 = this.s();
+    const ps = this.meetingProjects(m, s2);
     const done = m.confirmations.filter((c) => c.status === "confirmed").length;
-    const confirmText = m.status === "pending_confirm" ? (0, import_i18n23.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? m.process?.queued ? (0, import_i18n23.t)("\u6392\u961F\u4E2D") : stageText(m.process?.stage) : "";
-    const taskCount = this.meetingTasks(actorId, m, s).length;
+    const confirmText = m.status === "pending_confirm" ? (0, import_i18n24.t)("\u5DF2\u786E\u8BA4 {p0}/{p1}", { p0: done, p1: m.confirmations.length }) : m.status === "processing" ? m.process?.queued ? (0, import_i18n24.t)("\u6392\u961F\u4E2D") : stageText(m.process?.stage) : "";
+    const taskCount = this.meetingTasks(actorId, m, s2).length;
     return {
       id: m.id,
       title: m.title,
       projectId: m.projectId,
       projectIds: ps.map((x) => x.id),
-      projectName: ps.map((x) => x.name).join((0, import_i18n23.t)("\u3001")),
+      projectName: ps.map((x) => x.name).join((0, import_i18n24.t)("\u3001")),
       time: m.time,
       updatedAt: this.meetingActivityAt(m),
       status: m.status,
@@ -22754,10 +23389,10 @@ var MeetingMgmtService = class {
    * 这场会议拆出来的任务里，这个人能看的：原来是全部（看得到会议就看得到它的任务）；
    * 有组织数据范围限制时只留范围里的（参会的人看得到会议本身，但别人领走的任务不一定在他的范围里）。
    */
-  meetingTasks(pid, m, s = this.s()) {
-    const all = s.tasks.filter((t) => t.meetingId === m.id);
+  meetingTasks(pid, m, s2 = this.s()) {
+    const all = s2.tasks.filter((t) => t.meetingId === m.id);
     const ds = this.dataScope(pid);
-    return ds.restricted ? all.filter((t) => this.taskInScope(ds, pid, t, taskProject(t, s.projects), s)) : all;
+    return ds.restricted ? all.filter((t) => this.taskInScope(ds, pid, t, taskProject(t, s2.projects), s2)) : all;
   }
   namesFor(ids) {
     const org = this.s().org;
@@ -22765,7 +23400,7 @@ var MeetingMgmtService = class {
     for (const id of ids) {
       if (!id || out[id]) continue;
       const p = org.people.find((x) => x.id === id);
-      out[id] = { name: p?.name || (0, import_i18n23.t)("\u672A\u77E5\u4EBA\u5458"), deptName: p ? deptName(org, p.deptId) : "", ...!p || p.left ? { left: true } : {} };
+      out[id] = { name: p?.name || (0, import_i18n24.t)("\u672A\u77E5\u4EBA\u5458"), deptName: p ? deptName(org, p.deptId) : "", ...!p || p.left ? { left: true } : {} };
     }
     return out;
   }
@@ -22789,10 +23424,10 @@ var MeetingMgmtService = class {
   actions = {
     "boot": (c) => {
       void this.resumeMobile();
-      const s = this.s();
-      const todos = activePerson(s.org, c.actorId) ? this.myTodos(c) : [];
+      const s2 = this.s();
+      const todos = activePerson(s2.org, c.actorId) ? this.myTodos(c) : [];
       if (c.origin === "mobile") return { me: this.meView(c.actorId), badges: todoBadges(todos) };
-      const operator = activePerson(s.org, s.operatorId);
+      const operator = activePerson(s2.org, s2.operatorId);
       const acct = this.orgAccount();
       return {
         me: this.meView(c.actorId),
@@ -22801,8 +23436,8 @@ var MeetingMgmtService = class {
         ...acct ? {
           account: { name: acct.name, companyRole: acct.companyRole, roleNames: acct.roleNames },
           binding: {
-            personId: this.boundPersonId(acct, s),
-            orgReady: this.orgReadyForBinding(s),
+            personId: this.boundPersonId(acct, s2),
+            orgReady: this.orgReadyForBinding(s2),
             canConfigure: !c.actorId && this.canConfigureBeforeBind(),
             isAdmin: acct.pages.admin,
             // 2.11.0：cloud = 对应由企业管理员在「工作台权限」授权时选（会议里不弹选人窗口）；wecomName = 云端对应的企业微信成员（本机通讯录里没有时提示同步）
@@ -22818,26 +23453,26 @@ var MeetingMgmtService = class {
         // 坐在这台电脑前的管理员：切成别人代办后，界面给「回到 X（管理员）」
         operatorId: operator && this.isAdmin(operator.id) ? operator.id : null,
         operator: operator && this.isAdmin(operator.id) ? { id: operator.id, name: operator.name } : null,
-        org: { source: s.org.source, deptCount: s.org.depts.length, peopleCount: s.org.people.filter((p) => !p.left).length, lastSync: s.org.lastSync },
-        settings: s.settings,
+        org: { source: s2.org.source, deptCount: s2.org.depts.length, peopleCount: s2.org.people.filter((p) => !p.left).length, lastSync: s2.org.lastSync },
+        settings: s2.settings,
         wecomConnected: this.wecomConfigured(),
         pushChannel: this.pushChannel(),
         // 2.12.0：企业微信由企业管理统一配置（null = 照旧本机配置）
         wecomOrg: this.wecomOrgView(),
         mobile: this.mobileStatus(),
         /** 发送失败的企微卡片条数（只给管理员看） */
-        pushFailed: this.isAdmin(c.actorId || "") ? s.notices.filter((n) => n.wecom?.error).length : 0,
+        pushFailed: this.isAdmin(c.actorId || "") ? s2.notices.filter((n) => n.wecom?.error).length : 0,
         badges: todoBadges(todos),
-        demoLoaded: s.demoLoaded,
+        demoLoaded: s2.demoLoaded,
         /** 管理员还没走过配置引导：界面自动弹引导（在组织里还没对应身份的工作台管理员，也要先配好企业微信组织架构） */
-        setupPending: (this.isAdmin(c.actorId || "") || !c.actorId && this.canConfigureBeforeBind()) && !s.setupDoneAt
+        setupPending: (this.isAdmin(c.actorId || "") || !c.actorId && this.canConfigureBeforeBind()) && !s2.setupDoneAt
       };
     },
     // ── 配置引导（管理员）：组织、通知推送、手机端、语音模型、声纹、大模型一步步配 ──
     "setup.status": async (c) => {
-      const me = this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u914D\u7F6E\u5F15\u5BFC"));
-      const s = this.s();
-      const active = s.org.people.filter((p) => !p.left);
+      const me = this.requireAdmin(c, (0, import_i18n24.t)("\u67E5\u770B\u914D\u7F6E\u5F15\u5BFC"));
+      const s2 = this.s();
+      const active = s2.org.people.filter((p) => !p.left);
       let rt = null;
       try {
         rt = await this.ext.checkRuntime();
@@ -22847,25 +23482,25 @@ var MeetingMgmtService = class {
       const hardware = this.ext.detectHardware(rt?.modelsDir || void 0);
       const rec = recommendAsr(hardware);
       return {
-        done: !!s.setupDoneAt,
-        doneAt: s.setupDoneAt ?? null,
+        done: !!s2.setupDoneAt,
+        doneAt: s2.setupDoneAt ?? null,
         org: {
-          source: s.org.source,
+          source: s2.org.source,
           people: active.length,
-          depts: s.org.depts.length,
-          lastSync: s.org.lastSync ?? null,
+          depts: s2.org.depts.length,
+          lastSync: s2.org.lastSync ?? null,
           mentionable: active.filter((p) => {
             const m = this.mentionOf(p, p.name);
             return !!(m.mobile || m.userId);
           }).length
         },
-        push: { channel: this.pushChannel(), hasWebhook: !!s.settings.wecom.hasWebhook, webhookMasked: s.settings.wecom.webhookMasked || "", appConfigured: this.wecomConfigured() },
+        push: { channel: this.pushChannel(), hasWebhook: !!s2.settings.wecom.hasWebhook, webhookMasked: s2.settings.wecom.webhookMasked || "", appConfigured: this.wecomConfigured() },
         wecomOrg: this.wecomOrgView(),
         // 自建应用已填的内容：引导再打开时原样带出（Secret 只回「有没有」，要看原文走 wecom.secret.reveal）
-        wecom: { corpId: s.settings.wecom.corpId, agentId: s.settings.wecom.agentId, hasSecret: !!s.settings.wecom.hasSecret && !!this.store.readSecret() },
-        me: { id: me.id, name: me.name, deptName: deptName(s.org, me.deptId), mobile: me.mobile || "", voiceprint: s.voiceprints.some((v) => v.personId === me.id) },
+        wecom: { corpId: s2.settings.wecom.corpId, agentId: s2.settings.wecom.agentId, hasSecret: !!s2.settings.wecom.hasSecret && !!this.store.readSecret() },
+        me: { id: me.id, name: me.name, deptName: deptName(s2.org, me.deptId), mobile: me.mobile || "", voiceprint: s2.voiceprints.some((v) => v.personId === me.id) },
         mobile: this.mobileStatus(),
-        voiceprints: { collected: s.voiceprints.filter((v) => active.some((p) => p.id === v.personId)).length, total: active.length },
+        voiceprints: { collected: s2.voiceprints.filter((v) => active.some((p) => p.id === v.personId)).length, total: active.length },
         hardware,
         models: {
           python: !!rt?.python,
@@ -22887,14 +23522,14 @@ var MeetingMgmtService = class {
       };
     },
     "model.download.status": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u6A21\u578B\u4E0B\u8F7D\u72B6\u6001"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u67E5\u770B\u6A21\u578B\u4E0B\u8F7D\u72B6\u6001"));
       return this.modelDownloadSnapshot();
     },
     "model.download.start": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u4E0B\u8F7D\u8BED\u97F3\u6A21\u578B"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u4E0B\u8F7D\u8BED\u97F3\u6A21\u578B"));
       const raw = Array.isArray(p?.ids) ? p.ids : p?.id ? [p.id] : [];
       const ids = [...new Set(raw.map((x) => String(x || "").trim()).filter((x) => ALLOWED_MEETING_MODEL_IDS.has(x)))];
-      if (!ids.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4E0B\u8F7D\u7684\u6A21\u578B"));
+      if (!ids.length) throw new Error((0, import_i18n24.t)("\u6CA1\u6709\u53EF\u4E0B\u8F7D\u7684\u6A21\u578B"));
       return this.enqueueModelDownloads(ids, { force: !!p?.force });
     },
     /**
@@ -22918,7 +23553,7 @@ var MeetingMgmtService = class {
       return { ok: true };
     },
     "setup.finish": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u5B8C\u6210\u914D\u7F6E\u5F15\u5BFC"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u5B8C\u6210\u914D\u7F6E\u5F15\u5BFC"));
       const at = this.nowFn();
       this.store.update((st) => {
         st.setupDoneAt = at;
@@ -22927,11 +23562,11 @@ var MeetingMgmtService = class {
     },
     /** 试一下 App 里选的大模型能不能用（纪要整理、拆任务、写报告都靠它；不能用时按规则兜底，效果差很多） */
     "setup.llmTest": async (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u6D4B\u8BD5\u5927\u6A21\u578B"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u6D4B\u8BD5\u5927\u6A21\u578B"));
       const t0 = this.nowFn();
       let reply = null;
       try {
-        reply = await this.llm((0, import_i18n23.t)("\u8FD9\u662F\u8FDE\u63A5\u6D4B\u8BD5\uFF0C\u8BF7\u53EA\u56DE\u590D\u4E24\u4E2A\u5B57\uFF1A\u6536\u5230"), { timeoutMs: 45e3 });
+        reply = await this.llm((0, import_i18n24.t)("\u8FD9\u662F\u8FDE\u63A5\u6D4B\u8BD5\uFF0C\u8BF7\u53EA\u56DE\u590D\u4E24\u4E2A\u5B57\uFF1A\u6536\u5230"), { timeoutMs: 45e3 });
       } catch {
         reply = null;
       }
@@ -22943,15 +23578,15 @@ var MeetingMgmtService = class {
      * 对应好以后要改：只有能进「设置」的工作台管理员能改（选错了找管理员）。
      */
     "identity.bind": (c, p) => {
-      if (c.origin !== "pc") throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
+      if (c.origin !== "pc") throw new Error((0, import_i18n24.t)("\u8FD9\u4E2A\u64CD\u4F5C\u53EA\u80FD\u5728\u7535\u8111\u7AEF\u4F7F\u7528"));
       const acct = this.orgAccount();
-      if (!acct) throw new Error((0, import_i18n23.t)("\u4E0D\u5728\u7EC4\u7EC7\u91CC\uFF0C\u4E0D\u9700\u8981\u5BF9\u5E94\u8EAB\u4EFD"));
-      if (acct.cloud) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u7531\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u80FD\u9009"));
-      const s = this.s();
-      if (!this.orgReadyForBinding(s)) throw new Error(this.unboundMessage());
-      const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u7684\u4EBA"));
-      const current = this.boundPersonId(acct, s);
-      if (current && current !== target.id && !acct.pages.admin) throw new Error((0, import_i18n23.t)("\u5DF2\u7ECF\u5BF9\u5E94\u8FC7\u4E86\uFF1B\u8981\u6539\u8BF7\u627E\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B"));
+      if (!acct) throw new Error((0, import_i18n24.t)("\u4E0D\u5728\u7EC4\u7EC7\u91CC\uFF0C\u4E0D\u9700\u8981\u5BF9\u5E94\u8EAB\u4EFD"));
+      if (acct.cloud) throw new Error((0, import_i18n24.t)("\u5728\u7EC4\u7EC7\u91CC\u7531\u4F01\u4E1A\u7BA1\u7406\u5458\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u7ED9\u4F60\u5BF9\u5E94\u4F01\u4E1A\u5FAE\u4FE1\u91CC\u7684\u4EBA\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u80FD\u9009"));
+      const s2 = this.s();
+      if (!this.orgReadyForBinding(s2)) throw new Error(this.unboundMessage());
+      const target = requireActivePerson(s2.org, str2(p.personId), (0, import_i18n24.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u91CC\u7684\u4EBA"));
+      const current = this.boundPersonId(acct, s2);
+      if (current && current !== target.id && !acct.pages.admin) throw new Error((0, import_i18n24.t)("\u5DF2\u7ECF\u5BF9\u5E94\u8FC7\u4E86\uFF1B\u8981\u6539\u8BF7\u627E\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B"));
       const at = this.nowFn();
       this.store.update((st) => {
         st.accountLink = { userId: acct.userId, personId: target.id, at };
@@ -22961,13 +23596,13 @@ var MeetingMgmtService = class {
       return this.meView(target.id);
     },
     "identity.set": (c, p) => {
-      if (this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u8EAB\u4EFD\u6309\u767B\u5F55\u8D26\u53F7\uFF0C\u4E0D\u80FD\u5207\u6362"));
-      if (!this.canSwitch(c)) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5\u5207\u6362\u8EAB\u4EFD"));
-      const s = this.s();
-      const target = requireActivePerson(s.org, str2(p.personId), (0, import_i18n23.t)("\u8981\u5207\u6362\u7684\u4EBA\u5458"));
+      if (this.orgAccount()) throw new Error((0, import_i18n24.t)("\u5728\u7EC4\u7EC7\u91CC\u8EAB\u4EFD\u6309\u767B\u5F55\u8D26\u53F7\uFF0C\u4E0D\u80FD\u5207\u6362"));
+      if (!this.canSwitch(c)) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u7BA1\u7406\u5458\u53EF\u4EE5\u5207\u6362\u8EAB\u4EFD"));
+      const s2 = this.s();
+      const target = requireActivePerson(s2.org, str2(p.personId), (0, import_i18n24.t)("\u8981\u5207\u6362\u7684\u4EBA\u5458"));
       const noAdmin = !this.hasActiveAdmin();
       const actorIsAdmin = this.isAdmin(c.actorId);
-      const operatorOk = !!s.operatorId && this.isAdmin(s.operatorId);
+      const operatorOk = !!s2.operatorId && this.isAdmin(s2.operatorId);
       this.store.update((st) => {
         if (noAdmin) {
           st.settings.adminIds = [target.id];
@@ -22987,22 +23622,22 @@ var MeetingMgmtService = class {
     },
     "home.get": (c) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const todos = this.myTodos(c);
-      const mine = s.notices.filter((n) => n.to === me.id);
+      const mine = s2.notices.filter((n) => n.to === me.id);
       const unread = mine.filter((n) => !n.read).length;
-      const visibleMeetings = s.meetings.filter((m) => this.canSeeMeeting(me.id, m));
+      const visibleMeetings = s2.meetings.filter((m) => this.canSeeMeeting(me.id, m));
       return {
         me: this.meView(me.id),
         greetingName: me.name,
-        counts: homeCounts(todos, s, me.id, unread, c.now),
+        counts: homeCounts(todos, s2, me.id, unread, c.now),
         todos,
-        myTasksThisWeek: myTasksThisWeek(s, me.id, c.now),
-        projects: ((view) => s.projects.filter((p) => this.inProject(me.id, p)).map((p) => {
+        myTasksThisWeek: myTasksThisWeek(s2, me.id, c.now),
+        projects: ((view) => s2.projects.filter((p) => this.inProject(me.id, p)).map((p) => {
           const x = this.projectCard(p, c.now, view);
           return { id: x.id, name: x.name, status: x.status, done: x.done, total: x.total, overdue: x.overdue, ownerName: x.ownerName };
-        }))(this.viewOf(me.id, s)),
-        recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6).map((m) => ({ id: m.id, title: m.title, projectName: projectNames(meetingProjectIds(m), s.projects), status: m.status, time: m.time })),
+        }))(this.viewOf(me.id, s2)),
+        recentMeetings: [...visibleMeetings].sort((a, b) => b.time - a.time).slice(0, 6).map((m) => ({ id: m.id, title: m.title, projectName: projectNames(meetingProjectIds(m), s2.projects), status: m.status, time: m.time })),
         notices: [...mine].sort((a, b) => b.at - a.at).slice(0, 10),
         followups: this.myFollowups(c),
         projectTree: this.projectTree(me.id, c.now)
@@ -23016,36 +23651,36 @@ var MeetingMgmtService = class {
       const me = this.me(c);
       const id = str2(p.id, 200);
       const found = this.myFollowups(c).find((x) => x.id === id);
-      if (!found) throw new Error((0, import_i18n23.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      if (!found) throw new Error((0, import_i18n24.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
       if (found.nextNudgeAt && found.nextNudgeAt > c.now) {
-        throw new Error((0, import_i18n23.t)("\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { n: Math.max(1, Math.ceil((found.nextNudgeAt - c.now) / 6e4)) }));
+        throw new Error((0, import_i18n24.t)("\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { n: Math.max(1, Math.ceil((found.nextNudgeAt - c.now) / 6e4)) }));
       }
       const f = this.nudgeTargets(found, p.personIds);
-      if (!f.targets.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
+      if (!f.targets.length) throw new Error((0, import_i18n24.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
       const partial = f.targets.length < found.targets.length;
       if (f.type === "speech_confirm" && Array.isArray(p.personIds)) {
         const m = this.s().meetings.find((x) => x.id === f.link.id);
         const recent = f.targets.map((t) => ({ t, at: m?.confirmations.find((x) => x.personId === t.id)?.remindedAt ?? 0 })).filter((x) => x.at && c.now - x.at < MM_NUDGE_COOLDOWN_MS);
         if (recent.length) {
           const wait = Math.max(...recent.map((x) => x.at + MM_NUDGE_COOLDOWN_MS - c.now));
-          throw new Error((0, import_i18n23.t)("\u521A\u50AC\u8FC7{p0}\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { p0: recent.map((x) => x.t.name).join((0, import_i18n23.t)("\u3001")), n: Math.max(1, Math.ceil(wait / 6e4)) }));
+          throw new Error((0, import_i18n24.t)("\u521A\u50AC\u8FC7{p0}\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { p0: recent.map((x) => x.t.name).join((0, import_i18n24.t)("\u3001")), n: Math.max(1, Math.ceil(wait / 6e4)) }));
         }
       }
       const note = str2(p.note, 300);
       const ask = {
-        speech_confirm: (0, import_i18n23.t)("\u8BF7\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00"),
-        plan_confirm: (0, import_i18n23.t)("\u8BF7\u786E\u8BA4\u6267\u884C\u65B9\u6848"),
-        accept_task: (0, import_i18n23.t)("\u8BF7\u63A5\u6536\u4EFB\u52A1"),
-        dept_reply: (0, import_i18n23.t)("\u8BF7\u56DE\u5E94\u5F02\u8BAE\u9A73\u56DE\uFF1A\u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3"),
-        task_overdue: (0, import_i18n23.t)("\u4EFB\u52A1\u5DF2\u903E\u671F\uFF0C\u8BF7\u66F4\u65B0\u8FDB\u5EA6"),
-        task_progress: (0, import_i18n23.t)("\u8BF7\u66F4\u65B0\u4EFB\u52A1\u8FDB\u5EA6")
+        speech_confirm: (0, import_i18n24.t)("\u8BF7\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00"),
+        plan_confirm: (0, import_i18n24.t)("\u8BF7\u786E\u8BA4\u6267\u884C\u65B9\u6848"),
+        accept_task: (0, import_i18n24.t)("\u8BF7\u63A5\u6536\u4EFB\u52A1"),
+        dept_reply: (0, import_i18n24.t)("\u8BF7\u56DE\u5E94\u5F02\u8BAE\u9A73\u56DE\uFF1A\u63A5\u53D7\u9A73\u56DE\u6216\u63D0\u4EA4\u88C1\u51B3"),
+        task_overdue: (0, import_i18n24.t)("\u4EFB\u52A1\u5DF2\u903E\u671F\uFF0C\u8BF7\u66F4\u65B0\u8FDB\u5EA6"),
+        task_progress: (0, import_i18n24.t)("\u8BF7\u66F4\u65B0\u4EFB\u52A1\u8FDB\u5EA6")
       };
       const link = f.link;
       const sent = this.notify(f.targets.map((t) => ({
         to: t.id,
         type: "nudge",
-        title: (0, import_i18n23.t)("\u50AC\u529E\uFF1A{p0}", { p0: f.title }),
-        summary: (0, import_i18n23.t)("{p0}\u50AC\u4F60\u5904\u7406\uFF1A{p1}\uFF08{p2}\uFF09", { p0: me.name, p1: ask[f.type], p2: f.hint }) + (note ? `
+        title: (0, import_i18n24.t)("\u50AC\u529E\uFF1A{p0}", { p0: f.title }),
+        summary: (0, import_i18n24.t)("{p0}\u50AC\u4F60\u5904\u7406\uFF1A{p1}\uFF08{p2}\uFF09", { p0: me.name, p1: ask[f.type], p2: f.hint }) + (note ? `
 ${note}` : ""),
         link
       })), c.now);
@@ -23078,16 +23713,16 @@ ${note}` : ""),
     },
     /** 企微推送失败记录（管理员）：最近 200 条 */
     "notice.push.failed": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u63A8\u9001\u5931\u8D25\u8BB0\u5F55"));
-      const s = this.s();
-      const failed = s.notices.filter((n) => n.wecom?.error);
+      this.requireAdmin(c, (0, import_i18n24.t)("\u67E5\u770B\u63A8\u9001\u5931\u8D25\u8BB0\u5F55"));
+      const s2 = this.s();
+      const failed = s2.notices.filter((n) => n.wecom?.error);
       return {
         total: failed.length,
         items: failed.slice(-200).reverse().map((n) => ({
           id: n.id,
           at: n.at,
           to: n.to,
-          toName: s.org.people.find((p) => p.id === n.to)?.name || n.to,
+          toName: s2.org.people.find((p) => p.id === n.to)?.name || n.to,
           type: n.type,
           title: n.title,
           error: n.wecom.error
@@ -23096,10 +23731,10 @@ ${note}` : ""),
     },
     /** 重发失败的企微卡片（管理员）：p.ids 指定几条，或 p.all = true 全部重发；等发完返回结果 */
     "notice.push.retry": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u91CD\u53D1\u4F01\u5FAE\u901A\u77E5"));
-      if (!this.pushChannel()) throw new Error((0, import_i18n23.t)("\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF08\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA\uFF09"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u91CD\u53D1\u4F01\u5FAE\u901A\u77E5"));
+      if (!this.pushChannel()) throw new Error((0, import_i18n24.t)("\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF08\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA\uFF09"));
       const ids = Array.isArray(p.ids) ? new Set(p.ids.map(String)) : null;
-      if (!ids && p.all !== true) throw new Error((0, import_i18n23.t)("\u8BF7\u9009\u62E9\u8981\u91CD\u53D1\u7684\u901A\u77E5"));
+      if (!ids && p.all !== true) throw new Error((0, import_i18n24.t)("\u8BF7\u9009\u62E9\u8981\u91CD\u53D1\u7684\u901A\u77E5"));
       const list = this.store.update((st) => {
         const pick = st.notices.filter((n) => n.wecom?.error && (!ids || ids.has(n.id)) && activePerson(st.org, n.to));
         for (const n of pick) n.wecom = void 0;
@@ -23113,8 +23748,8 @@ ${note}` : ""),
     "notice.read": (c, p) => {
       const me = this.me(c);
       const ids = strArr(p.ids);
-      this.store.update((s) => {
-        for (const n of s.notices) if (n.to === me.id && (p.all === true || ids.includes(n.id))) n.read = true;
+      this.store.update((s2) => {
+        for (const n of s2.notices) if (n.to === me.id && (p.all === true || ids.includes(n.id))) n.read = true;
       });
       this.changed("notice");
       return { ok: true, unread: this.s().notices.filter((n) => n.to === me.id && !n.read).length };
@@ -23129,12 +23764,12 @@ ${note}` : ""),
     },
     "project.get": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const project = this.findProject(s, p.id);
-      if (!this.canSeeProject(me.id, project)) throw new Error((0, import_i18n23.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
+      const s2 = this.s();
+      const project = this.findProject(s2, p.id);
+      if (!this.canSeeProject(me.id, project)) throw new Error((0, import_i18n24.t)("\u4F60\u4E0D\u662F\u8FD9\u4E2A\u9879\u76EE\u7684\u6210\u5458"));
       const full = this.projectFullyVisible(me.id, project);
-      const meetings = s.meetings.filter((m) => meetingProjectIds(m).includes(project.id) && (full || this.canSeeMeeting(me.id, m))).sort((a, b) => b.time - a.time);
-      const tasks = s.tasks.filter((t) => t.projectId === project.id && (full || this.canSeeTask(me.id, t, project)));
+      const meetings = s2.meetings.filter((m) => meetingProjectIds(m).includes(project.id) && (full || this.canSeeMeeting(me.id, m))).sort((a, b) => b.time - a.time);
+      const tasks = s2.tasks.filter((t) => t.projectId === project.id && (full || this.canSeeTask(me.id, t, project)));
       const live = tasks.filter((t) => t.status !== "cancelled");
       const week = weekRange(c.now);
       const weekTasks = live.filter((t) => t.due >= week.fromYmd && t.due <= week.toYmd);
@@ -23145,7 +23780,7 @@ ${note}` : ""),
       return {
         project: full ? project : (({ summary: _s, closeCheck: _c, ...rest }) => ({ ...rest, weeklyReports: [] }))(project),
         ownerName: this.nameOf(project.ownerId),
-        members: project.memberIds.map((id) => s.org.people.find((x) => x.id === id)).filter(Boolean),
+        members: project.memberIds.map((id) => s2.org.people.find((x) => x.id === id)).filter(Boolean),
         meetings: meetings.map((m) => this.meetingCard(m, needsMe, me.id)),
         tasks: tasks.map((t) => this.taskView(t, c.now)),
         stats: {
@@ -23158,10 +23793,10 @@ ${note}` : ""),
         },
         deptProgress: deptIds.map((deptId) => {
           const list = live.filter((t) => t.deptId === deptId);
-          return { deptId, name: deptName(s.org, deptId), done: list.filter((t) => t.status === "done").length, total: list.length };
+          return { deptId, name: deptName(s2.org, deptId), done: list.filter((t) => t.status === "done").length, total: list.length };
         }),
         decisions: meetings.filter((m) => isMinutesLocked(m)).flatMap((m) => m.decisions.map((d) => ({ text: d.text, at: m.finalizedAt || m.time, meetingTitle: m.title, meetingId: m.id }))),
-        closeBlockers: project.status === "active" && full ? closeCheckItems(project, s.meetings, s.tasks) : [],
+        closeBlockers: project.status === "active" && full ? closeCheckItems(project, s2.meetings, s2.tasks) : [],
         summaryGenerating: this.summaryJobs.has(project.id),
         can: {
           editMembers: isOwner && project.status !== "archived",
@@ -23174,11 +23809,11 @@ ${note}` : ""),
     },
     "project.create": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const name = str2(p.name, 100);
-      if (!name) throw new Error((0, import_i18n23.t)("\u8BF7\u586B\u5199\u9879\u76EE\u540D\u79F0"));
-      const owner = requireActivePerson(s.org, str2(p.ownerId), (0, import_i18n23.t)("\u9879\u76EE\u8D1F\u8D23\u4EBA"));
-      const members = strArr(p.memberIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n23.t)("\u9879\u76EE\u6210\u5458")).id);
+      if (!name) throw new Error((0, import_i18n24.t)("\u8BF7\u586B\u5199\u9879\u76EE\u540D\u79F0"));
+      const owner = requireActivePerson(s2.org, str2(p.ownerId), (0, import_i18n24.t)("\u9879\u76EE\u8D1F\u8D23\u4EBA"));
+      const members = strArr(p.memberIds).map((id) => requireActivePerson(s2.org, id, (0, import_i18n24.t)("\u9879\u76EE\u6210\u5458")).id);
       const project = {
         id: newId("pj"),
         name,
@@ -23198,16 +23833,19 @@ ${note}` : ""),
     },
     "project.members": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const ids = strArr(p.memberIds);
-      for (const id of ids) {
-        const person = s.org.people.find((x) => x.id === id);
-        if (!person) throw new Error((0, import_i18n23.t)("\u6709\u6210\u5458\u4E0D\u5728\u7EC4\u7EC7\u91CC"));
+      const s2 = this.s();
+      const delta = !Array.isArray(p.memberIds) && (Array.isArray(p.add) || Array.isArray(p.remove));
+      const add = strArr(p.add);
+      const remove = strArr(p.remove);
+      for (const id of delta ? add : strArr(p.memberIds)) {
+        const person = s2.org.people.find((x) => x.id === id);
+        if (!person) throw new Error((0, import_i18n24.t)("\u6709\u6210\u5458\u4E0D\u5728\u7EC4\u7EC7\u91CC"));
       }
       const project = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
+        const ids = delta ? [.../* @__PURE__ */ new Set([...pj.memberIds, ...add])].filter((id) => !remove.includes(id)) : strArr(p.memberIds);
         const fresh = ids.filter((id) => !pj.memberIds.includes(id));
-        for (const id of fresh) requireActivePerson(st.org, id, (0, import_i18n23.t)("\u9879\u76EE\u6210\u5458"));
+        for (const id of fresh) requireActivePerson(st.org, id, (0, import_i18n24.t)("\u9879\u76EE\u6210\u5458"));
         applyMembers(pj, me.id, ids, st.meetings, st.tasks, this.nameOf);
         return pj;
       });
@@ -23236,14 +23874,14 @@ ${note}` : ""),
     "project.summary.save": (c, p) => {
       const me = this.me(c);
       const markdown = String(p.markdown ?? "");
-      if (!markdown.trim()) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u4E0D\u80FD\u4E3A\u7A7A"));
-      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (!markdown.trim()) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u4E0D\u80FD\u4E3A\u7A7A"));
+      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       const summary = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
         assertSummaryEditable(pj, me.id);
-        if (!pj.summary) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
+        if (!pj.summary) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
         if (typeof p.basedOn === "string" && p.basedOn !== pj.summary.markdown) {
-          throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u521A\u88AB\u6539\u8FC7\uFF0C\u8FD9\u4EFD\u4FEE\u6539\u662F\u6309\u6539\u4E4B\u524D\u7684\u5185\u5BB9\u5199\u7684\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF1B\u8BF7\u5237\u65B0\u540E\u518D\u6539\u4E00\u6B21"));
+          throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u521A\u88AB\u6539\u8FC7\uFF0C\u8FD9\u4EFD\u4FEE\u6539\u662F\u6309\u6539\u4E4B\u524D\u7684\u5185\u5BB9\u5199\u7684\uFF0C\u6CA1\u6709\u4FDD\u5B58\uFF1B\u8BF7\u5237\u65B0\u540E\u518D\u6539\u4E00\u6B21"));
         }
         pj.summary.markdown = markdown.slice(0, 2e5);
         pj.summary.editedAt = c.now;
@@ -23254,7 +23892,7 @@ ${note}` : ""),
     },
     "project.summary.approve": (c, p) => {
       const me = this.me(c);
-      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (this.summaryJobs.has(String(p.id))) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       const pj = this.store.update((st) => {
         const x = this.findProject(st, p.id);
         approveSummary(x, me.id, c.now);
@@ -23263,8 +23901,8 @@ ${note}` : ""),
       this.notify(pj.memberIds.map((to) => ({
         to,
         type: "project_archived",
-        title: (0, import_i18n23.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF1A{p0}", { p0: pj.name }),
-        summary: (0, import_i18n23.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B"),
+        title: (0, import_i18n24.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF1A{p0}", { p0: pj.name }),
+        summary: (0, import_i18n24.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF0C\u9879\u76EE\u5185\u5BB9\u8F6C\u4E3A\u53EA\u8BFB\uFF0C\u603B\u7ED3\u62A5\u544A\u53EF\u5728\u7CFB\u7EDF\u5185\u67E5\u770B"),
         link: { kind: "project_summary", id: pj.id }
       })), c.now);
       this.changed("project", pj.id);
@@ -23274,29 +23912,29 @@ ${note}` : ""),
       const me = this.me(c);
       const pj = this.findProject(this.s(), p.id);
       assertProjectNotArchived(pj);
-      if (pj.ownerId !== me.id && !(this.isAdmin(me.id) && this.projectFullyVisible(me.id, pj))) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"));
+      if (pj.ownerId !== me.id && !(this.isAdmin(me.id) && this.projectFullyVisible(me.id, pj))) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"));
       return this.track(this.runWeeklyReport(pj.id, c.now));
     },
     // ── 会议 ──
     "meeting.list": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const todos = this.myTodos(c);
       const needsMe = new Set(todos.filter((t) => t.group === "meeting").map((t) => t.link.id));
       const q = str2(p.q, 100).toLowerCase();
       const filter = String(p.filter || "all");
-      return s.meetings.filter((m) => this.canSeeMeeting(me.id, m)).filter((m) => !p.projectId || (p.projectId === "__none__" ? !meetingProjectIds(m).length : meetingProjectIds(m).includes(String(p.projectId)))).filter((m) => filter === "todo" ? needsMe.has(m.id) : filter === "processing" ? MEETING_FILTER_PROCESSING.includes(m.status) : filter === "final" ? MEETING_FILTER_FINAL.includes(m.status) : true).filter((m) => !q || this.meetingSearchText(m, s).includes(q)).sort((a, b) => this.meetingActivityAt(b) - this.meetingActivityAt(a) || b.time - a.time).map((m) => this.meetingCard(m, needsMe, me.id));
+      return s2.meetings.filter((m) => this.canSeeMeeting(me.id, m)).filter((m) => !p.projectId || (p.projectId === "__none__" ? !meetingProjectIds(m).length : meetingProjectIds(m).includes(String(p.projectId)))).filter((m) => filter === "todo" ? needsMe.has(m.id) : filter === "processing" ? MEETING_FILTER_PROCESSING.includes(m.status) : filter === "final" ? MEETING_FILTER_FINAL.includes(m.status) : true).filter((m) => !q || this.meetingSearchText(m, s2).includes(q)).sort((a, b) => this.meetingActivityAt(b) - this.meetingActivityAt(a) || b.time - a.time).map((m) => this.meetingCard(m, needsMe, me.id));
     },
     "meeting.get": (c, p) => {
       const me = this.me(c);
       const { m, ps } = this.visibleMeeting(c, p.id);
-      const s = this.s();
-      const tasks = this.meetingTasks(me.id, m, s).map((t) => this.taskView(t, c.now));
+      const s2 = this.s();
+      const tasks = this.meetingTasks(me.id, m, s2).map((t) => this.taskView(t, c.now));
       const isHost = m.hostId === me.id;
       const isPlanOwner = planOwners(m.plan).includes(me.id);
       const myConf = m.confirmations.find((x) => x.personId === me.id);
       const live = !ps.length || ps.some((x) => x.status === "active");
-      const planDepts = [.../* @__PURE__ */ new Set([...(m.plan?.items || []).map((i) => i.deptId), ...s.org.depts.map((d) => d.id)])];
+      const planDepts = [.../* @__PURE__ */ new Set([...(m.plan?.items || []).map((i) => i.deptId), ...s2.org.depts.map((d) => d.id)])];
       const ids = /* @__PURE__ */ new Set([m.hostId, ...m.attendeeIds, ...speakerPersonIds(m), ...m.confirmations.map((x) => x.personId)]);
       for (const o of planOwners(m.plan)) ids.add(o);
       for (const t of tasks) {
@@ -23305,21 +23943,21 @@ ${note}` : ""),
       }
       const deptLeaders = {};
       for (const d of planDepts) {
-        const l = deptDefaultAssignee(s.org, d, s.settings.deptAssignees);
+        const l = deptDefaultAssignee(s2.org, d, s2.settings.deptAssignees);
         deptLeaders[d] = l ? { id: l.person.id, name: l.person.name, ...l.remembered ? { remembered: true } : {} } : null;
         if (l) ids.add(l.person.id);
       }
       return {
         meeting: this.forOrigin(m, c.origin),
         // 2.1.0 起会议可以不挂项目、可以关联多个：projectName 是名字连起来，projectStatus 取「最活跃」的那个（有进行中就是 active）
-        projectName: ps.map((x) => x.name).join((0, import_i18n23.t)("\u3001")),
+        projectName: ps.map((x) => x.name).join((0, import_i18n24.t)("\u3001")),
         projectStatus: ps.length ? ps.some((x) => x.status === "active") ? "active" : ps.some((x) => x.status === "closing") ? "closing" : "archived" : "active",
         projects: ps.map((x) => ({ id: x.id, name: x.name, status: x.status })),
         names: this.namesFor(ids),
         my: { isHost, isSpeaker: !!myConf, isPlanOwner, myLabels: labelsOf(m, me.id), ...myConf ? { confirmRev: myConf.rev ?? 0 } : {} },
         confirm: { done: m.confirmations.filter((x) => x.status === "confirmed").length, total: m.confirmations.length },
         tasks,
-        deptNames: Object.fromEntries(s.org.depts.map((d) => [d.id, d.name])),
+        deptNames: Object.fromEntries(s2.org.depts.map((d) => [d.id, d.name])),
         deptLeaders,
         planGenerating: this.planJobs.has(m.id),
         ...m.status === "processing" ? { queue: { ahead: this.queueAhead(m.id) } } : {},
@@ -23336,22 +23974,22 @@ ${note}` : ""),
           editPlan: live && (isPlanOwner || isHost) && m.status === "plan_confirm",
           confirmPlan: live && isPlanOwner && m.status === "plan_confirm",
           cancel: live && isHost && m.status === "processing",
-          proxy: live && isHost && m.status === "pending_confirm" && m.confirmations.some((x) => x.status === "pending" && !activePerson(s.org, x.personId))
+          proxy: live && isHost && m.status === "pending_confirm" && m.confirmations.some((x) => x.status === "pending" && !activePerson(s2.org, x.personId))
         }
       };
     },
     "meeting.create": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const projectIds = this.linkableProjectIds(me.id, p.projectIds ?? (p.projectId ? [p.projectId] : []), s);
+      const s2 = this.s();
+      const projectIds = this.linkableProjectIds(me.id, p.projectIds ?? (p.projectId ? [p.projectId] : []), s2);
       const title = str2(p.title, 200);
-      if (!title) throw new Error((0, import_i18n23.t)("\u8BF7\u586B\u5199\u4F1A\u8BAE\u4E3B\u9898"));
+      if (!title) throw new Error((0, import_i18n24.t)("\u8BF7\u586B\u5199\u4F1A\u8BAE\u4E3B\u9898"));
       const rawTime = p.time === void 0 || p.time === null || p.time === "" ? c.now : Number(p.time);
-      if (!Number.isFinite(rawTime) || rawTime < MEETING_TIME_MIN || rawTime > c.now + MEETING_TIME_AHEAD_MS) throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u65F6\u95F4\u4E0D\u5BF9\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9"));
+      if (!Number.isFinite(rawTime) || rawTime < MEETING_TIME_MIN || rawTime > c.now + MEETING_TIME_AHEAD_MS) throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u65F6\u95F4\u4E0D\u5BF9\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9"));
       const time = rawTime;
       const source = ["offline", "tencent", "zoom"].includes(p.source) ? p.source : "offline";
-      const host = requireActivePerson(s.org, str2(p.hostId) || me.id, (0, import_i18n23.t)("\u4E3B\u6301\u4EBA"));
-      const attendees = strArr(p.attendeeIds).map((id) => requireActivePerson(s.org, id, (0, import_i18n23.t)("\u53C2\u4F1A\u4EBA")).id);
+      const host = requireActivePerson(s2.org, str2(p.hostId) || me.id, (0, import_i18n24.t)("\u4E3B\u6301\u4EBA"));
+      const attendees = strArr(p.attendeeIds).map((id) => requireActivePerson(s2.org, id, (0, import_i18n24.t)("\u53C2\u4F1A\u4EBA")).id);
       const meeting = {
         id: newId("mt"),
         projectId: projectIds[0] || "",
@@ -23384,8 +24022,8 @@ ${note}` : ""),
         this.notify([{
           to: host.id,
           type: "meeting_upload",
-          title: (0, import_i18n23.t)("\u8BF7\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6\uFF1A{p0}", { p0: title }),
-          summary: (0, import_i18n23.t)("{p0}\u521B\u5EFA\u4E86\u8FD9\u573A\u4F1A\u8BAE\u5E76\u6307\u5B9A\u4F60\u4E3A\u4E3B\u6301\u4EBA\uFF0C\u4F1A\u540E\u8BF7\u4E0A\u4F20\u5F55\u97F3\u6216\u6587\u5B57\u8BB0\u5F55", { p0: me.name }),
+          title: (0, import_i18n24.t)("\u8BF7\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6\uFF1A{p0}", { p0: title }),
+          summary: (0, import_i18n24.t)("{p0}\u521B\u5EFA\u4E86\u8FD9\u573A\u4F1A\u8BAE\u5E76\u6307\u5B9A\u4F60\u4E3A\u4E3B\u6301\u4EBA\uFF0C\u4F1A\u540E\u8BF7\u4E0A\u4F20\u5F55\u97F3\u6216\u6587\u5B57\u8BB0\u5F55", { p0: me.name }),
           link: { kind: "meeting", id: meeting.id }
         }], c.now);
       }
@@ -23399,7 +24037,7 @@ ${note}` : ""),
         const ps = this.meetingProjects(m, st);
         this.assertMeetingWritable(m, ps);
         if (!this.canDeleteMeeting(me.id, m, ps)) {
-          throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE"));
+          throw new Error((0, import_i18n24.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE"));
         }
         const linkedTaskIds = new Set(m.taskIds);
         const removedTaskIds = /* @__PURE__ */ new Set();
@@ -23466,7 +24104,7 @@ ${note}` : ""),
     "meeting.speaker.mark": (c, p) => {
       const me = this.me(c);
       const kind = p.kind === "ignored" ? "ignored" : p.kind === "external" ? "external" : "";
-      if (!kind) throw new Error((0, import_i18n23.t)("\u8BF7\u9009\u62E9\u300C\u5916\u90E8\u4EBA\u5458\u300D\u6216\u300C\u65E0\u6548 / \u6742\u97F3\u300D"));
+      if (!kind) throw new Error((0, import_i18n24.t)("\u8BF7\u9009\u62E9\u300C\u5916\u90E8\u4EBA\u5458\u300D\u6216\u300C\u65E0\u6548 / \u6742\u97F3\u300D"));
       return this.speakerEdit(c, p.id, (m) => markSpeaker(m, me.id, String(p.label ?? ""), kind === "ignored" ? { ignored: true } : { external: String(p.name ?? "") }, c.now));
     },
     /** 逐段改发言人：p.label = 改给已有的发言人；p.personId = 改给某位员工；p.external = 改给外部人员（称呼）；p.ignored = 标为杂音 */
@@ -23483,7 +24121,7 @@ ${note}` : ""),
         const m = this.findMeeting(st, p.id);
         const pjs = this.meetingProjects(m, st);
         this.assertMeetingWritable(m, pjs);
-        const pj = { name: pjs.map((x) => x.name).join((0, import_i18n23.t)("\u3001")) };
+        const pj = { name: pjs.map((x) => x.name).join((0, import_i18n24.t)("\u3001")) };
         const out = disputeSegment(m, me.id, String(p.segmentId ?? ""), { note: str2(p.note, 200), withdraw: p.withdraw === true }, c.now);
         if (out.disputed) {
           const v = st.voiceprints.find((x) => x.personId === me.id);
@@ -23496,8 +24134,8 @@ ${note}` : ""),
         this.notify([{
           to: r.m.hostId,
           type: "speech_dispute",
-          title: (0, import_i18n23.t)("\u53D1\u8A00\u4EBA\u8BF4\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D\uFF1A{p0}", { p0: r.m.title }),
-          summary: (0, import_i18n23.t)("{p0}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: me.name, n }),
+          title: (0, import_i18n24.t)("\u53D1\u8A00\u4EBA\u8BF4\u300C\u8FD9\u6BB5\u4E0D\u662F\u6211\u300D\uFF1A{p0}", { p0: r.m.title }),
+          summary: (0, import_i18n24.t)("{p0}\u8BF4\u6709 {n} \u6BB5\u4E0D\u662F\u672C\u4EBA\u7684\u53D1\u8A00\uFF0C\u8BF7\u6539\u53D1\u8A00\u4EBA\u6216\u786E\u8BA4\u5C31\u662F\u672C\u4EBA", { p0: me.name, n }),
           link: { kind: "meeting", id: r.m.id, anchor: String(p.segmentId ?? "") }
         }], c.now, { coalesce: true });
       }
@@ -23514,7 +24152,7 @@ ${note}` : ""),
     "meeting.segment.audio": (c, p) => {
       const { m } = this.visibleMeeting(c, p.id);
       const seg = m.segments.find((x) => x.id === String(p.segmentId ?? ""));
-      if (!seg) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
+      if (!seg) throw new Error((0, import_i18n24.t)("\u6CA1\u6709\u627E\u5230\u8FD9\u6BB5\u53D1\u8A00"));
       const start = Math.max(0, seg.start - 0.3);
       const end = Math.min(seg.end + 0.3, start + SEGMENT_AUDIO_MAX_SEC);
       let b64 = null;
@@ -23523,16 +24161,16 @@ ${note}` : ""),
       } catch (e) {
         this.warn("segment audio failed", { error: e?.message });
       }
-      if (!b64) throw new Error((0, import_i18n23.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u64AD\u653E\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u539F\u58F0\uFF09"));
+      if (!b64) throw new Error((0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u64AD\u653E\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u539F\u58F0\uFF09"));
       return { dataUrl: `data:audio/wav;base64,${b64}`, start, end, clipped: seg.end + 0.3 > end };
     },
     "meeting.speaker.clip": async (c, p) => {
       const me = this.me(c);
       const { m } = this.visibleMeeting(c, p.id);
-      assertHost(m, me.id, (0, import_i18n23.t)("\u8BD5\u542C\u53D1\u8A00\u7247\u6BB5"));
+      assertHost(m, me.id, (0, import_i18n24.t)("\u8BD5\u542C\u53D1\u8A00\u7247\u6BB5"));
       const label = String(p.label ?? "");
       const slot = m.speakers.find((x) => x.label === label);
-      if (!slot) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
+      if (!slot) throw new Error((0, import_i18n24.t)("\u6CA1\u6709\u627E\u5230\u53D1\u8A00\u4EBA\u300C{p0}\u300D", { p0: label }));
       let path = slot.clipPath && (0, import_node_fs6.existsSync)(slot.clipPath) && this.store.isInsideRoot(slot.clipPath) ? slot.clipPath : "";
       if (!path) {
         const out = await this.ext.exportSpeakerClip({ meeting: m, label, workDir: this.store.filesDir(m.id) });
@@ -23544,9 +24182,9 @@ ${note}` : ""),
           });
         }
       }
-      if (!path) throw new Error((0, import_i18n23.t)("\u8FD9\u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u53EF\u8BD5\u542C\u7684\u5F55\u97F3\u7247\u6BB5"));
+      if (!path) throw new Error((0, import_i18n24.t)("\u8FD9\u4F4D\u53D1\u8A00\u4EBA\u6CA1\u6709\u53EF\u8BD5\u542C\u7684\u5F55\u97F3\u7247\u6BB5"));
       const size = (0, import_node_fs6.statSync)(path).size;
-      if (size > MAX_CLIP_BYTES) throw new Error((0, import_i18n23.t)("\u8BD5\u542C\u7247\u6BB5\u592A\u5927"));
+      if (size > MAX_CLIP_BYTES) throw new Error((0, import_i18n24.t)("\u8BD5\u542C\u7247\u6BB5\u592A\u5927"));
       return { dataUrl: `data:audio/wav;base64,${(0, import_node_fs6.readFileSync)(path).toString("base64")}` };
     },
     /** 主持人定稿前改决议事项和 3 行摘要：p.decisions = [{ id?, text }]，p.summaryLines = [..]；2.3.0 起 p.topics = [{ title, segmentIds }]（整份替换议题） */
@@ -23568,13 +24206,13 @@ ${note}` : ""),
     /** 按当前的发言人、改过的文字让模型重新整理议题 / 决议 / 摘要（覆盖初稿，包括手改的） */
     "meeting.minutes.reorganize": async (c, p) => {
       const me = this.me(c);
-      const what = (0, import_i18n23.t)("\u91CD\u65B0\u6574\u7406\u7EAA\u8981");
+      const what = (0, import_i18n24.t)("\u91CD\u65B0\u6574\u7406\u7EAA\u8981");
       const s0 = this.s();
       const m0 = this.findMeeting(s0, p.id);
       this.assertMeetingWritable(m0, this.meetingProjects(m0, s0));
       assertMinutesDraftEditable(m0, me.id, what);
-      if (!m0.segments.length) throw new Error((0, import_i18n23.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
-      if (this.reorganizing.has(m0.id)) throw new Error((0, import_i18n23.t)("\u6B63\u5728\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u7A0D\u5019"));
+      if (!m0.segments.length) throw new Error((0, import_i18n24.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
+      if (this.reorganizing.has(m0.id)) throw new Error((0, import_i18n24.t)("\u6B63\u5728\u91CD\u65B0\u6574\u7406\uFF0C\u8BF7\u7A0D\u5019"));
       this.reorganizing.add(m0.id);
       try {
         const snap = structuredClone(m0);
@@ -23584,7 +24222,7 @@ ${note}` : ""),
         for (const sp of snap.speakers) speakerNames[sp.label] = sp.kind === "external" ? sp.externalName || sp.label : nameOf(sp.personId) || sp.label;
         const ignored = new Set(snap.speakers.filter((x) => x.kind === "ignored").map((x) => x.label));
         const segments = snap.segments.filter((x) => !ignored.has(x.speakerLabel));
-        if (!segments.length) throw new Error((0, import_i18n23.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
+        if (!segments.length) throw new Error((0, import_i18n24.t)("\u8FD8\u6CA1\u6709\u53D1\u8A00\u5185\u5BB9\u53EF\u4EE5\u6574\u7406"));
         const org = await this.ext.organizeMinutes({
           segments,
           speakerNames,
@@ -23595,7 +24233,7 @@ ${note}` : ""),
         const m = this.store.update((st) => {
           const mm = this.findMeeting(st, m0.id);
           assertMinutesDraftEditable(mm, me.id, what);
-          if (speakersSig(mm) !== sig) throw new Error((0, import_i18n23.t)("\u6574\u7406\u671F\u95F4\u53D1\u8A00\u4EBA\u53C8\u88AB\u6539\u8FC7\uFF0C\u8FD9\u6B21\u6574\u7406\u4F5C\u5E9F\uFF0C\u8BF7\u518D\u70B9\u4E00\u6B21\u300CAI \u91CD\u65B0\u6574\u7406\u300D"));
+          if (speakersSig(mm) !== sig) throw new Error((0, import_i18n24.t)("\u6574\u7406\u671F\u95F4\u53D1\u8A00\u4EBA\u53C8\u88AB\u6539\u8FC7\uFF0C\u8FD9\u6B21\u6574\u7406\u4F5C\u5E9F\uFF0C\u8BF7\u518D\u70B9\u4E00\u6B21\u300CAI \u91CD\u65B0\u6574\u7406\u300D"));
           const topicOf = new Map(org.segments.map((x) => [x.id, x.topicId]));
           for (const seg of mm.segments) seg.topicId = topicOf.get(seg.id);
           const ids = new Set(mm.segments.map((x) => x.id));
@@ -23620,7 +24258,7 @@ ${note}` : ""),
         const mm = this.findMeeting(st, p.id);
         const pjs = this.meetingProjects(mm, st);
         this.assertMeetingWritable(mm, pjs);
-        const pj = { name: pjs.map((x) => x.name).join((0, import_i18n23.t)("\u3001")) };
+        const pj = { name: pjs.map((x) => x.name).join((0, import_i18n24.t)("\u3001")) };
         const out = editSegment(mm, me.id, String(p.segmentId ?? ""), String(p.text ?? ""), c.now, optBool(p.reconfirm));
         return { m: mm, again: out.reconfirm, projectName: pj.name };
       });
@@ -23656,7 +24294,7 @@ ${note}` : ""),
         const m = this.findMeeting(st, p.id);
         const pjs = this.meetingProjects(m, st);
         this.assertMeetingWritable(m, pjs);
-        const pj = { name: pjs.map((x) => x.name).join((0, import_i18n23.t)("\u3001")) };
+        const pj = { name: pjs.map((x) => x.name).join((0, import_i18n24.t)("\u3001")) };
         const out = proxyConfirm(m, me.id, personId, mode, str2(p.note, 200), c.now, !activePerson(st.org, personId));
         return { m, all: out.allConfirmed, projectName: pj.name };
       });
@@ -23684,7 +24322,7 @@ ${note}` : ""),
       }
       const qi = this.queue.indexOf(id);
       if (qi >= 0) this.queue.splice(qi, 1);
-      this.emit({ type: "process", meetingId: id, stage: m.process?.stage || "extract", progress: 0, text: (0, import_i18n23.t)("\u5DF2\u53D6\u6D88\u5904\u7406") });
+      this.emit({ type: "process", meetingId: id, stage: m.process?.stage || "extract", progress: 0, text: (0, import_i18n24.t)("\u5DF2\u53D6\u6D88\u5904\u7406") });
       this.changed("meeting", id);
       return this.forOrigin(m, c.origin);
     },
@@ -23697,10 +24335,10 @@ ${note}` : ""),
       const on = p.enabled === true;
       const personId = str2(p.personId) || me.id;
       const self = personId === me.id;
-      if (!self && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u80FD\u8BBE\u7F6E\u672C\u4EBA\u7684\u58F0\u7EB9"));
-      if (!self && on) throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\u53EA\u80FD\u7531\u672C\u4EBA\u5F00\u542F"));
+      if (!self && !this.isAdmin(me.id)) throw new Error((0, import_i18n24.t)("\u53EA\u80FD\u8BBE\u7F6E\u672C\u4EBA\u7684\u58F0\u7EB9"));
+      if (!self && on) throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u8865\u5145\u58F0\u7EB9\u53EA\u80FD\u7531\u672C\u4EBA\u5F00\u542F"));
       const v = this.s().voiceprints.find((x) => x.personId === personId);
-      if (!v) throw new Error(self ? (0, import_i18n23.t)("\u8FD8\u6CA1\u6709\u91C7\u96C6\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BF7\u5148\u91C7\u96C6") : (0, import_i18n23.t)("\u8FD9\u4E2A\u4EBA\u8FD8\u6CA1\u6709\u91C7\u96C6\u58F0\u7EB9"));
+      if (!v) throw new Error(self ? (0, import_i18n24.t)("\u8FD8\u6CA1\u6709\u91C7\u96C6\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BF7\u5148\u91C7\u96C6") : (0, import_i18n24.t)("\u8FD9\u4E2A\u4EBA\u8FD8\u6CA1\u6709\u91C7\u96C6\u58F0\u7EB9"));
       const now = this.nowFn();
       this.store.update((st) => {
         const x = st.voiceprints.find((y) => y.personId === personId);
@@ -23721,7 +24359,7 @@ ${note}` : ""),
     "voiceprint.samples.clear": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u80FD\u5220\u9664\u672C\u4EBA\u7684\u58F0\u7EB9\u6837\u672C"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n24.t)("\u53EA\u80FD\u5220\u9664\u672C\u4EBA\u7684\u58F0\u7EB9\u6837\u672C"));
       const meetingId = str2(p.meetingId);
       const removed = this.store.update((st) => {
         const x = st.voiceprints.find((y) => y.personId === personId);
@@ -23747,8 +24385,8 @@ ${note}` : ""),
       this.notify([{
         to: personId,
         type: "speech_confirm",
-        title: (0, import_i18n23.t)("\u53D1\u8A00\u88AB\u9000\u56DE\uFF1A{p0}", { p0: m.title }),
-        summary: note || (0, import_i18n23.t)("\u4E3B\u6301\u4EBA\u9000\u56DE\u4E86\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u540E\u786E\u8BA4"),
+        title: (0, import_i18n24.t)("\u53D1\u8A00\u88AB\u9000\u56DE\uFF1A{p0}", { p0: m.title }),
+        summary: note || (0, import_i18n24.t)("\u4E3B\u6301\u4EBA\u9000\u56DE\u4E86\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u540E\u786E\u8BA4"),
         link: { kind: "meeting", id: m.id }
       }], c.now);
       this.changed("meeting", m.id);
@@ -23765,7 +24403,7 @@ ${note}` : ""),
       this.notify(m.attendeeIds.map((to) => ({
         to,
         type: "minutes_final",
-        title: (0, import_i18n23.t)("\u6B63\u5F0F\u7EAA\u8981\uFF1A{p0}", { p0: m.title }),
+        title: (0, import_i18n24.t)("\u6B63\u5F0F\u7EAA\u8981\uFF1A{p0}", { p0: m.title }),
         summary: cardSummary.minutes(m.summaryLines) || m.title,
         link: { kind: "meeting", id: m.id }
       })), c.now);
@@ -23775,7 +24413,7 @@ ${note}` : ""),
     "meeting.decide": async (c, p) => {
       const me = this.me(c);
       const id = String(p.id || "");
-      if (this.planJobs.has(id)) throw new Error((0, import_i18n23.t)("\u6267\u884C\u65B9\u6848\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (this.planJobs.has(id)) throw new Error((0, import_i18n24.t)("\u6267\u884C\u65B9\u6848\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       const decision = p.decision === "generate" ? "generate" : p.decision === "none" ? "none" : p.decision;
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, id);
@@ -23791,13 +24429,13 @@ ${note}` : ""),
       }
       this.planJobs.add(id);
       try {
-        const s = this.s();
+        const s2 = this.s();
         const plan = await this.ext.generatePlan({
           meeting: m,
-          projects: this.meetingProjects(m, s),
-          org: s.org,
+          projects: this.meetingProjects(m, s2),
+          org: s2.org,
           today: ymd(c.now),
-          prompt: s.settings.ai.planPrompt,
+          prompt: s2.settings.ai.planPrompt,
           llm: this.llm
         });
         const out = this.store.update((st) => {
@@ -23823,11 +24461,11 @@ ${note}` : ""),
     /** 指定任务负责人（可多位：ownerIds；兼容旧调用 ownerId）。新加进来的人收到「方案待确认」，原来就在的不重复发 */
     "meeting.plan.owner": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const raw = Array.isArray(p.ownerIds) ? p.ownerIds : [p.ownerId];
       const ids = [...new Set(raw.map((x) => str2(x)).filter(Boolean))];
-      if (!ids.length) throw new Error((0, import_i18n23.t)("\u8BF7\u81F3\u5C11\u9009\u4E00\u4F4D\u4EFB\u52A1\u8D1F\u8D23\u4EBA"));
-      const owners = ids.map((id) => requireActivePerson(s.org, id, (0, import_i18n23.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA")).id);
+      if (!ids.length) throw new Error((0, import_i18n24.t)("\u8BF7\u81F3\u5C11\u9009\u4E00\u4F4D\u4EFB\u52A1\u8D1F\u8D23\u4EBA"));
+      const owners = ids.map((id) => requireActivePerson(s2.org, id, (0, import_i18n24.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA")).id);
       let before = [];
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
@@ -23842,7 +24480,7 @@ ${note}` : ""),
       this.notify(added.map((to) => ({
         to,
         type: "plan_confirm",
-        title: (0, import_i18n23.t)("\u6267\u884C\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+        title: (0, import_i18n24.t)("\u6267\u884C\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
         summary: cardSummary.plan(m.plan?.items || []),
         link: { kind: "meeting_plan", id: m.id }
       })), c.now);
@@ -23851,8 +24489,8 @@ ${note}` : ""),
     },
     "meeting.plan.save": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const items = sanitizePlanItems(p.items, s.org, () => newId("pi"));
+      const s2 = this.s();
+      const items = sanitizePlanItems(p.items, s2.org, () => newId("pi"));
       let changed = false;
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
@@ -23868,8 +24506,8 @@ ${note}` : ""),
         this.notify(owners.map((to) => ({
           to,
           type: "plan_confirm",
-          title: (0, import_i18n23.t)("\u6267\u884C\u65B9\u6848\u6709\u4FEE\u6539\uFF1A{p0}", { p0: m.title }),
-          summary: (0, import_i18n23.t)("{p0} \u6539\u4E86\u6267\u884C\u65B9\u6848\uFF0C\u8BF7\u770B\u8FC7\u518D\u786E\u8BA4\u4E0B\u53D1", { p0: me.name }) + "\n" + cardSummary.plan(m.plan?.items || []),
+          title: (0, import_i18n24.t)("\u6267\u884C\u65B9\u6848\u6709\u4FEE\u6539\uFF1A{p0}", { p0: m.title }),
+          summary: (0, import_i18n24.t)("{p0} \u6539\u4E86\u6267\u884C\u65B9\u6848\uFF0C\u8BF7\u770B\u8FC7\u518D\u786E\u8BA4\u4E0B\u53D1", { p0: me.name }) + "\n" + cardSummary.plan(m.plan?.items || []),
           link: { kind: "meeting_plan", id: m.id }
         })), c.now);
       }
@@ -23882,10 +24520,10 @@ ${note}` : ""),
      */
     "meeting.plan.revise": async (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const m = this.findMeeting(s, p.id);
-      this.assertMeetingWritable(m, this.meetingProjects(m, s));
-      assertPlanEditable(m, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848"));
+      const s2 = this.s();
+      const m = this.findMeeting(s2, p.id);
+      this.assertMeetingWritable(m, this.meetingProjects(m, s2));
+      assertPlanEditable(m, me.id, (0, import_i18n24.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848"));
       const items = Array.isArray(p.items) ? p.items.slice(0, 200).map((x, k) => ({
         id: typeof x?.id === "string" && x.id ? x.id : `new-${k}`,
         deptId: typeof x?.deptId === "string" ? x.deptId : "",
@@ -23906,13 +24544,13 @@ ${note}` : ""),
         summary: typeof p.summary === "string" ? p.summary.slice(0, 2e4) : m.plan.summary,
         instruction: str2(p.instruction, 1e3),
         history,
-        org: s.org,
+        org: s2.org,
         today: ymd(c.now),
         llm: this.llm,
         // 2.6.3「拆细」：决议 + 支撑发言给模型，不然只能把一句话切两半
         material: decisionMaterial(m),
         decisionNo: Object.fromEntries((m.decisions || []).map((d, k) => [d.id, k + 1])),
-        defaults: Object.fromEntries([...new Set(items.map((x) => x.deptId))].filter(Boolean).map((d) => [d, deptDefaultAssignee(s.org, d, s.settings.deptAssignees)?.person.name || ""]).filter((x) => x[1]))
+        defaults: Object.fromEntries([...new Set(items.map((x) => x.deptId))].filter(Boolean).map((d) => [d, deptDefaultAssignee(s2.org, d, s2.settings.deptAssignees)?.person.name || ""]).filter((x) => x[1]))
       });
     },
     "meeting.plan.confirm": (c, p) => {
@@ -23931,7 +24569,7 @@ ${note}` : ""),
       this.notify(r.tasks.map((t) => ({
         to: t.assigneeId,
         type: "task_new",
-        title: (0, import_i18n23.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
+        title: (0, import_i18n24.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
         summary: cardSummary.task(t),
         link: { kind: "task", id: t.id }
       })), c.now);
@@ -23943,11 +24581,11 @@ ${note}` : ""),
     // ── 任务 ──
     "task.list": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const view = p.view === "received" || p.view === "assigned" ? p.view : "all";
       const q = str2(p.q, 100).toLowerCase();
       const status = String(p.status || "");
-      const list = s.tasks.filter((t) => {
+      const list = s2.tasks.filter((t) => {
         if (view === "received" && t.assigneeId !== me.id) return false;
         if (view === "assigned" && !taskOwners(t).includes(me.id)) return false;
         if (view === "all" && !this.canSeeTask(me.id, t)) return false;
@@ -23967,10 +24605,10 @@ ${note}` : ""),
     "task.get": (c, p) => {
       const me = this.me(c);
       const { t, p: project } = this.visibleTask(c, p.id);
-      const s = this.s();
+      const s2 = this.s();
       const o = hasOpenObjection(t) ? t.objection : void 0;
       const isOwner = taskOwners(t).includes(me.id);
-      const lead = taskDeptLead(t, s.org);
+      const lead = taskDeptLead(t, s2.org);
       const isLead = lead === me.id;
       const pending = t.pendingProgress;
       const ids = /* @__PURE__ */ new Set([t.assigneeId, lead, ...taskOwners(t), ...project ? [project.ownerId] : [], ...t.events.map((e) => e.by), ...t.progressLog.map((x) => x.by)]);
@@ -23984,9 +24622,9 @@ ${note}` : ""),
         ids.add(x.by);
         if (x.review) ids.add(x.review.by);
       }
-      const reviewers = progressReviewers(t, s.org);
+      const reviewers = progressReviewers(t, s2.org);
       for (const id of reviewers) ids.add(id);
-      const meeting = t.meetingId ? s.meetings.find((m) => m.id === t.meetingId) : void 0;
+      const meeting = t.meetingId ? s2.meetings.find((m) => m.id === t.meetingId) : void 0;
       return {
         task: this.taskView(t, c.now),
         names: this.namesFor(ids),
@@ -23995,7 +24633,7 @@ ${note}` : ""),
         /** 三个角色（2.1.0）：任务负责人 / 部门负责人 / 执行人 */
         roles: { ownerIds: taskOwners(t), deptLeadId: lead, executorId: t.assigneeId },
         /** 执行人交的进展要不要审批、谁来审 */
-        review: { needed: progressNeedsReview(t, s.org), reviewerIds: reviewers },
+        review: { needed: progressNeedsReview(t, s2.org), reviewerIds: reviewers },
         pendingProgress: pending ?? null,
         rejectedProgress: (t.rejectedProgress ?? []).filter((x) => x.by === me.id || isLead || isOwner || reviewers.includes(me.id)).slice(-5),
         can: this.taskCan(me.id, t, project)
@@ -24016,7 +24654,7 @@ ${note}` : ""),
     /** 审批员工交的进展：decision = approve / reject（驳回要写原因） */
     "task.progress.review": (c, p) => {
       const decision = p.decision === "approve" ? "approve" : p.decision === "reject" ? "reject" : "";
-      if (!decision) throw new Error((0, import_i18n23.t)("\u8BF7\u9009\u62E9\u901A\u8FC7\u6216\u9A73\u56DE"));
+      if (!decision) throw new Error((0, import_i18n24.t)("\u8BF7\u9009\u62E9\u901A\u8FC7\u6216\u9A73\u56DE"));
       let sub = null;
       const t = this.taskAction(c, p.id, (x, me2) => {
         sub = decision === "approve" ? approveProgress(x, me2, this.s().org, c.now) : rejectProgress(x, me2, this.s().org, String(p.reason ?? ""), c.now);
@@ -24029,8 +24667,8 @@ ${note}` : ""),
         this.notify([{
           to: s0.by,
           type: "progress_result",
-          title: (0, import_i18n23.t)("\u8FDB\u5C55\u5DF2\u901A\u8FC7\uFF1A{p0}", { p0: t.title }),
-          summary: s0.kind === "complete" ? (0, import_i18n23.t)("{p0}\u901A\u8FC7\u4E86\u4F60\u7684\u5B8C\u6210\u7533\u8BF7", { p0: me.name }) : (0, import_i18n23.t)("{p0}\u901A\u8FC7\u4E86\u4F60\u7684\u8FDB\u5C55\uFF08{n}%\uFF09", { p0: me.name, n: s0.percent }),
+          title: (0, import_i18n24.t)("\u8FDB\u5C55\u5DF2\u901A\u8FC7\uFF1A{p0}", { p0: t.title }),
+          summary: s0.kind === "complete" ? (0, import_i18n24.t)("{p0}\u901A\u8FC7\u4E86\u4F60\u7684\u5B8C\u6210\u7533\u8BF7", { p0: me.name }) : (0, import_i18n24.t)("{p0}\u901A\u8FC7\u4E86\u4F60\u7684\u8FDB\u5C55\uFF08{n}%\uFF09", { p0: me.name, n: s0.percent }),
           link
         }], c.now);
         this.notifyOwnersOfProgress(t, s0, me.id, c.now);
@@ -24038,8 +24676,8 @@ ${note}` : ""),
         this.notify([{
           to: s0.by,
           type: "progress_result",
-          title: (0, import_i18n23.t)("\u8FDB\u5C55\u88AB\u9A73\u56DE\uFF1A{p0}", { p0: t.title }),
-          summary: (0, import_i18n23.t)("{p0}\u9A73\u56DE\u4E86\u4F60\u7684\u8FDB\u5C55\uFF1A{p1}", { p0: me.name, p1: s0.review?.reason || "" }),
+          title: (0, import_i18n24.t)("\u8FDB\u5C55\u88AB\u9A73\u56DE\uFF1A{p0}", { p0: t.title }),
+          summary: (0, import_i18n24.t)("{p0}\u9A73\u56DE\u4E86\u4F60\u7684\u8FDB\u5C55\uFF1A{p1}", { p0: me.name, p1: s0.review?.reason || "" }),
           link
         }], c.now);
       }
@@ -24054,9 +24692,9 @@ ${note}` : ""),
         ...(t.rejectedProgress ?? []).flatMap((x) => x.attachments)
       ];
       const a = all.find((x) => x.id === str2(p.fileId));
-      if (!a) throw new Error((0, import_i18n23.t)("\u9644\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+      if (!a) throw new Error((0, import_i18n24.t)("\u9644\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
       const path = (0, import_node_path6.join)(this.store.taskFilesDir(t.id), (0, import_node_path6.basename)(a.file));
-      if (!(0, import_node_fs6.existsSync)(path)) throw new Error((0, import_i18n23.t)("\u9644\u4EF6\u6587\u4EF6\u5DF2\u7ECF\u4E0D\u5728\u8FD9\u53F0\u7535\u8111\u4E0A\u4E86"));
+      if (!(0, import_node_fs6.existsSync)(path)) throw new Error((0, import_i18n24.t)("\u9644\u4EF6\u6587\u4EF6\u5DF2\u7ECF\u4E0D\u5728\u8FD9\u53F0\u7535\u8111\u4E0A\u4E86"));
       return { path, name: a.name, size: a.size, kind: a.kind };
     },
     /**
@@ -24065,7 +24703,7 @@ ${note}` : ""),
      */
     "task.assign": (c, p) => {
       const me = this.me(c);
-      const to = requireActivePerson(this.s().org, str2(p.assigneeId), (0, import_i18n23.t)("\u6307\u6D3E\u5BF9\u8C61"));
+      const to = requireActivePerson(this.s().org, str2(p.assigneeId), (0, import_i18n24.t)("\u6307\u6D3E\u5BF9\u8C61"));
       const note = str2(p.note).trim().slice(0, 200);
       let prev = "";
       let lead = "";
@@ -24079,16 +24717,16 @@ ${note}` : ""),
       this.notify([{
         to: to.id,
         type: "task_new",
-        title: (0, import_i18n23.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
-        summary: [(0, import_i18n23.t)("{p0}\u628A\u8FD9\u4E2A\u4EFB\u52A1\u6307\u6D3E\u7ED9\u4F60", { p0: by }), cardSummary.task(t), note].filter(Boolean).join("\n"),
+        title: (0, import_i18n24.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: t.title }),
+        summary: [(0, import_i18n24.t)("{p0}\u628A\u8FD9\u4E2A\u4EFB\u52A1\u6307\u6D3E\u7ED9\u4F60", { p0: by }), cardSummary.task(t), note].filter(Boolean).join("\n"),
         link
       }], c.now);
       const others = [.../* @__PURE__ */ new Set([prev, lead, ...taskOwners(t)])].filter((id) => id && id !== me.id && id !== to.id);
       this.notify(others.map((id) => ({
         to: id,
         type: "task_progress",
-        title: (0, import_i18n23.t)("\u4EFB\u52A1\u5DF2\u6307\u6D3E\uFF1A{p0}", { p0: t.title }),
-        summary: (0, import_i18n23.t)("{p0}\u628A\u4EFB\u52A1\u4ECE{p1}\u6307\u6D3E\u7ED9{p2}", { p0: by, p1: this.nameOf(prev), p2: to.name }),
+        title: (0, import_i18n24.t)("\u4EFB\u52A1\u5DF2\u6307\u6D3E\uFF1A{p0}", { p0: t.title }),
+        summary: (0, import_i18n24.t)("{p0}\u628A\u4EFB\u52A1\u4ECE{p1}\u6307\u6D3E\u7ED9{p2}", { p0: by, p1: this.nameOf(prev), p2: to.name }),
         link
       })), c.now);
       return t;
@@ -24099,22 +24737,22 @@ ${note}` : ""),
      */
     "task.create": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const title = str2(p.title, 200);
-      if (!title) throw new Error((0, import_i18n23.t)("\u8BF7\u586B\u5199\u4EFB\u52A1\u540D\u79F0"));
+      if (!title) throw new Error((0, import_i18n24.t)("\u8BF7\u586B\u5199\u4EFB\u52A1\u540D\u79F0"));
       const due = str2(p.due, 10);
-      if (!isYmd(due)) throw new Error((0, import_i18n23.t)("\u622A\u6B62\u65E5\u671F\u8BF7\u5199\u6210 2026-12-15 \u8FD9\u6837\u7684\u65E5\u671F"));
+      if (!isYmd(due)) throw new Error((0, import_i18n24.t)("\u622A\u6B62\u65E5\u671F\u8BF7\u5199\u6210 2026-12-15 \u8FD9\u6837\u7684\u65E5\u671F"));
       const start = str2(p.start, 10);
-      if (start && !isYmd(start)) throw new Error((0, import_i18n23.t)("\u8D77\u59CB\u65E5\u671F\u8BF7\u5199\u6210 2026-12-08 \u8FD9\u6837\u7684\u65E5\u671F"));
-      if (start && start > due) throw new Error((0, import_i18n23.t)("\u622A\u6B62\u65E5\u671F\u4E0D\u80FD\u65E9\u4E8E\u8D77\u59CB\u65E5\u671F"));
+      if (start && !isYmd(start)) throw new Error((0, import_i18n24.t)("\u8D77\u59CB\u65E5\u671F\u8BF7\u5199\u6210 2026-12-08 \u8FD9\u6837\u7684\u65E5\u671F"));
+      if (start && start > due) throw new Error((0, import_i18n24.t)("\u622A\u6B62\u65E5\u671F\u4E0D\u80FD\u65E9\u4E8E\u8D77\u59CB\u65E5\u671F"));
       const deptId = str2(p.deptId);
-      if (!deptId || !deptOf(s.org, deptId)) throw new Error((0, import_i18n23.t)("\u8BF7\u9009\u62E9\u8D23\u4EFB\u90E8\u95E8"));
-      const lead = planItemAssignee(s.org, { id: "draft", deptId, title, standard: "", due, ...str2(p.assigneeId) ? { assigneeId: str2(p.assigneeId) } : {} }, s.settings.deptAssignees);
-      if (!lead) throw new Error(str2(p.assigneeId) ? (0, import_i18n23.t)("\u300C\u4E0B\u53D1\u7ED9\u300D\u7684\u4EBA\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C") : leaderProblem(s.org, deptId) || (0, import_i18n23.t)("\u8FD9\u4E2A\u90E8\u95E8\u8FD8\u6CA1\u6709\u8D1F\u8D23\u4EBA\uFF0C\u8BF7\u5728\u300C\u4E0B\u53D1\u7ED9\u300D\u91CC\u76F4\u63A5\u9009\u4EBA"));
-      const ownerIds = [.../* @__PURE__ */ new Set([me.id, ...strArr(p.ownerIds)])].map((id) => requireActivePerson(s.org, id, (0, import_i18n23.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA")).id);
-      const projectIds = this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s);
+      if (!deptId || !deptOf(s2.org, deptId)) throw new Error((0, import_i18n24.t)("\u8BF7\u9009\u62E9\u8D23\u4EFB\u90E8\u95E8"));
+      const lead = planItemAssignee(s2.org, { id: "draft", deptId, title, standard: "", due, ...str2(p.assigneeId) ? { assigneeId: str2(p.assigneeId) } : {} }, s2.settings.deptAssignees);
+      if (!lead) throw new Error(str2(p.assigneeId) ? (0, import_i18n24.t)("\u300C\u4E0B\u53D1\u7ED9\u300D\u7684\u4EBA\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C") : leaderProblem(s2.org, deptId) || (0, import_i18n24.t)("\u8FD9\u4E2A\u90E8\u95E8\u8FD8\u6CA1\u6709\u8D1F\u8D23\u4EBA\uFF0C\u8BF7\u5728\u300C\u4E0B\u53D1\u7ED9\u300D\u91CC\u76F4\u63A5\u9009\u4EBA"));
+      const ownerIds = [.../* @__PURE__ */ new Set([me.id, ...strArr(p.ownerIds)])].map((id) => requireActivePerson(s2.org, id, (0, import_i18n24.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA")).id);
+      const projectIds = this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s2);
       const meetingId = str2(p.meetingId);
-      if (meetingId) this.assertMeetingLinkable(me.id, meetingId, s);
+      if (meetingId) this.assertMeetingLinkable(me.id, meetingId, s2);
       const task = {
         id: newId("tk"),
         projectId: projectIds[0] || "",
@@ -24147,8 +24785,8 @@ ${note}` : ""),
       this.notify([{
         to: task.assigneeId,
         type: "task_new",
-        title: (0, import_i18n23.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: task.title }),
-        summary: [(0, import_i18n23.t)("{p0}\u7ED9\u4F60\u6D3E\u4E86\u4E00\u4E2A\u4EFB\u52A1", { p0: me.name }), cardSummary.task(task)].join("\n"),
+        title: (0, import_i18n24.t)("\u65B0\u4EFB\u52A1\u5F85\u63A5\u6536\uFF1A{p0}", { p0: task.title }),
+        summary: [(0, import_i18n24.t)("{p0}\u7ED9\u4F60\u6D3E\u4E86\u4E00\u4E2A\u4EFB\u52A1", { p0: me.name }), cardSummary.task(task)].join("\n"),
         link: { kind: "task", id: task.id }
       }].filter((n) => n.to !== me.id), c.now);
       this.changed("task", task.id);
@@ -24162,12 +24800,12 @@ ${note}` : ""),
     }),
     "task.link": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const t0 = this.findTask(s, p.id);
-      if (!taskOwners(t0).includes(me.id) && !(this.isAdmin(me.id) && this.canSeeTask(me.id, t0))) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u4FEE\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"));
-      const nextProject = p.projectId === void 0 ? void 0 : this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s)[0] || "";
+      const s2 = this.s();
+      const t0 = this.findTask(s2, p.id);
+      if (!taskOwners(t0).includes(me.id) && !(this.isAdmin(me.id) && this.canSeeTask(me.id, t0))) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u4FEE\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"));
+      const nextProject = p.projectId === void 0 ? void 0 : this.linkableProjectIds(me.id, p.projectId ? [p.projectId] : [], s2)[0] || "";
       const nextMeeting = p.meetingId === void 0 ? void 0 : str2(p.meetingId);
-      if (nextMeeting) this.assertMeetingLinkable(me.id, nextMeeting, s);
+      if (nextMeeting) this.assertMeetingLinkable(me.id, nextMeeting, s2);
       const before = t0.projectId;
       const t = this.taskAction(c, p.id, (x) => {
         if (nextProject !== void 0) x.projectId = nextProject;
@@ -24185,13 +24823,13 @@ ${note}` : ""),
     /** 改会议关联的项目（主持人、创建人、管理员）：projectIds 整组替换（可以清空）；会议里已经派出的任务各自的项目不跟着变 */
     "meeting.projects.set": (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const m0 = this.findMeeting(s, p.id);
-      if (m0.hostId !== me.id && m0.createdBy !== me.id && !(this.isAdmin(me.id) && this.canSeeMeeting(me.id, m0))) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u4FEE\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"));
-      this.assertMeetingWritable(m0, this.meetingProjects(m0, s));
+      const s2 = this.s();
+      const m0 = this.findMeeting(s2, p.id);
+      if (m0.hostId !== me.id && m0.createdBy !== me.id && !(this.isAdmin(me.id) && this.canSeeMeeting(me.id, m0))) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u4FEE\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"));
+      this.assertMeetingWritable(m0, this.meetingProjects(m0, s2));
       const prev = meetingProjectIds(m0);
       const want = strArr(p.projectIds);
-      const added = this.linkableProjectIds(me.id, want.filter((id) => !prev.includes(id)), s);
+      const added = this.linkableProjectIds(me.id, want.filter((id) => !prev.includes(id)), s2);
       const next = want.filter((id) => prev.includes(id) || added.includes(id));
       const m = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
@@ -24210,10 +24848,10 @@ ${note}` : ""),
      */
     "meeting.plan.support": async (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const m = this.findMeeting(s, p.id);
-      this.assertMeetingWritable(m, this.meetingProjects(m, s));
-      assertPlanEditable(m, me.id, (0, import_i18n23.t)("\u751F\u6210AI\u5206\u6790\u5EFA\u8BAE"));
+      const s2 = this.s();
+      const m = this.findMeeting(s2, p.id);
+      this.assertMeetingWritable(m, this.meetingProjects(m, s2));
+      assertPlanEditable(m, me.id, (0, import_i18n24.t)("\u751F\u6210AI\u5206\u6790\u5EFA\u8BAE"));
       const draft = Array.isArray(p.items) ? p.items.slice(0, 200) : m.plan.items;
       const only = new Set(strArr(p.ids));
       const items = draft.filter((x) => x && typeof x.id === "string" && (!only.size || only.has(x.id))).map((x) => ({
@@ -24221,9 +24859,9 @@ ${note}` : ""),
         title: str2(x.title, 200),
         standard: str2(x.standard, 2e3),
         due: str2(x.due, 10),
-        deptName: deptOf(s.org, String(x.deptId || ""))?.name || ""
+        deptName: deptOf(s2.org, String(x.deptId || ""))?.name || ""
       })).filter((x) => x.title);
-      if (!items.length) throw new Error((0, import_i18n23.t)("\u65B9\u6848\u91CC\u8FD8\u6CA1\u6709\u4EFB\u52A1"));
+      if (!items.length) throw new Error((0, import_i18n24.t)("\u65B9\u6848\u91CC\u8FD8\u6CA1\u6709\u4EFB\u52A1"));
       const context = [m.title, ...(m.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join("\n");
       const out = await this.ext.generateSupport({ items, context, llm: this.llm });
       return { supports: out, missing: items.filter((x) => !out[x.key]).map((x) => x.key) };
@@ -24231,24 +24869,24 @@ ${note}` : ""),
     /** 直接建任务时生成 AI 支持建议（不保存，返回文字给建任务的对话框） */
     "task.support.generate": async (c, p) => {
       this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const title = str2(p.title, 200);
-      if (!title) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u586B\u5199\u4EFB\u52A1\u540D\u79F0"));
-      const meeting = str2(p.meetingId) ? s.meetings.find((x) => x.id === str2(p.meetingId)) : void 0;
+      if (!title) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u586B\u5199\u4EFB\u52A1\u540D\u79F0"));
+      const meeting = str2(p.meetingId) ? s2.meetings.find((x) => x.id === str2(p.meetingId)) : void 0;
       const context = meeting ? [meeting.title, ...(meeting.decisions || []).map((d, k) => `${k + 1}. ${d.text}`)].join("\n") : "";
       const out = await this.ext.generateSupport({
-        items: [{ key: "draft", title, standard: str2(p.standard, 2e3), due: str2(p.due, 10), deptName: deptOf(s.org, str2(p.deptId))?.name || "" }],
+        items: [{ key: "draft", title, standard: str2(p.standard, 2e3), due: str2(p.due, 10), deptName: deptOf(s2.org, str2(p.deptId))?.name || "" }],
         context,
         llm: this.llm
       });
-      if (!out.draft) throw new Error((0, import_i18n23.t)("AI \u6CA1\u6709\u751F\u6210\u51FA\u5EFA\u8BAE\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
+      if (!out.draft) throw new Error((0, import_i18n24.t)("AI \u6CA1\u6709\u751F\u6210\u51FA\u5EFA\u8BAE\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"));
       return { support: out.draft };
     },
     /** 看板（2.1.0 需求 3）：管理员 / 管理层看全公司，部门负责人看自己负责的部门及下级部门；其他人没有 */
     "board.get": (c, p) => {
       const me = this.me(c);
       const b = this.boardFor(me.id);
-      if (!b) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
+      if (!b) throw new Error((0, import_i18n24.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
       return this.computeBoardFor(b, c.now, str2(p.projectId));
     },
     // ── 2.2.0 智能体助手：只出草稿 / 建议，一律不改数据；权限和对应的原动作一样（逻辑在 pipeline/assist.ts） ──
@@ -24257,11 +24895,11 @@ ${note}` : ""),
       const me = this.me(c);
       const { t, p: project } = this.visibleTask(c, p.taskId);
       const can = this.taskCan(me.id, t, project);
-      if (!can.progress && !can.complete) throw new Error((0, import_i18n23.t)("\u4F60\u73B0\u5728\u4E0D\u80FD\u66F4\u65B0\u8FD9\u4E2A\u4EFB\u52A1\u7684\u8FDB\u5EA6"));
+      if (!can.progress && !can.complete) throw new Error((0, import_i18n24.t)("\u4F60\u73B0\u5728\u4E0D\u80FD\u66F4\u65B0\u8FD9\u4E2A\u4EFB\u52A1\u7684\u8FDB\u5EA6"));
       const mode = p.kind === "complete" ? "complete" : "progress";
-      if (mode === "complete" && !can.complete) throw new Error((0, import_i18n23.t)("\u4EFB\u52A1\u8FD8\u6CA1\u5F00\u59CB\uFF0C\u8981\u5148\u63D0\u4EA4\u4E00\u6B21\u8FDB\u5EA6\uFF0C\u4E4B\u540E\u624D\u80FD\u6807\u8BB0\u5B8C\u6210"));
+      if (mode === "complete" && !can.complete) throw new Error((0, import_i18n24.t)("\u4EFB\u52A1\u8FD8\u6CA1\u5F00\u59CB\uFF0C\u8981\u5148\u63D0\u4EA4\u4E00\u6B21\u8FDB\u5EA6\uFF0C\u4E4B\u540E\u624D\u80FD\u6807\u8BB0\u5B8C\u6210"));
       const text = str2(p.text, 500);
-      if (!text) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u8BF4\u4E00\u53E5\u8FDB\u5C55"));
+      if (!text) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u8BF4\u4E00\u53E5\u8FDB\u5C55"));
       return draftProgress({
         text,
         mode,
@@ -24280,16 +24918,16 @@ ${note}` : ""),
       const subId = str2(p.submissionId, 100);
       let material;
       if (subId) {
-        if (!this.taskCan(me.id, t, project).approveProgress) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u5BA1\u6279\u4EBA\u53EF\u4EE5\u6838\u5BF9\u5F85\u5BA1\u6279\u7684\u8FDB\u5C55"));
+        if (!this.taskCan(me.id, t, project).approveProgress) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u5BA1\u6279\u4EBA\u53EF\u4EE5\u6838\u5BF9\u5F85\u5BA1\u6279\u7684\u8FDB\u5C55"));
         const sub = t.pendingProgress;
-        if (!sub || sub.id !== subId) throw new Error((0, import_i18n23.t)("\u8FD9\u6761\u8FDB\u5C55\u5DF2\u7ECF\u5904\u7406\u8FC7\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+        if (!sub || sub.id !== subId) throw new Error((0, import_i18n24.t)("\u8FD9\u6761\u8FDB\u5C55\u5DF2\u7ECF\u5904\u7406\u8FC7\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
         material = { note: sub.note || "", links: [...sub.links ?? []], attachments: [...sub.attachments ?? []] };
       } else {
         if (!taskOwners(t).includes(me.id) && !progressReviewers(t, this.s().org).includes(me.id)) {
-          throw new Error((0, import_i18n23.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u6216\u5BA1\u6279\u4EBA\u53EF\u4EE5\u6838\u5BF9\u8FDB\u5C55"));
+          throw new Error((0, import_i18n24.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u6216\u5BA1\u6279\u4EBA\u53EF\u4EE5\u6838\u5BF9\u8FDB\u5C55"));
         }
         const last = t.progressLog[t.progressLog.length - 1];
-        if (!last) throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u4EFB\u52A1\u8FD8\u6CA1\u6709\u8FDB\u5C55"));
+        if (!last) throw new Error((0, import_i18n24.t)("\u8FD9\u4E2A\u4EFB\u52A1\u8FD8\u6CA1\u6709\u8FDB\u5C55"));
         material = { note: last.note || "", links: [...last.links ?? []], attachments: [...last.attachments ?? []] };
       }
       const task = { id: t.id, title: t.title, standard: t.standard };
@@ -24303,7 +24941,7 @@ ${note}` : ""),
       const { m } = this.visibleMeeting(c, p.id);
       const labels = labelsOf(m, me.id);
       const mine = m.segments.filter((g) => labels.includes(g.speakerLabel));
-      if (!mine.length) throw new Error((0, import_i18n23.t)("\u8FD9\u573A\u4F1A\u8BAE\u91CC\u6CA1\u6709\u4F60\u7684\u53D1\u8A00"));
+      if (!mine.length) throw new Error((0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u91CC\u6CA1\u6709\u4F60\u7684\u53D1\u8A00"));
       const threshold = m.voiceprintThreshold ?? this.s().settings.ai.voiceprintThreshold ?? 0.55;
       const segs = mine.map((g) => {
         const slot = m.speakers.find((x) => x.label === g.speakerLabel);
@@ -24316,8 +24954,8 @@ ${note}` : ""),
     "assist.meeting.ask": async (c, p) => {
       const { m } = this.visibleMeeting(c, p.id);
       const question = str2(p.question, 500);
-      if (!question) throw new Error((0, import_i18n23.t)("\u8BF7\u8F93\u5165\u95EE\u9898"));
-      if (!m.segments.length) throw new Error((0, import_i18n23.t)("\u8FD9\u573A\u4F1A\u8BAE\u8FD8\u6CA1\u6709\u7EAA\u8981\u5185\u5BB9"));
+      if (!question) throw new Error((0, import_i18n24.t)("\u8BF7\u8F93\u5165\u95EE\u9898"));
+      if (!m.segments.length) throw new Error((0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u8FD8\u6CA1\u6709\u7EAA\u8981\u5185\u5BB9"));
       const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q ?? h?.question, 500), a: str2(h?.a ?? h?.answer, 1e3) })).filter((h) => !!h.q);
       return askMinutes({
         meeting: m.title,
@@ -24337,12 +24975,12 @@ ${note}` : ""),
     "assist.minutes.revise": async (c, p) => {
       const me = this.me(c);
       const { m } = this.visibleMeeting(c, p.id);
-      const what = (0, import_i18n23.t)("\u4FEE\u6539\u7EAA\u8981");
+      const what = (0, import_i18n24.t)("\u4FEE\u6539\u7EAA\u8981");
       this.assertMeetingWritable(m, this.meetingProjects(m, this.s()));
       assertMinutesEditable(m, me.id, what);
       const instruction = str2(p.instruction, 500);
-      if (!instruction) throw new Error((0, import_i18n23.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
-      if (!m.segments.length) throw new Error((0, import_i18n23.t)("\u8FD9\u573A\u4F1A\u8BAE\u8FD8\u6CA1\u6709\u7EAA\u8981\u5185\u5BB9"));
+      if (!instruction) throw new Error((0, import_i18n24.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
+      if (!m.segments.length) throw new Error((0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u8FD8\u6CA1\u6709\u7EAA\u8981\u5185\u5BB9"));
       const segIds = new Set(m.segments.map((g) => g.id));
       const b = p.base && typeof p.base === "object" ? p.base : null;
       const base = {
@@ -24358,20 +24996,20 @@ ${note}` : ""),
      */
     "assist.project.summary.revise": async (c, p) => {
       const me = this.me(c);
-      const s = this.s();
-      const pj = this.findProject(s, p.id);
+      const s2 = this.s();
+      const pj = this.findProject(s2, p.id);
       assertSummaryEditable(pj, me.id);
-      if (this.summaryJobs.has(pj.id)) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
-      if (!pj.summary) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
+      if (this.summaryJobs.has(pj.id)) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (!pj.summary) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u8FD8\u6CA1\u6709\u751F\u6210\u597D"));
       const instruction = str2(p.instruction, 500);
-      if (!instruction) throw new Error((0, import_i18n23.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
+      if (!instruction) throw new Error((0, import_i18n24.t)("\u8BF7\u8BF4\u4E00\u4E0B\u8981\u600E\u4E48\u6539"));
       const base = typeof p.base === "string" && p.base.trim() ? p.base.slice(0, 2e5) : pj.summary.markdown;
       const history = (Array.isArray(p.history) ? p.history : []).slice(-4).map((h) => ({ q: str2(h?.q ?? h?.question, 500), a: str2(h?.a ?? h?.answer, 600) })).filter((h) => !!h.q);
       const material = projectSummaryMaterial({
         project: pj,
-        meetings: s.meetings.filter((m) => meetingProjectIds(m).includes(pj.id)),
-        tasks: s.tasks.filter((t) => t.projectId === pj.id),
-        org: s.org,
+        meetings: s2.meetings.filter((m) => meetingProjectIds(m).includes(pj.id)),
+        tasks: s2.tasks.filter((t) => t.projectId === pj.id),
+        org: s2.org,
         // 材料按报告生成那一刻算（「项目周期 … 至」那天），和报告里写的对得上
         now: pj.summary.generatedAt || c.now
       });
@@ -24381,13 +25019,13 @@ ${note}` : ""),
     "assist.meeting.precheck": async (c, p) => {
       const me = this.me(c);
       const { m } = this.visibleMeeting(c, p.id);
-      assertHost(m, me.id, (0, import_i18n23.t)("\u7EC8\u5BA1\u7EAA\u8981"));
-      if (m.status !== "pending_review") throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u5F53\u524D\u72B6\u6001\u662F\u300C{p0}\u300D\uFF0C\u4E0D\u80FD\u505A\u7EC8\u5BA1\u68C0\u67E5", { p0: meetingStatusLabel(m.status) }));
+      assertHost(m, me.id, (0, import_i18n24.t)("\u7EC8\u5BA1\u7EAA\u8981"));
+      if (m.status !== "pending_review") throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u5F53\u524D\u72B6\u6001\u662F\u300C{p0}\u300D\uFF0C\u4E0D\u80FD\u505A\u7EC8\u5BA1\u68C0\u67E5", { p0: meetingStatusLabel(m.status) }));
       assertMeetingNotFrozen(m, this.s().projects);
       const segsOf = (label) => m.segments.filter((g) => g.speakerLabel === label).map((g) => g.id);
       const slotName = (sp) => sp.personId ? this.nameOf(sp.personId) : sp.kind === "external" ? sp.externalName || "" : "";
       const codeItems = codePrecheckItems({
-        disputed: disputedSegments(m).map((g) => ({ segmentId: g.id, byName: this.nameOf(g.disputed.by) || (0, import_i18n23.t)("\u6709\u4EBA") })),
+        disputed: disputedSegments(m).map((g) => ({ segmentId: g.id, byName: this.nameOf(g.disputed.by) || (0, import_i18n24.t)("\u6709\u4EBA") })),
         uncertain: m.speakers.filter((sp) => sp.uncertain && sp.kind !== "ignored" && isSlotResolved(sp)).map((sp) => ({ label: sp.label, ownerName: slotName(sp), segmentIds: segsOf(sp.label) })).filter((x) => x.segmentIds.length),
         unresolved: m.speakers.filter((sp) => !isSlotResolved(sp)).map((sp) => ({ label: sp.label, segmentIds: segsOf(sp.label) })).filter((x) => x.segmentIds.length)
       });
@@ -24405,11 +25043,11 @@ ${note}` : ""),
       const me = this.me(c);
       const { t, p: project } = this.visibleTask(c, p.taskId);
       const can = this.taskCan(me.id, t, project);
-      if (!can.review && !can.reply && !can.arbitrate) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u5904\u7406\u8FD9\u4E2A\u5F02\u8BAE\u7684\u4EBA\u53EF\u4EE5\u67E5\u770B\u5F02\u8BAE\u6750\u6599"));
-      const s = this.s();
+      if (!can.review && !can.reply && !can.arbitrate) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u5904\u7406\u8FD9\u4E2A\u5F02\u8BAE\u7684\u4EBA\u53EF\u4EE5\u67E5\u770B\u5F02\u8BAE\u6750\u6599"));
+      const s2 = this.s();
       const o = t.objection;
       const stage = o.stage;
-      const others = s.tasks.filter((x) => x.id !== t.id && x.assigneeId === t.assigneeId && !isTaskClosed(x) && this.canSeeTask(me.id, x));
+      const others = s2.tasks.filter((x) => x.id !== t.id && x.assigneeId === t.assigneeId && !isTaskClosed(x) && this.canSeeTask(me.id, x));
       const impact = objectionImpact({
         today: ymd(c.now),
         due: t.due,
@@ -24422,7 +25060,7 @@ ${note}` : ""),
         hasProject: !!project
       });
       const review = o.review ? `${this.nameOf(o.review.by)} (task owner) ${o.review.decision === "adopt" ? "adopted" : "rejected"} the objection: ${o.review.note || "-"}` : "";
-      const m = t.meetingId ? s.meetings.find((x) => x.id === t.meetingId) : void 0;
+      const m = t.meetingId ? s2.meetings.find((x) => x.id === t.meetingId) : void 0;
       let meeting;
       if (m && m.segments.length && this.canSeeMeeting(me.id, m)) {
         const item = t.planItemId ? m.plan?.items.find((x) => x.id === t.planItemId) : void 0;
@@ -24458,11 +25096,11 @@ ${note}` : ""),
     /** 我派出去的任务里哪些有风险（我是任务负责人、别人在做、没结束的）：代码打分取前 8，AI 写一句判断和催办话术 */
     "assist.followup.risk": async (c) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const items = [];
-      for (const t of s.tasks) {
+      for (const t of s2.tasks) {
         if (isTaskClosed(t) || !taskOwners(t).includes(me.id) || t.assigneeId === me.id) continue;
-        if (taskProject(t, s.projects)?.status === "archived" || !activePerson(s.org, t.assigneeId)) continue;
+        if (taskProject(t, s2.projects)?.status === "archived" || !activePerson(s2.org, t.assigneeId)) continue;
         items.push(this.riskInputOf(t));
       }
       const rows = await riskReport({ items, now: c.now, llm: this.llm });
@@ -24483,9 +25121,9 @@ ${note}` : ""),
       this.me(c);
       const id = str2(p.id, 200);
       const found = this.myFollowups(c).find((x) => x.id === id);
-      if (!found) throw new Error((0, import_i18n23.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
+      if (!found) throw new Error((0, import_i18n24.t)("\u8FD9\u4EF6\u4E8B\u5DF2\u7ECF\u5904\u7406\u5B8C\u6216\u4E0D\u5F52\u4F60\u8DDF\u8FDB\u4E86\uFF0C\u5237\u65B0\u770B\u770B"));
       const f = this.nudgeTargets(found, p.personIds);
-      if (!f.targets.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
+      if (!f.targets.length) throw new Error((0, import_i18n24.t)("\u6CA1\u6709\u53EF\u4EE5\u50AC\u7684\u4EBA"));
       let facts = [];
       if (f.link.kind === "task") {
         const t = this.s().tasks.find((x) => x.id === f.link.id);
@@ -24498,23 +25136,23 @@ ${note}` : ""),
     "assist.meeting.draft": async (c, p) => {
       const me = this.me(c);
       const text = str2(p.text, 500);
-      if (!text) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u8BF4\u4E00\u53E5\u60F3\u5F00\u4EC0\u4E48\u4F1A"));
-      const s = this.s();
+      if (!text) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u8BF4\u4E00\u53E5\u60F3\u5F00\u4EC0\u4E48\u4F1A"));
+      const s2 = this.s();
       const d = await draftMeeting({
         text,
         now: c.now,
         meId: me.id,
-        people: s.org.people.filter((x) => !x.left).map((x) => ({ id: x.id, name: x.name })),
+        people: s2.org.people.filter((x) => !x.left).map((x) => ({ id: x.id, name: x.name })),
         // 能关联的项目：进行中、而且我是成员（或管理员）——和 meeting.create 一样
-        projects: s.projects.filter((x) => x.status === "active" && this.canSeeProject(me.id, x)).map((x) => ({ id: x.id, name: x.name })),
+        projects: s2.projects.filter((x) => x.status === "active" && this.canSeeProject(me.id, x)).map((x) => ({ id: x.id, name: x.name })),
         llm: this.llm
       });
-      const s2 = this.s();
+      const s22 = this.s();
       const carryOver = [];
       for (const pid of d.projectIds) {
-        const last = s2.meetings.filter((m) => meetingProjectIds(m).includes(pid) && s2.tasks.some((t) => t.meetingId === m.id)).sort((a, b) => b.time - a.time)[0];
+        const last = s22.meetings.filter((m) => meetingProjectIds(m).includes(pid) && s22.tasks.some((t) => t.meetingId === m.id)).sort((a, b) => b.time - a.time)[0];
         if (!last) continue;
-        for (const t of s2.tasks) {
+        for (const t of s22.tasks) {
           if (t.meetingId !== last.id || isTaskClosed(t) || carryOver.some((x) => x.taskId === t.id) || !this.canSeeTask(me.id, t)) continue;
           carryOver.push({ taskId: t.id, title: t.title, assigneeName: this.nameOf(t.assigneeId), status: t.status });
         }
@@ -24525,9 +25163,9 @@ ${note}` : ""),
     "assist.board.ask": async (c, p) => {
       const me = this.me(c);
       const b = this.boardFor(me.id);
-      if (!b) throw new Error((0, import_i18n23.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
+      if (!b) throw new Error((0, import_i18n24.t)("\u4F60\u6CA1\u6709\u770B\u677F\u7684\u67E5\u770B\u6743\u9650"));
       const question = str2(p.question, 500);
-      if (!question) throw new Error((0, import_i18n23.t)("\u8BF7\u8F93\u5165\u95EE\u9898"));
+      if (!question) throw new Error((0, import_i18n24.t)("\u8BF7\u8F93\u5165\u95EE\u9898"));
       const board = this.computeBoardFor(b, c.now, str2(p.projectId));
       const projectLabel = board.projectId ? board.projects.find((x) => x.id === board.projectId)?.label || "" : "";
       return answerBoard({ question, facts: boardFacts(board, { projectLabel }), llm: this.llm });
@@ -24539,9 +25177,9 @@ ${note}` : ""),
      */
     "assist.chat": async (c, p) => {
       const me = this.me(c);
-      const s = this.s();
+      const s2 = this.s();
       const message = str2(p.message, 500);
-      if (!message) throw new Error((0, import_i18n23.t)("\u8BF7\u8F93\u5165\u8981\u95EE\u6216\u8981\u6539\u7684\u5185\u5BB9"));
+      if (!message) throw new Error((0, import_i18n24.t)("\u8BF7\u8F93\u5165\u8981\u95EE\u6216\u8981\u6539\u7684\u5185\u5BB9"));
       const f = p.focus && typeof p.focus === "object" ? p.focus : {};
       const targets = new Set(strArr(p.targets));
       const drafts = p.drafts && typeof p.drafts === "object" ? p.drafts : {};
@@ -24565,14 +25203,14 @@ ${note}` : ""),
       };
       const meeting = str2(f.meetingId) ? opt(() => this.visibleMeeting(c, f.meetingId).m) : null;
       const task = str2(f.taskId) ? opt(() => this.visibleTask(c, f.taskId).t) : null;
-      const project = str2(f.projectId) ? s.projects.find((x) => x.id === str2(f.projectId) && this.inProject(me.id, x)) ?? null : null;
-      const meetingWritable = !!meeting && can(() => this.assertMeetingWritable(meeting, this.meetingProjects(meeting, s)));
+      const project = str2(f.projectId) ? s2.projects.find((x) => x.id === str2(f.projectId) && this.inProject(me.id, x)) ?? null : null;
+      const meetingWritable = !!meeting && can(() => this.assertMeetingWritable(meeting, this.meetingProjects(meeting, s2)));
       const tools = ["ask_overall"];
       if (meeting?.segments.length) tools.push("ask_meeting");
-      if (meeting?.segments.length && targets.has("minutes") && meetingWritable && can(() => assertMinutesEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u7EAA\u8981")))) tools.push("revise_minutes");
+      if (meeting?.segments.length && targets.has("minutes") && meetingWritable && can(() => assertMinutesEditable(meeting, me.id, (0, import_i18n24.t)("\u4FEE\u6539\u7EAA\u8981")))) tools.push("revise_minutes");
       const editSegs = meeting && targets.has("transcript") && meetingWritable ? this.assistEditableSegs(meeting, me.id) : [];
       if (editSegs.length) tools.push("revise_transcript");
-      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n23.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", ...meeting.status === "plan_confirm" && planOwners(meeting.plan).includes(me.id) ? ["dispatch_plan"] : []);
+      if (meeting && targets.has("plan") && meetingWritable && can(() => assertPlanEditable(meeting, me.id, (0, import_i18n24.t)("\u4FEE\u6539\u6267\u884C\u65B9\u6848")))) tools.push("revise_plan", "plan_support", ...meeting.status === "plan_confirm" && planOwners(meeting.plan).includes(me.id) ? ["dispatch_plan"] : []);
       if (project?.summary && targets.has("summary") && !this.summaryJobs.has(project.id) && can(() => assertSummaryEditable(project, me.id))) tools.push("revise_summary");
       const followups = this.myFollowups(c).filter((x) => x.targets.length);
       if (followups.length) tools.push("nudge");
@@ -24581,43 +25219,46 @@ ${note}` : ""),
       const myConf = meeting?.status === "pending_confirm" ? meeting.confirmations.find((x) => x.personId === me.id && x.status !== "confirmed") : void 0;
       if (meeting && meetingWritable && myConf) tools.push("confirm_speech");
       if (meeting && meetingWritable && meeting.status === "pending_review" && meeting.hostId === me.id) tools.push("approve_minutes");
-      const taskProject2 = task?.projectId ? s.projects.find((x) => x.id === task.projectId) : void 0;
+      const taskProject2 = task?.projectId ? s2.projects.find((x) => x.id === task.projectId) : void 0;
       const tCan = task ? this.taskCan(me.id, task, taskProject2) : null;
       if (task && tCan?.approveProgress && task.pendingProgress) tools.push("review_progress");
       const obStage = task && hasOpenObjection(task) && task.objection && (task.objection.stage === "review" && tCan?.review || task.objection.stage === "dept_reply" && tCan?.reply || task.objection.stage === "arbitration" && tCan?.arbitrate) ? task.objection.stage : null;
       if (obStage) tools.push("handle_objection");
+      const ax = this.assistActionScope(me.id, message, { meeting, task, project }, c.now);
+      tools.push(...ax.tools);
       const fRefs = /* @__PURE__ */ new Map();
       followups.slice(0, 30).forEach((x, k) => fRefs.set(`F${k + 1}`, x));
-      const linkable = s.projects.filter((x) => this.inProject(me.id, x) && x.status === "active");
+      const linkable = s2.projects.filter((x) => this.inProject(me.id, x) && x.status === "active");
       const pRefs = /* @__PURE__ */ new Map();
       const pList = [...linkable];
       for (const id of [...meeting ? meetingProjectIds(meeting) : [], task?.projectId || ""]) {
-        const x = id ? s.projects.find((y) => y.id === id) : void 0;
+        const x = id ? s2.projects.find((y) => y.id === id) : void 0;
         if (x && !pList.includes(x)) pList.push(x);
       }
       pList.slice(0, 40).forEach((x, k) => pRefs.set(`P${k + 1}`, x));
       const mRefs = /* @__PURE__ */ new Map();
       if (tools.includes("link_task")) {
-        s.meetings.filter((m) => this.canSeeMeeting(me.id, m)).sort((a, b) => b.time - a.time).slice(0, 30).forEach((m, k) => mRefs.set(`M${k + 1}`, m));
-        const cur = task?.meetingId ? s.meetings.find((m) => m.id === task.meetingId) : void 0;
+        s2.meetings.filter((m) => this.canSeeMeeting(me.id, m)).sort((a, b) => b.time - a.time).slice(0, 30).forEach((m, k) => mRefs.set(`M${k + 1}`, m));
+        const cur = task?.meetingId ? s2.meetings.find((m) => m.id === task.meetingId) : void 0;
         if (cur && ![...mRefs.values()].includes(cur)) mRefs.set(`M${mRefs.size + 1}`, cur);
       }
       const context = [
         `Tab: ${str2(f.tab, 40) || "-"}`,
-        ...meeting ? [`Meeting: "${meeting.title}" (${MEETING_STATUS_EN[meeting.status] || meeting.status}; the user ${meeting.hostId === me.id ? "is the host" : "is not the host"}; projects: ${projectNames(meetingProjectIds(meeting), s.projects) || "none"})`] : [],
-        ...task ? [`Task: "${task.title}" (project: ${projectNames(task.projectId ? [task.projectId] : [], s.projects) || "none"}; meeting: ${s.meetings.find((m) => m.id === task.meetingId)?.title || "none"})`] : [],
+        ...meeting ? [`Meeting: "${meeting.title}" (${MEETING_STATUS_EN[meeting.status] || meeting.status}; the user ${meeting.hostId === me.id ? "is the host" : "is not the host"}; projects: ${projectNames(meetingProjectIds(meeting), s2.projects) || "none"})`] : [],
+        ...task ? [`Task: "${task.title}" (project: ${projectNames(task.projectId ? [task.projectId] : [], s2.projects) || "none"}; meeting: ${s2.meetings.find((m) => m.id === task.meetingId)?.title || "none"})`] : [],
         ...project ? [`Project: "${project.name}" (${PROJECT_STATUS_EN[project.status] || project.status})`] : [],
         ...tools.includes("review_progress") && task?.pendingProgress ? [`Progress update waiting for the user's review: by ${this.nameOf(task.pendingProgress.by)}, ${task.pendingProgress.kind === "complete" ? "marks the task complete" : `${task.pendingProgress.percent}%`}, note: ${str2(task.pendingProgress.note, 200) || "-"}`] : [],
         ...obStage && task?.objection ? [
           `Open objection waiting for the user (${obStage}): reason: ${str2(task.objection.reason, 200) || "-"}; suggestion: ${str2(task.objection.suggestion, 200) || "-"}${task.objection.suggestedDue ? `; suggested due ${task.objection.suggestedDue} (now ${task.due})` : ""}`,
-          `Objection decisions: ${{ review: "adopt = accept the objection and adjust the task | reject = turn it down", dept_reply: "accept = accept the rejection, keep the plan | escalate = ask the project owner to arbitrate", arbitration: "keep = keep the original plan | adjust = adjust as the objection asks" }[obStage]}`
+          `Objection decisions: ${{ review: "adopt = accept the objection and adjust the task | reject = turn it down | cancel = delete the task", dept_reply: "accept = accept the rejection, keep the plan | escalate = ask the project owner to arbitrate", arbitration: "keep = keep the original plan | adjust = adjust as the objection asks | cancel = delete the task" }[obStage]}`
         ] : [],
         ...tools.includes("nudge") ? ["Follow-ups the user is waiting on (ref | what | waiting for | how long):", ...[...fRefs].map(([r, x]) => `${r} | ${x.title} | ${x.targets.map((t) => t.name).join(", ")} | ${x.hint}`)] : [],
         ...tools.includes("link_meeting_projects") || tools.includes("link_task") ? ["Projects (ref | name):", ...[...pRefs].map(([r, x]) => `${r} | ${x.name}`)] : [],
-        ...mRefs.size ? ["Meetings (ref | title | date):", ...[...mRefs].map(([r, m]) => `${r} | ${m.title} | ${ymd(m.time)}`)] : []
+        ...mRefs.size ? ["Meetings (ref | title | date):", ...[...mRefs].map(([r, m]) => `${r} | ${m.title} | ${ymd(m.time)}`)] : [],
+        ...ax.context
       ].join("\n");
       const hint = str2(p.tool, 40);
-      const route = hint && tools.includes(hint) && !["nudge", "link_meeting_projects", "link_task", "review_progress", "handle_objection"].includes(hint) ? { tool: hint, args: {}, viaModel: false } : await routeAssist({
+      const route = hint && tools.includes(hint) && !["nudge", "link_meeting_projects", "link_task", "review_progress", "handle_objection"].includes(hint) && (!ANYWHERE_TOOLS.has(hint) || hint.startsWith("create_")) ? { tool: hint, args: {}, viaModel: false } : await routeAssist({
         message,
         context,
         tools,
@@ -24626,29 +25267,48 @@ ${note}` : ""),
       });
       const can_do = () => {
         const labels = {
-          ask_meeting: (0, import_i18n23.t)("\u56DE\u7B54\u8FD9\u573A\u4F1A\u8BAE\u4E0A\u8BF4\u4E86\u4EC0\u4E48"),
-          ask_overall: (0, import_i18n23.t)("\u56DE\u7B54\u4F1A\u8BAE\u3001\u4EFB\u52A1\u3001\u9879\u76EE\u7684\u95EE\u9898"),
-          revise_minutes: (0, import_i18n23.t)("\u6539\u7EAA\u8981\u7684\u6458\u8981\u548C\u8BAE\u9898"),
-          revise_transcript: (0, import_i18n23.t)("\u6539\u7EC8\u5BA1\u4E4B\u524D\u7684\u53D1\u8A00\u6587\u5B57"),
-          revise_plan: (0, import_i18n23.t)("\u6539\u6267\u884C\u65B9\u6848\u91CC\u7684\u4EFB\u52A1"),
-          plan_support: (0, import_i18n23.t)("\u751F\u6210\u4EFB\u52A1\u7684AI\u5206\u6790\u5EFA\u8BAE"),
-          revise_summary: (0, import_i18n23.t)("\u6539\u9879\u76EE\u603B\u7ED3\u62A5\u544A"),
-          nudge: (0, import_i18n23.t)("\u50AC\u529E"),
-          dispatch_plan: (0, import_i18n23.t)("\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1"),
-          link_meeting_projects: (0, import_i18n23.t)("\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"),
-          link_task: (0, import_i18n23.t)("\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"),
-          confirm_speech: (0, import_i18n23.t)("\u786E\u8BA4\u4F60\u7684\u53D1\u8A00"),
-          approve_minutes: (0, import_i18n23.t)("\u7EC8\u5BA1\u7EAA\u8981"),
-          review_progress: (0, import_i18n23.t)("\u5BA1\u6838\u8FD9\u6761\u8FDB\u5C55"),
-          handle_objection: (0, import_i18n23.t)("\u5904\u7406\u8FD9\u6761\u5F02\u8BAE")
+          ask_meeting: (0, import_i18n24.t)("\u56DE\u7B54\u8FD9\u573A\u4F1A\u8BAE\u4E0A\u8BF4\u4E86\u4EC0\u4E48"),
+          ask_overall: (0, import_i18n24.t)("\u56DE\u7B54\u4F1A\u8BAE\u3001\u4EFB\u52A1\u3001\u9879\u76EE\u7684\u95EE\u9898"),
+          revise_minutes: (0, import_i18n24.t)("\u6539\u7EAA\u8981\u7684\u6458\u8981\u548C\u8BAE\u9898"),
+          revise_transcript: (0, import_i18n24.t)("\u6539\u7EC8\u5BA1\u4E4B\u524D\u7684\u53D1\u8A00\u6587\u5B57"),
+          revise_plan: (0, import_i18n24.t)("\u6539\u6267\u884C\u65B9\u6848\u91CC\u7684\u4EFB\u52A1"),
+          plan_support: (0, import_i18n24.t)("\u751F\u6210\u4EFB\u52A1\u7684AI\u5206\u6790\u5EFA\u8BAE"),
+          revise_summary: (0, import_i18n24.t)("\u6539\u9879\u76EE\u603B\u7ED3\u62A5\u544A"),
+          nudge: (0, import_i18n24.t)("\u50AC\u529E"),
+          dispatch_plan: (0, import_i18n24.t)("\u786E\u8BA4\u65B9\u6848\u5E76\u4E0B\u53D1"),
+          link_meeting_projects: (0, import_i18n24.t)("\u6539\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE"),
+          link_task: (0, import_i18n24.t)("\u6539\u4EFB\u52A1\u5173\u8054\u7684\u9879\u76EE\u548C\u4F1A\u8BAE"),
+          confirm_speech: (0, import_i18n24.t)("\u786E\u8BA4\u4F60\u7684\u53D1\u8A00"),
+          approve_minutes: (0, import_i18n24.t)("\u7EC8\u5BA1\u7EAA\u8981"),
+          review_progress: (0, import_i18n24.t)("\u5BA1\u6838\u8FD9\u6761\u8FDB\u5C55"),
+          handle_objection: (0, import_i18n24.t)("\u5904\u7406\u8FD9\u6761\u5F02\u8BAE"),
+          create_task: (0, import_i18n24.t)("\u5EFA\u4EFB\u52A1\u5E76\u4E0B\u53D1"),
+          create_meeting: (0, import_i18n24.t)("\u5EFA\u4F1A\u8BAE"),
+          create_project: (0, import_i18n24.t)("\u5EFA\u9879\u76EE"),
+          assign_task: (0, import_i18n24.t)("\u6307\u6D3E\u4EFB\u52A1"),
+          accept_task: (0, import_i18n24.t)("\u63A5\u6536\u4EFB\u52A1"),
+          update_progress: (0, import_i18n24.t)("\u66F4\u65B0\u4EFB\u52A1\u8FDB\u5EA6\u3001\u6807\u8BB0\u5B8C\u6210"),
+          set_task_start: (0, import_i18n24.t)("\u6539\u4EFB\u52A1\u7684\u5F00\u59CB\u65E5\u671F"),
+          request_change: (0, import_i18n24.t)("\u5BF9\u81EA\u5DF1\u624B\u4E0A\u7684\u4EFB\u52A1\u63D0\u5F02\u8BAE / \u7533\u8BF7\u53D8\u66F4"),
+          delete_meeting: (0, import_i18n24.t)("\u5220\u9664\u4F1A\u8BAE"),
+          retry_meeting: (0, import_i18n24.t)("\u91CD\u65B0\u5904\u7406\u5931\u8D25\u7684\u4F1A\u8BAE"),
+          edit_project_members: (0, import_i18n24.t)("\u6539\u9879\u76EE\u6210\u5458"),
+          close_project: (0, import_i18n24.t)("\u53D1\u8D77\u9879\u76EE\u7ED3\u9879"),
+          generate_report: (0, import_i18n24.t)("\u751F\u6210\u9879\u76EE\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A")
         };
-        return tools.map((x) => labels[x]).filter(Boolean).join((0, import_i18n23.t)("\u3001"));
+        return tools.map((x) => labels[x]).filter(Boolean).join((0, import_i18n24.t)("\u3001"));
+      };
+      const cannot = () => {
+        const why = unsupportedReason(message, { onObject: !!(meeting || task || project) });
+        return text(why ? (0, import_i18n24.t)("\u8FD9\u4E2A\u6211\u505A\u4E0D\u4E86\uFF1A{why}\u73B0\u5728\u6211\u80FD\uFF1A{list}\u3002", { why: why.text, list: can_do() }) : (0, import_i18n24.t)("\u8FD9\u4E2A\u6211\u505A\u4E0D\u4E86\u3002\u73B0\u5728\u6211\u80FD\uFF1A{list}\u3002", { list: can_do() }));
       };
       const tool = route.tool;
       const args = route.args;
       const text = (t) => ({ kind: "text", text: t });
       const act = (action) => ({ kind: "action", action });
-      if (tool === "none") return text((0, import_i18n23.t)("\u8FD9\u4E2A\u6211\u505A\u4E0D\u4E86\u3002\u73B0\u5728\u6211\u80FD\uFF1A{list}\u3002", { list: can_do() }));
+      if (tool === "none") return cannot();
+      const done = await this.assistActionReply(c, me, tool, args, route.viaModel, message, ax, { meeting, task, project });
+      if (done) return done;
       switch (tool) {
         case "ask_meeting": {
           const answer = await this.actions["assist.meeting.ask"](c, { id: meeting.id, question: message, history: qa });
@@ -24703,9 +25363,9 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         case "nudge": {
           const lower = message.toLowerCase();
           const fu = refOf(args.item, "F", fRefs) ?? followups.find((x) => meeting && x.link.id === meeting.id || task && x.link.id === task.id) ?? followups.find((x) => x.title && lower.includes(x.title.toLowerCase())) ?? (followups.length === 1 ? followups[0] : null);
-          if (!fu) return text((0, import_i18n23.t)("\u4F60\u60F3\u50AC\u54EA\u4E00\u4EF6\uFF1F\u5728\u7B49\u7684\u6709\uFF1A{list}", { list: followups.slice(0, 8).map((x) => `\u300C${x.title}\u300D`).join((0, import_i18n23.t)("\u3001")) }));
+          if (!fu) return text((0, import_i18n24.t)("\u4F60\u60F3\u50AC\u54EA\u4E00\u4EF6\uFF1F\u5728\u7B49\u7684\u6709\uFF1A{list}", { list: followups.slice(0, 8).map((x) => `\u300C${x.title}\u300D`).join((0, import_i18n24.t)("\u3001")) }));
           if (fu.nextNudgeAt && fu.nextNudgeAt > c.now) {
-            return text((0, import_i18n23.t)("\u300C{title}\u300D\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { title: fu.title, n: Math.max(1, Math.ceil((fu.nextNudgeAt - c.now) / 6e4)) }));
+            return text((0, import_i18n24.t)("\u300C{title}\u300D\u521A\u50AC\u8FC7\uFF0C{n} \u5206\u949F\u540E\u624D\u80FD\u518D\u50AC", { title: fu.title, n: Math.max(1, Math.ceil((fu.nextNudgeAt - c.now) / 6e4)) }));
           }
           const draft = await this.actions["assist.followup.draft"](c, { id: fu.id });
           return act({ type: "nudge", followupId: fu.id, title: fu.title, targetNames: fu.targets.map((x) => x.name), hint: fu.hint, facts: draft.facts, message: draft.message });
@@ -24719,10 +25379,10 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
             const named = pList.filter((x) => x.name && message.includes(x.name)).map((x) => x.id);
             ids = named.length ? [.../* @__PURE__ */ new Set([...before, ...named])] : null;
           }
-          if (!ids) return text((0, import_i18n23.t)("\u8981\u5173\u8054\u5230\u54EA\u4E2A\u9879\u76EE\uFF1F\u53EF\u4EE5\u5173\u8054\u7684\u6709\uFF1A{list}", { list: linkable.slice(0, 10).map((x) => `\u300C${x.name}\u300D`).join((0, import_i18n23.t)("\u3001")) || (0, import_i18n23.t)("\uFF08\u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u9879\u76EE\uFF09") }));
+          if (!ids) return text((0, import_i18n24.t)("\u8981\u5173\u8054\u5230\u54EA\u4E2A\u9879\u76EE\uFF1F\u53EF\u4EE5\u5173\u8054\u7684\u6709\uFF1A{list}", { list: linkable.slice(0, 10).map((x) => `\u300C${x.name}\u300D`).join((0, import_i18n24.t)("\u3001")) || (0, import_i18n24.t)("\uFF08\u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u9879\u76EE\uFF09") }));
           const next = [...new Set(ids)];
-          if (next.length === before.length && next.every((x) => before.includes(x))) return text((0, import_i18n23.t)("\u4F1A\u8BAE\u73B0\u5728\u5173\u8054\u7684\u5C31\u662F\u8FD9\u4E9B\u9879\u76EE\uFF0C\u4E0D\u7528\u6539"));
-          const nameOf = (id) => s.projects.find((x) => x.id === id)?.name || id;
+          if (next.length === before.length && next.every((x) => before.includes(x))) return text((0, import_i18n24.t)("\u4F1A\u8BAE\u73B0\u5728\u5173\u8054\u7684\u5C31\u662F\u8FD9\u4E9B\u9879\u76EE\uFF0C\u4E0D\u7528\u6539"));
+          const nameOf = (id) => s2.projects.find((x) => x.id === id)?.name || id;
           return act({ type: "link_meeting_projects", meetingId: m.id, meetingTitle: m.title, projectIds: next, projectNames: next.map(nameOf), beforeNames: before.map(nameOf) });
         }
         case "confirm_speech": {
@@ -24739,14 +25399,14 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
               return e instanceof Error ? e.message : String(e);
             }
           })();
-          if (why) return text((0, import_i18n23.t)("\u73B0\u5728\u8FD8\u4E0D\u80FD\u7EC8\u5BA1\uFF1A{why}", { why }));
+          if (why) return text((0, import_i18n24.t)("\u73B0\u5728\u8FD8\u4E0D\u80FD\u7EC8\u5BA1\uFF1A{why}", { why }));
           return act({ type: "approve_minutes", meetingId: m.id, meetingTitle: m.title, stale: !!m.minutesStale });
         }
         case "review_progress": {
           const t = task;
           const sub = t.pendingProgress;
           const decision = progressDecision(message, args);
-          if (!decision) return text((0, import_i18n23.t)("\u8FD9\u6761\u8FDB\u5C55\u8981\u901A\u8FC7\u8FD8\u662F\u9A73\u56DE\uFF1F\u9A73\u56DE\u8BF7\u8BF4\u4E00\u4E0B\u539F\u56E0"));
+          if (!decision) return text((0, import_i18n24.t)("\u8FD9\u6761\u8FDB\u5C55\u8981\u901A\u8FC7\u8FD8\u662F\u9A73\u56DE\uFF1F\u9A73\u56DE\u8BF7\u8BF4\u4E00\u4E0B\u539F\u56E0"));
           return act({
             type: "review_progress",
             taskId: t.id,
@@ -24766,14 +25426,14 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
           const decision = objectionDecision(message, stage, args);
           if (!decision) {
             return text({
-              review: (0, import_i18n23.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u91C7\u7EB3\u8FD8\u662F\u9A73\u56DE\uFF1F"),
-              dept_reply: (0, import_i18n23.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u4E86\u4F60\u7684\u5F02\u8BAE\uFF1A\u63A5\u53D7\u9A73\u56DE\uFF0C\u8FD8\u662F\u63D0\u4EA4\u9879\u76EE\u8D1F\u8D23\u4EBA\u88C1\u51B3\uFF1F"),
-              arbitration: (0, import_i18n23.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u7EF4\u6301\u539F\u65B9\u6848\uFF0C\u8FD8\u662F\u6309\u5F02\u8BAE\u8C03\u6574\uFF1F")
+              review: (0, import_i18n24.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u91C7\u7EB3\u8FD8\u662F\u9A73\u56DE\uFF1F"),
+              dept_reply: (0, import_i18n24.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u4E86\u4F60\u7684\u5F02\u8BAE\uFF1A\u63A5\u53D7\u9A73\u56DE\uFF0C\u8FD8\u662F\u63D0\u4EA4\u9879\u76EE\u8D1F\u8D23\u4EBA\u88C1\u51B3\uFF1F"),
+              arbitration: (0, import_i18n24.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u7EF4\u6301\u539F\u65B9\u6848\uFF0C\u8FD8\u662F\u6309\u5F02\u8BAE\u8C03\u6574\uFF1F")
             }[stage]);
           }
-          if (decision === "escalate" && !taskProject2) return text((0, import_i18n23.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u4E0D\u80FD\u63D0\u4EA4\u88C1\u51B3\uFF1A\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u5C31\u662F\u6700\u7EC8\u7ED3\u679C"));
+          if (decision === "escalate" && !taskProject2) return text((0, import_i18n24.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u4E0D\u80FD\u63D0\u4EA4\u88C1\u51B3\uFF1A\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u5C31\u662F\u6700\u7EC8\u7ED3\u679C"));
           if ((decision === "adopt" || decision === "adjust") && !(o.target === "time" && o.suggestedDue)) {
-            return text((0, import_i18n23.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u6539\u7684\u662F\u4EFB\u52A1\u5185\u5BB9\uFF0C\u91C7\u7EB3\u65F6\u8981\u5199\u6E05\u6539\u6210\u4EC0\u4E48\uFF0C\u8BF7\u5728\u4EFB\u52A1\u9875\u7684\u5F02\u8BAE\u9762\u677F\u91CC\u5904\u7406"));
+            return text((0, import_i18n24.t)("\u8FD9\u6761\u5F02\u8BAE\u8981\u6539\u7684\u662F\u4EFB\u52A1\u5185\u5BB9\uFF0C\u91C7\u7EB3\u65F6\u8981\u5199\u6E05\u6539\u6210\u4EC0\u4E48\uFF0C\u8BF7\u5728\u4EFB\u52A1\u9875\u7684\u5F02\u8BAE\u9762\u677F\u91CC\u5904\u7406"));
           }
           return act({
             type: "handle_objection",
@@ -24803,17 +25463,17 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
           }
           if (projectId === t.projectId) projectId = void 0;
           if (meetingId === t.meetingId) meetingId = void 0;
-          if (projectId === void 0 && meetingId === void 0) return text((0, import_i18n23.t)("\u6CA1\u542C\u660E\u767D\u8981\u628A\u4EFB\u52A1\u5173\u8054\u5230\u54EA\u4E2A\u9879\u76EE\u6216\u4F1A\u8BAE\uFF0C\u6362\u4E2A\u8BF4\u6CD5\u8BD5\u8BD5\uFF08\u5199\u4E0A\u9879\u76EE\u540D\u6216\u4F1A\u8BAE\u540D\uFF09"));
+          if (projectId === void 0 && meetingId === void 0) return text((0, import_i18n24.t)("\u6CA1\u542C\u660E\u767D\u8981\u628A\u4EFB\u52A1\u5173\u8054\u5230\u54EA\u4E2A\u9879\u76EE\u6216\u4F1A\u8BAE\uFF0C\u6362\u4E2A\u8BF4\u6CD5\u8BD5\u8BD5\uFF08\u5199\u4E0A\u9879\u76EE\u540D\u6216\u4F1A\u8BAE\u540D\uFF09"));
           return act({
             type: "link_task",
             taskId: t.id,
             taskTitle: t.title,
-            ...projectId !== void 0 ? { projectId, projectName: projectId ? s.projects.find((x) => x.id === projectId)?.name || "" : "" } : {},
-            ...meetingId !== void 0 ? { meetingId, meetingTitle: meetingId ? s.meetings.find((x) => x.id === meetingId)?.title || "" : "" } : {}
+            ...projectId !== void 0 ? { projectId, projectName: projectId ? s2.projects.find((x) => x.id === projectId)?.name || "" : "" } : {},
+            ...meetingId !== void 0 ? { meetingId, meetingTitle: meetingId ? s2.meetings.find((x) => x.id === meetingId)?.title || "" : "" } : {}
           });
         }
       }
-      return text((0, import_i18n23.t)("\u8FD9\u4E2A\u6211\u505A\u4E0D\u4E86\u3002\u73B0\u5728\u6211\u80FD\uFF1A{list}\u3002", { list: can_do() }));
+      return cannot();
     },
     /**
      * 统一会议助手改发言原文的「应用」（2.5.0）：只在终审之前（待指认 / 待确认）；每段照手动改发言的规则（R.editSegment：谁能改哪段、保留原文、
@@ -24822,18 +25482,18 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     "assist.transcript.apply": (c, p) => {
       const me = this.me(c);
       const edits = (Array.isArray(p.edits) ? p.edits : []).slice(0, TRANSCRIPT_MAX_EDITS).map((e) => ({ segmentId: str2(e?.segmentId, 100), text: String(e?.text ?? ""), reconfirm: optBool(e?.reconfirm) })).filter((e) => !!e.segmentId);
-      if (!edits.length) throw new Error((0, import_i18n23.t)("\u6CA1\u6709\u8981\u5E94\u7528\u7684\u4FEE\u6539"));
+      if (!edits.length) throw new Error((0, import_i18n24.t)("\u6CA1\u6709\u8981\u5E94\u7528\u7684\u4FEE\u6539"));
       const r = this.store.update((st) => {
         const mm = this.findMeeting(st, p.id);
         const pjs = this.meetingProjects(mm, st);
         this.assertMeetingWritable(mm, pjs);
-        if (!ASSIST_TRANSCRIPT_STATUSES.includes(mm.status)) throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u5DF2\u7ECF\u8FDB\u5165\u7EC8\u5BA1\uFF0C\u52A9\u624B\u4E0D\u80FD\u518D\u6539\u53D1\u8A00\u539F\u6587\uFF1B\u9700\u8981\u6539\u8BF7\u5728\u53D1\u8A00\u91CC\u624B\u52A8\u4FEE\u6539"));
+        if (!ASSIST_TRANSCRIPT_STATUSES.includes(mm.status)) throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u5DF2\u7ECF\u8FDB\u5165\u7EC8\u5BA1\uFF0C\u52A9\u624B\u4E0D\u80FD\u518D\u6539\u53D1\u8A00\u539F\u6587\uFF1B\u9700\u8981\u6539\u8BF7\u5728\u53D1\u8A00\u91CC\u624B\u52A8\u4FEE\u6539"));
         const again = [];
         for (const e of edits) {
           const out = editSegment(mm, me.id, e.segmentId, e.text, c.now, e.reconfirm);
           if (out.reconfirm) again.push(out.reconfirm);
         }
-        return { m: mm, again: [...new Set(again)], projectName: pjs.map((x) => x.name).join((0, import_i18n23.t)("\u3001")) };
+        return { m: mm, again: [...new Set(again)], projectName: pjs.map((x) => x.name).join((0, import_i18n24.t)("\u3001")) };
       });
       if (r.again.length) this.afterSpeakersSettled(r.m, r.again, r.projectName, c.now);
       this.changed("meeting", r.m.id);
@@ -24847,8 +25507,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       this.notify(taskOwners(t).map((to) => ({
         to,
         type: "objection_review",
-        title: o.kind === "change" ? (0, import_i18n23.t)("\u53D8\u66F4\u7533\u8BF7\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }) : (0, import_i18n23.t)("\u5F02\u8BAE\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }),
-        summary: (0, import_i18n23.t)("{p0}\uFF1A{p1}", { p0: this.nameOf(o.raisedBy), p1: o.reason }),
+        title: o.kind === "change" ? (0, import_i18n24.t)("\u53D8\u66F4\u7533\u8BF7\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }) : (0, import_i18n24.t)("\u5F02\u8BAE\u5F85\u590D\u6838\uFF1A{p0}", { p0: t.title }),
+        summary: (0, import_i18n24.t)("{p0}\uFF1A{p1}", { p0: this.nameOf(o.raisedBy), p1: o.reason }),
         link: { kind: "task", id: t.id }
       })), c.now);
       return t;
@@ -24860,9 +25520,9 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         result = reviewObjection(x, me, decision, String(p.note ?? ""), p.changes, c.now);
       });
       if (result === "adopted") {
-        this.notify([{ to: t.assigneeId, type: "plan_adjusted", title: (0, import_i18n23.t)("\u8C03\u6574\u540E\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: t.title }), summary: cardSummary.task(t), link: { kind: "task", id: t.id } }], c.now);
+        this.notify([{ to: t.assigneeId, type: "plan_adjusted", title: (0, import_i18n24.t)("\u8C03\u6574\u540E\u65B9\u6848\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: t.title }), summary: cardSummary.task(t), link: { kind: "task", id: t.id } }], c.now);
       } else if (result === "cancelled") {
-        this.notify([{ to: t.assigneeId, type: "arbitration_result", title: (0, import_i18n23.t)("\u4EFB\u52A1\u5DF2\u53D6\u6D88\uFF1A{p0}", { p0: t.title }), summary: str2(p.note, 200) || (0, import_i18n23.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u91C7\u7EB3\u4E86\u5F02\u8BAE\u5E76\u5220\u9664\u4E86\u8BE5\u4EFB\u52A1"), link: { kind: "task", id: t.id } }], c.now);
+        this.notify([{ to: t.assigneeId, type: "arbitration_result", title: (0, import_i18n24.t)("\u4EFB\u52A1\u5DF2\u53D6\u6D88\uFF1A{p0}", { p0: t.title }), summary: str2(p.note, 200) || (0, import_i18n24.t)("\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u91C7\u7EB3\u4E86\u5F02\u8BAE\u5E76\u5220\u9664\u4E86\u8BE5\u4EFB\u52A1"), link: { kind: "task", id: t.id } }], c.now);
       }
       return t;
     },
@@ -24870,7 +25530,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       let result = "accepted_reject";
       const decision = p.decision === "accept" ? "accept" : p.decision === "escalate" ? "escalate" : p.decision;
       const t = this.taskAction(c, p.id, (x, me, pj) => {
-        if (decision === "escalate" && !pj) throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u4E0D\u80FD\u63D0\u4EA4\u88C1\u51B3\uFF1A\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u5C31\u662F\u6700\u7EC8\u7ED3\u679C"));
+        if (decision === "escalate" && !pj) throw new Error((0, import_i18n24.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u4E0D\u80FD\u63D0\u4EA4\u88C1\u51B3\uFF1A\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u9A73\u56DE\u5C31\u662F\u6700\u7EC8\u7ED3\u679C"));
         result = replyObjection(x, me, decision, c.now);
       });
       if (result === "escalated") {
@@ -24878,8 +25538,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         this.notify([{
           to: project.ownerId,
           type: "arbitration",
-          title: (0, import_i18n23.t)("\u5F02\u8BAE\u5F85\u88C1\u51B3\uFF1A{p0}", { p0: t.title }),
-          summary: t.objection?.suggestedDue ? (0, import_i18n23.t)("{p0}\u4E0E{p1}\u5BF9\u622A\u6B62\u65E5\u6709\u5206\u6B67\uFF08{p2} / {p3}\uFF09", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)), p2: t.due, p3: t.objection.suggestedDue }) : (0, import_i18n23.t)("{p0}\u4E0E{p1}\u5BF9\u4EFB\u52A1\u6709\u5206\u6B67\uFF0C\u8BF7\u88C1\u51B3", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)) }),
+          title: (0, import_i18n24.t)("\u5F02\u8BAE\u5F85\u88C1\u51B3\uFF1A{p0}", { p0: t.title }),
+          summary: t.objection?.suggestedDue ? (0, import_i18n24.t)("{p0}\u4E0E{p1}\u5BF9\u622A\u6B62\u65E5\u6709\u5206\u6B67\uFF08{p2} / {p3}\uFF09", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)), p2: t.due, p3: t.objection.suggestedDue }) : (0, import_i18n24.t)("{p0}\u4E0E{p1}\u5BF9\u4EFB\u52A1\u6709\u5206\u6B67\uFF0C\u8BF7\u88C1\u51B3", { p0: this.nameOf(t.assigneeId), p1: this.namesOf(taskOwners(t)) }),
           link: { kind: "task", id: t.id }
         }], c.now);
       }
@@ -24889,14 +25549,14 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       let result = "kept";
       const decision = p.decision === "keep" ? "keep" : p.decision === "adjust" ? "adjust" : p.decision;
       const t = this.taskAction(c, p.id, (x, me, pj) => {
-        if (!pj) throw new Error((0, import_i18n23.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u6CA1\u6709\u88C1\u51B3\u73AF\u8282"));
+        if (!pj) throw new Error((0, import_i18n24.t)("\u8FD9\u4E2A\u4EFB\u52A1\u6CA1\u6709\u6302\u9879\u76EE\uFF0C\u6CA1\u6709\u88C1\u51B3\u73AF\u8282"));
         result = arbitrateObjection(x, me, pj.ownerId, decision, String(p.note ?? ""), p.changes, c.now);
       });
-      const summary = result === "cancelled" ? (0, import_i18n23.t)("\u88C1\u51B3\uFF1A\u5220\u9664\u8BE5\u4EFB\u52A1") : result === "adjusted" ? (0, import_i18n23.t)("\u88C1\u51B3\uFF1A\u6309\u5F02\u8BAE\u8C03\u6574\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n23.t)("\u88C1\u51B3\uFF1A\u7EF4\u6301\u539F\u65B9\u6848\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due });
+      const summary = result === "cancelled" ? (0, import_i18n24.t)("\u88C1\u51B3\uFF1A\u5220\u9664\u8BE5\u4EFB\u52A1") : result === "adjusted" ? (0, import_i18n24.t)("\u88C1\u51B3\uFF1A\u6309\u5F02\u8BAE\u8C03\u6574\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n24.t)("\u88C1\u51B3\uFF1A\u7EF4\u6301\u539F\u65B9\u6848\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due });
       this.notify([.../* @__PURE__ */ new Set([...taskOwners(t), t.assigneeId])].map((to) => ({
         to,
         type: "arbitration_result",
-        title: (0, import_i18n23.t)("\u88C1\u51B3\u7ED3\u679C\uFF1A{p0}", { p0: t.title }),
+        title: (0, import_i18n24.t)("\u88C1\u51B3\u7ED3\u679C\uFF1A{p0}", { p0: t.title }),
         summary,
         link: { kind: "task", id: t.id }
       })), c.now);
@@ -24904,7 +25564,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     // ── 组织与设置 ──
     "org.sync": async (c, p) => {
-      const me = this.requireAdmin(c, (0, import_i18n23.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
+      const me = this.requireAdmin(c, (0, import_i18n24.t)("\u540C\u6B65\u901A\u8BAF\u5F55"));
       const managed = p.source === "demo" ? null : this.managedWecom();
       if (managed) {
         await this.kickManagedWecom();
@@ -24912,13 +25572,13 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         if (mc) return { ...await this.syncOrgFromWecom(mc, me.id), needIdentity: this.needIdentityAfterSync(c) };
         const pulled = managed.dir ? await this.pullOrgFromCompany(me.id) : null;
         if (pulled) return { ...pulled, needIdentity: this.needIdentityAfterSync(c) };
-        throw new Error((0, import_i18n23.t)("\u4F01\u4E1A\u7BA1\u7406\u91CC\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF0C\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C"));
+        throw new Error((0, import_i18n24.t)("\u4F01\u4E1A\u7BA1\u7406\u91CC\u8FD8\u6CA1\u6709\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF0C\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C"));
       }
       const prev = this.s().org;
       const client = p.source === "demo" ? null : this.wecomClient();
       const why = client ? null : this.wecomUnavailable();
       if (why) throw new Error(unavailableWecomMessage(why));
-      if (!client && this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF1A\u5148\u586B\u4F01\u4E1A\u5FAE\u4FE1\u81EA\u5EFA\u5E94\u7528\uFF08CorpID\u3001AgentID\u3001Secret\uFF09\u518D\u540C\u6B65\uFF0C\u6216\u5BFC\u5165\u4F01\u4E1A\u5FAE\u4FE1\u5BFC\u51FA\u7684\u901A\u8BAF\u5F55\u8868\u683C"));
+      if (!client && this.orgAccount()) throw new Error((0, import_i18n24.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF1A\u5148\u586B\u4F01\u4E1A\u5FAE\u4FE1\u81EA\u5EFA\u5E94\u7528\uFF08CorpID\u3001AgentID\u3001Secret\uFF09\u518D\u540C\u6B65\uFF0C\u6216\u5BFC\u5165\u4F01\u4E1A\u5FAE\u4FE1\u5BFC\u51FA\u7684\u901A\u8BAF\u5F55\u8868\u683C"));
       if (client) return { ...await this.syncOrgFromWecom(client, me.id), needIdentity: this.needIdentityAfterSync(c) };
       const next = buildDemoOrg();
       const source = "demo";
@@ -24929,14 +25589,14 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     "org.import": (c, p) => {
-      const me = this.requireAdmin(c, (0, import_i18n23.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
+      const me = this.requireAdmin(c, (0, import_i18n24.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
       const locked = this.wecomLockedMessage();
       if (locked) throw new Error(locked);
       const path = String(p.path ?? "");
-      if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const wb = (0, import_spreadsheetRead.openSpreadsheetFile)(path);
       const ws = wb.Sheets[wb.SheetNames[0] || ""];
-      if (!ws) throw new Error((0, import_i18n23.t)("\u8868\u683C\u662F\u7A7A\u7684"));
+      if (!ws) throw new Error((0, import_i18n24.t)("\u8868\u683C\u662F\u7A7A\u7684"));
       const table = parseOrgTable((0, import_spreadsheetRead.readWorksheetData)(ws, { raw: false, defval: "" }).rows);
       const parsed = { ...table, ...this.keepIds(table) };
       const diff = this.ext.diffOrg(this.s().org, parsed);
@@ -24946,16 +25606,16 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     /** 给某人填群里 @ 用的手机号 / 企微账号（管理员）；空串 = 清掉 */
     "org.person.contact": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u4FEE\u6539\u4EBA\u5458\u7684\u624B\u673A\u53F7\u548C\u4F01\u5FAE\u8D26\u53F7"));
-      if (p.wecomUserId !== void 0 && this.wecomLockedMessage()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u4F01\u5FAE\u8D26\u53F7\u4EE5\u4F01\u4E1A\u7BA1\u7406\u7684\u901A\u8BAF\u5F55\u4E3A\u51C6\uFF0C\u4F1A\u8BAE\u91CC\u53EA\u80FD\u586B\u624B\u673A\u53F7"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u4FEE\u6539\u4EBA\u5458\u7684\u624B\u673A\u53F7\u548C\u4F01\u5FAE\u8D26\u53F7"));
+      if (p.wecomUserId !== void 0 && this.wecomLockedMessage()) throw new Error((0, import_i18n24.t)("\u5728\u7EC4\u7EC7\u91CC\u4F01\u5FAE\u8D26\u53F7\u4EE5\u4F01\u4E1A\u7BA1\u7406\u7684\u901A\u8BAF\u5F55\u4E3A\u51C6\uFF0C\u4F1A\u8BAE\u91CC\u53EA\u80FD\u586B\u624B\u673A\u53F7"));
       const personId = str2(p.personId);
-      requireActivePerson(this.s().org, personId, (0, import_i18n23.t)("\u4EBA\u5458"));
+      requireActivePerson(this.s().org, personId, (0, import_i18n24.t)("\u4EBA\u5458"));
       const mobileRaw = String(p.mobile ?? "").trim();
       const uidRaw = String(p.wecomUserId ?? "").trim();
       const mobile = normalizeMobile(mobileRaw);
       const uid = normalizeWecomUserId(uidRaw);
-      if (mobileRaw && !mobile) throw new Error((0, import_i18n23.t)("\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9"));
-      if (uidRaw && !uid) throw new Error((0, import_i18n23.t)("\u4F01\u5FAE\u8D26\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF1A\u53EA\u80FD\u6709\u5B57\u6BCD\u3001\u6570\u5B57\u548C\u4E0B\u5212\u7EBF\u3001\u70B9\u3001\u77ED\u6A2A\u7EBF"));
+      if (mobileRaw && !mobile) throw new Error((0, import_i18n24.t)("\u624B\u673A\u53F7\u683C\u5F0F\u4E0D\u5BF9"));
+      if (uidRaw && !uid) throw new Error((0, import_i18n24.t)("\u4F01\u5FAE\u8D26\u53F7\u683C\u5F0F\u4E0D\u5BF9\uFF1A\u53EA\u80FD\u6709\u5B57\u6BCD\u3001\u6570\u5B57\u548C\u4E0B\u5212\u7EBF\u3001\u70B9\u3001\u77ED\u6A2A\u7EBF"));
       const person = this.store.update((st) => {
         const x = st.org.people.find((y) => y.id === personId);
         if (p.mobile !== void 0) {
@@ -24978,7 +25638,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     "settings.get": () => this.s().settings,
     "settings.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u4FEE\u6539\u7CFB\u7EDF\u8BBE\u7F6E"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u4FEE\u6539\u7CFB\u7EDF\u8BBE\u7F6E"));
       const patch = p.patch && typeof p.patch === "object" ? p.patch : {};
       if (this.orgGoverned()) {
         const cur = this.s().settings;
@@ -24987,7 +25647,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
           return x.length === b.length && x.every((id) => b.includes(id));
         };
         if (patch.adminIds !== void 0 && !same(patch.adminIds, cur.adminIds) || patch.managerIds !== void 0 && !same(patch.managerIds, cur.managerIds ?? [])) {
-          throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\uFF0C\u7BA1\u7406\u5458\u548C\u7BA1\u7406\u5C42\u7531\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u51B3\u5B9A\uFF0C\u8BF7\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u6539"));
+          throw new Error((0, import_i18n24.t)("\u5728\u7EC4\u7EC7\u91CC\uFF0C\u7BA1\u7406\u5458\u548C\u7BA1\u7406\u5C42\u7531\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u5DE5\u4F5C\u53F0\u6743\u9650\u300D\u51B3\u5B9A\uFF0C\u8BF7\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u6539"));
         }
       }
       const settings = this.store.update((st) => {
@@ -24998,7 +25658,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       return settings;
     },
     "wecom.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1"));
       const locked = this.wecomLockedMessage();
       if (locked) throw new Error(locked);
       const corpId = str2(p.corpId, 100);
@@ -25006,9 +25666,9 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       const secret = String(p.secret ?? "").trim();
       const hasCardUrl = p.cardBaseUrl !== void 0;
       const cardBaseUrl = hasCardUrl ? str2(p.cardBaseUrl, 500) : "";
-      if (cardBaseUrl && !/^https?:\/\/[^\s]+$/i.test(cardBaseUrl)) throw new Error((0, import_i18n23.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
+      if (cardBaseUrl && !/^https?:\/\/[^\s]+$/i.test(cardBaseUrl)) throw new Error((0, import_i18n24.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
       if (secret) {
-        if (!this.ext.seal.can()) throw new Error((0, import_i18n23.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u4F01\u5FAE Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
+        if (!this.ext.seal.can()) throw new Error((0, import_i18n24.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u4F01\u5FAE Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
         this.store.writeSecret(this.ext.seal.seal(secret));
       }
       const clear = !corpId && !agentId;
@@ -25030,7 +25690,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     /** 群机器人：p.url 为空 = 移除；只认 qyapi.weixin.qq.com 的 webhook 地址（或只贴 key） */
     "wecom.webhook.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u914D\u7F6E\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
       const locked = this.wecomLockedMessage();
       if (locked) throw new Error(locked);
       const raw = String(p.url ?? "").trim();
@@ -25045,8 +25705,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         return wecom2;
       }
       const url = normalizeWebhookUrl(raw);
-      if (!url) throw new Error((0, import_i18n23.t)("\u4E0D\u662F\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684\u5730\u5740\uFF1A\u5E94\u5F62\u5982 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=\u2026"));
-      if (!this.ext.seal.can()) throw new Error((0, import_i18n23.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u7FA4\u673A\u5668\u4EBA\u5730\u5740\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
+      if (!url) throw new Error((0, import_i18n24.t)("\u4E0D\u662F\u4F01\u4E1A\u5FAE\u4FE1\u7FA4\u673A\u5668\u4EBA\u7684\u5730\u5740\uFF1A\u5E94\u5F62\u5982 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=\u2026"));
+      if (!this.ext.seal.can()) throw new Error((0, import_i18n24.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u7FA4\u673A\u5668\u4EBA\u5730\u5740\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
       this.store.writeWebhook(this.ext.seal.seal(url));
       const wecom = this.store.update((st) => {
         st.settings.wecom.hasWebhook = true;
@@ -25058,25 +25718,25 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     /** 企业微信智能机器人（2.2.0）：管理员、电脑端；Secret 永远不回给界面 */
     "wecom.bot.status": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u4F01\u4E1A\u5FAE\u4FE1\u667A\u80FD\u673A\u5668\u4EBA"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u67E5\u770B\u4F01\u4E1A\u5FAE\u4FE1\u667A\u80FD\u673A\u5668\u4EBA"));
       return this.botState();
     },
     /** 保存智能机器人：secret 不填 = 沿用已保存的；botId 清空 = 移除；改完按新配置连接 / 重连 / 断开 */
     "wecom.bot.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u667A\u80FD\u673A\u5668\u4EBA"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1\u667A\u80FD\u673A\u5668\u4EBA"));
       const botId = str2(p.botId, 200);
       const secret = String(p.secret ?? "").trim().slice(0, 500);
       const enabled = p.enabled === true;
       if (!botId) {
-        if (enabled) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u586B\u5199\u673A\u5668\u4EBA\u7684 Bot ID \u548C Secret"));
+        if (enabled) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u586B\u5199\u673A\u5668\u4EBA\u7684 Bot ID \u548C Secret"));
         this.store.writeBotSecret(null);
         this.store.update((st) => {
           delete st.wecomBot;
         });
       } else {
-        if (enabled && !secret && !this.store.readBotSecret()) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u586B\u5199\u673A\u5668\u4EBA\u7684 Bot ID \u548C Secret"));
+        if (enabled && !secret && !this.store.readBotSecret()) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u586B\u5199\u673A\u5668\u4EBA\u7684 Bot ID \u548C Secret"));
         if (secret) {
-          if (!this.ext.seal.can()) throw new Error((0, import_i18n23.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u673A\u5668\u4EBA Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
+          if (!this.ext.seal.can()) throw new Error((0, import_i18n24.t)("\u672C\u673A\u65E0\u6CD5\u5B89\u5168\u4FDD\u5B58\u673A\u5668\u4EBA Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09"));
           this.store.writeBotSecret(this.ext.seal.seal(secret));
         }
         this.store.update((st) => {
@@ -25088,16 +25748,16 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       return this.botState();
     },
     "wecom.webhook.test": async (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u6D4B\u8BD5\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u6D4B\u8BD5\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
       const url = this.webhookUrl();
-      if (!url) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u586B\u5199\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"));
+      if (!url) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u586B\u5199\u7FA4\u673A\u5668\u4EBA\u7684 Webhook \u5730\u5740"));
       return this.ext.createWebhook(url).test();
     },
     // ── 会议转写方式：本机模型（推荐，录音不出电脑）/ App 的 AI 服务 / 自己填的在线语音识别接口 ──
     "asr.mode.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u4FEE\u6539\u4F1A\u8BAE\u8F6C\u5199\u65B9\u5F0F"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u4FEE\u6539\u4F1A\u8BAE\u8F6C\u5199\u65B9\u5F0F"));
       const mode = p.mode === "cloud" ? "cloud" : p.mode === "agent" ? "agent" : "local";
-      if (mode === "cloud" && !this.cloudAsrConfig()) throw new Error((0, import_i18n23.t)("\u5728\u7EBF\u63A5\u53E3\u8FD8\u6CA1\u586B\u5B8C\u6574\uFF08\u5730\u5740\u3001\u6A21\u578B\u3001API Key\uFF09\uFF0C\u8BF7\u5148\u4FDD\u5B58\u5728\u7EBF\u63A5\u53E3"));
+      if (mode === "cloud" && !this.cloudAsrConfig()) throw new Error((0, import_i18n24.t)("\u5728\u7EBF\u63A5\u53E3\u8FD8\u6CA1\u586B\u5B8C\u6574\uFF08\u5730\u5740\u3001\u6A21\u578B\u3001API Key\uFF09\uFF0C\u8BF7\u5148\u4FDD\u5B58\u5728\u7EBF\u63A5\u53E3"));
       const localModel = ["firered", "sensevoice", "whisper"].includes(p.localModel) ? p.localModel : "auto";
       this.store.update((st) => {
         st.settings.ai.asr = mode;
@@ -25107,7 +25767,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       return this.asrSettingsView();
     },
     "asr.cloud.save": (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u914D\u7F6E\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
       if (p.clear === true) {
         this.store.writeCloudAsrKey(null);
         this.store.update((st) => {
@@ -25119,17 +25779,17 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       }
       const provider = cloudAsrPreset(str2(p.provider)).id;
       const baseUrl = normalizeBaseUrl(str2(p.baseUrl, 500) || cloudAsrPreset(provider).baseUrl);
-      if (!baseUrl) throw new Error((0, import_i18n23.t)("\u5728\u7EBF\u63A5\u53E3\u5730\u5740\u4E0D\u5BF9\uFF0C\u8BF7\u586B http:// \u6216 https:// \u5F00\u5934\u7684\u5730\u5740"));
+      if (!baseUrl) throw new Error((0, import_i18n24.t)("\u5728\u7EBF\u63A5\u53E3\u5730\u5740\u4E0D\u5BF9\uFF0C\u8BF7\u586B http:// \u6216 https:// \u5F00\u5934\u7684\u5730\u5740"));
       const model = str2(p.model, 200);
-      if (!model) throw new Error((0, import_i18n23.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D"));
+      if (!model) throw new Error((0, import_i18n24.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684\u6A21\u578B\u540D"));
       const apiKey = str2(p.apiKey, 500);
       if (!apiKey) this.assertSavedKeyHost(baseUrl);
       if (apiKey) {
-        if (!this.ext.seal.can()) throw new Error((0, import_i18n23.t)("\u8FD9\u53F0\u7535\u8111\u7684\u7CFB\u7EDF\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0CAPI Key \u6CA1\u6CD5\u5B89\u5168\u4FDD\u5B58"));
+        if (!this.ext.seal.can()) throw new Error((0, import_i18n24.t)("\u8FD9\u53F0\u7535\u8111\u7684\u7CFB\u7EDF\u52A0\u5BC6\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0CAPI Key \u6CA1\u6CD5\u5B89\u5168\u4FDD\u5B58"));
         this.store.writeCloudAsrKey(this.ext.seal.seal(apiKey));
       }
       const hasKey = !!this.store.readCloudAsrKey();
-      if (!hasKey) throw new Error((0, import_i18n23.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key"));
+      if (!hasKey) throw new Error((0, import_i18n24.t)("\u8BF7\u586B\u5199\u5728\u7EBF\u63A5\u53E3\u7684 API Key"));
       this.store.update((st) => {
         st.settings.ai.cloudAsr = { provider, baseUrl, model, hasKey };
       });
@@ -25138,7 +25798,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     /** 用 1 秒静音试一下地址 / Key / 模型对不对（没填的项用已保存的） */
     "asr.cloud.test": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u6D4B\u8BD5\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u6D4B\u8BD5\u5728\u7EBF\u8BED\u97F3\u8BC6\u522B\u63A5\u53E3"));
       const saved = this.cloudAsrConfig();
       const provider = cloudAsrPreset(str2(p.provider) || saved?.provider).id;
       const cfg = {
@@ -25150,37 +25810,37 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       if (!str2(p.apiKey, 500)) this.assertSavedKeyHost(cfg.baseUrl);
       const t0 = Date.now();
       const r = await this.ext.cloudTranscribe(cfg, silenceWav(1.2));
-      return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, error: r.error || (0, import_i18n23.t)("\u8FDE\u63A5\u5931\u8D25") };
+      return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, error: r.error || (0, import_i18n24.t)("\u8FDE\u63A5\u5931\u8D25") };
     },
     "asr.cloud.reveal": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u5728\u7EBF\u63A5\u53E3 API Key"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u67E5\u770B\u5728\u7EBF\u63A5\u53E3 API Key"));
       const sealed = this.store.readCloudAsrKey();
       if (!sealed) return { apiKey: "" };
       try {
         return { apiKey: this.ext.seal.unseal(sealed) || "" };
       } catch {
-        throw new Error((0, import_i18n23.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 API Key\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
+        throw new Error((0, import_i18n24.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 API Key\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       }
     },
     /** 管理员在本机查看已保存的企微 Secret（只在电脑端；手机页调不了） */
     "wecom.secret.reveal": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
       if (this.managedWecom() || this.s().settings.wecom.managed) throw new Error(managedWecomMessage());
       const why = this.wecomUnavailable();
       if (why) throw new Error(unavailableWecomMessage(why));
-      if (c.origin === "pc" && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B\u53EF\u4EE5\u67E5\u770B\u5DF2\u4FDD\u5B58\u7684 Secret\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
+      if (c.origin === "pc" && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error((0, import_i18n24.t)("\u53EA\u6709\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B\u53EF\u4EE5\u67E5\u770B\u5DF2\u4FDD\u5B58\u7684 Secret\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       const sealed = this.store.readSecret();
       if (!sealed) return { secret: "" };
       try {
         return { secret: this.ext.seal.unseal(sealed) || "" };
       } catch {
-        throw new Error((0, import_i18n23.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
+        throw new Error((0, import_i18n24.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684 Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       }
     },
     "wecom.test": async (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u6D4B\u8BD5\u4F01\u4E1A\u5FAE\u4FE1\u8FDE\u63A5"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u6D4B\u8BD5\u4F01\u4E1A\u5FAE\u4FE1\u8FDE\u63A5"));
       const client = this.wecomClient();
-      if (!client) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u586B\u5199\u4F01\u4E1A\u5FAE\u4FE1\u7684 CorpID\u3001AgentID \u548C Secret"));
+      if (!client) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u586B\u5199\u4F01\u4E1A\u5FAE\u4FE1\u7684 CorpID\u3001AgentID \u548C Secret"));
       return client.test();
     },
     /** 「企业可信 IP」该填什么：转发服务器的固定 IP（引导和消息推送页显示给管理员复制）。只是一个公开的地址，不含任何企业信息 */
@@ -25197,14 +25857,14 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         speaker2 = !!(await this.ext.checkRuntime()).speaker2;
       } catch {
       }
-      const s = this.s();
-      const people = this.isAdmin(me.id) ? [...s.org.people.filter((x) => !x.left), ...s.org.people.filter((x) => x.left && s.voiceprints.some((v) => v.personId === x.id))] : [me];
-      const nameOf = (id) => id ? s.org.people.find((x) => x.id === id)?.name || (0, import_i18n23.t)("\u672A\u77E5\u4EBA\u5458") : "";
+      const s2 = this.s();
+      const people = this.isAdmin(me.id) ? [...s2.org.people.filter((x) => !x.left), ...s2.org.people.filter((x) => x.left && s2.voiceprints.some((v) => v.personId === x.id))] : [me];
+      const nameOf = (id) => id ? s2.org.people.find((x) => x.id === id)?.name || (0, import_i18n24.t)("\u672A\u77E5\u4EBA\u5458") : "";
       return people.map((person) => {
-        const v = s.voiceprints.find((x) => x.personId === person.id);
+        const v = s2.voiceprints.find((x) => x.personId === person.id);
         return {
           person,
-          deptName: deptName(s.org, person.deptId),
+          deptName: deptName(s2.org, person.deptId),
           status: v ? "collected" : "missing",
           ...person.left ? { left: true } : {},
           ...v ? {
@@ -25220,7 +25880,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
             newModel: !!(v.vector2 && v.vector2.length),
             autoLearn: !!v.autoLearn,
             extraCount: (v.extra || []).length,
-            samples: (v.extra || []).map((x) => ({ meetingId: x.meetingId, meetingTitle: s.meetings.find((mm) => mm.id === x.meetingId)?.title || "", at: x.at, seconds: x.seconds })),
+            samples: (v.extra || []).map((x) => ({ meetingId: x.meetingId, meetingTitle: s2.meetings.find((mm) => mm.id === x.meetingId)?.title || "", at: x.at, seconds: x.seconds })),
             // 本机装了更准的 ERes2NetV2，但这份声纹是旧模型采的：建议本人重录一次（不然整场会议只能用旧模型认人）
             needsUpdate: speaker2 && !(v.vector2 && v.vector2.length)
           } : {}
@@ -25230,21 +25890,21 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     "voiceprint.enroll": async (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u80FD\u91C7\u96C6\u672C\u4EBA\u7684\u58F0\u7EB9"));
-      requireActivePerson(this.s().org, personId, (0, import_i18n23.t)("\u4EBA\u5458"));
-      if (p.consent !== true) throw new Error((0, import_i18n23.t)("\u91C7\u96C6\u58F0\u7EB9\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n24.t)("\u53EA\u80FD\u91C7\u96C6\u672C\u4EBA\u7684\u58F0\u7EB9"));
+      requireActivePerson(this.s().org, personId, (0, import_i18n24.t)("\u4EBA\u5458"));
+      if (p.consent !== true) throw new Error((0, import_i18n24.t)("\u91C7\u96C6\u58F0\u7EB9\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F"));
       const path = String(p.path ?? "");
-      if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n23.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n24.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const fromUpload = MeetingMgmtStore.isInside(this.store.uploadsDir(), path);
-      if (c.origin === "mobile" && !fromUpload) throw new Error((0, import_i18n23.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
+      if (c.origin === "mobile" && !fromUpload) throw new Error((0, import_i18n24.t)("\u5F55\u97F3\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
       try {
         const r = await this.ext.enrollVoiceprint(path);
-        if (!r.ok) throw new Error(r.reason || (0, import_i18n23.t)("\u5F55\u97F3\u8D28\u91CF\u4E0D\u5408\u683C\uFF0C\u8BF7\u91CD\u5F55"));
+        if (!r.ok) throw new Error(r.reason || (0, import_i18n24.t)("\u5F55\u97F3\u8D28\u91CF\u4E0D\u5408\u683C\uFF0C\u8BF7\u91CD\u5F55"));
         const now = this.nowFn();
         this.store.update((st) => {
           const clash = enrollConflict({ vector: r.vector, vector2: r.vector2 }, st.voiceprints.filter((v) => v.personId !== personId));
           if (clash) {
-            throw new Error((0, import_i18n23.t)("\u8FD9\u6BB5\u5F55\u97F3\u548C{p0}\u5DF2\u6709\u7684\u58F0\u7EB9\u51E0\u4E4E\u4E00\u6837\uFF08\u76F8\u4F3C\u5EA6 {p1}\uFF09\uFF0C\u5F88\u53EF\u80FD\u5F55\u6210\u4E86\u522B\u4EBA\u7684\u58F0\u97F3\u3002\u8BF7\u786E\u8BA4\u662F{p2}\u672C\u4EBA\u5728\u8BF4\u8BDD\u540E\u91CD\u5F55", {
+            throw new Error((0, import_i18n24.t)("\u8FD9\u6BB5\u5F55\u97F3\u548C{p0}\u5DF2\u6709\u7684\u58F0\u7EB9\u51E0\u4E4E\u4E00\u6837\uFF08\u76F8\u4F3C\u5EA6 {p1}\uFF09\uFF0C\u5F88\u53EF\u80FD\u5F55\u6210\u4E86\u522B\u4EBA\u7684\u58F0\u97F3\u3002\u8BF7\u786E\u8BA4\u662F{p2}\u672C\u4EBA\u5728\u8BF4\u8BDD\u540E\u91CD\u5F55", {
               p0: personName(st.org, clash.personId),
               p1: clash.score.toFixed(2),
               p2: personName(st.org, personId)
@@ -25282,7 +25942,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 电脑上现场录的声纹（配置引导 / 声纹库里「现场录音」）：录音数据落到上传目录，提完声纹即删 */
     "voiceprint.enrollData": async (c, p) => {
       const data = String(p.data ?? "");
-      if (!data || data.length > 8 * 1024 * 1024) throw new Error((0, import_i18n23.t)("\u5F55\u97F3\u6570\u636E\u65E0\u6548\uFF0C\u8BF7\u91CD\u5F55"));
+      if (!data || data.length > 8 * 1024 * 1024) throw new Error((0, import_i18n24.t)("\u5F55\u97F3\u6570\u636E\u65E0\u6548\uFF0C\u8BF7\u91CD\u5F55"));
       const ext = /^(webm|ogg|wav|m4a|mp4)$/.test(String(p.ext ?? "")) ? String(p.ext) : "webm";
       const path = (0, import_node_path6.join)(this.store.uploadsDir(), `pc-voice-${(0, import_node_crypto7.randomBytes)(6).toString("hex")}.${ext}`);
       (0, import_node_fs6.writeFileSync)(path, Buffer.from(data, "base64"));
@@ -25298,7 +25958,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     "voiceprint.delete": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u80FD\u64A4\u56DE\u672C\u4EBA\u7684\u58F0\u7EB9\u6388\u6743"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n24.t)("\u53EA\u80FD\u64A4\u56DE\u672C\u4EBA\u7684\u58F0\u7EB9\u6388\u6743"));
       this.store.update((st) => {
         st.voiceprints = st.voiceprints.filter((v) => v.personId !== personId);
       });
@@ -25307,12 +25967,12 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     "voiceprint.link": (c) => {
       const me = this.me(c);
-      if (!this.linkBase()) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
-      const s = this.s();
-      const people = this.isAdmin(me.id) ? s.org.people.filter((x) => !x.left) : [me];
+      if (!this.linkBase()) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
+      const s2 = this.s();
+      const people = this.isAdmin(me.id) ? s2.org.people.filter((x) => !x.left) : [me];
       return {
         url: this.personUrl(me.id, { page: "voiceprint" }),
-        links: people.map((x) => ({ personId: x.id, name: x.name, deptName: deptName(s.org, x.deptId), url: this.personUrl(x.id, { page: "voiceprint" }) }))
+        links: people.map((x) => ({ personId: x.id, name: x.name, deptName: deptName(s2.org, x.deptId), url: this.personUrl(x.id, { page: "voiceprint" }) }))
       };
     },
     /**
@@ -25321,49 +25981,49 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
      * 群机器人：一条群消息 @ 这些人；自建应用：每人一张带本人令牌的卡片。
      */
     "voiceprint.send": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u63A8\u9001\u58F0\u7EB9\u91C7\u96C6"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u63A8\u9001\u58F0\u7EB9\u91C7\u96C6"));
       const ch = this.pushChannel();
-      if (!ch) throw new Error((0, import_i18n23.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA"));
-      if (!this.linkBase()) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
-      const s = this.s();
+      if (!ch) throw new Error((0, import_i18n24.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE\u81EA\u5EFA\u5E94\u7528\u6216\u7FA4\u673A\u5668\u4EBA"));
+      if (!this.linkBase()) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
+      const s2 = this.s();
       const picked = strArr(p.personIds).slice(0, 2e3);
-      const t = voiceprintSendTargets(s.org.people, s.voiceprints, picked);
-      if (t.mode === "missing" && !t.people.length) return { sent: 0, failed: [], skipped: s.org.people.filter((x) => !x.left).length };
-      if (!t.people.length) throw new Error((0, import_i18n23.t)("\u6240\u9009\u7684\u4EBA\u90FD\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C"));
+      const t = voiceprintSendTargets(s2.org.people, s2.voiceprints, picked);
+      if (t.mode === "missing" && !t.people.length) return { sent: 0, failed: [], skipped: s2.org.people.filter((x) => !x.left).length };
+      if (!t.people.length) throw new Error((0, import_i18n24.t)("\u6240\u9009\u7684\u4EBA\u90FD\u4E0D\u5728\u7EC4\u7EC7\u91CC\u6216\u5DF2\u79BB\u804C"));
       const todo = t.people;
       if (ch === "webhook") {
         const r = await this.ext.createWebhook(this.webhookUrl()).send(buildGroupMessage({
-          label: (0, import_i18n23.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
-          title: t.mode === "missing" ? (0, import_i18n23.t)("\u8BF7\u8FD8\u6CA1\u91C7\u96C6\u58F0\u7EB9\u7684\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3") : t.recollect.length ? (0, import_i18n23.t)("\u8BF7\u4EE5\u4E0B\u540C\u4E8B\u5F55\uFF08\u6216\u91CD\u65B0\u5F55\uFF09\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3") : (0, import_i18n23.t)("\u8BF7\u4EE5\u4E0B\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3"),
-          summary: (0, import_i18n23.t)("\u7528\u4E8E\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F\u3002\u6CA1\u6253\u5F00\u8FC7\u4E2A\u4EBA\u4E13\u5C5E\u94FE\u63A5\u7684\u540C\u4E8B\uFF0C\u8BF7\u5148\u627E\u7BA1\u7406\u5458\u8981\u4E00\u6B21\u94FE\u63A5\u3002"),
+          label: (0, import_i18n24.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
+          title: t.mode === "missing" ? (0, import_i18n24.t)("\u8BF7\u8FD8\u6CA1\u91C7\u96C6\u58F0\u7EB9\u7684\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3") : t.recollect.length ? (0, import_i18n24.t)("\u8BF7\u4EE5\u4E0B\u540C\u4E8B\u5F55\uFF08\u6216\u91CD\u65B0\u5F55\uFF09\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3") : (0, import_i18n24.t)("\u8BF7\u4EE5\u4E0B\u540C\u4E8B\u5F55\u4E00\u6BB5 10~15 \u79D2\u7684\u58F0\u97F3"),
+          summary: (0, import_i18n24.t)("\u7528\u4E8E\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u9700\u8981\u672C\u4EBA\u6388\u6743\u540C\u610F\u3002\u6CA1\u6253\u5F00\u8FC7\u4E2A\u4EBA\u4E13\u5C5E\u94FE\u63A5\u7684\u540C\u4E8B\uFF0C\u8BF7\u5148\u627E\u7BA1\u7406\u5458\u8981\u4E00\u6B21\u94FE\u63A5\u3002"),
           mentions: todo.map((x) => this.mentionOf(x, x.name)),
           url: buildGroupUrl(this.linkBase(), null, "voiceprint"),
-          buttonText: (0, import_i18n23.t)("\u53BB\u91C7\u96C6"),
+          buttonText: (0, import_i18n24.t)("\u53BB\u91C7\u96C6"),
           lanOnly: this.lanOnly()
-        })).catch((e) => ({ ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25")) }));
-        return r.ok ? { sent: todo.length, failed: [], group: true, recollect: t.recollect.length } : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25") })), group: true, recollect: t.recollect.length };
+        })).catch((e) => ({ ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25")) }));
+        return r.ok ? { sent: todo.length, failed: [], group: true, recollect: t.recollect.length } : { sent: 0, failed: todo.map((x) => ({ personId: x.id, error: r.error || (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25") })), group: true, recollect: t.recollect.length };
       }
       const client = this.wecomClient();
-      if (!client) throw new Error((0, import_i18n23.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE"));
+      if (!client) throw new Error((0, import_i18n24.t)("\u672A\u8FDE\u63A5\u4F01\u4E1A\u5FAE\u4FE1\uFF0C\u8BF7\u5148\u5728\u8BBE\u7F6E\u91CC\u914D\u7F6E\u4F01\u5FAE"));
       let sent = 0;
       const failed = [];
       const again = new Set(t.recollect);
       for (const person of todo) {
         const redo = again.has(person.id);
         const r = await client.sendCard([person.wecomUserId || person.id], {
-          title: redo ? (0, import_i18n23.t)("\u58F0\u7EB9\u91CD\u65B0\u91C7\u96C6\u9080\u8BF7") : (0, import_i18n23.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
-          description: (redo ? (0, import_i18n23.t)("\u8BF7\u91CD\u65B0\u5F55 10~15 \u79D2\u58F0\u97F3\u66F4\u65B0\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BA9\u4F1A\u8BAE\u7EAA\u8981\u66F4\u51C6\u786E\u5730\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002") : (0, import_i18n23.t)("\u4E3A\u4E86\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5F55 10~15 \u79D2\u58F0\u97F3\u5B8C\u6210\u58F0\u7EB9\u91C7\u96C6\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002")) + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ""),
+          title: redo ? (0, import_i18n24.t)("\u58F0\u7EB9\u91CD\u65B0\u91C7\u96C6\u9080\u8BF7") : (0, import_i18n24.t)("\u58F0\u7EB9\u91C7\u96C6\u9080\u8BF7"),
+          description: (redo ? (0, import_i18n24.t)("\u8BF7\u91CD\u65B0\u5F55 10~15 \u79D2\u58F0\u97F3\u66F4\u65B0\u4F60\u7684\u58F0\u7EB9\uFF0C\u8BA9\u4F1A\u8BAE\u7EAA\u8981\u66F4\u51C6\u786E\u5730\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002") : (0, import_i18n24.t)("\u4E3A\u4E86\u5728\u4F1A\u8BAE\u7EAA\u8981\u91CC\u81EA\u52A8\u8BC6\u522B\u4F60\u7684\u53D1\u8A00\uFF0C\u8BF7\u5F55 10~15 \u79D2\u58F0\u97F3\u5B8C\u6210\u58F0\u7EB9\u91C7\u96C6\uFF08\u9700\u672C\u4EBA\u6388\u6743\u540C\u610F\uFF09\u3002")) + (this.lanOnly() ? `<div class="gray">${lanLinkNote()}</div>` : ""),
           url: this.personUrl(person.id, { page: "voiceprint" }),
-          btntxt: (0, import_i18n23.t)("\u53BB\u91C7\u96C6")
-        }).catch((e) => ({ ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25")) }));
+          btntxt: (0, import_i18n24.t)("\u53BB\u91C7\u96C6")
+        }).catch((e) => ({ ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25")) }));
         if (r.ok) sent += 1;
-        else failed.push({ personId: person.id, error: r.error || (0, import_i18n23.t)("\u53D1\u9001\u5931\u8D25") });
+        else failed.push({ personId: person.id, error: r.error || (0, import_i18n24.t)("\u53D1\u9001\u5931\u8D25") });
       }
       return { sent, failed, recollect: t.recollect.length };
     },
     // ── 手机页 ──
     "mobile.start": async (c, p) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1"));
       await this.startMobile(Number(p.port) > 0 ? Number(p.port) : void 0);
       this.store.update((st) => {
         st.mobileOn = true;
@@ -25371,7 +26031,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       return this.mobileStatus();
     },
     "mobile.stop": async (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u5173\u95ED\u624B\u673A\u9875\u670D\u52A1"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u5173\u95ED\u624B\u673A\u9875\u670D\u52A1"));
       this.store.update((st) => {
         st.mobileOn = false;
       });
@@ -25387,15 +26047,15 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     "mobile.link": (c, p) => {
       const me = this.me(c);
       const personId = str2(p.personId) || me.id;
-      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n23.t)("\u53EA\u80FD\u67E5\u770B\u672C\u4EBA\u7684\u4E13\u5C5E\u94FE\u63A5"));
-      requireActivePerson(this.s().org, personId, (0, import_i18n23.t)("\u4EBA\u5458"));
-      if (!this.linkBase()) throw new Error((0, import_i18n23.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
+      if (personId !== me.id && !this.isAdmin(me.id)) throw new Error((0, import_i18n24.t)("\u53EA\u80FD\u67E5\u770B\u672C\u4EBA\u7684\u4E13\u5C5E\u94FE\u63A5"));
+      requireActivePerson(this.s().org, personId, (0, import_i18n24.t)("\u4EBA\u5458"));
+      if (!this.linkBase()) throw new Error((0, import_i18n24.t)("\u8BF7\u5148\u5F00\u542F\u624B\u673A\u9875\u670D\u52A1\uFF08\u6216\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u5361\u7247\u5730\u5740\uFF09"));
       return { url: this.personUrl(personId, void 0, p.reset === true) };
     },
     // ── 演示数据 ──
     "demo.load": (c, p) => {
-      if (this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u4E0D\u80FD\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
-      if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n23.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
+      if (this.orgAccount()) throw new Error((0, import_i18n24.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF0C\u4E0D\u80FD\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
+      if (this.hasActiveAdmin()) this.requireAdmin(c, (0, import_i18n24.t)("\u8F7D\u5165\u6F14\u793A\u6570\u636E"));
       const real = this.realDataSummary();
       if (real && p.replace !== true) return { ok: false, needConfirm: real };
       this.abortAllJobs();
@@ -25404,7 +26064,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       return { ok: true };
     },
     "demo.clear": (c) => {
-      this.requireAdmin(c, (0, import_i18n23.t)("\u6E05\u7A7A\u6F14\u793A\u6570\u636E"));
+      this.requireAdmin(c, (0, import_i18n24.t)("\u6E05\u7A7A\u6F14\u793A\u6570\u636E"));
       this.abortAllJobs();
       const ids = this.s().meetings.map((m) => m.id);
       this.store.update((st) => {
@@ -25431,9 +26091,9 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
   };
   // ─── 动作实现 ───────────────────────────────────────────────────────
   /** 会议搜索匹配的文字：标题、项目名、主持人和参会人姓名 */
-  meetingSearchText(m, s) {
-    const names = [m.hostId, ...m.attendeeIds].map((id) => s.org.people.find((x) => x.id === id)?.name || "");
-    return [m.title, projectNames(meetingProjectIds(m), s.projects), ...names].join("\n").toLowerCase();
+  meetingSearchText(m, s2) {
+    const names = [m.hostId, ...m.attendeeIds].map((id) => s2.org.people.find((x) => x.id === id)?.name || "");
+    return [m.title, projectNames(meetingProjectIds(m), s2.projects), ...names].join("\n").toLowerCase();
   }
   /** 在线语音识别接口的完整配置（Key 解密，只在主进程里用）；没配齐为 null */
   /**
@@ -25450,7 +26110,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         return "";
       }
     };
-    if (host(saved.baseUrl) !== host(baseUrl)) throw new Error((0, import_i18n23.t)("\u5728\u7EBF\u63A5\u53E3\u7684\u5730\u5740\u6362\u4E86\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199 API Key\uFF08\u5DF2\u4FDD\u5B58\u7684 Key \u53EA\u53D1\u7ED9\u539F\u6765\u7684\u5730\u5740\uFF09"));
+    if (host(saved.baseUrl) !== host(baseUrl)) throw new Error((0, import_i18n24.t)("\u5728\u7EBF\u63A5\u53E3\u7684\u5730\u5740\u6362\u4E86\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199 API Key\uFF08\u5DF2\u4FDD\u5B58\u7684 Key \u53EA\u53D1\u7ED9\u539F\u6765\u7684\u5730\u5740\uFF09"));
   }
   cloudAsrConfig() {
     const c = this.s().settings.ai.cloudAsr;
@@ -25502,7 +26162,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       if (this.stopped) {
         await handle.stop().catch(() => {
         });
-        throw new Error((0, import_i18n23.t)("\u5DE5\u4F5C\u53F0\u5DF2\u505C\u6B62"));
+        throw new Error((0, import_i18n24.t)("\u5DE5\u4F5C\u53F0\u5DF2\u505C\u6B62"));
       }
       this.mobile = handle;
       this.startServe();
@@ -25534,13 +26194,567 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     const mine = new Set(m.speakers.filter((sp) => sp.personId === meId).map((sp) => sp.label));
     return all.filter((_, k) => mine.has(m.segments[k].speakerLabel));
   }
+  // ─── 2.13.0 助手办事：建任务 / 会议 / 项目；按名字办这个人能处理的任务 / 会议 / 项目 ─────────────
+  //
+  // 用户 2026-12-16：「创建一个新任务给刘延泽去吃饭」被回成「我无法创建任务」——「但是应该是能做的，你改一下」。
+  // 助手只出确认卡（kind:'action'），卡片上能改每一项；点了才走原来的动作（task.create / meeting.create / task.assign …），
+  // 权限一律由原来的动作判，这里只按同一套判断挑候选、算默认值。签核类（终审、审核进度、处理异议）仍只对正在看的那一项。
+  /** 这个人现在能让助手办的事和候选对象：正在看的、名字出现在话里的排前面，每类最多 ASSIST_CANDIDATES 个 */
+  assistActionScope(meId, message, focus, now) {
+    const s2 = this.s();
+    const said = message.replace(/\s+/g, "");
+    const named = (n) => {
+      const x = n.replace(/\s+/g, "");
+      return Array.from(x).length >= 2 && said.includes(x) ? 1 : 0;
+    };
+    const top = (list, name, focused, rank) => list.sort((a, b) => Number(focused(b)) - Number(focused(a)) || named(name(b)) - named(name(a)) || rank(b) - rank(a)).slice(0, ASSIST_CANDIDATES);
+    const tasks = top(
+      s2.tasks.filter((t) => !isTaskClosed(t) && this.canSeeTask(meId, t)).map((t) => ({ t, can: this.taskCan(meId, t, taskProject(t, s2.projects)) })).filter((x) => x.can.accept || x.can.progress || x.can.complete || x.can.assign || x.can.setStart || x.can.change || x.can.object),
+      (x) => x.t.title,
+      (x) => x.t.id === focus.task?.id,
+      (x) => x.t.createdAt
+    );
+    const meetings = top(
+      s2.meetings.flatMap((m) => {
+        const ps = this.meetingProjects(m, s2);
+        if (!this.canSeeMeeting(meId, m, ps)) return [];
+        let writable = true;
+        try {
+          this.assertMeetingWritable(m, ps);
+        } catch {
+          writable = false;
+        }
+        const x = { m, del: this.canDeleteMeeting(meId, m, ps), retry: writable && m.status === "failed" && m.hostId === meId && m.files.length > 0 };
+        return x.del || x.retry ? [x] : [];
+      }),
+      (x) => x.m.title,
+      (x) => x.m.id === focus.meeting?.id,
+      (x) => x.m.time
+    );
+    const projects = top(
+      s2.projects.filter((p) => this.canSeeProject(meId, p)).map((p) => ({
+        p,
+        // 和项目页「编辑成员」同一个判断：项目负责人，没归档（结项中也能改）
+        members: p.ownerId === meId && p.status !== "archived",
+        close: p.ownerId === meId && p.status === "active",
+        // 和 project.report.generate 同一个判断：项目负责人，或组织数据范围看得全这个项目的管理员
+        report: p.status !== "archived" && (p.ownerId === meId || this.isAdmin(meId) && this.projectFullyVisible(meId, p))
+      })).filter((x) => x.members || x.close || x.report),
+      (x) => x.p.name,
+      (x) => x.p.id === focus.project?.id,
+      (x) => x.p.createdAt
+    );
+    const tk = /* @__PURE__ */ new Map();
+    tasks.forEach((x, k) => tk.set(`TK${k + 1}`, x));
+    const mg = /* @__PURE__ */ new Map();
+    meetings.forEach((x, k) => mg.set(`MG${k + 1}`, x));
+    const pj = /* @__PURE__ */ new Map();
+    projects.forEach((x, k) => pj.set(`PJ${k + 1}`, x));
+    const onTasks = this.pageAllowed(meId, "tasks");
+    const onMeetings = this.pageAllowed(meId, "meetings");
+    const onProjects = this.pageAllowed(meId, "projects");
+    const tools = [];
+    if (onTasks) tools.push("create_task");
+    if (onMeetings) tools.push("create_meeting");
+    if (onProjects) tools.push("create_project");
+    if (onTasks) {
+      if (tasks.some((x) => x.can.assign)) tools.push("assign_task");
+      if (tasks.some((x) => x.can.accept)) tools.push("accept_task");
+      if (tasks.some((x) => x.can.progress || x.can.complete)) tools.push("update_progress");
+      if (tasks.some((x) => x.can.setStart)) tools.push("set_task_start");
+      if (tasks.some((x) => x.can.change || x.can.object)) tools.push("request_change");
+    }
+    if (onMeetings) {
+      if (meetings.some((x) => x.del)) tools.push("delete_meeting");
+      if (meetings.some((x) => x.retry)) tools.push("retry_meeting");
+    }
+    if (onProjects) {
+      if (projects.some((x) => x.members)) tools.push("edit_project_members");
+      if (projects.some((x) => x.close)) tools.push("close_project");
+      if (projects.some((x) => x.report)) tools.push("generate_report");
+    }
+    const taskCanEn = (c) => [
+      c.accept && "accept",
+      (c.progress || c.complete) && "report progress",
+      c.assign && "reassign",
+      c.setStart && "change start date",
+      (c.change || c.object) && "request a change"
+    ].filter(Boolean).join(", ");
+    const context = [
+      `Today: ${ymd(now)}`,
+      ...tk.size ? [
+        "Tasks the user can act on (ref | title | status | doing it | due | the user can):",
+        ...[...tk].map(([r, x]) => `${r} | ${x.t.title} | ${TASK_STATUS_EN[x.t.status] || x.t.status} | ${this.nameOf(x.t.assigneeId)} | ${x.t.due} | ${taskCanEn(x.can)}`)
+      ] : [],
+      ...mg.size ? [
+        "Meetings the user can delete or process again (ref | title | date | status | the user can):",
+        ...[...mg].map(([r, x]) => `${r} | ${x.m.title} | ${ymd(x.m.time)} | ${MEETING_STATUS_EN[x.m.status] || x.m.status} | ${[x.del && "delete", x.retry && "process again"].filter(Boolean).join(", ")}`)
+      ] : [],
+      ...pj.size ? [
+        "Projects the user can manage (ref | name | status | the user can):",
+        ...[...pj].map(([r, x]) => `${r} | ${x.p.name} | ${PROJECT_STATUS_EN[x.p.status] || x.p.status} | ${[x.members && "edit members", x.close && "close", x.report && "generate report"].filter(Boolean).join(", ")}`)
+      ] : []
+    ];
+    return { tools, context, tasks: tk, meetings: mg, projects: pj };
+  }
+  /** 新本事（建任务 / 会议 / 项目、按名字办事）出卡；不是新本事返回 null。只读：不改任何数据 */
+  async assistActionReply(c, me, tool, args, viaModel, message, sc, focus) {
+    const s2 = this.s();
+    const text = (t) => ({ kind: "text", text: t });
+    const act = (action) => ({ kind: "action", action });
+    const people = s2.org.people.filter((x) => !x.left);
+    const names = {};
+    const nm = (id) => {
+      if (id && !names[id]) names[id] = this.nameOf(id);
+      return id ? names[id] : "";
+    };
+    const words = (v, max = 40) => Array.isArray(v) ? v.map((x) => str2(x, max)).filter(Boolean).slice(0, 30) : [];
+    const quoteList = (xs) => xs.slice(0, 8).map((x) => `\u300C${x}\u300D`).join((0, import_i18n24.t)("\u3001"));
+    const today = ymd(c.now);
+    const linkableProjects = s2.projects.filter((x) => x.status === "active" && this.canSeeProject(me.id, x));
+    const meetingLinkable = (m) => this.canSeeMeeting(me.id, m) && !meetingFrozen(m, s2.projects);
+    const insideProject = () => [
+      focus.project,
+      ...focus.meeting ? this.meetingProjects(focus.meeting, s2) : [],
+      focus.task?.projectId ? s2.projects.find((x) => x.id === focus.task.projectId) : void 0
+    ].find((x) => !!x && linkableProjects.includes(x)) ?? null;
+    const options = (extraMeeting = "") => {
+      const ms = s2.meetings.filter(meetingLinkable).sort((a, b) => b.time - a.time).slice(0, 40);
+      const extra = extraMeeting && !ms.some((m) => m.id === extraMeeting) ? s2.meetings.find((m) => m.id === extraMeeting) : void 0;
+      return {
+        projects: linkableProjects.slice(0, 60).map((x) => ({ id: x.id, name: x.name })),
+        meetings: [...extra ? [extra] : [], ...ms].map((m) => ({ id: m.id, title: m.title }))
+      };
+    };
+    const person = (said, hints, unresolved, where) => {
+      if (!said) return "";
+      const r = matchPerson(said, people, me.id);
+      if (r.id) return r.id;
+      unresolved.person = said;
+      hints.push(r.suggest ? (0, import_i18n24.t)("\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{n}\u300D\uFF0C\u662F\u300C{m}\u300D\u5417\uFF1F\u8BF7\u5728\u5361\u7247\u4E0A\u9009", { n: said, m: r.suggest }) : r.ambiguous ? (0, import_i18n24.t)("\u6709\u4E0D\u6B62\u4E00\u4F4D\u540C\u4E8B\u53EB\u300C{n}\u300D\uFF0C\u8BF7\u5728\u300C{where}\u300D\u91CC\u9009", { n: said, where }) : (0, import_i18n24.t)("\u7EC4\u7EC7\u91CC\u6CA1\u627E\u5230\u300C{n}\u300D\uFF0C\u8BF7\u5728\u300C{where}\u300D\u91CC\u9009", { n: said, where }));
+      return "";
+    };
+    const peopleOf = (said, pool, hints, where) => {
+      const ids = [];
+      const missing = [];
+      for (const n of said) {
+        const r = matchPerson(n, pool, me.id);
+        if (r.id) ids.push(r.id);
+        else {
+          missing.push(n);
+          if (r.suggest) hints.push((0, import_i18n24.t)("\u901A\u8BAF\u5F55\u91CC\u6CA1\u6709\u300C{n}\u300D\uFF0C\u662F\u300C{m}\u300D\u5417\uFF1F\u8BF7\u5728\u5361\u7247\u4E0A\u9009", { n, m: r.suggest }));
+        }
+      }
+      const plain = missing.filter((n) => !matchPerson(n, pool, me.id).suggest);
+      if (plain.length) hints.push((0, import_i18n24.t)("\u8FD9\u51E0\u4F4D\u6CA1\u5BF9\u4E0A\u901A\u8BAF\u5F55\u91CC\u7684\u4EBA\uFF1A{list}\uFF0C\u8BF7\u5728\u300C{where}\u300D\u91CC\u9009", { list: plain.join((0, import_i18n24.t)("\u3001")), where }));
+      return { ids: [...new Set(ids)], missing };
+    };
+    const fmtTime = (ms) => {
+      const d = new Date(ms);
+      return `${ymd(ms).slice(5)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+    const listOf = (xs, name, extra) => xs.slice(0, 8).map((x) => xs.filter((y) => name(y) === name(x)).length > 1 ? (0, import_i18n24.t)("\u300C{n}\u300D\uFF08{extra}\uFF09", { n: name(x), extra: extra(x) }) : `\u300C${name(x)}\u300D`).join((0, import_i18n24.t)("\u3001"));
+    const meetingExtra = (m) => (0, import_i18n24.t)("{time} \xB7 \u4E3B\u6301\u4EBA {host}", { time: fmtTime(m.time), host: this.nameOf(m.hostId) || "-" });
+    const taskExtra = (t) => (0, import_i18n24.t)("\u622A\u6B62 {due} \xB7 {name}\u5728\u505A", { due: t.due, name: this.nameOf(t.assigneeId) || "-" });
+    const projectExtra = (p) => (0, import_i18n24.t)("\u8D1F\u8D23\u4EBA {name}", { name: this.nameOf(p.ownerId) || "-" });
+    const escRx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const target = (o) => {
+      const okList = [...o.map.values()].filter(o.ok);
+      const byRef = refOf(o.raw, o.prefix, o.map);
+      const byRefOk = byRef && o.ok(byRef) ? byRef : null;
+      const seenAll = o.all.filter((x) => x.visible);
+      const named = namedInMessage(message, seenAll, (x) => x.name, o.focus?.name ?? "");
+      const quotes = quotedNames(message).filter((q) => !people.some((x) => x.name === q) && !new RegExp(`(\u6539\u6210|\u6539\u4E3A|\u6362\u6210|\u53EB\u505A?|\u540D\u4E3A|\u547D\u540D\u4E3A)\\s*[\u300C\u201C"\u300E]${escRx(q)}`).test(message));
+      for (const q of quotes) for (const x of seenAll) if ((x.name.includes(q) || q.includes(x.name)) && !named.includes(x)) named.push(x);
+      const loose = quotes.filter((q) => !seenAll.some((x) => x.name.includes(q) || q.includes(x.name)));
+      const cant = (id, nm2) => {
+        const why = o.why(id);
+        return text(why ? (0, import_i18n24.t)("\u300C{n}\u300D\u4F60\u4E0D\u80FD{verb}\uFF1A{why}", { n: nm2, verb: o.verb, why }) : (0, import_i18n24.t)("\u300C{n}\u300D\u4F60\u4E0D\u80FD{verb}", { n: nm2, verb: o.verb }));
+      };
+      if (named.length || loose.length) {
+        const ids = new Set(named.map((x) => x.id));
+        if (byRefOk && ids.has(o.id(byRefOk))) return { hit: byRefOk };
+        const hits = okList.filter((x) => ids.has(o.id(x)));
+        if (hits.length === 1) return { hit: hits[0] };
+        if (hits.length > 1) return { list: hits };
+        const seen = named[0];
+        if (seen) return { reply: cant(seen.id, seen.name) };
+        return { reply: text((0, import_i18n24.t)("\u6CA1\u627E\u5230\u4F60\u80FD{verb}\u7684\u300C{n}\u300D", { verb: o.verb, n: loose[0] })) };
+      }
+      const phrase = objectPhrase(message, o.kind);
+      let bare = message;
+      for (const x of people) if (Array.from(x.name).length >= 2) bare = bare.split(x.name).join(" ");
+      bare = bare.split(/(因为|由于|原因是|原因：|原因:|\bbecause\b)/i)[0];
+      const focusName = o.focus?.name ?? "";
+      const overlaps = seenAll.filter((x) => x.id !== o.focus?.id).map((x) => ({ x, n: distinctiveOverlap(bare, x.name, focusName).length })).filter((y) => y.n > 0);
+      const longest = Math.max(0, ...overlaps.map((y) => y.n));
+      const partial = overlaps.filter((y) => y.n === longest).map((y) => y.x);
+      const pointing = POINTING.test(message);
+      const otherNamed = partial.length > 0 || !!phrase && !(o.focus && phraseFits(phrase, focusName));
+      const focused = o.focus ? okList.find((x) => o.id(x) === o.focus.id) ?? null : null;
+      if (o.focus && pointing && !otherNamed) return focused ? { hit: focused } : { reply: cant(o.focus.id, o.focus.name) };
+      if (byRefOk) {
+        const nm2 = o.name(byRefOk);
+        const fits = (!partial.length || partial.some((x) => x.id === o.id(byRefOk))) && (!phrase || phraseFits(phrase, nm2));
+        if (fits) return { hit: byRefOk };
+      }
+      if (o.focus && !otherNamed) return focused ? { hit: focused } : { reply: cant(o.focus.id, o.focus.name) };
+      if (partial.length) {
+        const ids = new Set(partial.map((x) => x.id));
+        const hits = okList.filter((x) => ids.has(o.id(x)));
+        if (hits.length === 1 && partial.length === 1) return { hit: hits[0] };
+        if (hits.length) return { list: hits };
+        return { reply: cant(partial[0].id, partial[0].name) };
+      }
+      if (phrase) return { list: okList, lead: (0, import_i18n24.t)("\u4F60\u8BF4\u7684\u90A3\u4E2A\u6CA1\u5BF9\u4E0A\uFF08\u53EA\u5728\u4F60\u80FD{verb}\u7684\u91CC\u9762\u627E\uFF09\u3002", { verb: o.verb }) };
+      if (okList.length === 1 && o.generic.test(message)) return { hit: okList[0] };
+      return { list: okList };
+    };
+    const TASK_GENERIC = /(任务|这个|它|\btask\b)/i;
+    const MEETING_GENERIC = /(会议|这场|这个会|\bmeeting\b)/i;
+    const PROJECT_GENERIC = /(项目|\bproject\b)/i;
+    const allTasks = () => s2.tasks.map((t) => ({ id: t.id, name: t.title, visible: this.canSeeTask(me.id, t) }));
+    const allMeetings = () => s2.meetings.map((m) => ({ id: m.id, name: m.title, visible: this.canSeeMeeting(me.id, m) }));
+    const allProjects = () => s2.projects.map((p) => ({ id: p.id, name: p.name, visible: this.canSeeProject(me.id, p) }));
+    const focusOf = (x) => x ? { id: x.id, name: x.title ?? x.name ?? "" } : null;
+    const taskWhy = (id, kind) => {
+      const t = s2.tasks.find((x) => x.id === id);
+      if (!t || !this.canSeeTask(me.id, t)) return "";
+      if (isTaskClosed(t)) return (0, import_i18n24.t)("\u4EFB\u52A1\u5DF2\u7ECF\u7ED3\u675F\u4E86");
+      if (hasOpenObjection(t)) return (0, import_i18n24.t)("\u4EFB\u52A1\u6709\u5904\u7406\u4E2D\u7684\u5F02\u8BAE");
+      return {
+        assign: (0, import_i18n24.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u6216\u8FD9\u4E2A\u4EFB\u52A1\u7684\u90E8\u95E8\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u6307\u6D3E"),
+        accept: t.assigneeId !== me.id ? (0, import_i18n24.t)("\u53EA\u6709\u4E0B\u53D1\u7ED9\u4F60\u7684\u4EFB\u52A1\u624D\u80FD\u63A5\u6536") : (0, import_i18n24.t)("\u4EFB\u52A1\u4E0D\u5728\u5F85\u63A5\u6536\u72B6\u6001"),
+        progress: t.assigneeId !== me.id ? (0, import_i18n24.t)("\u53EA\u6709\u6267\u884C\u4EBA\u80FD\u66F4\u65B0\u8FDB\u5EA6") : (0, import_i18n24.t)("\u8981\u5148\u63A5\u6536\u4EFB\u52A1\u624D\u80FD\u66F4\u65B0\u8FDB\u5EA6"),
+        setStart: (0, import_i18n24.t)("\u53EA\u6709\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u6539\u5F00\u59CB\u65E5\u671F"),
+        change: t.assigneeId !== me.id ? (0, import_i18n24.t)("\u53EA\u6709\u6267\u884C\u4EBA\u80FD\u63D0\u5F02\u8BAE\u6216\u7533\u8BF7\u53D8\u66F4") : (0, import_i18n24.t)("\u8981\u5148\u63A5\u6536\u4EFB\u52A1")
+      }[kind];
+    };
+    const pickTask = (ok, verb, kind) => target({
+      raw: args.task,
+      prefix: "TK",
+      map: sc.tasks,
+      ok: (x) => ok(x.can),
+      id: (x) => x.t.id,
+      name: (x) => x.t.title,
+      focus: focusOf(focus.task),
+      all: allTasks(),
+      kind: "task",
+      generic: TASK_GENERIC,
+      verb,
+      why: (id) => taskWhy(id, kind)
+    });
+    const whichTask = (r, ask, none) => text((r.lead ?? "") + (r.list.length ? ask(listOf(r.list.map((x) => x.t), (t) => t.title, taskExtra)) : unsupportedReason(message)?.text ?? none));
+    const meetingWhy = (id, kind) => {
+      const m = s2.meetings.find((x) => x.id === id);
+      if (!m || !this.canSeeMeeting(me.id, m)) return "";
+      const ps = this.meetingProjects(m, s2);
+      if (ps.some((p) => p.status !== "active")) return (0, import_i18n24.t)("\u4F1A\u8BAE\u5173\u8054\u7684\u9879\u76EE\u5DF2\u7ECF\u7ED3\u9879\u6216\u5F52\u6863");
+      if (kind === "delete") return (0, import_i18n24.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE");
+      if (m.status !== "failed") return (0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u5904\u7406\u5931\u8D25");
+      if (m.hostId !== me.id) return (0, import_i18n24.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u53EF\u4EE5\u91CD\u65B0\u5904\u7406");
+      return m.files.length ? "" : (0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6");
+    };
+    const pickMeeting = (ok, verb, kind) => target({
+      raw: args.meeting,
+      prefix: "MG",
+      map: sc.meetings,
+      ok,
+      id: (x) => x.m.id,
+      name: (x) => x.m.title,
+      focus: focusOf(focus.meeting),
+      all: allMeetings(),
+      kind: "meeting",
+      generic: MEETING_GENERIC,
+      verb,
+      why: (id) => meetingWhy(id, kind)
+    });
+    const projectWhy = (id, kind) => {
+      const p = s2.projects.find((x) => x.id === id);
+      if (!p || !this.canSeeProject(me.id, p)) return "";
+      if (p.status === "archived") return (0, import_i18n24.t)("\u9879\u76EE\u5DF2\u5F52\u6863\uFF08\u53EA\u8BFB\uFF09");
+      if (kind === "close" && p.status !== "active") return (0, import_i18n24.t)("\u9879\u76EE\u5DF2\u7ECF\u5728\u7ED3\u9879\u4E2D");
+      return { members: (0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u4FEE\u6539\u9879\u76EE\u6210\u5458"), close: (0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u53D1\u8D77\u7ED3\u9879"), report: (0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A") }[kind];
+    };
+    const pickProject = (ok, verb, kind) => target({
+      raw: args.project,
+      prefix: "PJ",
+      map: sc.projects,
+      ok,
+      id: (x) => x.p.id,
+      name: (x) => x.p.name,
+      focus: focusOf(focus.project),
+      all: allProjects(),
+      kind: "project",
+      generic: PROJECT_GENERIC,
+      verb,
+      why: (id) => projectWhy(id, kind)
+    });
+    switch (tool) {
+      case "create_task": {
+        const hints = [];
+        const unresolved = {};
+        const fb = taskSpansFallback(message, people);
+        const sp = viaModel ? taskSpansFromArgs(args) : fb;
+        const title = cleanTitle(sp.title, message, fb.title);
+        if (!title) hints.push((0, import_i18n24.t)("\u6CA1\u542C\u51FA\u8981\u505A\u4EC0\u4E48\uFF0C\u8BF7\u586B\u4E0A\u4EFB\u52A1\u540D\u79F0"));
+        const group = [splitNames(sp.assignee), splitNames(fb.assignee)].find((x) => x.length > 1);
+        let assigneeId = "";
+        if (group) {
+          unresolved.people = group;
+          hints.push(group.length === 2 ? (0, import_i18n24.t)("\u8BF4\u4E86\u4E24\u4E2A\u4EBA\uFF1A{a}\u3001{b}\uFF0C\u4EFB\u52A1\u53EA\u80FD\u4E0B\u53D1\u7ED9\u4E00\u4E2A\u4EBA\uFF0C\u8BF7\u9009\uFF1B\u53E6\u4E00\u4F4D\u53EF\u4EE5\u52A0\u4E3A\u8D1F\u8D23\u4EBA", { a: group[0], b: group[1] }) : (0, import_i18n24.t)("\u8BF4\u4E86 {n} \u4E2A\u4EBA\uFF1A{list}\uFF0C\u4EFB\u52A1\u53EA\u80FD\u4E0B\u53D1\u7ED9\u4E00\u4E2A\u4EBA\uFF0C\u8BF7\u9009\uFF1B\u5176\u4ED6\u4EBA\u53EF\u4EE5\u52A0\u4E3A\u8D1F\u8D23\u4EBA", { n: group.length, list: group.join((0, import_i18n24.t)("\u3001")) }));
+        } else {
+          assigneeId = person(sp.assignee, hints, unresolved, (0, import_i18n24.t)("\u4E0B\u53D1\u7ED9"));
+        }
+        let deptId = "";
+        if (sp.dept) {
+          deptId = matchDept(sp.dept, s2.org.depts) || "";
+          if (!deptId) hints.push((0, import_i18n24.t)("\u6CA1\u627E\u5230\u300C{n}\u300D\u8FD9\u4E2A\u90E8\u95E8\uFF0C\u8BF7\u9009\u62E9\u8D23\u4EFB\u90E8\u95E8", { n: sp.dept }));
+        }
+        if (!deptId && assigneeId) deptId = deptOf(s2.org, people.find((x) => x.id === assigneeId)?.deptId || "")?.id || "";
+        if (!deptId && !assigneeId && !unresolved.person && !unresolved.people && !sp.dept) hints.push((0, import_i18n24.t)("\u6CA1\u8BF4\u4EA4\u7ED9\u8C01\uFF0C\u8BF7\u9009\u300C\u4E0B\u53D1\u7ED9\u300D\u6216\u8D23\u4EFB\u90E8\u95E8"));
+        const dates = taskDates({ due: sp.due, start: sp.start, message, now: c.now, scan: !viaModel });
+        if (dates.hint) hints.push(dates.hint);
+        let projectId = "";
+        if (sp.project) {
+          const r = matchProjects([sp.project], linkableProjects.map((x) => ({ id: x.id, name: x.name })));
+          if (r.ids.length === 1) projectId = r.ids[0];
+          else hints.push((0, import_i18n24.t)("\u6CA1\u627E\u5230\u4F60\u80FD\u5173\u8054\u7684\u8FDB\u884C\u4E2D\u9879\u76EE\u300C{n}\u300D\uFF0C\u8BF7\u5728\u4E0B\u9762\u9009", { n: sp.project }));
+        }
+        if (!projectId && !sp.project) projectId = insideProject()?.id || "";
+        const meetingId = focus.meeting && meetingLinkable(focus.meeting) ? focus.meeting.id : "";
+        const lead = !assigneeId && deptId ? deptDefaultAssignee(s2.org, deptId, s2.settings.deptAssignees)?.person : void 0;
+        [assigneeId, me.id, lead?.id || ""].forEach(nm);
+        return act({
+          type: "create_task",
+          draft: { title, standard: sp.standard, start: dates.start || ymdAfter(c.now, 0), due: dates.due, deptId, assigneeId, ownerIds: [me.id], projectId, meetingId },
+          names,
+          options: options(meetingId),
+          hints,
+          unresolved
+        });
+      }
+      case "create_meeting": {
+        const d = await draftMeeting({
+          text: message,
+          now: c.now,
+          meId: me.id,
+          people: people.map((x) => ({ id: x.id, name: x.name })),
+          projects: linkableProjects.map((x) => ({ id: x.id, name: x.name })),
+          llm: this.llm,
+          exactNames: true
+        });
+        const projectIds = d.projectIds.length ? d.projectIds : [insideProject()?.id || ""].filter(Boolean);
+        const hostId = d.hostId || me.id;
+        [hostId, ...d.attendeeIds].forEach(nm);
+        return act({
+          type: "create_meeting",
+          draft: { title: d.title, time: d.time, hostId, attendeeIds: d.attendeeIds.filter((x) => x !== hostId), projectIds },
+          names,
+          options: { projects: options().projects, meetings: [] },
+          hints: d.hints,
+          unresolved: {}
+        });
+      }
+      case "create_project": {
+        const hints = [];
+        const unresolved = {};
+        const name = cleanTitle(str2(args.name, 100), message, projectNameFallback(message)).slice(0, 100);
+        if (!name) hints.push((0, import_i18n24.t)("\u6CA1\u542C\u51FA\u9879\u76EE\u540D\u79F0\uFF0C\u8BF7\u586B\u5199"));
+        const ownerSaid = str2(args.owner, 40);
+        const ownerId = ownerSaid ? person(ownerSaid, hints, unresolved, (0, import_i18n24.t)("\u9879\u76EE\u8D1F\u8D23\u4EBA")) : me.id;
+        const found = peopleSaidDetail(message, people);
+        const said = viaModel ? words(args.members) : [...found.hits.map((x) => x.name), ...found.near.map((x) => x.said)];
+        const mp = peopleOf(said, people, hints, (0, import_i18n24.t)("\u9879\u76EE\u6210\u5458"));
+        if (mp.missing.length) unresolved.people = mp.missing;
+        const memberIds = mp.ids.filter((x) => x !== ownerId);
+        [ownerId, ...memberIds].forEach(nm);
+        return act({ type: "create_project", draft: { name, desc: str2(args.desc, 2e3), ownerId, memberIds }, names, hints, unresolved });
+      }
+      case "assign_task": {
+        const r = pickTask((x) => x.assign, (0, import_i18n24.t)("\u6307\u6D3E"), "assign");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) return whichTask(r, (list) => (0, import_i18n24.t)("\u8981\u6307\u6D3E\u54EA\u4E2A\u4EFB\u52A1\uFF1F\u53EF\u4EE5\u6307\u6D3E\u7684\u6709\uFF1A{list}", { list }), (0, import_i18n24.t)("\u73B0\u5728\u6CA1\u6709\u4F60\u80FD\u6307\u6D3E\u7684\u4EFB\u52A1"));
+        const t = r.hit.t;
+        const hints = [];
+        const unresolved = {};
+        const toSaid = str2(args.to, 40) || (viaModel ? "" : taskSpansFallback(message.split(t.title).join(" "), people).assignee);
+        const toId = person(toSaid, hints, unresolved, (0, import_i18n24.t)("\u6307\u6D3E\u7ED9"));
+        if (!toSaid) hints.push((0, import_i18n24.t)("\u6CA1\u8BF4\u6307\u6D3E\u7ED9\u8C01\uFF0C\u8BF7\u5728\u4E0B\u9762\u9009"));
+        if (toId && toId === t.assigneeId) return text((0, import_i18n24.t)("\u300C{title}\u300D\u5DF2\u7ECF\u5728{name}\u624B\u4E0A\u4E86", { title: t.title, name: this.nameOf(toId) }));
+        if (toId) nm(toId);
+        return act({
+          type: "assign_task",
+          taskId: t.id,
+          taskTitle: t.title,
+          fromName: this.nameOf(t.assigneeId),
+          toId,
+          toName: toId ? this.nameOf(toId) : "",
+          mode: taskDeptLead(t, s2.org) === me.id ? "executor" : "lead",
+          note: str2(args.note, 200),
+          hints,
+          unresolved
+        });
+      }
+      case "accept_task": {
+        const r = pickTask((x) => x.accept, (0, import_i18n24.t)("\u63A5\u6536"), "accept");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) return whichTask(r, (list) => (0, import_i18n24.t)("\u8981\u63A5\u6536\u54EA\u4E2A\u4EFB\u52A1\uFF1F\u5728\u7B49\u4F60\u63A5\u6536\u7684\u6709\uFF1A{list}", { list }), (0, import_i18n24.t)("\u73B0\u5728\u6CA1\u6709\u7B49\u4F60\u63A5\u6536\u7684\u4EFB\u52A1"));
+        const t = r.hit.t;
+        return act({ type: "accept_task", taskId: t.id, taskTitle: t.title, due: t.due, ownerNames: taskOwners(t).map((x) => this.nameOf(x)) });
+      }
+      case "update_progress": {
+        const r = pickTask((x) => x.progress || x.complete, (0, import_i18n24.t)("\u66F4\u65B0\u8FDB\u5EA6"), "progress");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) return whichTask(r, (list) => (0, import_i18n24.t)("\u8981\u66F4\u65B0\u54EA\u4E2A\u4EFB\u52A1\u7684\u8FDB\u5EA6\uFF1F\u4F60\u5728\u505A\u7684\u6709\uFF1A{list}", { list }), (0, import_i18n24.t)("\u73B0\u5728\u6CA1\u6709\u4F60\u5728\u505A\u7684\u4EFB\u52A1\uFF08\u8981\u5148\u63A5\u6536\u4EFB\u52A1\u624D\u80FD\u66F4\u65B0\u8FDB\u5EA6\uFF09"));
+        const { t, can } = r.hit;
+        const d = await draftProgress({
+          text: message,
+          mode: "progress",
+          task: { title: t.title, standard: t.standard, status: t.status, percent: t.percent },
+          canComplete: can.complete,
+          llm: this.llm
+        });
+        return act({
+          type: "update_progress",
+          taskId: t.id,
+          taskTitle: t.title,
+          kind: d.complete && can.complete ? "complete" : "progress",
+          canComplete: can.complete,
+          current: t.percent,
+          percent: d.percent,
+          note: d.note,
+          needsReview: progressNeedsReview(t, s2.org),
+          hints: d.hints
+        });
+      }
+      case "set_task_start": {
+        const r = pickTask((x) => x.setStart, (0, import_i18n24.t)("\u6539\u5F00\u59CB\u65E5\u671F"), "setStart");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) return whichTask(r, (list) => (0, import_i18n24.t)("\u8981\u6539\u54EA\u4E2A\u4EFB\u52A1\u7684\u5F00\u59CB\u65E5\u671F\uFF1F\u53EF\u4EE5\u6539\u7684\u6709\uFF1A{list}", { list }), (0, import_i18n24.t)("\u73B0\u5728\u6CA1\u6709\u4F60\u80FD\u6539\u5F00\u59CB\u65E5\u671F\u7684\u4EFB\u52A1"));
+        const t = r.hit.t;
+        const said = str2(args.start, 40);
+        const clear = !said && /(清掉|清空|去掉|删掉|不要|取消|不设)/.test(message);
+        const start = clear ? "" : dayOf(said, c.now) || dayOf(message.split(t.title).join(" "), c.now);
+        if (!clear && !start) return text((0, import_i18n24.t)("\u300C{title}\u300D\u7684\u5F00\u59CB\u65E5\u671F\u6539\u6210\u54EA\u5929\uFF1F", { title: t.title }));
+        if (start && start > t.due) return text((0, import_i18n24.t)("\u5F00\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u622A\u6B62\u65E5\u671F\uFF08{due}\uFF09", { due: t.due }));
+        if (start === (t.start || "")) return text(start ? (0, import_i18n24.t)("\u300C{title}\u300D\u7684\u5F00\u59CB\u65E5\u671F\u5DF2\u7ECF\u662F {d} \u4E86", { title: t.title, d: start }) : (0, import_i18n24.t)("\u300C{title}\u300D\u672C\u6765\u5C31\u6CA1\u6709\u8BBE\u5F00\u59CB\u65E5\u671F", { title: t.title }));
+        return act({ type: "set_task_start", taskId: t.id, taskTitle: t.title, before: t.start || "", start, due: t.due, hints: [] });
+      }
+      case "request_change": {
+        const r = pickTask((x) => x.change || x.object, (0, import_i18n24.t)("\u63D0\u5F02\u8BAE\u6216\u7533\u8BF7\u53D8\u66F4"), "change");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) return whichTask(r, (list) => (0, import_i18n24.t)("\u8981\u5BF9\u54EA\u4E2A\u4EFB\u52A1\u63D0\u5F02\u8BAE / \u7533\u8BF7\u53D8\u66F4\uFF1F\u4F60\u624B\u4E0A\u7684\u6709\uFF1A{list}", { list }), (0, import_i18n24.t)("\u53EA\u6709\u4EFB\u52A1\u7684\u6267\u884C\u4EBA\u80FD\u63D0\u5F02\u8BAE\u6216\u7533\u8BF7\u53D8\u66F4"));
+        const t = r.hit.t;
+        const hints = [];
+        const rest = message.split(t.title).join(" ");
+        const target2 = changeTarget(rest);
+        const suggestedDue = dayOf(str2(args.due, 40), c.now) || movedToDay(rest, c.now) || shiftedDue(rest, t.due) || (target2 === "time" ? dayOf(rest, c.now) : "");
+        if (target2 === "time" && !suggestedDue) hints.push((0, import_i18n24.t)("\u6CA1\u8BF4\u6539\u5230\u54EA\u5929\uFF0C\u8BF7\u9009\u5EFA\u8BAE\u7684\u622A\u6B62\u65E5"));
+        if (target2 === "time" && suggestedDue && suggestedDue < today) hints.push((0, import_i18n24.t)("\u5EFA\u8BAE\u7684\u622A\u6B62\u65E5 {d} \u5DF2\u7ECF\u8FC7\u4E86\uFF0C\u8BF7\u6838\u5BF9", { d: suggestedDue }));
+        const reason = str2(args.reason, 2e3) || reasonOf(message);
+        if (!reason) hints.push((0, import_i18n24.t)("\u8BF7\u5199\u660E\u539F\u56E0\uFF08\u5FC5\u586B\uFF0C\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u4F1A\u770B\u5230\uFF09"));
+        return act({
+          type: "request_change",
+          taskId: t.id,
+          taskTitle: t.title,
+          kind: t.status === "to_accept" ? "objection" : "change",
+          target: target2,
+          due: t.due,
+          suggestedDue,
+          reason,
+          suggestion: "",
+          hints
+        });
+      }
+      case "delete_meeting": {
+        const r = pickMeeting((x) => x.del, (0, import_i18n24.t)("\u5220\u9664"), "delete");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) {
+          return text((r.lead ?? "") + (r.list.length ? (0, import_i18n24.t)("\u8981\u5220\u9664\u54EA\u573A\u4F1A\u8BAE\uFF1F\u4F60\u80FD\u5220\u9664\u7684\u6709\uFF1A{list}", { list: listOf(r.list.map((x) => x.m), (m2) => m2.title, meetingExtra) }) : (0, import_i18n24.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u3001\u521B\u5EFA\u4EBA\u3001\u9879\u76EE\u8D1F\u8D23\u4EBA\u6216\u7BA1\u7406\u5458\u53EF\u4EE5\u5220\u9664\u4F1A\u8BAE")));
+        }
+        const m = r.hit.m;
+        const taskCount = this.meetingTasks(me.id, m, s2).length;
+        return act({ type: "delete_meeting", meetingId: m.id, meetingTitle: m.title, date: ymd(m.time), taskCount, fileCount: m.files.length });
+      }
+      case "retry_meeting": {
+        const r = pickMeeting((x) => x.retry, (0, import_i18n24.t)("\u91CD\u65B0\u5904\u7406"), "retry");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) {
+          return text((r.lead ?? "") + (r.list.length ? (0, import_i18n24.t)("\u8981\u91CD\u65B0\u5904\u7406\u54EA\u573A\u4F1A\u8BAE\uFF1F\u5904\u7406\u5931\u8D25\u7684\u6709\uFF1A{list}", { list: listOf(r.list.map((x) => x.m), (m2) => m2.title, meetingExtra) }) : (0, import_i18n24.t)("\u53EA\u6709\u4E3B\u6301\u4EBA\u53EF\u4EE5\u91CD\u65B0\u5904\u7406\u5904\u7406\u5931\u8D25\u7684\u4F1A\u8BAE")));
+        }
+        const m = r.hit.m;
+        return act({ type: "retry_meeting", meetingId: m.id, meetingTitle: m.title, error: str2(m.process?.error, 300) });
+      }
+      case "edit_project_members": {
+        const r = pickProject((x) => x.members, (0, import_i18n24.t)("\u4FEE\u6539\u6210\u5458"), "members");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) {
+          return text((r.lead ?? "") + (r.list.length ? (0, import_i18n24.t)("\u8981\u6539\u54EA\u4E2A\u9879\u76EE\u7684\u6210\u5458\uFF1F\u4F60\u8D1F\u8D23\u7684\u6709\uFF1A{list}", { list: listOf(r.list.map((x) => x.p), (p2) => p2.name, projectExtra) }) : (0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u4FEE\u6539\u9879\u76EE\u6210\u5458")));
+        }
+        const p = r.hit.p;
+        const hints = [];
+        const unresolved = {};
+        let add = words(args.add);
+        let remove = words(args.remove);
+        if (!add.length && !remove.length) {
+          const said = membersSaid(message, s2.org.people, p.name);
+          add = said.add;
+          remove = said.remove;
+        }
+        const a = peopleOf(add, people, hints, (0, import_i18n24.t)("\u9879\u76EE\u6210\u5458"));
+        const d = peopleOf(remove, s2.org.people, hints, (0, import_i18n24.t)("\u9879\u76EE\u6210\u5458"));
+        const missing = [...a.missing, ...d.missing];
+        if (missing.length) unresolved.people = missing;
+        let next = [.../* @__PURE__ */ new Set([...p.memberIds, ...a.ids])];
+        for (const id of d.ids) {
+          if (!p.memberIds.includes(id)) continue;
+          if (id === p.ownerId) hints.push((0, import_i18n24.t)("\u9879\u76EE\u8D1F\u8D23\u4EBA\u4E0D\u80FD\u79FB\u9664"));
+          else if (memberOpenItems(id, p, s2.meetings, s2.tasks).length) hints.push((0, import_i18n24.t)("{name}\u5728\u8FD9\u4E2A\u9879\u76EE\u91CC\u8FD8\u6709\u6CA1\u5B8C\u6210\u7684\u4E8B\u9879\uFF0C\u4E0D\u80FD\u79FB\u51FA", { name: this.nameOf(id) }));
+          else next = next.filter((x) => x !== id);
+        }
+        const same = next.length === p.memberIds.length && next.every((x) => p.memberIds.includes(x));
+        if (same && !missing.length && !hints.length) return text((0, import_i18n24.t)("\u9879\u76EE\u300C{name}\u300D\u7684\u6210\u5458\u6CA1\u6709\u53D8\u5316", { name: p.name }));
+        [...p.memberIds, ...next].forEach(nm);
+        return act({ type: "edit_project_members", projectId: p.id, projectName: p.name, ownerId: p.ownerId, beforeIds: [...p.memberIds], memberIds: next, names, hints, unresolved });
+      }
+      case "close_project": {
+        const r = pickProject((x) => x.close, (0, import_i18n24.t)("\u53D1\u8D77\u7ED3\u9879"), "close");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) {
+          return text((r.lead ?? "") + (r.list.length ? (0, import_i18n24.t)("\u8981\u7ED3\u9879\u54EA\u4E2A\u9879\u76EE\uFF1F\u4F60\u8D1F\u8D23\u7684\u8FDB\u884C\u4E2D\u9879\u76EE\u6709\uFF1A{list}", { list: listOf(r.list.map((x) => x.p), (p2) => p2.name, projectExtra) }) : (0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u53D1\u8D77\u7ED3\u9879")));
+        }
+        const p = r.hit.p;
+        const items = this.projectFullyVisible(me.id, p) ? this.closeItemsView(closeCheckItems(p, s2.meetings, s2.tasks)) : [];
+        return act({ type: "close_project", projectId: p.id, projectName: p.name, openItems: items.length, items: items.slice(0, 20) });
+      }
+      case "generate_report": {
+        const r = pickProject((x) => x.report, (0, import_i18n24.t)("\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A"), "report");
+        if ("reply" in r) return r.reply;
+        if (!("hit" in r)) {
+          return text((r.lead ?? "") + (r.list.length ? (0, import_i18n24.t)("\u8981\u7ED9\u54EA\u4E2A\u9879\u76EE\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A\uFF1F\u53EF\u4EE5\u751F\u6210\u7684\u6709\uFF1A{list}", { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) }) : (0, import_i18n24.t)("\u53EA\u6709\u9879\u76EE\u8D1F\u8D23\u4EBA\u53EF\u4EE5\u751F\u6210\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A")));
+        }
+        return act({ type: "generate_report", projectId: r.hit.p.id, projectName: r.hit.p.name });
+      }
+    }
+    return null;
+  }
+  /** 结项检查没过的事项 + 该谁处理（会议：主持人；任务 / 异议：执行人）；同一任务既未完成又有异议只留异议那条（和项目页一样） */
+  closeItemsView(items) {
+    const s2 = this.s();
+    const objection = new Set(items.filter((i) => i.kind === "objection").map((i) => i.id));
+    return items.filter((i) => !(i.kind === "task" && objection.has(i.id))).map((i) => {
+      const who = i.kind === "meeting" ? s2.meetings.find((m) => m.id === i.id)?.hostId : s2.tasks.find((t) => t.id === i.id)?.assigneeId;
+      return { kind: i.kind, id: i.id, title: i.title, reason: i.reason, who: who ? this.nameOf(who) : "" };
+    });
+  }
   /** 问全部的材料：这个人能看到的会议、任务、项目（有看板权限的再加上看板范围里的任务） */
   overallInput(c, meId, boardProjectId = "") {
-    const s = this.s();
-    const meetings = s.meetings.filter((m) => this.canSeeMeeting(meId, m)).sort((a, b2) => this.meetingActivityAt(b2) - this.meetingActivityAt(a) || b2.time - a.time);
+    const s2 = this.s();
+    const meetings = s2.meetings.filter((m) => this.canSeeMeeting(meId, m)).sort((a, b2) => this.meetingActivityAt(b2) - this.meetingActivityAt(a) || b2.time - a.time);
     const b = this.boardFor(meId);
     const scope = b?.scope;
-    const view = this.viewOf(meId, s);
+    const view = this.viewOf(meId, s2);
     const ds = this.dataScope(meId);
     const orgScopeNote = ds.restricted ? `only the records the company's data-access rules let this user see (${displayScopes(ds.scopes).map((x) => ORG_SCOPE_EN[x]).join("; ")}) - not the whole company` : "";
     const boardIds = /* @__PURE__ */ new Set();
@@ -25557,15 +26771,15 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         stats: `total ${d2.rollup.total}, waiting to be accepted ${d2.rollup.toAccept}, in progress ${d2.rollup.inProgress}, done ${d2.rollup.done}, overdue ${d2.rollup.overdue}, completion rate ${d2.rollup.completionRate}%, average progress ${d2.rollup.avgPercent}%`
       }));
     }
-    const tasks = s.tasks.filter((t) => t.status !== "cancelled" && (boardIds.has(t.id) || this.canSeeTask(meId, t))).map((t) => this.taskView(t, c.now));
+    const tasks = s2.tasks.filter((t) => t.status !== "cancelled" && (boardIds.has(t.id) || this.canSeeTask(meId, t))).map((t) => this.taskView(t, c.now));
     const rank = (t) => t.overdue ? 0 : t.status === "to_accept" ? 1 : t.status === "in_progress" ? 2 : t.status === "not_started" ? 3 : 4;
     tasks.sort((a, b2) => rank(a) - rank(b2) || b2.overdueDays - a.overdueDays || a.due.localeCompare(b2.due));
     const d = (ms) => ymd(ms);
     return {
       today: ymd(c.now),
       // 组织数据范围收紧过：照实告诉模型材料只到哪（不然它会把「看得到的这些」说成「全公司」）
-      scope: orgScopeNote ? orgScopeNote : scope ? scope.all ? "the whole company (the user can see the board)" : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(", ")}` : "only meetings, tasks and projects the user takes part in",
-      projects: s.projects.filter((x) => this.inProject(meId, x)).map((x) => {
+      scope: orgScopeNote ? orgScopeNote : scope ? scope.all ? "the whole company (the user can see the board)" : `the user's own work plus the departments they lead: ${scope.leadDeptIds.map((id) => s2.org.depts.find((x) => x.id === id)?.name).filter(Boolean).join(", ")}` : "only meetings, tasks and projects the user takes part in",
+      projects: s2.projects.filter((x) => this.inProject(meId, x)).map((x) => {
         const card = this.projectCard(x, c.now, view);
         return { id: x.id, name: x.name, status: PROJECT_STATUS_EN[x.status] || x.status, owner: card.ownerName, done: card.done, total: card.total, overdue: card.overdue };
       }),
@@ -25574,11 +26788,11 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         title: m.title,
         date: d(m.time),
         status: MEETING_STATUS_EN[m.status] || m.status,
-        projects: projectNames(meetingProjectIds(m), s.projects),
+        projects: projectNames(meetingProjectIds(m), s2.projects),
         host: this.nameOf(m.hostId),
         summary: m.summaryLines.join(" / "),
         decisions: m.decisions.length,
-        tasks: this.meetingTasks(meId, m, s).filter((t) => t.status !== "cancelled").length
+        tasks: this.meetingTasks(meId, m, s2).filter((t) => t.status !== "cancelled").length
       })),
       tasks: tasks.map((t) => ({
         id: t.id,
@@ -25663,7 +26877,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
           if (secret) want = { botId: cfg.botId, secret, key: `${this.store.root()}
 ${cfg.botId}
 ${sealed}` };
-          else error = (0, import_i18n23.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684\u673A\u5668\u4EBA Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199");
+          else error = (0, import_i18n24.t)("\u672C\u673A\u8BFB\u4E0D\u51FA\u5DF2\u4FDD\u5B58\u7684\u673A\u5668\u4EBA Secret\uFF08\u7CFB\u7EDF\u94A5\u5319\u4E32\u4E0D\u53EF\u7528\uFF09\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199");
         }
       } catch (e) {
         this.warn("wecom bot config read failed", { error: e?.message });
@@ -25729,7 +26943,7 @@ ${sealed}` };
     const p = st.org.people.find((x) => x.id === personId);
     if (p && !p.left) return p.id;
     if (p && (m.attendeeIds.includes(p.id) || m.speakers.some((x) => x.personId === p.id))) return p.id;
-    return requireActivePerson(st.org, personId, (0, import_i18n23.t)("\u53D1\u8A00\u4EBA")).id;
+    return requireActivePerson(st.org, personId, (0, import_i18n24.t)("\u53D1\u8A00\u4EBA")).id;
   }
   /** 这场会议的「这段不是我」都处理完了：主持人那几条通知算已处理 */
   settleDisputeNotices(st, m) {
@@ -25774,7 +26988,7 @@ ${sealed}` };
         if (v) this.dropSample(v, m.id);
       }
       this.settleDisputeNotices(st, m);
-      return { m, prev, pending: ch.pending, projectName: pjs.map((x) => x.name).join((0, import_i18n23.t)("\u3001")) };
+      return { m, prev, pending: ch.pending, projectName: pjs.map((x) => x.name).join((0, import_i18n24.t)("\u3001")) };
     });
     if (r.pending.length || r.m.status !== r.prev) this.afterSpeakersSettled(r.m, r.pending, r.projectName, c.now, true);
     this.changed("meeting", r.m.id);
@@ -25788,16 +27002,16 @@ ${sealed}` };
   ingestAttachments(taskId, raw) {
     const paths = strArr(raw);
     if (!paths.length) return [];
-    if (paths.length > MM_PROGRESS_MAX_FILES) throw new Error((0, import_i18n23.t)("\u6BCF\u6761\u8FDB\u5C55\u6700\u591A {n} \u4E2A\u9644\u4EF6", { n: MM_PROGRESS_MAX_FILES }));
+    if (paths.length > MM_PROGRESS_MAX_FILES) throw new Error((0, import_i18n24.t)("\u6BCF\u6761\u8FDB\u5C55\u6700\u591A {n} \u4E2A\u9644\u4EF6", { n: MM_PROGRESS_MAX_FILES }));
     const checked = paths.map((path) => {
       let st;
       try {
         st = (0, import_node_fs6.statSync)(path);
       } catch {
-        throw new Error((0, import_i18n23.t)("\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A{p0}", { p0: (0, import_node_path6.basename)(path) }));
+        throw new Error((0, import_i18n24.t)("\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A{p0}", { p0: (0, import_node_path6.basename)(path) }));
       }
-      if (!st.isFile()) throw new Error((0, import_i18n23.t)("\u4E0D\u662F\u6587\u4EF6\uFF1A{p0}", { p0: (0, import_node_path6.basename)(path) }));
-      if (st.size > MM_PROGRESS_MAX_FILE_BYTES) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u592A\u5927\uFF1A{p0}\uFF08\u5355\u4E2A\u9644\u4EF6\u4E0D\u8D85\u8FC7 50MB\uFF09", { p0: (0, import_node_path6.basename)(path) }));
+      if (!st.isFile()) throw new Error((0, import_i18n24.t)("\u4E0D\u662F\u6587\u4EF6\uFF1A{p0}", { p0: (0, import_node_path6.basename)(path) }));
+      if (st.size > MM_PROGRESS_MAX_FILE_BYTES) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u592A\u5927\uFF1A{p0}\uFF08\u5355\u4E2A\u9644\u4EF6\u4E0D\u8D85\u8FC7 50MB\uFF09", { p0: (0, import_node_path6.basename)(path) }));
       return { path, size: st.size };
     });
     const dir = this.store.taskFilesDir(taskId);
@@ -25860,8 +27074,8 @@ ${sealed}` };
       this.notify(reviewers.map((to) => ({
         to,
         type: "progress_review",
-        title: (0, import_i18n23.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279\uFF1A{p0}", { p0: t.title }),
-        summary: kind === "complete" ? (0, import_i18n23.t)("{p0}\u7533\u8BF7\u6807\u8BB0\u5B8C\u6210", { p0: me.name }) : pp.note ? (0, import_i18n23.t)("{p0}\u63D0\u4EA4\u4E86\u8FDB\u5C55\uFF1A{n}%\uFF0C{p1}", { p0: me.name, n: pp.percent, p1: pp.note }) : (0, import_i18n23.t)("{p0}\u63D0\u4EA4\u4E86\u8FDB\u5C55\uFF1A{n}%", { p0: me.name, n: pp.percent }),
+        title: (0, import_i18n24.t)("\u8FDB\u5C55\u5F85\u5BA1\u6279\uFF1A{p0}", { p0: t.title }),
+        summary: kind === "complete" ? (0, import_i18n24.t)("{p0}\u7533\u8BF7\u6807\u8BB0\u5B8C\u6210", { p0: me.name }) : pp.note ? (0, import_i18n24.t)("{p0}\u63D0\u4EA4\u4E86\u8FDB\u5C55\uFF1A{n}%\uFF0C{p1}", { p0: me.name, n: pp.percent, p1: pp.note }) : (0, import_i18n24.t)("{p0}\u63D0\u4EA4\u4E86\u8FDB\u5C55\uFF1A{n}%", { p0: me.name, n: pp.percent }),
         link
       })), c.now);
     }
@@ -25875,18 +27089,18 @@ ${sealed}` };
       this.notify(taskOwners(t).filter((to) => to !== actor).map((to) => ({
         to,
         type: "task_done",
-        title: (0, import_i18n23.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210\uFF1A{p0}", { p0: t.title }),
-        summary: (0, import_i18n23.t)("{p0}\u5DF2\u6807\u8BB0\u5B8C\u6210", { p0: who }),
+        title: (0, import_i18n24.t)("\u4EFB\u52A1\u5DF2\u5B8C\u6210\uFF1A{p0}", { p0: t.title }),
+        summary: (0, import_i18n24.t)("{p0}\u5DF2\u6807\u8BB0\u5B8C\u6210", { p0: who }),
         link
       })), now);
       return;
     }
     const note = String(sub.note ?? "").trim();
-    const summary = note ? (0, import_i18n23.t)("{p0}\u66F4\u65B0\u5230 {p1}%\uFF1A{p2}", { p0: who, p1: sub.percent, p2: note }) : (0, import_i18n23.t)("{p0}\u66F4\u65B0\u5230 {p1}%", { p0: who, p1: sub.percent });
+    const summary = note ? (0, import_i18n24.t)("{p0}\u66F4\u65B0\u5230 {p1}%\uFF1A{p2}", { p0: who, p1: sub.percent, p2: note }) : (0, import_i18n24.t)("{p0}\u66F4\u65B0\u5230 {p1}%", { p0: who, p1: sub.percent });
     this.notify(taskOwners(t).filter((to) => to !== actor).map((to) => ({
       to,
       type: "task_progress",
-      title: (0, import_i18n23.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0\uFF1A{p0}", { p0: t.title }),
+      title: (0, import_i18n24.t)("\u4EFB\u52A1\u8FDB\u5EA6\u66F4\u65B0\uFF1A{p0}", { p0: t.title }),
       summary,
       link
     })), now);
@@ -25897,7 +27111,7 @@ ${sealed}` };
     const t = this.store.update((st) => {
       const task = this.findTask(st, id);
       const pj = taskProject(task, st.projects);
-      if (task.projectId && !pj) throw new Error((0, import_i18n23.t)("\u9879\u76EE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
+      if (task.projectId && !pj) throw new Error((0, import_i18n24.t)("\u9879\u76EE\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664"));
       if (pj) assertProjectNotArchived(pj);
       fn(task, me.id, pj);
       return task;
@@ -25908,23 +27122,23 @@ ${sealed}` };
   }
   async upload(c, id, rawPaths) {
     const me = this.me(c);
-    const s = this.s();
-    const m = this.findMeeting(s, id);
-    this.assertMeetingWritable(m, this.meetingProjects(m, s));
-    assertHost(m, me.id, (0, import_i18n23.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6"));
+    const s2 = this.s();
+    const m = this.findMeeting(s2, id);
+    this.assertMeetingWritable(m, this.meetingProjects(m, s2));
+    assertHost(m, me.id, (0, import_i18n24.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6"));
     if (m.status !== "pending_upload" && m.status !== "failed") {
-      throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u5F53\u524D\u72B6\u6001\u662F\u300C{p0}\u300D\uFF0C\u4E0D\u80FD{p1}", { p0: meetingStatusLabel(m.status), p1: (0, import_i18n23.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6") }));
+      throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u5F53\u524D\u72B6\u6001\u662F\u300C{p0}\u300D\uFF0C\u4E0D\u80FD{p1}", { p0: meetingStatusLabel(m.status), p1: (0, import_i18n24.t)("\u4E0A\u4F20\u4F1A\u8BAE\u6587\u4EF6") }));
     }
-    if (this.jobs.has(id)) throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u6B63\u5728\u5904\u7406\u4E2D"));
+    if (this.jobs.has(id)) throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u6B63\u5728\u5904\u7406\u4E2D"));
     const paths = strArr(rawPaths);
-    if (!paths.length) throw new Error((0, import_i18n23.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
-    if (paths.length > 20) throw new Error((0, import_i18n23.t)("\u4E00\u6B21\u6700\u591A\u4E0A\u4F20 20 \u4E2A\u6587\u4EF6"));
+    if (!paths.length) throw new Error((0, import_i18n24.t)("\u8BF7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u4F1A\u8BAE\u6587\u4EF6"));
+    if (paths.length > 20) throw new Error((0, import_i18n24.t)("\u4E00\u6B21\u6700\u591A\u4E0A\u4F20 20 \u4E2A\u6587\u4EF6"));
     const silk = paths.find((x) => UNSUPPORTED_EXT.has((0, import_node_path6.extname)(x).slice(1).toLowerCase()));
-    if (silk) throw new Error((0, import_i18n23.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path6.basename)(silk) }));
+    if (silk) throw new Error((0, import_i18n24.t)("\u300C{p0}\u300D\u662F\u5FAE\u4FE1\u8BED\u97F3\u7684 SILK \u683C\u5F0F\uFF0C\u8F6C\u5199\u7EC4\u4EF6\u89E3\u4E0D\u5F00\u3002\u8BF7\u5148\u8F6C\u6210 mp3 / m4a / wav \u518D\u4E0A\u4F20", { p0: (0, import_node_path6.basename)(silk) }));
     const uploads = this.store.uploadsDir();
     for (const src of paths) {
-      if (!(0, import_node_fs6.existsSync)(src) || !(0, import_node_fs6.statSync)(src).isFile()) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path6.basename)(src) }));
-      if (c.origin === "mobile" && !MeetingMgmtStore.isInside(uploads, src)) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
+      if (!(0, import_node_fs6.existsSync)(src) || !(0, import_node_fs6.statSync)(src).isFile()) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A{p0}", { p0: (0, import_node_path6.basename)(src) }));
+      if (c.origin === "mobile" && !MeetingMgmtStore.isInside(uploads, src)) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5728\u4E0A\u4F20\u76EE\u5F55\u91CC"));
     }
     const dir = this.store.filesDir(id);
     const files = [];
@@ -26049,7 +27263,7 @@ ${sealed}` };
         const mm = st.meetings.find((x) => x.id === meetingId);
         if (!mm || mm.status !== "processing" || !mm.process) return;
         mm.process.queued = on || void 0;
-        const text = on ? (0, import_i18n23.t)("\u6392\u961F\u4E2D\uFF1A\u524D\u9762\u8FD8\u6709 {n} \u573A\u4F1A\u8BAE\u5728\u5904\u7406\uFF0C\u8F6E\u5230\u4E86\u81EA\u52A8\u5F00\u59CB", { n: Math.max(1, ahead) }) : (0, import_i18n23.t)("\u8F6E\u5230\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u5F00\u59CB\u5904\u7406");
+        const text = on ? (0, import_i18n24.t)("\u6392\u961F\u4E2D\uFF1A\u524D\u9762\u8FD8\u6709 {n} \u573A\u4F1A\u8BAE\u5728\u5904\u7406\uFF0C\u8F6E\u5230\u4E86\u81EA\u52A8\u5F00\u59CB", { n: Math.max(1, ahead) }) : (0, import_i18n24.t)("\u8F6E\u5230\u8FD9\u573A\u4F1A\u8BAE\uFF0C\u5F00\u59CB\u5904\u7406");
         mm.process.log = [...mm.process.log, { at: this.nowFn(), text }].slice(-200);
         if (!on) mm.process.startedAt = this.nowFn();
       });
@@ -26060,10 +27274,10 @@ ${sealed}` };
   /** 跑一场会议的流水线；进度经 process 事件推，阶段变化 / 日志落盘 */
   async runPipelineJob(meetingId, ctrl) {
     {
-      const s = this.s();
-      const m = this.findMeeting(s, meetingId);
-      const attendees = s.org.people.filter((x) => m.attendeeIds.includes(x.id));
-      const voiceprints = s.voiceprints.filter((v) => m.attendeeIds.includes(v.personId));
+      const s2 = this.s();
+      const m = this.findMeeting(s2, meetingId);
+      const attendees = s2.org.people.filter((x) => m.attendeeIds.includes(x.id));
+      const voiceprints = s2.voiceprints.filter((v) => m.attendeeIds.includes(v.personId));
       let lastStage = m.process?.stage;
       const onStage = (stage, progress, text) => {
         if (ctrl.signal.aborted) return;
@@ -26082,24 +27296,24 @@ ${sealed}` };
         } catch {
         }
       };
-      const projectName = projectNames(meetingProjectIds(m), s.projects) || void 0;
-      const deptNames = s.org.depts.map((d) => d.name).filter(Boolean);
-      const glossary = parseGlossary(s.settings.ai.glossary);
+      const projectName = projectNames(meetingProjectIds(m), s2.projects) || void 0;
+      const deptNames = s2.org.depts.map((d) => d.name).filter(Boolean);
+      const glossary = parseGlossary(s2.settings.ai.glossary);
       const runOnce = () => this.ext.runMeetingPipeline({
         meetingId,
         workDir: this.store.filesDir(meetingId),
         files: m.files,
         attendees,
         voiceprints,
-        threshold: s.settings.ai.voiceprintThreshold,
-        asr: s.settings.ai.asr,
-        asrModel: s.settings.ai.localAsrModel ?? "auto",
-        ...s.settings.ai.asr === "cloud" ? { cloudAsr: this.cloudAsrConfig() ?? void 0 } : {},
+        threshold: s2.settings.ai.voiceprintThreshold,
+        asr: s2.settings.ai.asr,
+        asrModel: s2.settings.ai.localAsrModel ?? "auto",
+        ...s2.settings.ai.asr === "cloud" ? { cloudAsr: this.cloudAsrConfig() ?? void 0 } : {},
         ...m.title ? { meetingTitle: m.title } : {},
         ...projectName ? { projectName } : {},
         ...deptNames.length ? { deptNames } : {},
         ...glossary.length ? { glossary } : {},
-        organizePrompt: s.settings.ai.organizePrompt,
+        organizePrompt: s2.settings.ai.organizePrompt,
         llm: this.llm,
         signal: ctrl.signal,
         onStage
@@ -26109,17 +27323,17 @@ ${sealed}` };
         try {
           r = await runOnce();
         } catch (firstErr) {
-          if (ctrl.signal.aborted || s.settings.ai.asr !== "local" || this.modelDownloadRunning) throw firstErr;
+          if (ctrl.signal.aborted || s2.settings.ai.asr !== "local" || this.modelDownloadRunning) throw firstErr;
           const firstMsg = firstErr?.message || "";
           const firstDetail = typeof firstErr?.detail === "string" ? firstErr.detail.trim() : "";
           const repairMode = repairModeFor(firstErr, `${firstMsg}
 ${firstDetail}`);
           if (!repairMode) throw firstErr;
           this.warn("local asr auto-repair triggered", { meetingId, mode: repairMode, error: firstMsg });
-          const repaired = await this.repairLocalAsr(repairMode, s.settings.ai.localAsrModel, onStage, ctrl.signal);
+          const repaired = await this.repairLocalAsr(repairMode, s2.settings.ai.localAsrModel, onStage, ctrl.signal);
           if (!repaired.ok) {
             if (ctrl.signal.aborted) throw firstErr;
-            if (repaired.error) onStage("transcribe", 6, repaired.skipped ? repaired.error : (0, import_i18n23.t)("\u81EA\u52A8\u4FEE\u590D\u5931\u8D25\uFF1A{p0}", { p0: repaired.error }));
+            if (repaired.error) onStage("transcribe", 6, repaired.skipped ? repaired.error : (0, import_i18n24.t)("\u81EA\u52A8\u4FEE\u590D\u5931\u8D25\uFF1A{p0}", { p0: repaired.error }));
             throw firstErr;
           }
           r = await runOnce();
@@ -26129,16 +27343,16 @@ ${firstDetail}`);
         const out = this.store.update((st) => {
           const mm = this.findMeeting(st, meetingId);
           const pjs = this.meetingProjects(mm, st);
-          const res = applyPipelineResult(mm, r, now, { threshold: s.settings.ai.voiceprintThreshold });
+          const res = applyPipelineResult(mm, r, now, { threshold: s2.settings.ai.voiceprintThreshold });
           for (const pj of pjs) ensureMembers(pj, mm.attendeeIds);
-          return { m: mm, pending: res.pending, projectName: pjs.map((x) => x.name).join((0, import_i18n23.t)("\u3001")) };
+          return { m: mm, pending: res.pending, projectName: pjs.map((x) => x.name).join((0, import_i18n24.t)("\u3001")) };
         });
         this.emit({ type: "process", meetingId, stage: "done", progress: 100 });
         this.afterTranscribed(out.m, out.pending, out.projectName, now);
       } catch (e) {
         if (ctrl.signal.aborted) return;
         const raw = e?.message || "";
-        const msg = raw ? (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u5904\u7406\u5931\u8D25")) : (0, import_i18n23.t)("\u5904\u7406\u5931\u8D25");
+        const msg = raw ? (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u5904\u7406\u5931\u8D25")) : (0, import_i18n24.t)("\u5904\u7406\u5931\u8D25");
         const ownDetail = typeof e?.detail === "string" ? e.detail.trim() : "";
         const detail = ownDetail || (raw && raw !== msg ? raw : "");
         this.warn("pipeline failed", { meetingId, error: raw || msg, ...detail ? { detail } : {} });
@@ -26184,23 +27398,23 @@ ${firstDetail}`);
       if (mode !== "runtime" && rt?.speaker && !ids.includes(SPEAKER_INSTALL_ID)) ids = [...ids, SPEAKER_INSTALL_ID];
       if (mode === "verify_redownload") {
         if (!this.ext.verifyModel) {
-          return { ok: false, skipped: true, error: (0, import_i18n23.t)("\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u672A\u68C0\u6D4B\u5230\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
+          return { ok: false, skipped: true, error: (0, import_i18n24.t)("\u8BED\u97F3\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u672A\u68C0\u6D4B\u5230\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
         }
-        onStage("transcribe", 6, (0, import_i18n23.t)("\u68C0\u6D4B\u5230\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u6B63\u5728\u6838\u5BF9\u672C\u673A\u6A21\u578B\u6587\u4EF6\u5B8C\u6574\u6027\u2026"));
+        onStage("transcribe", 6, (0, import_i18n24.t)("\u68C0\u6D4B\u5230\u6A21\u578B\u52A0\u8F7D\u5F02\u5E38\u9000\u51FA\uFF0C\u6B63\u5728\u6838\u5BF9\u672C\u673A\u6A21\u578B\u6587\u4EF6\u5B8C\u6574\u6027\u2026"));
         const broken = [];
         for (const id of ids) {
-          if (signal.aborted) return { ok: false, error: (0, import_i18n23.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
+          if (signal.aborted) return { ok: false, error: (0, import_i18n24.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
           if (!await this.ext.verifyModel(id)) broken.push(id);
         }
         if (!broken.length) {
-          return { ok: false, skipped: true, error: (0, import_i18n23.t)("\u672C\u673A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u5747\u6B63\u5E38\uFF0C\u975E\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
+          return { ok: false, skipped: true, error: (0, import_i18n24.t)("\u672C\u673A\u8BED\u97F3\u6A21\u578B\u6587\u4EF6 SHA-256 \u6821\u9A8C\u5747\u6B63\u5E38\uFF0C\u975E\u6A21\u578B\u635F\u574F\uFF08\u8DF3\u8FC7\u91CD\u65B0\u4E0B\u8F7D\uFF09") };
         }
         ids = broken;
       }
       const force = mode !== "runtime";
-      onStage("transcribe", 6, force ? (0, import_i18n23.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u6A21\u578B\u7F3A\u5931\u6216\u635F\u574F\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u65B0\u4E0B\u8F7D\u4FEE\u590D\u2026") : (0, import_i18n23.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF0C\u6B63\u5728\u81EA\u52A8\u8865\u88C5\u4FEE\u590D\u2026"));
+      onStage("transcribe", 6, force ? (0, import_i18n24.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u6A21\u578B\u7F3A\u5931\u6216\u635F\u574F\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u65B0\u4E0B\u8F7D\u4FEE\u590D\u2026") : (0, import_i18n24.t)("\u68C0\u6D4B\u5230\u672C\u5730\u8BED\u97F3\u8FD0\u884C\u7EC4\u4EF6\u7F3A\u5931\uFF0C\u6B63\u5728\u81EA\u52A8\u8865\u88C5\u4FEE\u590D\u2026"));
       for (const id of ids) {
-        if (signal.aborted) return { ok: false, error: (0, import_i18n23.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
+        if (signal.aborted) return { ok: false, error: (0, import_i18n24.t)("\u5904\u7406\u5DF2\u53D6\u6D88") };
         let lastBucket = -1;
         let lastText = "";
         const res = await this.ext.installModel(id, (p) => {
@@ -26213,13 +27427,13 @@ ${firstDetail}`);
             onStage("transcribe", 6, text);
           }
         }, signal, { force });
-        if (!res?.ok) return { ok: false, error: res?.error || (0, import_i18n23.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25") };
+        if (!res?.ok) return { ok: false, error: res?.error || (0, import_i18n24.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25") };
       }
       this.changed("settings");
-      onStage("transcribe", 7, (0, import_i18n23.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u5DF2\u4FEE\u590D\uFF0C\u6B63\u5728\u91CD\u65B0\u8F6C\u5199\u2026"));
+      onStage("transcribe", 7, (0, import_i18n24.t)("\u672C\u5730\u8BED\u97F3\u6A21\u578B\u5DF2\u4FEE\u590D\uFF0C\u6B63\u5728\u91CD\u65B0\u8F6C\u5199\u2026"));
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n23.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25")) };
+      return { ok: false, error: (0, import_userFacingError8.userFacingError)(e, (0, import_i18n24.t)("\u81EA\u52A8\u4FEE\u590D\u6A21\u578B\u5931\u8D25")) };
     } finally {
       this.modelDownloadRunning = false;
       if (this.modelDownload.queue.length && !this.stopped) void this.track(this.runModelDownloadQueue());
@@ -26253,8 +27467,8 @@ ${firstDetail}`);
       this.notify(pending.map((to) => ({
         to,
         type: "speech_confirm",
-        title: (0, import_i18n23.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
-        summary: (0, import_i18n23.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }),
+        title: (0, import_i18n24.t)("\u53D1\u8A00\u5F85\u786E\u8BA4\uFF1A{p0}", { p0: m.title }),
+        summary: (0, import_i18n24.t)("\u8BF7\u6838\u5BF9\u5E76\u786E\u8BA4\u4F60\u5728\u4F1A\u4E0A\u7684\u53D1\u8A00\uFF08{p0}\uFF09", { p0: projectName }),
         link: { kind: "meeting", id: m.id }
       })), now, { coalesce });
     } else if (m.status === "pending_review") {
@@ -26265,41 +27479,41 @@ ${firstDetail}`);
     this.notify([{
       to: m.hostId,
       type: "minutes_review",
-      title: (0, import_i18n23.t)("\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
-      summary: (0, import_i18n23.t)("\u53D1\u8A00\u4EBA\u5DF2\u5168\u90E8\u786E\u8BA4\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }),
+      title: (0, import_i18n24.t)("\u7EAA\u8981\u5F85\u7EC8\u5BA1\uFF1A{p0}", { p0: m.title }),
+      summary: (0, import_i18n24.t)("\u53D1\u8A00\u4EBA\u5DF2\u5168\u90E8\u786E\u8BA4\uFF0C\u8BF7\u7EC8\u5BA1\uFF08{p0}\uFF09", { p0: projectName }),
       link: { kind: "meeting", id: m.id }
     }], now);
   }
   /** 生成项目总结（结项通过 / 重新生成）；生成好通知项目负责人审核 */
   async runSummary(projectId, rethrow = false) {
     if (this.summaryJobs.has(projectId)) {
-      if (rethrow) throw new Error((0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
+      if (rethrow) throw new Error((0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u6B63\u5728\u751F\u6210\uFF0C\u8BF7\u7A0D\u5019"));
       return null;
     }
     this.summaryJobs.add(projectId);
     this.changed("project", projectId);
     try {
-      const s = this.s();
-      const project = this.findProject(s, projectId);
+      const s2 = this.s();
+      const project = this.findProject(s2, projectId);
       const report = await this.ext.generateProjectSummary({
         project,
-        meetings: s.meetings.filter((m) => meetingProjectIds(m).includes(projectId)),
-        tasks: s.tasks.filter((t) => t.projectId === projectId),
-        org: s.org,
-        prompt: s.settings.ai.summaryPrompt,
+        meetings: s2.meetings.filter((m) => meetingProjectIds(m).includes(projectId)),
+        tasks: s2.tasks.filter((t) => t.projectId === projectId),
+        org: s2.org,
+        prompt: s2.settings.ai.summaryPrompt,
         llm: this.llm
       });
       const pj = this.store.update((st) => {
         const x = this.findProject(st, projectId);
-        if (x.status !== "closing") throw new Error((0, import_i18n23.t)("\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316"));
+        if (x.status !== "closing") throw new Error((0, import_i18n24.t)("\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316"));
         x.summary = { ...report, kind: "summary", id: report.id || newId("rp"), generatedAt: report.generatedAt || this.nowFn() };
         return x;
       });
       this.notify([{
         to: pj.ownerId,
         type: "summary_review",
-        title: (0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838\uFF1A{p0}", { p0: pj.name }),
-        summary: (0, import_i18n23.t)("AI \u5DF2\u751F\u6210\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u5BA1\u6838\u540E\u5F52\u6863"),
+        title: (0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u5F85\u5BA1\u6838\uFF1A{p0}", { p0: pj.name }),
+        summary: (0, import_i18n24.t)("AI \u5DF2\u751F\u6210\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u5BA1\u6838\u540E\u5F52\u6863"),
         link: { kind: "project_summary", id: pj.id }
       }], this.nowFn());
       return pj.summary;
@@ -26311,8 +27525,8 @@ ${firstDetail}`);
         this.notify([{
           to: stuck.ownerId,
           type: "summary_failed",
-          title: (0, import_i18n23.t)("\u603B\u7ED3\u62A5\u544A\u6CA1\u6709\u751F\u6210\u51FA\u6765\uFF1A{p0}", { p0: stuck.name }),
-          summary: (0, import_i18n23.t)("AI \u8FD9\u6B21\u6CA1\u6709\u751F\u6210\u51FA\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u6253\u5F00\u9879\u76EE\u91CD\u65B0\u751F\u6210"),
+          title: (0, import_i18n24.t)("\u603B\u7ED3\u62A5\u544A\u6CA1\u6709\u751F\u6210\u51FA\u6765\uFF1A{p0}", { p0: stuck.name }),
+          summary: (0, import_i18n24.t)("AI \u8FD9\u6B21\u6CA1\u6709\u751F\u6210\u51FA\u9879\u76EE\u603B\u7ED3\u62A5\u544A\uFF0C\u8BF7\u6253\u5F00\u9879\u76EE\u91CD\u65B0\u751F\u6210"),
           link: { kind: "project_summary", id: stuck.id }
         }], this.nowFn());
       }
@@ -26329,11 +27543,11 @@ ${firstDetail}`);
    * 通常还有 0.4 以上，明显是别人的通常更低）；② 不能比任何其他人的声纹更像。都在同一个模型空间里比（有 ERes2NetV2 优先用它）。
    */
   async learnVoiceprint(meetingId, personId) {
-    const s = this.s();
-    const m = s.meetings.find((x) => x.id === meetingId);
-    const vp = s.voiceprints.find((x) => x.personId === personId);
+    const s2 = this.s();
+    const m = s2.meetings.find((x) => x.id === meetingId);
+    const vp = s2.voiceprints.find((x) => x.personId === personId);
     if (!m || !vp?.autoLearn || !m.files.some((f) => f.kind === "audio" || f.kind === "video")) return;
-    const threshold = m.voiceprintThreshold ?? s.settings.ai.voiceprintThreshold;
+    const threshold = m.voiceprintThreshold ?? s2.settings.ai.voiceprintThreshold;
     const ranges = learnableRanges(m, personId, threshold);
     if (!ranges.length) return;
     const minSelf = Math.max(LEARN_MIN_SELF_SIM, threshold);
@@ -26366,16 +27580,16 @@ ${firstDetail}`);
     this.changed("org");
   }
   async runWeeklyReport(projectId, now, notifyIds, from) {
-    const s = this.s();
-    const project = this.findProject(s, projectId);
+    const s2 = this.s();
+    const project = this.findProject(s2, projectId);
     const last = [...project.weeklyReports].sort((a, b) => b.generatedAt - a.generatedAt)[0];
     const periodFrom = from ?? (last ? last.periodTo ?? last.generatedAt : project.createdAt);
-    const tasks = s.tasks.filter((t) => t.projectId === projectId);
+    const tasks = s2.tasks.filter((t) => t.projectId === projectId);
     const report = await this.ext.generateWeeklyReport({
       project,
-      meetings: s.meetings.filter((m) => meetingProjectIds(m).includes(projectId)),
+      meetings: s2.meetings.filter((m) => meetingProjectIds(m).includes(projectId)),
       tasks,
-      org: s.org,
+      org: s2.org,
       from: periodFrom,
       to: now,
       llm: this.llm
@@ -26390,7 +27604,7 @@ ${firstDetail}`);
     this.notify([...new Set(to)].map((id) => ({
       to: id,
       type: "progress_report",
-      title: (0, import_i18n23.t)("\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A\uFF1A{p0}", { p0: project.name }),
+      title: (0, import_i18n24.t)("\u8FDB\u5EA6\u6C47\u603B\u62A5\u544A\uFF1A{p0}", { p0: project.name }),
       summary: cardSummary.report(saved.stats),
       link: { kind: "report", id: projectId, anchor: saved.id }
     })), this.nowFn());
@@ -26408,8 +27622,8 @@ ${firstDetail}`);
     this.maybeAutoDemo();
     await this.resumeMobile();
     const now = this.nowFn();
-    const s = this.s();
-    const actions = this.ext.dueReminders({ meetings: s.meetings, tasks: s.tasks, projects: s.projects, settings: s.settings }, now);
+    const s2 = this.s();
+    const actions = this.ext.dueReminders({ meetings: s2.meetings, tasks: s2.tasks, projects: s2.projects, settings: s2.settings }, now);
     if (!actions.length) return;
     const drafts = [];
     const weekly = [];
@@ -26428,8 +27642,8 @@ ${firstDetail}`);
           drafts.push({
             to: a.personId,
             type: "speech_remind",
-            title: (0, import_i18n23.t)("\u53D1\u8A00\u786E\u8BA4\u50AC\u529E\uFF1A{p0}", { p0: m.title }),
-            summary: (0, import_i18n23.t)("\u4F1A\u8BAE\u7EAA\u8981\u8FD8\u5728\u7B49\u4F60\u786E\u8BA4\u53D1\u8A00\uFF0C\u5DF2\u7B49\u5F85 {n} \u5C0F\u65F6", { n: Math.max(1, hours) }),
+            title: (0, import_i18n24.t)("\u53D1\u8A00\u786E\u8BA4\u50AC\u529E\uFF1A{p0}", { p0: m.title }),
+            summary: (0, import_i18n24.t)("\u4F1A\u8BAE\u7EAA\u8981\u8FD8\u5728\u7B49\u4F60\u786E\u8BA4\u53D1\u8A00\uFF0C\u5DF2\u7B49\u5F85 {n} \u5C0F\u65F6", { n: Math.max(1, hours) }),
             link: { kind: "meeting", id: m.id }
           });
           continue;
@@ -26440,18 +27654,18 @@ ${firstDetail}`);
         if (a.kind === "task_progress_remind") {
           t.reminders.weeklyAt = now;
           for (const to of a.notify?.length ? a.notify : [t.assigneeId]) {
-            drafts.push({ to, type: "task_progress_remind", title: (0, import_i18n23.t)("\u8BF7\u66F4\u65B0\u8FDB\u5EA6\uFF1A{p0}", { p0: t.title }), summary: (0, import_i18n23.t)("{p0} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: cardSummary.task(t), n: t.percent }), link });
+            drafts.push({ to, type: "task_progress_remind", title: (0, import_i18n24.t)("\u8BF7\u66F4\u65B0\u8FDB\u5EA6\uFF1A{p0}", { p0: t.title }), summary: (0, import_i18n24.t)("{p0} \xB7 \u5F53\u524D\u8FDB\u5EA6 {n}%", { p0: cardSummary.task(t), n: t.percent }), link });
           }
         } else if (a.kind === "task_due_remind") {
           t.reminders.dueAt = now;
           const left = a.daysLeft ?? Math.max(0, daysBetweenYmd(ymd(now), t.due));
-          const summary = left <= 0 ? (0, import_i18n23.t)("\u4ECA\u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n23.t)("\u8FD8\u5269 {n} \u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { n: left, p0: t.due });
-          for (const to of a.notify?.length ? a.notify : [t.assigneeId]) drafts.push({ to, type: "task_due_remind", title: (0, import_i18n23.t)("\u5230\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
+          const summary = left <= 0 ? (0, import_i18n24.t)("\u4ECA\u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { p0: t.due }) : (0, import_i18n24.t)("\u8FD8\u5269 {n} \u5929\u5230\u671F\uFF08\u622A\u6B62 {p0}\uFF09", { n: left, p0: t.due });
+          for (const to of a.notify?.length ? a.notify : [t.assigneeId]) drafts.push({ to, type: "task_due_remind", title: (0, import_i18n24.t)("\u5230\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
         } else if (a.kind === "task_overdue") {
           t.reminders.overdueAt = now;
           const days = a.overdueDays ?? taskOverdueDays(t, now);
-          const summary = (0, import_i18n23.t)("\u622A\u6B62 {p0}\uFF0C\u5DF2\u903E\u671F {n} \u5929", { p0: t.due, n: Math.max(1, days) });
-          for (const to of a.notify?.length ? a.notify : [.../* @__PURE__ */ new Set([t.assigneeId, ...taskOwners(t)])]) drafts.push({ to, type: "task_overdue", title: (0, import_i18n23.t)("\u903E\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
+          const summary = (0, import_i18n24.t)("\u622A\u6B62 {p0}\uFF0C\u5DF2\u903E\u671F {n} \u5929", { p0: t.due, n: Math.max(1, days) });
+          for (const to of a.notify?.length ? a.notify : [.../* @__PURE__ */ new Set([t.assigneeId, ...taskOwners(t)])]) drafts.push({ to, type: "task_overdue", title: (0, import_i18n24.t)("\u903E\u671F\u63D0\u9192\uFF1A{p0}", { p0: t.title }), summary, link });
         }
       }
     });
@@ -26486,7 +27700,7 @@ ${firstDetail}`);
     this.modelDownload.error = "";
     if (!this.modelDownloadRunning && this.modelDownload.queue.length) {
       this.modelDownload.activeId = this.modelDownload.queue[0];
-      if (!this.modelDownload.line) this.modelDownload.line = (0, import_i18n23.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
+      if (!this.modelDownload.line) this.modelDownload.line = (0, import_i18n24.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
       if (this.modelDownload.percent === null) this.modelDownload.percent = 0;
       this.emitModelDownload();
       void this.track(this.runModelDownloadQueue());
@@ -26506,7 +27720,7 @@ ${firstDetail}`);
         const force = this.modelDownloadForce.delete(id);
         this.modelDownload.activeId = id;
         this.modelDownload.percent = 0;
-        this.modelDownload.line = (0, import_i18n23.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
+        this.modelDownload.line = (0, import_i18n24.t)("\u5F00\u59CB\u4E0B\u8F7D\u2026");
         this.modelDownload.error = "";
         this.emitModelDownload();
         try {
@@ -26517,14 +27731,14 @@ ${firstDetail}`);
             this.emitModelDownload();
           }, ctrl.signal, { force });
           if (!r?.ok) {
-            this.modelDownload.error = r?.error || (0, import_i18n23.t)("\u4E0B\u8F7D\u5931\u8D25");
+            this.modelDownload.error = r?.error || (0, import_i18n24.t)("\u4E0B\u8F7D\u5931\u8D25");
             this.modelDownload.queue = [];
             this.modelDownloadForce.clear();
             break;
           }
           this.changed("settings");
         } catch (e) {
-          this.modelDownload.error = String(e?.message || e || (0, import_i18n23.t)("\u4E0B\u8F7D\u5931\u8D25"));
+          this.modelDownload.error = String(e?.message || e || (0, import_i18n24.t)("\u4E0B\u8F7D\u5931\u8D25"));
           this.modelDownload.queue = [];
           this.modelDownloadForce.clear();
           break;
@@ -26533,7 +27747,7 @@ ${firstDetail}`);
       this.modelDownload.activeId = null;
       if (!this.modelDownload.error && !ctrl.signal.aborted) {
         this.modelDownload.percent = 100;
-        this.modelDownload.line = (0, import_i18n23.t)("\u4E0B\u8F7D\u5B8C\u6210");
+        this.modelDownload.line = (0, import_i18n24.t)("\u4E0B\u8F7D\u5B8C\u6210");
       } else {
         this.modelDownload.percent = null;
       }
@@ -26552,8 +27766,8 @@ ${firstDetail}`);
     const c = { actorId, origin: "pc", now: this.nowFn() };
     const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
     const f = m.files.find((x) => x.id === p.fileId);
-    if (!f || !f.path) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
-    if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs6.existsSync)(f.path)) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+    if (!f || !f.path) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+    if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs6.existsSync)(f.path)) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
     return f.path;
   }
   /**
@@ -26566,20 +27780,20 @@ ${firstDetail}`);
     const c = { actorId, origin: "pc", now: this.nowFn() };
     const { m } = this.visibleMeeting(c, p.meetingId ?? p.id);
     const ids = strArr(p.segmentIds);
-    if (!ids.length) throw new Error((0, import_i18n23.t)("\u8BF7\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u53D1\u8A00"));
-    if (ids.length > CLIP_MAX_SEGMENTS) throw new Error((0, import_i18n23.t)("\u4E00\u6B21\u6700\u591A\u5BFC\u51FA {n} \u6BB5\u53D1\u8A00", { n: CLIP_MAX_SEGMENTS }));
-    if (m.status === "processing") throw new Error((0, import_i18n23.t)("\u4F1A\u8BAE\u6B63\u5728\u5904\u7406\u4E2D\uFF0C\u5904\u7406\u5B8C\u518D\u5BFC\u51FA"));
+    if (!ids.length) throw new Error((0, import_i18n24.t)("\u8BF7\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u53D1\u8A00"));
+    if (ids.length > CLIP_MAX_SEGMENTS) throw new Error((0, import_i18n24.t)("\u4E00\u6B21\u6700\u591A\u5BFC\u51FA {n} \u6BB5\u53D1\u8A00", { n: CLIP_MAX_SEGMENTS }));
+    if (m.status === "processing") throw new Error((0, import_i18n24.t)("\u4F1A\u8BAE\u6B63\u5728\u5904\u7406\u4E2D\uFF0C\u5904\u7406\u5B8C\u518D\u5BFC\u51FA"));
     const media = m.files.filter((f) => (f.kind === "audio" || f.kind === "video") && !!f.path);
-    if (!media.length) throw new Error((0, import_i18n23.t)("\u8FD9\u573A\u4F1A\u8BAE\u662F\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\uFF0C\u6CA1\u6709\u5F55\u97F3\u53EF\u4EE5\u5BFC\u51FA"));
+    if (!media.length) throw new Error((0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u662F\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\uFF0C\u6CA1\u6709\u5F55\u97F3\u53EF\u4EE5\u5BFC\u51FA"));
     const ordered = orderSegments(m.segments, ids);
-    if (!ordered.length) throw new Error((0, import_i18n23.t)("\u6240\u9009\u7684\u53D1\u8A00\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u65B0\u9009\u62E9"));
-    const s = this.s();
+    if (!ordered.length) throw new Error((0, import_i18n24.t)("\u6240\u9009\u7684\u53D1\u8A00\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u65B0\u9009\u62E9"));
+    const s2 = this.s();
     const nameOfLabel = (label) => {
       const slot = m.speakers.find((x) => x.label === label);
       if (slot?.kind === "external") return slot.externalName || label;
-      if (slot?.kind === "ignored") return (0, import_i18n23.t)("\u65E0\u6548 / \u6742\u97F3");
-      if (slot?.personId) return personName(s.org, slot.personId) || label;
-      return (0, import_i18n23.t)("\u672A\u8BC6\u522B {label}", { label });
+      if (slot?.kind === "ignored") return (0, import_i18n24.t)("\u65E0\u6548 / \u6742\u97F3");
+      if (slot?.personId) return personName(s2.org, slot.personId) || label;
+      return (0, import_i18n24.t)("\u672A\u8BC6\u522B {label}", { label });
     };
     const segs = ordered.map((g) => ({ id: g.id, start: g.start, end: g.end, speakerLabel: g.speakerLabel, text: g.text, speakerName: nameOfLabel(g.speakerLabel) }));
     const wavPath = (0, import_node_path6.join)(this.store.filesDir(m.id), AUDIO_FILE);
@@ -26628,13 +27842,13 @@ ${firstDetail}`);
         timeline = "probe";
       }
     }
-    if (!sources?.some((x) => !!x.path) && !wav16k) throw new Error((0, import_i18n23.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
+    if (!sources?.some((x) => !!x.path) && !wav16k) throw new Error((0, import_i18n24.t)("\u627E\u4E0D\u5230\u8FD9\u573A\u4F1A\u8BAE\u7684\u5F55\u97F3\u6587\u4EF6\uFF08\u539F\u59CB\u6587\u4EF6\u548C\u8F6C\u5199\u526F\u672C\u90FD\u4E0D\u5728\u4E86\uFF09\uFF0C\u65E0\u6CD5\u5BFC\u51FA"));
     const total = wavSec || (spans ? spans.reduce((a, x) => Math.max(a, x.offsetSec + x.durationSec), 0) : 0) || m.durationSec || 0;
     const ranges = padRanges(segs, m.segments, total, spans);
     const pieces = mapToSources(ranges, spans);
     const d = new Date(m.time);
-    const pad22 = (n) => String(n).padStart(2, "0");
-    const when = Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${pad22(d.getMonth() + 1)}-${pad22(d.getDate())} ${pad22(d.getHours())}:${pad22(d.getMinutes())}` : "";
+    const pad23 = (n) => String(n).padStart(2, "0");
+    const when = Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${pad23(d.getMonth() + 1)}-${pad23(d.getDate())} ${pad23(d.getHours())}:${pad23(d.getMinutes())}` : "";
     return {
       meetingId: m.id,
       defaultName: clipBaseName(m.title, segs),
@@ -26649,12 +27863,12 @@ ${firstDetail}`);
   }
   /** 按计划截取写到 outPath；withText 时写同名 .txt。返回给界面的结果 */
   async renderClipExport(plan, outPath, withText) {
-    if (!this.ext.renderClips) throw new Error((0, import_i18n23.t)("\u8FD9\u53F0\u7535\u8111\u4E0A\u4E0D\u80FD\u5BFC\u51FA\u5F55\u97F3\uFF08\u7F3A\u5C11\u97F3\u9891\u7EC4\u4EF6\uFF09"));
+    if (!this.ext.renderClips) throw new Error((0, import_i18n24.t)("\u8FD9\u53F0\u7535\u8111\u4E0A\u4E0D\u80FD\u5BFC\u51FA\u5F55\u97F3\uFF08\u7F3A\u5C11\u97F3\u9891\u7EC4\u4EF6\uFF09"));
     const r = await this.ext.renderClips({ pieces: plan.pieces, sources: plan.sources, wav16k: plan.wav16k, outPath });
     let textPath;
     if (withText) {
       textPath = /\.wav$/i.test(outPath) ? outPath.replace(/\.wav$/i, ".txt") : `${outPath}.txt`;
-      const note = r.note ? `${(0, import_i18n23.t)("\u8BF4\u660E\uFF1A{p0}", { p0: r.note })}
+      const note = r.note ? `${(0, import_i18n24.t)("\u8BF4\u660E\uFF1A{p0}", { p0: r.note })}
 ` : "";
       (0, import_node_fs6.writeFileSync)(textPath, `\uFEFF${note ? plan.text.replace(/\n\n/, `
 ${note}
@@ -26676,8 +27890,8 @@ ${note}
     const safeName = (raw, fallback) => (raw || fallback).replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/^\.+|\.+$/g, "").trim() || fallback;
     if (p.fileId) {
       const f = m.files.find((x) => x.id === p.fileId);
-      if (!f || !f.path) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
-      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs6.existsSync)(f.path)) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
+      if (!f || !f.path) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
+      if (!this.store.isInsideRoot(f.path) || !(0, import_node_fs6.existsSync)(f.path)) throw new Error((0, import_i18n24.t)("\u6587\u4EF6\u4E0D\u5B58\u5728\u6216\u5DF2\u88AB\u79FB\u8D70"));
       return { path: f.path, defaultName: safeName(f.name || (0, import_node_path6.basename)(f.path), "meeting-file") };
     }
     const existingMedia = m.files.filter((f) => (f.kind === "audio" || f.kind === "video") && !!f.path && this.store.isInsideRoot(f.path) && (0, import_node_fs6.existsSync)(f.path));
@@ -26687,13 +27901,13 @@ ${note}
     }
     const mergedWav = (0, import_node_path6.join)(this.store.filesDir(m.id), AUDIO_FILE);
     if (existingMedia.length > 0 && m.status !== "processing" && this.store.isInsideRoot(mergedWav) && (0, import_node_fs6.existsSync)(mergedWav)) {
-      return { path: mergedWav, defaultName: (0, import_i18n23.t)("{p0}-\u5F55\u97F3.wav", { p0: safeName(m.title, "meeting") }) };
+      return { path: mergedWav, defaultName: (0, import_i18n24.t)("{p0}-\u5F55\u97F3.wav", { p0: safeName(m.title, "meeting") }) };
     }
     if (existingMedia.length) {
       const f = existingMedia[0];
       return { path: f.path, defaultName: safeName(f.name || (0, import_node_path6.basename)(f.path), `${safeName(m.title, "meeting")}${(0, import_node_path6.extname)(f.path) || ".m4a"}`) };
     }
-    throw new Error((0, import_i18n23.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
+    throw new Error((0, import_i18n24.t)("\u8FD9\u573A\u4F1A\u8BAE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5F55\u97F3\uFF08\u6587\u5B57\u8BB0\u5F55\u5BFC\u5165\u7684\u4F1A\u8BAE\u6CA1\u6709\u5F55\u97F3\u6587\u4EF6\uFF09"));
   }
 };
 function voiceprintSendTargets(people, voiceprints, picked) {
@@ -26730,19 +27944,19 @@ function classifyLocalAsrRepair(errText) {
 function stageText(stage) {
   switch (stage) {
     case "extract":
-      return (0, import_i18n23.t)("\u63D0\u53D6\u97F3\u8F68");
+      return (0, import_i18n24.t)("\u63D0\u53D6\u97F3\u8F68");
     case "transcribe":
-      return (0, import_i18n23.t)("\u8F6C\u5199\u4E2D");
+      return (0, import_i18n24.t)("\u8F6C\u5199\u4E2D");
     case "diarize":
-      return (0, import_i18n23.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA");
+      return (0, import_i18n24.t)("\u8BC6\u522B\u53D1\u8A00\u4EBA");
     case "parse":
-      return (0, import_i18n23.t)("\u89E3\u6790\u6587\u5B57\u8BB0\u5F55");
+      return (0, import_i18n24.t)("\u89E3\u6790\u6587\u5B57\u8BB0\u5F55");
     case "organize":
-      return (0, import_i18n23.t)("\u6574\u7406\u4E2D");
+      return (0, import_i18n24.t)("\u6574\u7406\u4E2D");
     case "done":
-      return (0, import_i18n23.t)("\u5904\u7406\u5B8C\u6210");
+      return (0, import_i18n24.t)("\u5904\u7406\u5B8C\u6210");
     default:
-      return (0, import_i18n23.t)("\u5904\u7406\u4E2D");
+      return (0, import_i18n24.t)("\u5904\u7406\u4E2D");
   }
 }
 var clampNum = (v, min, max, cur) => {
@@ -26751,49 +27965,49 @@ var clampNum = (v, min, max, cur) => {
   return Math.min(max, Math.max(min, n));
 };
 function applySettingsPatch(st, patch) {
-  const s = st.settings;
+  const s2 = st.settings;
   const active = (id) => !!activePerson(st.org, id);
   if (patch.adminIds !== void 0) {
     const ids = strArr(patch.adminIds).filter(active);
-    if (!ids.length) throw new Error((0, import_i18n23.t)("\u81F3\u5C11\u4FDD\u7559\u4E00\u4F4D\u7BA1\u7406\u5458"));
-    s.adminIds = ids;
+    if (!ids.length) throw new Error((0, import_i18n24.t)("\u81F3\u5C11\u4FDD\u7559\u4E00\u4F4D\u7BA1\u7406\u5458"));
+    s2.adminIds = ids;
   }
-  if (patch.projectCreatorIds !== void 0) s.projectCreatorIds = strArr(patch.projectCreatorIds).filter(active);
-  if (patch.managerIds !== void 0) s.managerIds = strArr(patch.managerIds).filter(active);
-  if (patch.confirmTimeoutHours !== void 0) s.confirmTimeoutHours = Math.round(clampNum(patch.confirmTimeoutHours, 1, 720, s.confirmTimeoutHours));
-  if (patch.dueRemindDays !== void 0) s.dueRemindDays = Math.round(clampNum(patch.dueRemindDays, 0, 30, s.dueRemindDays));
-  if (patch.trackCycleDays !== void 0) s.trackCycleDays = Math.round(clampNum(patch.trackCycleDays, 1, 90, s.trackCycleDays));
-  if (patch.reportCycleDays !== void 0) s.reportCycleDays = Math.round(clampNum(patch.reportCycleDays, 1, 90, s.reportCycleDays));
+  if (patch.projectCreatorIds !== void 0) s2.projectCreatorIds = strArr(patch.projectCreatorIds).filter(active);
+  if (patch.managerIds !== void 0) s2.managerIds = strArr(patch.managerIds).filter(active);
+  if (patch.confirmTimeoutHours !== void 0) s2.confirmTimeoutHours = Math.round(clampNum(patch.confirmTimeoutHours, 1, 720, s2.confirmTimeoutHours));
+  if (patch.dueRemindDays !== void 0) s2.dueRemindDays = Math.round(clampNum(patch.dueRemindDays, 0, 30, s2.dueRemindDays));
+  if (patch.trackCycleDays !== void 0) s2.trackCycleDays = Math.round(clampNum(patch.trackCycleDays, 1, 90, s2.trackCycleDays));
+  if (patch.reportCycleDays !== void 0) s2.reportCycleDays = Math.round(clampNum(patch.reportCycleDays, 1, 90, s2.reportCycleDays));
   if (patch.wecom && typeof patch.wecom === "object" && patch.wecom.cardBaseUrl !== void 0) {
     const url = str2(patch.wecom.cardBaseUrl, 500);
-    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) throw new Error((0, import_i18n23.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
-    s.wecom = { ...s.wecom, cardBaseUrl: url || void 0 };
+    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) throw new Error((0, import_i18n24.t)("\u5361\u7247\u5730\u5740\u8BF7\u586B\u5199 http:// \u6216 https:// \u5F00\u5934\u7684\u7F51\u5740"));
+    s2.wecom = { ...s2.wecom, cardBaseUrl: url || void 0 };
   }
   if (patch.ai && typeof patch.ai === "object") {
     const a = patch.ai;
-    if (a.asr !== void 0) s.ai.asr = a.asr === "agent" ? "agent" : a.asr === "cloud" ? "cloud" : "local";
-    if (a.localAsrModel !== void 0) s.ai.localAsrModel = ["firered", "sensevoice", "whisper"].includes(a.localAsrModel) ? a.localAsrModel : "auto";
-    if (a.voiceprintThreshold !== void 0) s.ai.voiceprintThreshold = clampNum(a.voiceprintThreshold, 0, 1, s.ai.voiceprintThreshold);
+    if (a.asr !== void 0) s2.ai.asr = a.asr === "agent" ? "agent" : a.asr === "cloud" ? "cloud" : "local";
+    if (a.localAsrModel !== void 0) s2.ai.localAsrModel = ["firered", "sensevoice", "whisper"].includes(a.localAsrModel) ? a.localAsrModel : "auto";
+    if (a.voiceprintThreshold !== void 0) s2.ai.voiceprintThreshold = clampNum(a.voiceprintThreshold, 0, 1, s2.ai.voiceprintThreshold);
     for (const k of ["planPrompt", "summaryPrompt", "organizePrompt"]) {
       if (a[k] !== void 0) {
         const v = String(a[k] ?? "").trim().slice(0, 8e3);
-        if (v) s.ai[k] = v;
-        else delete s.ai[k];
+        if (v) s2.ai[k] = v;
+        else delete s2.ai[k];
       }
     }
     if (a.glossary !== void 0) {
       const v = parseGlossary(String(a.glossary ?? "")).join("\n");
-      if (v) s.ai.glossary = v;
-      else delete s.ai.glossary;
+      if (v) s2.ai.glossary = v;
+      else delete s2.ai.glossary;
     }
   }
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
 var import_node_http = __toESM(require("node:http"));
 var import_node_https = __toESM(require("node:https"));
 var import_node_tls = __toESM(require("node:tls"));
-var import_i18n24 = require("npm:@totalclaw/i18n");
+var import_i18n25 = require("npm:@totalclaw/i18n");
 var WECOM_RELAY_ENDPOINT = "https://taituai.com/mm-open/api/wecom-tunnel";
 var WECOM_RELAY_BUILTIN_IPS = ["39.103.124.158"];
 var WECOM_RELAY_PROTOCOL = "tc-wecom-tunnel";
@@ -26839,9 +28053,9 @@ function relayInfoUrl(endpoint) {
   u.search = "";
   return u.toString();
 }
-var reasonOf = (e) => String(e?.message || e || "").slice(0, 200);
+var reasonOf2 = (e) => String(e?.message || e || "").slice(0, 200);
 var withDetail = (err, cause) => {
-  err.detail = reasonOf(cause);
+  err.detail = reasonOf2(cause);
   return err;
 };
 function withTimeout(p, ms) {
@@ -26890,7 +28104,7 @@ var TunnelAgent = class extends import_node_http.default.Agent {
   }
   // 连接是异步建起来的：建好后交给回调，不直接返回（http.Agent 两种方式都认，见 Node 文档 agent.createConnection）
   createConnection(_options, callback) {
-    this.open().then((s) => callback?.(null, s), (e) => callback?.(e, void 0));
+    this.open().then((s2) => callback?.(null, s2), (e) => callback?.(e, void 0));
     return void 0;
   }
 };
@@ -26932,7 +28146,7 @@ function createWecomRelay(opts) {
       req.once("upgrade", (res, socket, head2) => {
         if (res.statusCode !== 101 || String(res.headers.upgrade || "").toLowerCase() !== WECOM_RELAY_PROTOCOL) {
           socket.destroy();
-          return done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n24.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528"), res.statusCode), `unexpected upgrade ${res.statusCode}`)));
+          return done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n25.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528"), res.statusCode), `unexpected upgrade ${res.statusCode}`)));
         }
         socket.setTimeout(0);
         if (head2?.length) socket.unshift(head2);
@@ -26940,15 +28154,15 @@ function createWecomRelay(opts) {
       });
       req.once("response", (res) => {
         res.resume();
-        const s = res.statusCode ?? 0;
-        const err = s === 401 ? new WecomRelayError("denied", "connect", (0, import_i18n24.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"), s) : s === 429 ? new WecomRelayError("busy", "connect", (0, import_i18n24.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9"), s) : new WecomRelayError("unreachable", "connect", (0, import_i18n24.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528"), s);
-        done(() => reject(withDetail(err, `handshake status ${s}`)));
+        const s2 = res.statusCode ?? 0;
+        const err = s2 === 401 ? new WecomRelayError("denied", "connect", (0, import_i18n25.t)("\u5E94\u7528\u7684\u8D26\u53F7\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"), s2) : s2 === 429 ? new WecomRelayError("busy", "connect", (0, import_i18n25.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u7E41\u5FD9"), s2) : new WecomRelayError("unreachable", "connect", (0, import_i18n25.t)("\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668\u6682\u65F6\u4E0D\u53EF\u7528"), s2);
+        done(() => reject(withDetail(err, `handshake status ${s2}`)));
       });
       req.once("timeout", () => req.destroy(new Error("timeout")));
       const deadline = setTimeout(() => req.destroy(new Error("handshake deadline")), handshakeMs);
       if (typeof deadline.unref === "function") deadline.unref();
       req.once("close", () => clearTimeout(deadline));
-      req.once("error", (e) => done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n24.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668")), e))));
+      req.once("error", (e) => done(() => reject(withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n25.t)("\u8FDE\u4E0D\u4E0A\u6CF0\u9014\u8F6C\u53D1\u670D\u52A1\u5668")), e))));
       req.end();
     });
   }
@@ -26957,31 +28171,31 @@ function createWecomRelay(opts) {
       let settled = false;
       raw.on("error", () => {
       });
-      const s = import_node_tls.default.connect({ socket: raw, servername: WECOM_HOST, ALPNProtocols: ["http/1.1"], ...opts.tls || {} });
-      s.once("close", () => raw.destroy());
-      raw.once("close", () => s.destroy());
-      const timer = setTimeout(() => s.destroy(new Error("timeout")), handshakeMs);
-      s.once("secureConnect", () => {
+      const s2 = import_node_tls.default.connect({ socket: raw, servername: WECOM_HOST, ALPNProtocols: ["http/1.1"], ...opts.tls || {} });
+      s2.once("close", () => raw.destroy());
+      raw.once("close", () => s2.destroy());
+      const timer = setTimeout(() => s2.destroy(new Error("timeout")), handshakeMs);
+      s2.once("secureConnect", () => {
         clearTimeout(timer);
         settled = true;
-        s.setTimeout(idleMs);
-        s.on("timeout", () => s.destroy());
-        s.on("error", () => {
+        s2.setTimeout(idleMs);
+        s2.on("timeout", () => s2.destroy());
+        s2.on("error", () => {
         });
-        resolve4(s);
+        resolve4(s2);
       });
-      s.once("error", (e) => {
+      s2.once("error", (e) => {
         clearTimeout(timer);
         if (settled) return;
         settled = true;
         raw.destroy();
-        reject(withDetail(new WecomRelayError("tls", "connect", (0, import_i18n24.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765")), e));
+        reject(withDetail(new WecomRelayError("tls", "connect", (0, import_i18n25.t)("\u7ECF\u8F6C\u53D1\u670D\u52A1\u5668\u548C\u4F01\u4E1A\u5FAE\u4FE1\u7684\u52A0\u5BC6\u8FDE\u63A5\u6CA1\u5EFA\u8D77\u6765")), e));
       });
     });
   }
   async function open() {
     const first = token();
-    if (!first) throw new WecomRelayError("signed-out", "connect", (0, import_i18n24.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7"));
+    if (!first) throw new WecomRelayError("signed-out", "connect", (0, import_i18n25.t)("\u5E94\u7528\u8FD8\u6CA1\u6709\u767B\u5F55\u8D26\u53F7"));
     opens += 1;
     let raw;
     try {
@@ -27029,7 +28243,7 @@ function createWecomRelay(opts) {
       const fail2 = (e) => finish2(() => {
         if (e instanceof WecomRelayError) return reject(e);
         const timedOut = e?.name === "TimeoutError";
-        const err = withDetail(new WecomRelayError("broken", assigned ? "transfer" : "connect", timedOut ? (0, import_i18n24.t)("\u8BF7\u6C42\u8D85\u65F6") : (0, import_i18n24.t)("\u8FDE\u63A5\u4E2D\u65AD")), e);
+        const err = withDetail(new WecomRelayError("broken", assigned ? "transfer" : "connect", timedOut ? (0, import_i18n25.t)("\u8BF7\u6C42\u8D85\u65F6") : (0, import_i18n25.t)("\u8FDE\u63A5\u4E2D\u65AD")), e);
         err.stale = !timedOut && !gotResponse && req.reusedSocket === true;
         return reject(err);
       });
@@ -27041,7 +28255,7 @@ function createWecomRelay(opts) {
         req.destroy(e);
       };
       const timer = setTimeout(() => {
-        const e = new Error((0, import_i18n24.t)("\u8BF7\u6C42\u8D85\u65F6"));
+        const e = new Error((0, import_i18n25.t)("\u8BF7\u6C42\u8D85\u65F6"));
         e.name = "TimeoutError";
         stop(e);
       }, requestMs);
@@ -27072,7 +28286,7 @@ function createWecomRelay(opts) {
   async function relayFetch(url, init = {}) {
     const u = new URL(url);
     if (u.protocol !== "https:" || u.hostname !== WECOM_HOST || u.port && u.port !== "443") {
-      throw withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n24.t)("\u8FD9\u6761\u901A\u9053\u53EA\u901A\u5F80\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3")), u.host);
+      throw withDetail(new WecomRelayError("unreachable", "connect", (0, import_i18n25.t)("\u8FD9\u6761\u901A\u9053\u53EA\u901A\u5F80\u4F01\u4E1A\u5FAE\u4FE1\u63A5\u53E3")), u.host);
     }
     const method = String(init.method || "GET").toUpperCase();
     const path = u.pathname + u.search;
@@ -27139,7 +28353,7 @@ function createWecomRelay(opts) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobileServeTunnel.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobileServeTunnel.ts
 var import_node_http2 = __toESM(require("node:http"));
 var import_node_https2 = __toESM(require("node:https"));
 var import_node_net = __toESM(require("node:net"));
@@ -27184,9 +28398,9 @@ function createMobileServeTunnel(opts) {
   let gen = 0;
   const pipes = /* @__PURE__ */ new Set();
   const status = () => ({ state, url, ...lastError ? { lastError } : {}, active: pipes.size });
-  const set = (s, err) => {
-    const changed = s !== state || err !== lastError;
-    state = s;
+  const set = (s2, err) => {
+    const changed = s2 !== state || err !== lastError;
+    state = s2;
     lastError = err;
     if (changed) {
       try {
@@ -27291,18 +28505,18 @@ function createMobileServeTunnel(opts) {
       }
     } catch (e) {
       if (my !== gen || stopped) return;
-      const s = e instanceof HandshakeError ? e.status : 0;
-      if (s === 401) {
+      const s2 = e instanceof HandshakeError ? e.status : 0;
+      if (s2 === 401) {
         set("signed-out", "denied");
         scheduleRetry(t.slowRetryMs);
         return;
       }
-      if (s === 400 || s === 403 || s === 404 || s === 503) {
-        set("refused", `status ${s}`);
+      if (s2 === 400 || s2 === 403 || s2 === 404 || s2 === 503) {
+        set("refused", `status ${s2}`);
         scheduleRetry(t.slowRetryMs);
         return;
       }
-      set("retrying", s ? `status ${s}` : String(e?.message || e));
+      set("retrying", s2 ? `status ${s2}` : String(e?.message || e));
       scheduleRetry(backoff());
       return;
     }
@@ -27474,10 +28688,10 @@ function serveEndpointFor(env, authBaseUrl) {
   }
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_crypto8 = require("node:crypto");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 var MM_LLM_DEFAULT_TIMEOUT_MS = 12e4;
@@ -27532,7 +28746,7 @@ function createMeetingLlm(deps, opts = {}) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
 init_hotwordModel();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
@@ -27543,11 +28757,11 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
       await d.unload(id);
     } catch {
     }
-    if (signal.aborted) return { ok: false, error: (0, import_i18n25.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+    if (signal.aborted) return { ok: false, error: (0, import_i18n26.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   }
   const download = d.download ?? ((mid, o) => downloadMeetingModelFromCdn(mid, o));
   const cdn = await download(id, { signal, force, onProgress: (p) => onProgress({ percent: p.percent, line: p.line }) });
-  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n25.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
+  if (signal.aborted) return { ok: false, error: !cdn.ok ? cdn.error : (0, import_i18n26.t)("\u4E0B\u8F7D\u5DF2\u53D6\u6D88") };
   if (!cdn.ok && cdn.code === "disk_full") return { ok: false, error: cdn.error };
   if (id === MEETING_HOTWORD_ID) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   let quarantined = null;
@@ -27556,7 +28770,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
     if (force && d.installer) {
       try {
         quarantined = await (d.quarantine ?? quarantineCorruptMeetingModelFiles)(id);
-        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n25.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
+        if (quarantined.moved.length) onProgress({ percent: null, line: (0, import_i18n26.t)("\u5DF2\u628A\u6821\u9A8C\u4E0D\u901A\u8FC7\u7684 {p0} \u4E2A\u6A21\u578B\u6587\u4EF6\u6682\u65F6\u79FB\u5F00\uFF0C\u6B63\u5728\u4ECE\u5907\u7528\u901A\u9053\u91CD\u65B0\u4E0B\u8F7D\u2026", { p0: quarantined.moved.length }) });
       } catch {
         quarantined = null;
       }
@@ -27565,7 +28779,7 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
   if (!d.installer) return cdn.ok ? { ok: true } : { ok: false, error: cdn.error };
   onProgress({
     percent: cdn.ok ? 99 : null,
-    line: cdn.ok ? (0, import_i18n25.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n25.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
+    line: cdn.ok ? (0, import_i18n26.t)("\u6A21\u578B\u5DF2\u4E0B\u8F7D\uFF0C\u6B63\u5728\u6838\u5BF9\u8FD0\u884C\u7EC4\u4EF6\u2026") : (0, import_i18n26.t)("\u6B63\u5728\u5207\u6362\u5907\u7528\u901A\u9053\u4E0B\u8F7D\u2026")
   });
   let r;
   try {
@@ -27573,11 +28787,11 @@ async function installMeetingModel(id, onProgress, signal, opts, d) {
       if (p?.line) onProgress({ percent: typeof p.percent === "number" ? p.percent : null, line: String(p.line).slice(0, 200) });
     });
   } catch (e) {
-    r = { ok: false, error: (0, import_userFacingError9.userFacingError)(e, (0, import_i18n25.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25")) };
+    r = { ok: false, error: (0, import_userFacingError9.userFacingError)(e, (0, import_i18n26.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25")) };
   }
   if (!r?.ok) {
     quarantined?.restore();
-    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n25.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
+    return { ok: false, error: r?.error || (cdn.ok ? (0, import_i18n26.t)("\u8FD0\u884C\u7EC4\u4EF6\u5B89\u88C5\u5931\u8D25") : cdn.error) };
   }
   quarantined?.discard();
   return { ok: true };
@@ -27770,34 +28984,34 @@ function registerMeetingMgmtHandlers(deps, ctx) {
   const handlers = {
     "meeting.pickFiles": async (p) => {
       const paths = await pick({
-        title: (0, import_i18n25.t)("\u9009\u62E9\u4F1A\u8BAE\u5F55\u97F3\u3001\u5F55\u5C4F\u6216\u6587\u5B57\u8BB0\u5F55"),
+        title: (0, import_i18n26.t)("\u9009\u62E9\u4F1A\u8BAE\u5F55\u97F3\u3001\u5F55\u5C4F\u6216\u6587\u5B57\u8BB0\u5F55"),
         properties: ["openFile", "multiSelections"],
-        filters: [{ name: (0, import_i18n25.t)("\u4F1A\u8BAE\u6587\u4EF6"), extensions: MM_PICK_EXTENSIONS }, { name: (0, import_i18n25.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n26.t)("\u4F1A\u8BAE\u6587\u4EF6"), extensions: MM_PICK_EXTENSIONS }, { name: (0, import_i18n26.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("meeting.upload", { id: p?.id, paths });
     },
     "voiceprint.import": async (p) => {
       const paths = await pick({
-        title: (0, import_i18n25.t)("\u9009\u62E9\u4E00\u6BB5 10~15 \u79D2\u7684\u672C\u4EBA\u5F55\u97F3"),
+        title: (0, import_i18n26.t)("\u9009\u62E9\u4E00\u6BB5 10~15 \u79D2\u7684\u672C\u4EBA\u5F55\u97F3"),
         properties: ["openFile"],
-        filters: [{ name: (0, import_i18n25.t)("\u5F55\u97F3"), extensions: VOICE_EXTENSIONS }, { name: (0, import_i18n25.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n26.t)("\u5F55\u97F3"), extensions: VOICE_EXTENSIONS }, { name: (0, import_i18n26.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("voiceprint.enroll", { personId: p?.personId, path: paths[0], consent: p?.consent === true, ...typeof p?.autoLearn === "boolean" ? { autoLearn: p.autoLearn } : {} });
     },
     "org.importFile": async () => {
       const paths = await pick({
-        title: (0, import_i18n25.t)("\u9009\u62E9\u901A\u8BAF\u5F55\u8868\u683C\uFF08\u4F01\u5FAE\u540E\u53F0\u300C\u901A\u8BAF\u5F55 \u2192 \u5BFC\u51FA\u6210\u5458\u300D\u5BFC\u51FA\u7684\u6587\u4EF6\uFF09"),
+        title: (0, import_i18n26.t)("\u9009\u62E9\u901A\u8BAF\u5F55\u8868\u683C\uFF08\u4F01\u5FAE\u540E\u53F0\u300C\u901A\u8BAF\u5F55 \u2192 \u5BFC\u51FA\u6210\u5458\u300D\u5BFC\u51FA\u7684\u6587\u4EF6\uFF09"),
         properties: ["openFile"],
-        filters: [{ name: (0, import_i18n25.t)("\u8868\u683C"), extensions: ["xlsx", "xls", "csv"] }, { name: (0, import_i18n25.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: (0, import_i18n26.t)("\u8868\u683C"), extensions: ["xlsx", "xls", "csv"] }, { name: (0, import_i18n26.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!paths.length) return null;
       return service.dispatchPc("org.import", { path: paths[0] });
     },
     /** 进展附件（2.1.0）：弹选择框选文件（多选），只回文件名和大小给界面显示，路径提交进展时带上 */
     "task.pickAttachments": async () => {
-      const paths = await pick({ title: (0, import_i18n25.t)("\u9009\u62E9\u8981\u9644\u4E0A\u7684\u6587\u4EF6"), properties: ["openFile", "multiSelections"] });
+      const paths = await pick({ title: (0, import_i18n26.t)("\u9009\u62E9\u8981\u9644\u4E0A\u7684\u6587\u4EF6"), properties: ["openFile", "multiSelections"] });
       return paths.map((path) => {
         let size = 0;
         try {
@@ -27811,7 +29025,7 @@ function registerMeetingMgmtHandlers(deps, ctx) {
     "task.attachment.open": async (p) => {
       const info = await service.dispatchPc("task.attachment", p);
       const err = await (0, import_openPathGuarded.openPathGuarded)(info.path);
-      if (err) throw new Error((0, import_i18n25.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
+      if (err) throw new Error((0, import_i18n26.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
       return true;
     },
     /** 进展附件里的图片缩略图（只给图片，且不超过 8MB；界面用 data: 地址显示） */
@@ -27825,18 +29039,18 @@ function registerMeetingMgmtHandlers(deps, ctx) {
     "file.open": async (p) => {
       const path = service.resolveMeetingFile(service.pcActorId(), p);
       const err = await (0, import_openPathGuarded.openPathGuarded)(path);
-      if (err) throw new Error((0, import_i18n25.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
+      if (err) throw new Error((0, import_i18n26.t)("\u6253\u5F00\u6587\u4EF6\u5931\u8D25\uFF1A{p0}", { p0: err }));
       return true;
     },
     "meeting.exportAudio": async (p) => {
       const src = service.resolveMeetingAudioExport(service.pcActorId(), p);
       const ext = (0, import_node_path7.extname)(src.defaultName).replace(/^\./, "").toLowerCase();
       const dest = await pickSave({
-        title: (0, import_i18n25.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
+        title: (0, import_i18n26.t)("\u5BFC\u51FA\u4F1A\u8BAE\u5F55\u97F3"),
         defaultPath: src.defaultName,
         filters: [
           ...ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [],
-          { name: (0, import_i18n25.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
+          { name: (0, import_i18n26.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }
         ]
       });
       if (!dest) return null;
@@ -27861,14 +29075,14 @@ function registerMeetingMgmtHandlers(deps, ctx) {
     "meeting.exportClips": async (p) => {
       const plan = await service.prepareClipExport(service.pcActorId(), p);
       const dest = await pickSave({
-        title: plan.segments > 1 ? (0, import_i18n25.t)("\u5BFC\u51FA\u6240\u9009\u53D1\u8A00\u7684\u5F55\u97F3") : (0, import_i18n25.t)("\u5BFC\u51FA\u8FD9\u6BB5\u53D1\u8A00\u7684\u5F55\u97F3"),
+        title: plan.segments > 1 ? (0, import_i18n26.t)("\u5BFC\u51FA\u6240\u9009\u53D1\u8A00\u7684\u5F55\u97F3") : (0, import_i18n26.t)("\u5BFC\u51FA\u8FD9\u6BB5\u53D1\u8A00\u7684\u5F55\u97F3"),
         defaultPath: `${plan.defaultName}.wav`,
-        filters: [{ name: "WAV", extensions: ["wav"] }, { name: (0, import_i18n25.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
+        filters: [{ name: "WAV", extensions: ["wav"] }, { name: (0, import_i18n26.t)("\u6240\u6709\u6587\u4EF6"), extensions: ["*"] }]
       });
       if (!dest) return null;
       const out = (0, import_node_path7.resolve)(dest);
       const own = [...(plan.sources || []).map((x) => x.path).filter(Boolean), plan.wav16k || ""].filter(Boolean).map((x) => (0, import_node_path7.resolve)(x));
-      if (own.includes(out)) throw new Error((0, import_i18n25.t)("\u4E0D\u80FD\u5B58\u6210\u4F1A\u8BAE\u81EA\u5DF1\u7684\u5F55\u97F3\u6587\u4EF6\uFF0C\u8BF7\u6362\u4E00\u4E2A\u6587\u4EF6\u540D"));
+      if (own.includes(out)) throw new Error((0, import_i18n26.t)("\u4E0D\u80FD\u5B58\u6210\u4F1A\u8BAE\u81EA\u5DF1\u7684\u5F55\u97F3\u6587\u4EF6\uFF0C\u8BF7\u6362\u4E00\u4E2A\u6587\u4EF6\u540D"));
       const r = await service.renderClipExport(plan, out, p?.withText === true);
       return { ...r, name: (0, import_node_path7.basename)(r.path), ...r.textPath ? { textName: (0, import_node_path7.basename)(r.textPath) } : {} };
     }

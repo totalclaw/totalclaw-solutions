@@ -701,3 +701,24 @@ describe('2.13.0 审查第二轮：人名差一点的不悄悄对上', () => {
     expect(r.action.hints.join('|')).toContain('是「刘洋」吗');
   });
 });
+
+describe('2.13.0 复查：只有命令 +「，」后面接着问的仍是问题；「这场 / 这个 + 简称」仍是正在看的那个', () => {
+  it.each(['创建任务，交给哪个部门比较好', '新建项目，成员最多能加多少人', '新建会议，参会人最多能选几个'])('模型说问答：「%s」→ 回答，不出卡', async (m) => {
+    const r = await routeAssist({ message: m, history: '', context: '', tools: ['ask_overall', 'create_task', 'create_meeting', 'create_project'], llm: async () => JSON.stringify({ tool: 'ask_overall', args: {} }) });
+    expect(r.tool).toBe('ask_overall');
+  });
+  it.each(['新建任务给赵磊：确认供应商是否能按期交货', '建个任务给赵磊，统计各部门报销了多少钱', '新建任务：确认供应商是否能按期交货'])('任务内容带问法的命令仍是要办：「%s」', async (m) => {
+    const r = await routeAssist({ message: m, history: '', context: '', tools: ['ask_overall', 'create_task'], llm: async () => JSON.stringify({ tool: 'create_task', args: {} }) });
+    expect(r.tool).toBe('create_task');
+  });
+  it.each([['删除这场周会', 'mt_a2_weekly'], ['删除这个复盘会', 'mt_a2_review'], ['删除这个会', 'mt_a2_weekly'], ['删除本场会议', 'mt_a2_review']])('正在看、模型不可用：「%s」→ %s 的删除卡', async (m, id) => {
+    const t = await make(`rc-focus-${m}`, down);
+    const r = await t.call<any>('chenlifeng', 'assist.chat', { message: m, focus: { meetingId: id } });
+    expect([r.action?.type, r.action?.meetingId]).toEqual(['delete_meeting', id]);
+  });
+  it('点了别的名字仍不用正在看的：看着「A2 试产问题复盘会」说「删除量产导入周会」→ 不是复盘会', async () => {
+    const t = await make('rc-other', down);
+    const r = await t.call<any>('chenlifeng', 'assist.chat', { message: '删除量产导入周会', focus: { meetingId: 'mt_a2_review' } });
+    expect(r.action?.meetingId).not.toBe('mt_a2_review');
+  });
+});
