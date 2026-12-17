@@ -377,6 +377,29 @@ describe('一句话建会议', () => {
   });
 });
 
+describe('一句话建会议：会议助手只认完全一致的名字（2.13.0 审查第二轮）', () => {
+  const people = [{ id: 'me', name: '林晓' }, { id: 'liuyang', name: '刘洋' }, { id: 'zl', name: '赵磊' }];
+  it('模型说主持人 / 参会人「刘洋洋」→ 不对成刘洋：主持人按自己、参会人留空，提示是不是刘洋', async () => {
+    const llm = fakeLlm({ title: '扩产讨论', time: '明天下午3点', host: '刘洋洋', people: ['刘洋洋'], projects: [] }).llm;
+    const d = await draftMeeting({ text: '明天下午3点开个会讨论扩产，刘洋洋主持，叫上刘洋洋', now: NOW, meId: 'me', people, projects: [], llm, exactNames: true });
+    expect([d.hostId, d.attendeeIds]).toEqual(['me', []]);
+    expect(d.hints.join('|')).toContain('是「刘洋」吗');
+  });
+  it('完全一致 / 去掉称谓后一致的照样对上；模型不可用时按名字边界认', async () => {
+    const llm = fakeLlm({ title: '扩产讨论', time: '明天下午3点', host: '赵磊经理', people: ['刘洋', '我'], projects: [] }).llm;
+    const d = await draftMeeting({ text: 'x', now: NOW, meId: 'me', people, projects: [], llm, exactNames: true });
+    expect([d.hostId, d.attendeeIds.sort()]).toEqual(['zl', ['liuyang', 'me']]);
+    const off = await draftMeeting({ text: '明天下午3点和刘洋洋、赵磊开会', now: NOW, meId: 'me', people, projects: [], llm: fakeLlm(null).llm, exactNames: true });
+    expect(off.attendeeIds).toEqual(['zl']);
+    expect(off.hints.join('|')).toContain('是「刘洋」吗');
+  });
+  it('会议页的一句话建会议（不传 exactNames）照旧', async () => {
+    const llm = fakeLlm({ title: '扩产讨论', time: '明天下午3点', host: '', people: ['赵总'], projects: [] }).llm;
+    const d = await draftMeeting({ text: 'x', now: NOW, meId: 'me', people, projects: [], llm });
+    expect(d.attendeeIds).toEqual(['zl']);
+  });
+});
+
 describe('看板问答：数字核对', () => {
   const counts = (o: Partial<MmBoardCounts>): MmBoardCounts => ({
     total: 0, toAccept: 0, notStarted: 0, inProgress: 0, pendingApproval: 0, done: 0, overdue: 0, completionRate: 0, avgPercent: 0, ...o,

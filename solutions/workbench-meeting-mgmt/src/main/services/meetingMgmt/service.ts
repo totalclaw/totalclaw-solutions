@@ -4664,27 +4664,34 @@ export class MeetingMgmtService {
     const taskExtra = (t: MmTask): string => i18nT('截止 {due} · {name}在做', { due: t.due, name: this.nameOf(t.assigneeId) || '-' });
     const projectExtra = (p: MmProject): string => i18nT('负责人 {name}', { name: this.nameOf(p.ownerId) || '-' });
     /**
-     * 要办的是哪一个（2.13.0 审查：不能办错对象）：
+     * 要办的是哪一个（2.13.0 审查：不能办错对象）。只在这个人看得到的对象里认名字（看不到的和没有的回答一样）：
      *   - 话里点名说到了某个对象（名字原样出现，或引号里的说法）：只在点名的里面挑；点名的这个人不能办 → 说「「X」你不能…」，
-     *     看不到 / 没有这个 → 「没找到你能…的「X」」。绝不退回正在看的那个或唯一的候选。
-     *   - 没点名（「这个」「这场」或什么都没说）：正在看的那个（不能办就说不能办）→ 模型给的编号 → 只有一个候选且话里说了是任务 / 会议 / 项目。
+     *     没有 → 「没找到你能…的「X」」。绝不退回正在看的那个或唯一的候选。
+     *   - 只用指代（「这个任务」「这场」「它」）、没点别的名：正在看的那个。
+     *   - 模型给的编号能办、和话里说的对得上：用它（比正在看的那个优先）。
+     *   - 话里有另一个对象名字里有区分度的一段（「供应商名录那个任务」↔「更新供应商名录」）：不用正在看的那个，在这些里面挑。
+     *   - 什么都没点名：正在看的那个；没在看的、话里只说了「任务 / 会议 / 项目」又只有一个能办的：就是它。
+     *   - 点名说了一个对不上的（「删除季度复盘会议」「供应商对账任务做完了」）：列出能办的让人说清楚，不挑唯一的那个。
      * 返回 hit，或直接回一句话（reply），或让人从 list 里说清楚。
      */
     const escRx = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    type Pick<T> = { hit: T } | { reply: MmAssistChatReply } | { list: T[] };
+    /** list 带 lead：点名说了一个对不上的，回答前面先说「没找到你能…的「X」」 */
+    type Pick<T> = { hit: T } | { reply: MmAssistChatReply } | { list: T[]; lead?: string };
     const target = <T>(o: {
       raw: unknown; prefix: string; map: Map<string, T>; ok: (x: T) => boolean; id: (x: T) => string; name: (x: T) => string;
       focus: { id: string; name: string } | null; all: Array<{ id: string; name: string; visible: boolean }>;
-      generic: RegExp; verb: string; why: (id: string) => string;
+      kind: 'task' | 'meeting' | 'project'; generic: RegExp; verb: string; why: (id: string) => string;
     }): Pick<T> => {
       const okList = [...o.map.values()].filter(o.ok);
       const byRef = AC.refOf(o.raw, o.prefix, o.map);
       const byRefOk = byRef && o.ok(byRef) ? byRef : null;
-      const named = AA.namedInMessage(message, o.all, (x) => x.name, o.focus?.name ?? '');
+      // 只认看得到的：看不到的名字当没有（不透露存在）
+      const seenAll = o.all.filter((x) => x.visible);
+      const named = AA.namedInMessage(message, seenAll, (x) => x.name, o.focus?.name ?? '');
       // 引号里的说法：对上某个对象的算点名；对不上的（又不是人名、不是「改成「…」」的新内容）也算点名了一个没有的东西
       const quotes = AA.quotedNames(message).filter((q) => !people.some((x) => x.name === q) && !new RegExp(`(改成|改为|换成|叫做?|名为|命名为)\\s*[「“"『]${escRx(q)}`).test(message));
-      for (const q of quotes) for (const x of o.all) if ((x.name.includes(q) || q.includes(x.name)) && !named.includes(x)) named.push(x);
-      const loose = quotes.filter((q) => !o.all.some((x) => x.name.includes(q) || q.includes(x.name)));
+      for (const q of quotes) for (const x of seenAll) if ((x.name.includes(q) || q.includes(x.name)) && !named.includes(x)) named.push(x);
+      const loose = quotes.filter((q) => !seenAll.some((x) => x.name.includes(q) || q.includes(x.name)));
       const cant = (id: string, nm: string): MmAssistChatReply => {
         const why = o.why(id);
         return text(why ? i18nT('「{n}」你不能{verb}：{why}', { n: nm, verb: o.verb, why }) : i18nT('「{n}」你不能{verb}', { n: nm, verb: o.verb }));
@@ -4695,15 +4702,42 @@ export class MeetingMgmtService {
         const hits = okList.filter((x) => ids.has(o.id(x)));
         if (hits.length === 1) return { hit: hits[0]! };
         if (hits.length > 1) return { list: hits };
-        const seen = named.find((x) => x.visible);
+        const seen = named[0];
         if (seen) return { reply: cant(seen.id, seen.name) };
-        return { reply: text(i18nT('没找到你能{verb}的「{n}」', { verb: o.verb, n: loose[0] ?? named[0]!.name })) };
+        return { reply: text(i18nT('没找到你能{verb}的「{n}」', { verb: o.verb, n: loose[0]! })) };
       }
-      if (o.focus) {
-        const f = okList.find((x) => o.id(x) === o.focus!.id);
-        return f ? { hit: f } : { reply: cant(o.focus.id, o.focus.name) };
+      // 没有整名：看话里点名的那几个字、和别的对象名字里有区分度的那一段
+      const phrase = AA.objectPhrase(message, o.kind);
+      let bare = message;
+      for (const x of people) if (Array.from(x.name).length >= 2) bare = bare.split(x.name).join(' ');
+      bare = bare.split(/(因为|由于|原因是|原因：|原因:|\bbecause\b)/i)[0]!;
+      const focusName = o.focus?.name ?? '';
+      // 有区分度的一段：只留共有得最长的那几个（「量产导入周会」对上「A2 量产导入周会」，比只对上「量产导入」的启动会更像）
+      const overlaps = seenAll.filter((x) => x.id !== o.focus?.id).map((x) => ({ x, n: AA.distinctiveOverlap(bare, x.name, focusName).length })).filter((y) => y.n > 0);
+      const longest = Math.max(0, ...overlaps.map((y) => y.n));
+      const partial = overlaps.filter((y) => y.n === longest).map((y) => y.x);
+      const pointing = AA.POINTING.test(message);
+      const otherNamed = partial.length > 0 || (!!phrase && !(o.focus && AA.phraseFits(phrase, focusName)));
+      const focused = o.focus ? okList.find((x) => o.id(x) === o.focus!.id) ?? null : null;
+      // 只用指代说正在看的这个：就是它（模型给了别的编号也不换）
+      if (o.focus && pointing && !otherNamed) return focused ? { hit: focused } : { reply: cant(o.focus.id, o.focus.name) };
+      // 模型给的编号：能办、而且和话里点名的对得上（没点名 / 点名的那段在它名字里）
+      if (byRefOk) {
+        const nm = o.name(byRefOk);
+        const fits = (!partial.length || partial.some((x) => x.id === o.id(byRefOk))) && (!phrase || AA.phraseFits(phrase, nm));
+        if (fits) return { hit: byRefOk };
       }
-      if (byRefOk) return { hit: byRefOk };
+      if (o.focus && !otherNamed) return focused ? { hit: focused } : { reply: cant(o.focus.id, o.focus.name) };
+      if (partial.length) {
+        const ids = new Set(partial.map((x) => x.id));
+        const hits = okList.filter((x) => ids.has(o.id(x)));
+        if (hits.length === 1 && partial.length === 1) return { hit: hits[0]! };
+        if (hits.length) return { list: hits };
+        return { reply: cant(partial[0]!.id, partial[0]!.name) };
+      }
+      // 点名说了一个对不上的：不挑唯一的那个，说没对上、列出来让人说清楚。
+      // 不复述说法：看不到的和没有的必须一字不差（「删除裁员方案讨论会」和「删除裁员方案沟通会」回答一样）
+      if (phrase) return { list: okList, lead: i18nT('你说的那个没对上（只在你能{verb}的里面找）。', { verb: o.verb }) };
       if (okList.length === 1 && o.generic.test(message)) return { hit: okList[0]! };
       return { list: okList };
     };
@@ -4730,10 +4764,10 @@ export class MeetingMgmtService {
     };
     const pickTask = (ok: (c: AssistTaskCan) => boolean, verb: string, kind: Parameters<typeof taskWhy>[1]): Pick<{ t: MmTask; can: AssistTaskCan }> => target({
       raw: args.task, prefix: 'TK', map: sc.tasks, ok: (x) => ok(x.can), id: (x) => x.t.id, name: (x) => x.t.title,
-      focus: focusOf(focus.task), all: allTasks(), generic: TASK_GENERIC, verb, why: (id) => taskWhy(id, kind),
+      focus: focusOf(focus.task), all: allTasks(), kind: 'task', generic: TASK_GENERIC, verb, why: (id) => taskWhy(id, kind),
     });
-    const whichTask = (r: { list: Array<{ t: MmTask }> }, ask: (list: string) => string, none: string): MmAssistChatReply =>
-      text(r.list.length ? ask(listOf(r.list.map((x) => x.t), (t) => t.title, taskExtra)) : (AA.unsupportedReason(message)?.text ?? none));
+    const whichTask = (r: { list: Array<{ t: MmTask }>; lead?: string }, ask: (list: string) => string, none: string): MmAssistChatReply =>
+      text((r.lead ?? '') + (r.list.length ? ask(listOf(r.list.map((x) => x.t), (t) => t.title, taskExtra)) : (AA.unsupportedReason(message)?.text ?? none)));
     const meetingWhy = (id: string, kind: 'delete' | 'retry'): string => {
       const m = s.meetings.find((x) => x.id === id);
       if (!m || !this.canSeeMeeting(me.id, m)) return '';
@@ -4746,7 +4780,7 @@ export class MeetingMgmtService {
     };
     const pickMeeting = (ok: (x: { del: boolean; retry: boolean }) => boolean, verb: string, kind: 'delete' | 'retry'): Pick<{ m: MmMeeting; del: boolean; retry: boolean }> => target({
       raw: args.meeting, prefix: 'MG', map: sc.meetings, ok, id: (x) => x.m.id, name: (x) => x.m.title,
-      focus: focusOf(focus.meeting), all: allMeetings(), generic: MEETING_GENERIC, verb, why: (id) => meetingWhy(id, kind),
+      focus: focusOf(focus.meeting), all: allMeetings(), kind: 'meeting', generic: MEETING_GENERIC, verb, why: (id) => meetingWhy(id, kind),
     });
     const projectWhy = (id: string, kind: 'members' | 'close' | 'report'): string => {
       const p = s.projects.find((x) => x.id === id);
@@ -4757,7 +4791,7 @@ export class MeetingMgmtService {
     };
     const pickProject = (ok: (x: { members: boolean; close: boolean; report: boolean }) => boolean, verb: string, kind: 'members' | 'close' | 'report'): Pick<{ p: MmProject; members: boolean; close: boolean; report: boolean }> => target({
       raw: args.project, prefix: 'PJ', map: sc.projects, ok, id: (x) => x.p.id, name: (x) => x.p.name,
-      focus: focusOf(focus.project), all: allProjects(), generic: PROJECT_GENERIC, verb, why: (id) => projectWhy(id, kind),
+      focus: focusOf(focus.project), all: allProjects(), kind: 'project', generic: PROJECT_GENERIC, verb, why: (id) => projectWhy(id, kind),
     });
 
     switch (tool) {
@@ -4786,7 +4820,7 @@ export class MeetingMgmtService {
         }
         if (!deptId && assigneeId) deptId = R.deptOf(s.org, people.find((x) => x.id === assigneeId)?.deptId || '')?.id || '';
         if (!deptId && !assigneeId && !unresolved.person && !unresolved.people && !sp.dept) hints.push(i18nT('没说交给谁，请选「下发给」或责任部门'));
-        const dates = AA.taskDates({ due: sp.due, start: sp.start, message, now: c.now });
+        const dates = AA.taskDates({ due: sp.due, start: sp.start, message, now: c.now, scan: !viaModel });
         if (dates.hint) hints.push(dates.hint);
         let projectId = '';
         if (sp.project) {
@@ -4809,7 +4843,7 @@ export class MeetingMgmtService {
       case 'create_meeting': {
         const d = await A.draftMeeting({
           text: message, now: c.now, meId: me.id, people: people.map((x) => ({ id: x.id, name: x.name })),
-          projects: linkableProjects.map((x) => ({ id: x.id, name: x.name })), llm: this.llm,
+          projects: linkableProjects.map((x) => ({ id: x.id, name: x.name })), llm: this.llm, exactNames: true,
         });
         const projectIds = d.projectIds.length ? d.projectIds : [insideProject()?.id || ''].filter(Boolean);
         const hostId = d.hostId || me.id;
@@ -4828,7 +4862,9 @@ export class MeetingMgmtService {
         // 说了负责人但没对上：留空让人选（不悄悄换成自己）
         const ownerSaid = str(args.owner, 40);
         const ownerId = ownerSaid ? person(ownerSaid, hints, unresolved, i18nT('项目负责人')) : me.id;
-        const said = viaModel ? words(args.members) : AA.peopleSaid(message, people).map((x) => x.name);
+        const found = AA.peopleSaidDetail(message, people);
+        // 差一点的名字（「刘洋洋」）原样交给 peopleOf：不对上，提示「是不是刘洋」
+        const said = viaModel ? words(args.members) : [...found.hits.map((x) => x.name), ...found.near.map((x) => x.said)];
         const mp = peopleOf(said, people, hints, i18nT('项目成员'));
         if (mp.missing.length) unresolved.people = mp.missing;
         const memberIds = mp.ids.filter((x) => x !== ownerId);
@@ -4899,7 +4935,8 @@ export class MeetingMgmtService {
         const rest = message.split(t.title).join(' ');
         const target = AA.changeTarget(rest);
         // 建议的截止日只对「时间节点」有用（卡片上改成别的就不发）
-        const suggestedDue = AA.dayOf(str(args.due, 40), c.now) || AA.shiftedDue(rest, t.due) || (target === 'time' ? AA.dayOf(rest, c.now) : '');
+        // 「推迟到下周五，因为明天供应商放假」：先认「推迟到 / 改到」后面那天，再认「推迟三天」，最后才是话里第一个日期
+        const suggestedDue = AA.dayOf(str(args.due, 40), c.now) || AA.movedToDay(rest, c.now) || AA.shiftedDue(rest, t.due) || (target === 'time' ? AA.dayOf(rest, c.now) : '');
         if (target === 'time' && !suggestedDue) hints.push(i18nT('没说改到哪天，请选建议的截止日'));
         if (target === 'time' && suggestedDue && suggestedDue < today) hints.push(i18nT('建议的截止日 {d} 已经过了，请核对', { d: suggestedDue }));
         const reason = str(args.reason, 2000) || AA.reasonOf(message);
@@ -4914,8 +4951,8 @@ export class MeetingMgmtService {
         const r = pickMeeting((x) => x.del, i18nT('删除'), 'delete');
         if ('reply' in r) return r.reply;
         if (!('hit' in r)) {
-          return text(r.list.length ? i18nT('要删除哪场会议？你能删除的有：{list}', { list: listOf(r.list.map((x) => x.m), (m) => m.title, meetingExtra) })
-            : i18nT('只有主持人、创建人、项目负责人或管理员可以删除会议'));
+          return text((r.lead ?? '') + (r.list.length ? i18nT('要删除哪场会议？你能删除的有：{list}', { list: listOf(r.list.map((x) => x.m), (m) => m.title, meetingExtra) })
+            : i18nT('只有主持人、创建人、项目负责人或管理员可以删除会议')));
         }
         const m = r.hit.m;
         // 和会议页删除确认框里的条数一样（按这个人的数据范围算，看不到的任务不报数）
@@ -4927,8 +4964,8 @@ export class MeetingMgmtService {
         const r = pickMeeting((x) => x.retry, i18nT('重新处理'), 'retry');
         if ('reply' in r) return r.reply;
         if (!('hit' in r)) {
-          return text(r.list.length ? i18nT('要重新处理哪场会议？处理失败的有：{list}', { list: listOf(r.list.map((x) => x.m), (m) => m.title, meetingExtra) })
-            : i18nT('只有主持人可以重新处理处理失败的会议'));
+          return text((r.lead ?? '') + (r.list.length ? i18nT('要重新处理哪场会议？处理失败的有：{list}', { list: listOf(r.list.map((x) => x.m), (m) => m.title, meetingExtra) })
+            : i18nT('只有主持人可以重新处理处理失败的会议')));
         }
         const m = r.hit.m;
         return act({ type: 'retry_meeting', meetingId: m.id, meetingTitle: m.title, error: str(m.process?.error, 300) });
@@ -4938,8 +4975,8 @@ export class MeetingMgmtService {
         const r = pickProject((x) => x.members, i18nT('修改成员'), 'members');
         if ('reply' in r) return r.reply;
         if (!('hit' in r)) {
-          return text(r.list.length ? i18nT('要改哪个项目的成员？你负责的有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
-            : i18nT('只有项目负责人可以修改项目成员'));
+          return text((r.lead ?? '') + (r.list.length ? i18nT('要改哪个项目的成员？你负责的有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
+            : i18nT('只有项目负责人可以修改项目成员')));
         }
         const p = r.hit.p;
         const hints: string[] = [];
@@ -4947,8 +4984,10 @@ export class MeetingMgmtService {
         let add = words(args.add);
         let remove = words(args.remove);
         if (!add.length && !remove.length) {
-          const said = AA.peopleSaid(message, s.org.people, p.name).map((x) => x.name);
-          if (/(移出|移除|踢出|去掉|删掉|拿掉|退出|\bremove\b)/i.test(message)) remove = said; else add = said;
+          // 逐句判断加还是移出（「把宋佳拉进来，把高峰移出」）；差一点的名字原样给出，下面认人时提示
+          const said = AA.membersSaid(message, s.org.people, p.name);
+          add = said.add;
+          remove = said.remove;
         }
         const a = peopleOf(add, people, hints, i18nT('项目成员'));
         const d = peopleOf(remove, s.org.people, hints, i18nT('项目成员'));
@@ -4972,8 +5011,8 @@ export class MeetingMgmtService {
         const r = pickProject((x) => x.close, i18nT('发起结项'), 'close');
         if ('reply' in r) return r.reply;
         if (!('hit' in r)) {
-          return text(r.list.length ? i18nT('要结项哪个项目？你负责的进行中项目有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
-            : i18nT('只有项目负责人可以发起结项'));
+          return text((r.lead ?? '') + (r.list.length ? i18nT('要结项哪个项目？你负责的进行中项目有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
+            : i18nT('只有项目负责人可以发起结项')));
         }
         const p = r.hit.p;
         // 和项目页一样：看得全这个项目才列未完成事项（同一任务既未完成又有异议只列异议那条）
@@ -4985,8 +5024,8 @@ export class MeetingMgmtService {
         const r = pickProject((x) => x.report, i18nT('生成进度汇总报告'), 'report');
         if ('reply' in r) return r.reply;
         if (!('hit' in r)) {
-          return text(r.list.length ? i18nT('要给哪个项目生成进度汇总报告？可以生成的有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
-            : i18nT('只有项目负责人可以生成进度汇总报告'));
+          return text((r.lead ?? '') + (r.list.length ? i18nT('要给哪个项目生成进度汇总报告？可以生成的有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
+            : i18nT('只有项目负责人可以生成进度汇总报告')));
         }
         return act({ type: 'generate_report', projectId: r.hit.p.id, projectName: r.hit.p.name });
       }

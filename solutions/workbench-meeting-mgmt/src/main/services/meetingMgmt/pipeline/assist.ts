@@ -1265,6 +1265,85 @@ export function matchPeople(names: string[], people: Array<{ id: string; name: s
   return { ids, unmatched: uniq(unmatched), ambiguous: uniq(ambiguous) };
 }
 
+/**
+ * 会议助手用的认人（2.13.0 审查）：只认完全一致的名字（去掉「老师 / 总 / 经理」这类称谓后完全一致也算）。
+ * 差一点的（「刘洋洋」⊃「刘洋」、「刘洋」⊂「刘洋洋」、「赵总」）一律不对上：只有一位像的给出 suggest（让人在卡片上选），
+ * 几位都像的标 ambiguous。会议页「一句话建会议」等别处仍用 matchPeople。
+ */
+export function matchPersonExact(said: string, people: Array<{ id: string; name: string }>, meId: string): { id: string | null; ambiguous: boolean; suggest?: string } {
+  const x = String(said || '').replace(/\s+/g, '').trim().slice(0, 40);
+  if (!x) return { id: null, ambiguous: false };
+  if (SELF_RE.test(x)) return { id: meId, ambiguous: false };
+  const norm = (n: string): string => n.replace(/\s+/g, '').toLowerCase();
+  const exact = (w: string): string[] => uniq(people.filter((p) => norm(p.name) === w.toLowerCase()).map((p) => p.id));
+  let hit = exact(x);
+  let core = x;
+  // 「刘洋洋老师」「赵磊经理」：去掉称谓再比一次（只去一层，不去「老 / 小」前缀）
+  if (!hit.length) {
+    const c = x.replace(TITLE_SUFFIX_RE, '');
+    if (c && c !== x && Array.from(c).length >= 2) { core = c; hit = exact(c); }
+    else if (c && c !== x) core = c;
+  }
+  if (hit.length === 1) return { id: hit[0]!, ambiguous: false };
+  if (hit.length > 1) return { id: null, ambiguous: true };
+  // 差一点的：互相包含（至少两个字），或「赵总 / 小刘 / 老赵」这种只说了姓
+  const bare = core.replace(/^[老小]/, '').toLowerCase();
+  const near = uniq(people.filter((p) => {
+    const n = p.name.replace(/\s+/g, '').toLowerCase();
+    if (Array.from(n).length < 2) return false;
+    if (Array.from(bare).length === 1) return /[\u4e00-\u9fff]/.test(bare) && n.startsWith(bare);
+    return n.includes(bare) || bare.includes(n);
+  }).map((p) => p.id));
+  if (near.length > 1) return { id: null, ambiguous: true };
+  if (near.length === 1) return { id: null, ambiguous: false, suggest: people.find((p) => p.id === near[0])!.name };
+  return { id: null, ambiguous: false };
+}
+
+// i18n-ignore：名字后面紧跟着的这些字 / 说法说明名字到此为止（「刘洋明天去」「刘洋整理报表」）；别的汉字说明说的是更长的名字（「刘洋明」「刘洋洋」）
+const NAME_END_WORD = /^(?:\s|[，,。.;；:：!！?？、"'“”「」『』()（）\[\]【】<>《》/\\|·~～-]|$|大后天|后天|明天|今天|今晚|明晚|上午|下午|中午|晚上|早上|傍晚|本周|这周|下周|下下周|上周|周[一二三四五六日天1-7]|星期|礼拜|月底|月末|年底|\d|老师|总监|总经理|经理|主管|主任|部长|处长|科长|组长|工程师|同学|老板|总|尽快|尽早|马上|立刻|立即|立马|赶紧|赶快|抓紧|务必|重新|继续|全权|全力|独立|独自|亲自|自己|自行|今年|明年|这个月|下个月|本月|月内|周内)/;
+const NAME_END_CHAR = /^[和与跟及同去来做负责处理跟进完成主持参加出席整理写准备检查核对确认联系调研统计提交出安排建派加拉移踢退也都一的吧了呢啊吗进入到在从把将给让叫是说看查改修测评审汇分设采对沟拜跑接领交发送通打约开组召牵协配帮带盯催问回签填录读算画拍剪买订办管推等这那每个项条位盘复招维优培报上下搬清收寄取拿搞弄讲演讨谈拟起草制编翻校验批续付支运装拆换补删减提升关停搭排列选挑请邀陪见访落执试找核搜归整再先还就要得必]/;
+
+/** 名字在 text 的 at 处结束后，后面是不是名字的边界；不是的话说的其实是更长的名字（返回那几个多出来的字，最多补到 4 个字） */
+export function nameTail(text: string, at: number, name: string): string {
+  const rest = text.slice(at);
+  if (NAME_END_WORD.test(rest) || NAME_END_CHAR.test(rest)) return '';
+  let extra = '';
+  for (const ch of Array.from(rest)) {
+    if (!/[\u4e00-\u9fff]/.test(ch) || Array.from(name).length + Array.from(extra).length >= 4) break;
+    const after = rest.slice(extra.length);
+    if (extra && (NAME_END_WORD.test(after) || NAME_END_CHAR.test(after))) break;
+    extra += ch;
+  }
+  return extra;
+}
+
+/**
+ * 原话里出现的人（会议助手用）：名字后面要是名字的边界才算说到了他；「刘洋洋」「刘洋明」只包含了「刘洋」的，记进 near（说的是谁、像谁）。
+ * 「刘洋」和「刘洋洋」都在通讯录里、话里说的是「刘洋洋」时只认刘洋洋。
+ */
+export function namesInText<P extends { id: string; name: string }>(text: string, people: P[]): { hits: P[]; near: Array<{ said: string; suggest: string }> } {
+  const t = String(text || '');
+  const sorted = people.filter((p) => Array.from(p.name.replace(/\s+/g, '')).length >= 2).sort((a, b) => b.name.length - a.name.length);
+  const taken: Array<[number, number]> = [];
+  const hits: P[] = [];
+  const near: Array<{ said: string; suggest: string }> = [];
+  for (const p of sorted) {
+    const n = p.name.replace(/\s+/g, '');
+    let from = 0;
+    for (;;) {
+      const i = t.indexOf(n, from);
+      if (i < 0) break;
+      from = i + 1;
+      if (taken.some(([a, b]) => i >= a && i < b)) continue;
+      const extra = nameTail(t, i + n.length, n);
+      taken.push([i, i + n.length + extra.length]);
+      if (!extra) { if (!hits.includes(p)) hits.push(p); }
+      else if (!near.some((x) => x.said === n + extra)) near.push({ said: n + extra, suggest: p.name });
+    }
+  }
+  return { hits, near };
+}
+
 /** 说的项目名 → 可选的项目（完全一致 → 去掉「项目」两字后一致 → 唯一的互相包含，至少两个字） */
 export function matchProjects(names: string[], projects: Array<{ id: string; name: string }>): { ids: string[]; unmatched: string[] } {
   const ids: string[] = [];
@@ -1294,6 +1373,8 @@ export async function draftMeeting(i: {
   people: Array<{ id: string; name: string }>;
   projects: Array<{ id: string; name: string }>;
   llm: MmLlm;
+  /** 会议助手：人名只认完全一致的（差一点的不对上，提示「是不是某某」）；会议页的一句话建会议不传，照旧 */
+  exactNames?: boolean;
 }): Promise<{ title: string; time: number | null; hostId: string; attendeeIds: string[]; projectIds: string[]; hints: string[] }> {
   const text = String(i.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   const hints: string[] = [];
@@ -1314,7 +1395,10 @@ export async function draftMeeting(i: {
   } else {
     hints.push(i18nT('AI 暂时不可用，已按原话识别，请核对'));
     const norm = text.replace(/\s+/g, '');
-    peopleSaid = i.people.filter((p) => Array.from(p.name).length >= 2 && norm.includes(p.name.replace(/\s+/g, ''))).map((p) => p.name);
+    if (i.exactNames) {
+      const found = namesInText(norm, i.people);
+      peopleSaid = [...found.hits.map((p) => p.name), ...found.near.map((x) => x.said)];
+    } else peopleSaid = i.people.filter((p) => Array.from(p.name).length >= 2 && norm.includes(p.name.replace(/\s+/g, ''))).map((p) => p.name);
     projectsSaid = i.projects.filter((p) => Array.from(p.name).length >= 2 && norm.includes(p.name.replace(/\s+/g, ''))).map((p) => p.name);
   }
   if (!title) title = fallbackTitle;
@@ -1330,10 +1414,28 @@ export async function draftMeeting(i: {
   }
 
   let hostId = i.meId;
-  if (hostSaid) {
+  if (hostSaid && i.exactNames) {
+    const h = matchPersonExact(hostSaid, i.people, i.meId);
+    if (h.id) hostId = h.id;
+    else if (h.suggest) hints.push(i18nT('通讯录里没有主持人「{n}」，是「{m}」吗？先按你自己填的，请在卡片上选', { n: hostSaid, m: h.suggest }));
+    else hints.push(i18nT('没找到主持人「{p0}」，先按你自己填的', { p0: hostSaid }));
+  } else if (hostSaid) {
     const h = matchPeople([hostSaid], i.people, i.meId);
     if (h.ids.length === 1) hostId = h.ids[0]!;
     else hints.push(i18nT('没找到主持人「{p0}」，先按你自己填的', { p0: hostSaid }));
+  }
+  if (i.exactNames) {
+    const ids: string[] = [];
+    for (const n of uniq(peopleSaid)) {
+      const r = matchPersonExact(n, i.people, i.meId);
+      if (r.id) { if (!ids.includes(r.id)) ids.push(r.id); }
+      else if (r.ambiguous) hints.push(i18nT('有几位同名的「{p0}」，请自己选', { p0: n }));
+      else if (r.suggest) hints.push(i18nT('通讯录里没有「{n}」，是「{m}」吗？请在卡片上选', { n, m: r.suggest }));
+      else hints.push(i18nT('通讯录里没找到「{p0}」，请自己选参会人', { p0: n }));
+    }
+    const pj = matchProjects(projectsSaid, i.projects);
+    for (const n of pj.unmatched) hints.push(i18nT('没找到你能关联的进行中项目「{p0}」', { p0: n }));
+    return { title, time, hostId, attendeeIds: ids.filter((id) => id !== hostId), projectIds: pj.ids, hints: uniq(hints) };
   }
   const pm = matchPeople(peopleSaid, i.people, i.meId);
   for (const n of pm.ambiguous) hints.push(i18nT('有几位同名的「{p0}」，请自己选', { p0: n }));

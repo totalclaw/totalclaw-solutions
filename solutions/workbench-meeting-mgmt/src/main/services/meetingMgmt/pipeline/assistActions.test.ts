@@ -3,8 +3,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  changeTarget, cleanTitle, dayOf, heuristicActionTool, isQuestion, isWriteRequest, matchDept, matchPerson, namedInMessage, peopleSaid, pickByName,
-  projectNameFallback, quotedNames, reasonOf, saysCancelTask, saysComplete, shiftedDue, splitNames, stripDatePhrases, taskDates, taskSpansFallback, unsupportedReason,
+  changeTarget, cleanTitle, dayOf, distinctiveOverlap, heuristicActionTool, isQuestion, isWriteRequest, matchDept, matchPerson, membersSaid, movedToDay,
+  namedInMessage, objectPhrase, peopleSaid, peopleSaidDetail, phraseFits, pickByName, projectNameFallback, quotedNames, reasonOf, saysCancelTask, saysComplete,
+  shiftedDue, splitNames, stripDatePhrases, taskDates, taskSpansFallback, unsupportedReason,
 } from './assistActions';
 import { heuristicTool, objectionDecision, routeAssist } from './assistChat';
 import type { MmAssistTool } from '../../../../shared/meetingMgmt/types';
@@ -264,5 +265,171 @@ describe('原话 → 任务字段', () => {
     expect(changeTarget('推迟一周')).toBe('time');
     expect(changeTarget('验收标准要改')).toBe('requirement');
     expect(cleanTitle('整理 3 份报表', '整理报表', '整理报表')).not.toContain('3');
+  });
+});
+
+// ─── 2.13.0 审查第二轮（独立审查对 956e4d0 证实的 10 个问题，原探针转成回归用例）────────────────
+
+describe('2.13.0 审查第二轮：「新任务 / 新会议」是名词、是在问', () => {
+  const askModel = (tool: string, args: Record<string, unknown> = {}) => async (): Promise<string> => JSON.stringify({ tool, args });
+  it.each(['今天的新任务', '这周的新会议', '新项目的进展', 'any new tasks for me today'])('模型说问答：「%s」照模型的问，不改成建东西', async (msg) => {
+    expect(isWriteRequest(msg)).toBe(false);
+    const r = await routeAssist({ message: msg, history: '', context: '', tools: ALL, llm: askModel('ask_overall') });
+    expect([msg, r.tool]).toEqual([msg, 'ask_overall']);
+  });
+  it.each(['今天的新任务', '这周的新会议', '已删除的会议', '已完成的任务', '新项目的进展'])('模型不可用：「%s」和 2.12.1 一样交给问答', (msg) => {
+    expect([msg, heuristicTool(msg, ALL)]).toEqual([msg, 'ask_overall']);
+    expect(heuristicActionTool(msg, ALL)).toBeNull();
+  });
+  it('明说了新建 / 创建 / 建个 / 加个 / 派个 / 开个 / create / add 的照样是建', () => {
+    for (const m of ['新建一个任务给赵磊整理报表', '创建会议：明天下午三点评审', '建个项目叫华南仓储', '加个任务给周婷核对发票', '派个任务给刘洋整理报表', '开个会讨论扩产', 'create a task for Zhao Lei', 'add a meeting tomorrow 3pm']) {
+      expect([m, isWriteRequest(m)]).toEqual([m, true]);
+      expect([m, heuristicActionTool(m, ALL)?.startsWith('create_')]).toEqual([m, true]);
+    }
+  });
+  it('动词当定语不算要办（「已删除的会议」）；定语外还有动作的照样是办事', () => {
+    expect(isWriteRequest('已删除的会议')).toBe(false);
+    expect(isWriteRequest('刘洋上传的文件')).toBe(false);
+    expect(isWriteRequest('删除已完成的任务')).toBe(true);
+    expect(isWriteRequest('把刘洋新建的任务转给赵磊')).toBe(true);
+    expect(isWriteRequest('改纪要的标题')).toBe(true);
+  });
+});
+
+describe('2.13.0 审查第二轮：问句词在任务内容里不算问', () => {
+  const createModel = async (): Promise<string> => JSON.stringify({ tool: 'create_task', args: { title: 'x', assignee: '赵磊' } });
+  it.each(['新建任务给赵磊：确认供应商是否能按期交货', '派个任务给刘洋：调研竞品怎么定价', '建个任务给赵磊，统计各部门报销了多少钱', '建个任务给赵磊统计各部门报销了多少钱', '让刘洋去问问客户为什么延期'])('「%s」是建任务（模型可用 / 不可用都是）', async (msg) => {
+    expect(isQuestion(msg)).toBe(false);
+    expect(isWriteRequest(msg)).toBe(true);
+    expect((await routeAssist({ message: msg, history: '', context: '', tools: ALL, llm: createModel })).tool).toBe('create_task');
+    expect(heuristicTool(msg, ALL)).toBe('create_task');
+  });
+  it('句子本身是问的照样是问：句末问号 / 吗 / 呢、「怎么 / 能不能 / 请问」开头、问句词在任务内容之前', () => {
+    for (const m of ['新建任务给赵磊：确认供应商是否能按期交货？', '能不能新建任务给赵磊', '怎么新建任务给赵磊', '请问新建任务给赵磊：要填什么', '新建任务给谁比较好', '创建任务要填哪些字段', '可以新建会议吗',
+      '创建任务给赵磊需要什么权限', '新建任务给赵磊：什么时候合适', '让刘洋去哪里开会']) {
+      expect([m, isQuestion(m)]).toEqual([m, true]);
+      expect([m, isWriteRequest(m)]).toEqual([m, false]);
+    }
+  });
+});
+
+describe('2.13.0 审查第二轮：任务内容里的日期不是截止 / 开始', () => {
+  it.each([
+    '建个任务给赵磊整理12月20日到期的合同', '建个任务给赵磊跟进明天交付的订单', '建个任务给赵磊统计今天完成的订单', '建个任务给赵磊整理12月20日前的合同',
+  ])('「%s」→ 一周后 + 「没说截止日期」', (message) => {
+    const d = taskDates({ due: '', start: '', message, now: NOW });
+    expect([message, d.due, d.start]).toEqual([message, '2026-11-23', '']);
+    expect(d.hint).toContain('没说截止日期');
+    expect(taskSpansFallback(message, PEOPLE).due).toBe('');
+  });
+  it('「整理从12月1日起生效的新制度」：开始日期不从内容里取', () => {
+    expect(taskDates({ due: '', start: '', message: '建个任务给赵磊整理从12月1日起生效的新制度', now: NOW }).start).toBe('');
+    expect(taskSpansFallback('建个任务给赵磊整理从12月1日起生效的新制度', PEOPLE).start).toBe('');
+  });
+  it('真说了截止 / 开始的照样认（含「周五前提交新的方案」「从下周一开始」）', () => {
+    expect(taskDates({ due: '', start: '', message: '建个任务给赵磊，周五前提交新的方案', now: NOW }).due).toBe('2026-11-20');
+    expect(taskDates({ due: '', start: '', message: '整理12月20日到期的合同，周五前交', now: NOW }).due).toBe('2026-11-20');
+    expect(taskDates({ due: '', start: '', message: '建个任务给赵磊，从下周一开始整理制度', now: NOW }).start).toBe('2026-11-23');
+    expect(taskDates({ due: '', start: '', message: '建个任务给赵磊，12月20日前完成', now: NOW }).due).toBe('2026-12-20');
+  });
+  it('模型摘过了（scan=false）：模型说没有截止日就不再从整句里找', () => {
+    const d = taskDates({ due: '', start: '', message: '建个任务给赵磊，周五前交', now: NOW, scan: false });
+    expect(d.due).toBe('2026-11-23');
+    expect(d.hint).toContain('没说截止日期');
+    expect(taskDates({ due: '周五前', start: '', message: '建个任务给赵磊，周五前交', now: NOW, scan: false }).due).toBe('2026-11-20');
+  });
+});
+
+describe('2.13.0 审查第二轮：申请变更「推迟到 X」先认 X', () => {
+  it('「推迟到下周五，因为明天供应商放假」→ 下周五', () => {
+    expect(movedToDay('核对来料检验记录推迟到下周五，因为明天供应商放假', NOW)).toBe('2026-11-27');
+    expect(movedToDay('改到12月1日', NOW)).toBe('2026-12-01');
+    expect(movedToDay('提前到周三吧', NOW)).toBe('2026-11-18');
+    expect(movedToDay('延期到月底', NOW)).toBe('2026-11-30');
+    expect(movedToDay('因为明天供应商放假，想推迟三天', NOW)).toBe('');
+  });
+});
+
+describe('2.13.0 审查第二轮：人名只认完全一致的', () => {
+  it('通讯录里只有「刘洋洋」、说的是「刘洋」：不对上，问是不是刘洋洋', () => {
+    expect(matchPerson('刘洋', [{ id: 'lyy', name: '刘洋洋' }], 'me')).toEqual({ id: null, ambiguous: false, suggest: '刘洋洋' });
+  });
+  it('模型带着称谓（「刘洋洋老师」）：去掉称谓再完全比对，对不上不悄悄换成刘洋；「刘洋老师」「赵磊经理」对上', () => {
+    expect(matchPerson('刘洋洋老师', PEOPLE, 'me')).toEqual({ id: null, ambiguous: false, suggest: '刘洋' });
+    expect(matchPerson('刘洋老师', PEOPLE, 'me').id).toBe('liuyang');
+    expect(matchPerson('赵磊经理', PEOPLE, 'me').id).toBe('zhaolei');
+    // 只说了姓：不对上（一位像的给建议，几位像的标同名）
+    expect(matchPerson('赵总', PEOPLE, 'me')).toEqual({ id: null, ambiguous: false, suggest: '赵磊' });
+  });
+  it('「给刘洋明建个任务」：名字后面不是边界，说的是「刘洋明」，不对上刘洋；「给刘洋明天建个任务」是刘洋', () => {
+    const a = taskSpansFallback('给刘洋明建个任务整理报表', PEOPLE);
+    expect(a.assignee).toBe('刘洋明');
+    expect(a.title).toBe('整理报表');
+    expect(matchPerson(a.assignee, PEOPLE, 'me')).toEqual({ id: null, ambiguous: false, suggest: '刘洋' });
+    const b = taskSpansFallback('给刘洋明天建个任务整理报表', PEOPLE);
+    expect(b.assignee).toBe('刘洋');
+    expect(taskSpansFallback('派个任务给刘洋整理报表', PEOPLE).assignee).toBe('刘洋');
+    expect(taskSpansFallback('让刘洋去拜访客户', PEOPLE).assignee).toBe('刘洋');
+  });
+  it('没有「给 / 让」：「新建任务：刘洋洋整理报表」原样留「刘洋洋」，不悄悄对成刘洋', () => {
+    const r = taskSpansFallback('新建任务：刘洋洋整理报表', PEOPLE);
+    expect(r.assignee).toBe('刘洋洋');
+    expect(matchPerson(r.assignee, PEOPLE, 'me').id).toBeNull();
+    expect(taskSpansFallback('新建任务：刘洋整理报表', PEOPLE).assignee).toBe('刘洋');
+  });
+  it('原话里的人：「刘洋洋」只包含了刘洋 → 不算说到刘洋，记成差一点的', () => {
+    expect(peopleSaid('把刘洋洋拉进华东生产基地扩产', PEOPLE).map((x) => x.name)).not.toContain('刘洋');
+    expect(peopleSaidDetail('把刘洋洋拉进华东生产基地扩产', PEOPLE).near).toEqual([{ said: '刘洋洋', suggest: '刘洋' }]);
+    expect(peopleSaid('把刘洋拉进华东生产基地扩产', PEOPLE).map((x) => x.name)).toEqual(['刘洋']);
+    expect(peopleSaid('刘洋明天和赵磊一起去', PEOPLE).map((x) => x.name).sort()).toEqual(['刘洋', '赵磊']);
+  });
+});
+
+describe('2.13.0 审查第二轮：成员逐句判断加还是移出（模型不可用）', () => {
+  const ORG = [...PEOPLE, { id: 'songjia', name: '宋佳' }, { id: 'gaofeng', name: '高峰' }];
+  it('「把宋佳拉进华东生产基地扩产，把高峰移出」→ 加宋佳、移出高峰', () => {
+    expect(membersSaid('把宋佳拉进华东生产基地扩产，把高峰移出', ORG, '华东生产基地扩产')).toEqual({ add: ['宋佳'], remove: ['高峰'] });
+  });
+  it('没说加还是移出的那句跟着后面说了的走；全句只有一个动作照旧', () => {
+    expect(membersSaid('把宋佳、高峰移出', ORG)).toEqual({ add: [], remove: ['宋佳', '高峰'] });
+    expect(membersSaid('把宋佳和高峰拉进项目', ORG)).toEqual({ add: ['宋佳', '高峰'], remove: [] });
+    expect(membersSaid('把高峰移出，然后把宋佳加进来', ORG)).toEqual({ add: ['宋佳'], remove: ['高峰'] });
+    expect(membersSaid('把刘洋洋拉进项目', ORG)).toEqual({ add: ['刘洋洋'], remove: [] });
+  });
+});
+
+describe('2.13.0 审查第二轮：异议「删除这个任务里的…」删的是内容', () => {
+  it('模型说采纳、原话删的是任务里的一条交付标准 → 采纳，不是删除任务', () => {
+    expect(saysCancelTask('采纳，删除这个任务里重复的那条交付标准')).toBe(false);
+    expect(objectionDecision('采纳，删除这个任务里重复的那条交付标准', 'review', { decision: 'adopt' })).toBe('adopt');
+    expect(objectionDecision('删掉任务中的第二条标准', 'arbitration', { decision: 'adjust' })).toBe('adjust');
+    expect(objectionDecision('驳回，删掉这个任务里那句备注就行', 'review', { decision: 'reject' })).toBe('reject');
+  });
+  it('删的是任务本身（到「任务」为止）照样是删除', () => {
+    for (const m of ['删除这个任务', '采纳，删除这个任务吧', '这个任务作废', '删掉任务。', '直接删除该任务，不做了', 'delete this task, it is a duplicate']) {
+      expect([m, saysCancelTask(m)]).toEqual([m, true]);
+    }
+    expect(objectionDecision('采纳，删除这个任务吧', 'review', { decision: 'adopt' })).toBe('cancel');
+  });
+});
+
+describe('2.13.0 审查第二轮：说的是哪一个', () => {
+  it('点名的那几个字：只有指代 / 动词的返回空', () => {
+    expect(objectPhrase('供应商对账任务做完了', 'task')).toBe('供应商对账');
+    expect(objectPhrase('把供应商名录那个任务转给何静', 'task')).toBe('供应商名录');
+    expect(objectPhrase('删除季度复盘会议', 'meeting')).toBe('季度复盘');
+    expect(objectPhrase('删除量产导入周会', 'meeting')).toBe('量产导入周');
+    expect(objectPhrase('delete the weekly sync meeting', 'meeting')).toBe('weekly sync');
+    for (const [m, k] of [['这个任务做完了', 'task'], ['把任务转给何静', 'task'], ['删除这个会议', 'meeting'], ['删除会议', 'meeting'], ['我的任务做完了', 'task'], ['delete this meeting', 'meeting'], ['推迟到下周五', 'task']] as const) {
+      expect([m, objectPhrase(m, k)]).toEqual([m, '']);
+    }
+  });
+  it('有区分度的一段：至少 4 个字、不在正在看的那个名字里', () => {
+    expect(distinctiveOverlap('把供应商名录那个任务转给何静', '更新供应商名录')).toBe('供应商名录');
+    expect(distinctiveOverlap('删除量产导入周会', 'A2 量产导入周会', 'A2 试产问题复盘会')).toBe('量产导入周会');
+    expect(distinctiveOverlap('这个任务推迟到下周五，因为供应商放假', '更新供应商名录')).toBe('');
+    expect(distinctiveOverlap('来料检验那个任务', '核对来料检验记录', '核对来料检验记录')).toBe('');
+    expect(phraseFits('来料检验', '核对来料检验记录')).toBe(true);
+    expect(phraseFits('季度复盘', 'A2 试产问题复盘会')).toBe(false);
   });
 });
