@@ -160,15 +160,16 @@ export class WecomWebhook {
     this.key = /[?&]key=([^&]+)/.exec(url)?.[1] || url;
   }
 
-  /** 发之前占一个名额：最近 60 秒满 20 条就等到最早那条过期（最多等 60 秒） */
-  private async takeSlot(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
+  /** 发之前占一个名额：最近 60 秒满 20 条就等到最早那条过期；等了 3 轮还被别的发送抢光 → false（不发，免得被企微限流） */
+  private async takeSlot(): Promise<boolean> {
+    for (let i = 0; i <= 3; i++) {
       const t = this.now();
       const list = (sentAt.get(this.key) || []).filter((x) => t - x < 60_000);
-      if (list.length < WEBHOOK_PER_MINUTE) { list.push(t); sentAt.set(this.key, list); return; }
+      if (list.length < WEBHOOK_PER_MINUTE) { list.push(t); sentAt.set(this.key, list); return true; }
       sentAt.set(this.key, list);
-      await this.sleep(Math.max(200, 60_000 - (t - list[0]!) + 200));
+      if (i < 3) await this.sleep(Math.max(200, 60_000 - (t - list[0]!) + 200));
     }
+    return false;
   }
 
   sendMarkdown(content: string): Promise<WebhookSendResult> {
@@ -192,7 +193,7 @@ export class WecomWebhook {
   }
 
   private async post(body: unknown): Promise<WebhookSendResult> {
-    await this.takeSlot();
+    if (!(await this.takeSlot())) return { ok: false, errcode: 45009, error: webhookErrorText(45009) };
     let res: Response;
     try {
       res = await this.fetchImpl(e2eWecomUrl(this.url), {

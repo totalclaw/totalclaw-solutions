@@ -104,8 +104,11 @@
                 ><i class="ri-arrow-go-back-line"></i>{{ $t('回到 {name}（管理员）', { name: operatorName }) }}</button>
                 <input v-model="idQuery" class="mm-id__search" type="search" :placeholder="$t('搜索姓名')" />
                 <p v-if="idLoading" class="mm-id__state"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载人员…') }}</p>
-                <p v-else-if="idError" class="mm-id__state danger">{{ idError }}</p>
-                <div v-else class="mm-id__list">
+                <!-- 切换失败的原因写在列表上面、列表留着（点别人或再点一次就是重试）；人员没加载出来时给「重试」 -->
+                <p v-if="!idLoading && idError" class="mm-id__state danger" data-test="mm-identity-error">
+                  {{ idError }}<button v-if="!people.people.length" type="button" class="ss-link" data-test="mm-identity-retry" @click="openSwitcher">{{ $t('重试') }}</button>
+                </p>
+                <div v-if="!idLoading && (people.people.length || !idError)" class="mm-id__list">
                   <template v-for="g in idGroups" :key="g.id">
                     <h5>{{ g.name }}</h5>
                     <button
@@ -302,7 +305,7 @@ import {
   openEnterpriseWecom, parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
 } from '../workbenches/meeting-mgmt/shared';
 import {
-  clearPeopleCache, groupPeopleByDept, loadPeople, operatorAdminId, orgScopeLabels, orgScopeReason, rememberOperatorAdmin, type MmPeople,
+  clearPeopleCache, groupPeopleByDept, lastMeetingId, loadPeople, operatorAdminId, orgScopeLabels, orgScopeReason, rememberOperatorAdmin, type MmPeople,
 } from '../workbenches/meeting-mgmt/meetingUi';
 import '../workbenches/service-settlement/styles.css';
 import '../workbenches/meeting-mgmt/mmPolish.css';
@@ -515,6 +518,7 @@ async function switchTo(personId: string): Promise<void> {
   if (switching.value) return;
   if (personId === me.value?.person?.id) { switcherOpen.value = false; return; }
   switching.value = true;
+  idError.value = '';
   try {
     await mm('identity.set', { personId });
     await refreshBoot();
@@ -668,10 +672,14 @@ async function recheck(): Promise<void> {
 watch(() => me.value, (m) => {
   if (m?.isAdmin && m.person?.id) rememberOperatorAdmin(m.person.id);
 }, { immediate: true });
-// 身份变了：角色胶囊重新由页签上报；换了人（不是第一次加载）时来路清掉（上一个人打开过的对象，这个人未必看得到）
+// 身份变了：角色胶囊重新由页签上报；换了人（不是第一次加载）时来路、正打开的对象、上次选中的会议都清掉
+// （上一个人打开过的对象，这个人未必看得到；页签留在原处、回到列表）
 watch(() => me.value?.person?.id, (id, prev) => {
   for (const k of Object.keys(roleByTab)) delete roleByTab[k as MmTab];
-  if (prev && id !== prev) resetMmSession();
+  if (!prev || id === prev) return;
+  resetMmSession();
+  lastMeetingId.value = '';
+  if (mmNav.value.link) goTab(mmNav.value.tab);
 });
 // 系统设置只对管理员显示；看板只对 canSeeBoard 的人；在组织里没授的页面也回首页 ——
 // 但从首页待办、通知点进去的那一条（mmHere）照常打开办理，关掉详情后再回首页

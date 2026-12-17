@@ -69,6 +69,9 @@ export const MM_MOBILE_TEXT = {
     opening: '正在打开…',
     need: '这是发在群里的链接，需要先认出你是谁。',
     how: '请先打开一次你的个人专属链接（电脑端右上角「手机端」扫码，或找管理员要），之后群里的链接点开就能直接进入。',
+    // 外网（泰途转发）地址上不记令牌：群链接认不出人
+    needPublic: '外网地址打开的群链接认不出你是谁。',
+    howPublic: '为了安全，外网地址不在手机上记住你的身份。请点企业微信里单独发给你的卡片（个人专属链接）打开，那个链接照常能用。',
   },
 
   nav: { home: '首页', meetings: '会议', tasks: '任务', projects: '项目', me: '我的' },
@@ -112,6 +115,7 @@ export const MM_MOBILE_TEXT = {
     to_accept: '待接收',
     not_started: '未开始',
     in_progress: '进行中',
+    accepting: '验收中',
     done: '已完成',
     cancelled: '已取消',
   },
@@ -151,6 +155,7 @@ export const MM_MOBILE_TEXT = {
     upload_files: '待上传',
     regen_report: '总结报告未生成',
     review_progress: '进展待审批',
+    change_host: '主持人已离职',
   },
   todoAction: {
     assign_speaker: '去指认',
@@ -172,6 +177,7 @@ export const MM_MOBILE_TEXT = {
     upload_files: '去上传',
     regen_report: '去生成',
     review_progress: '去审批',
+    change_host: '去电脑上更换主持人',
   },
   noticeType: {
     speech_confirm: '发言待确认',
@@ -200,6 +206,7 @@ export const MM_MOBILE_TEXT = {
     summary_failed: '总结报告未生成',
     progress_review: '进展待审批',
     progress_result: '进展审批结果',
+    host_changed: '你成了会议主持人',
   },
   taskEvent: {
     created: '下发任务',
@@ -221,6 +228,10 @@ export const MM_MOBILE_TEXT = {
     progress_resubmitted: '重新提交进展（待审批）',
     progress_approved: '审批通过',
     progress_rejected: '审批驳回',
+    start_changed: '改了开始日期',
+    complete_submitted: '标记完成，等待验收',
+    complete_accepted: '验收通过',
+    complete_rejected: '验收不通过',
   },
 
   home: {
@@ -454,6 +465,7 @@ export const MM_MOBILE_TEXT = {
     confirmAsk: '确认后将按「下发给」把任务下发，方案不能再修改。确定吗？',
     confirmedToast: '方案已确认，任务已下发',
     savedToast: '方案已保存',
+    draftStale: '方案已被别人更新，手机上没保存的修改已放弃，显示的是最新方案',
     editHint: '每项任务只对应一个责任部门；可以修改内容、设定完成时间、改下发给谁、增删任务。',
     to: '下发给',
     toLine: '下发给：{name}',
@@ -513,7 +525,7 @@ export const MM_MOBILE_TEXT = {
     pendingWait: '已提交，等待 {names} 审批',
     pendingAsk: '{name} 提交的进展，请审批',
     pendingBy: '{name} 提交于 {t}',
-    pendingComplete: '申请标记完成',
+    pendingComplete: '标记完成',
     approve: '通过',
     rejectProgress: '驳回',
     approveAsk: '通过这条进展？通过后任务进度按它更新，并通知任务负责人。',
@@ -527,6 +539,20 @@ export const MM_MOBILE_TEXT = {
     rejectedReason: '原因：{text}',
     submittedForReview: '已提交，等待审批',
     approvedBy: '已审批 · {name}',
+    // 2.16.0 标记完成要任务负责人验收
+    verifyTitle: '待验收',
+    verifyWait: '已标记完成，等待任务负责人 {names} 验收',
+    verifyAsk: '{name} 已标记完成，请验收',
+    verifyHint: '提交后任务进入「验收中」，由任务负责人 {names} 验收，通过才算完成',
+    verifySelf: '你就是任务负责人，提交后直接完成',
+    verifyApprove: '验收通过',
+    verifyReject: '验收不通过',
+    verifyApproveAsk: '验收通过？通过后任务完成。',
+    verifyApprovedToast: '验收通过，任务已完成',
+    verifyRejectReason: '不通过的原因',
+    verifyRejectedToast: '验收不通过，任务回到进行中，已通知执行人',
+    submittedForVerify: '已提交，等待任务负责人验收',
+    needDeliverable: '标记完成要附上成果：附件和链接至少填写一项',
     // 改派（员工不能再往下转）
     assignToStaff: '转给员工',
     reassign: '改派',
@@ -567,7 +593,7 @@ export const MM_MOBILE_TEXT = {
     noteLabel: '进度说明',
     notePh: '简单说明做到了哪一步',
     progressSaved: '已更新，已通知任务负责人',
-    completeAsk: '确认这项任务已完成？完成后会通知任务负责人。',
+    completeAsk: '确认这项任务已完成？附件和链接至少填写一项。',
     completeNote: '完成说明（可不填）',
     completedToast: '已标记完成',
     // 2.2.0 一句话说进展：AI 整理成进度和说明，只填表、不提交
@@ -582,7 +608,7 @@ export const MM_MOBILE_TEXT = {
     aiHints: '还可以补充：',
     aiSuggestDone: 'AI 判断这项已经做完了，可以改成「已完成」提交。',
     aiSwitchDone: '改成已完成',
-    aiDoneNeedProgress: 'AI 判断这项已经做完了；这项还没记过进度，先按进度提交，之后再标记完成。',
+    aiDoneNeedProgress: 'AI 判断这项已经做完了，但现在不能标记完成，先按进度提交。',
     aiNotDone: 'AI 判断还没做完（约 {n}%），确认要标记完成吗？',
     aiFailed: 'AI 暂时不可用，请直接填写',
     assign: '指派',

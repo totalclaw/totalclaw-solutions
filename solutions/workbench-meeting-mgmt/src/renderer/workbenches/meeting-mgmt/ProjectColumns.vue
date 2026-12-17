@@ -322,7 +322,7 @@ function toggleTask(id: string): void {
 function taskTone(t: MmTreeTask): Tone {
   if (t.status === 'done') return 'ok';
   if (t.overdue) return 'bad';
-  if (t.objectionStage || t.status === 'to_accept') return 'warn';
+  if (t.objectionStage || t.status === 'to_accept' || t.status === 'accepting') return 'warn';
   return t.status === 'in_progress' ? 'brand' : 'muted';
 }
 function taskIcon(t: MmTreeTask): string {
@@ -331,7 +331,7 @@ function taskIcon(t: MmTreeTask): string {
 function taskTags(t: MmTreeTask): Tag[] {
   const tags: Tag[] = [];
   if (t.objectionStage) tags.push({ text: i18nT('异议中'), tone: 'warn' });
-  else tags.push({ text: TASK_STATUS_LABEL[t.status] || t.status, tone: t.status === 'done' ? 'ok' : t.status === 'to_accept' ? 'warn' : t.status === 'in_progress' ? 'brand' : '' });
+  else tags.push({ text: TASK_STATUS_LABEL[t.status] || t.status, tone: t.status === 'done' ? 'ok' : t.status === 'to_accept' || t.status === 'accepting' ? 'warn' : t.status === 'in_progress' ? 'brand' : '' });
   if (t.overdue) tags.push({ text: i18nT('逾期 {n} 天', { n: Math.max(1, t.overdueDays) }), tone: 'bad' });
   if (t.mine) tags.push({ text: i18nT('我的'), tone: 'brand' });
   else if (t.byMe) tags.push({ text: i18nT('我派发'), tone: '' });
@@ -351,6 +351,7 @@ const TASK_PHASES: Array<{ label: string; status: string }> = [
   { label: i18nT('待接收'), status: 'to_accept' },
   { label: i18nT('未开始'), status: 'not_started' },
   { label: i18nT('进行中'), status: 'in_progress' },
+  { label: i18nT('验收中'), status: 'accepting' },
   { label: i18nT('已完成'), status: 'done' },
 ];
 

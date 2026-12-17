@@ -386,6 +386,14 @@
       "from": "main/services/meetingMgmt/service.assist27.test.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/service.assist216.test.ts",
+      "from": "main/services/meetingMgmt/service.assist216.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.assistFiles.test.ts",
+      "from": "main/services/meetingMgmt/service.assistFiles.test.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/service.clips13.test.ts",
       "from": "main/services/meetingMgmt/service.clips13.test.ts"
     },
@@ -882,6 +890,10 @@
       "from": "renderer/workbenches/meeting-mgmt/assistant26.ui.test.ts"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/assistant216.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/assistant216.ui.test.ts"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts"
     },
@@ -988,6 +1000,14 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/v24.ui.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/v24.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/review1217.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/review1217.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/TaskDetailPanel.accept.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/TaskDetailPanel.accept.test.ts"
     },
     {
       "path": "src/shared/meetingMgmt/board.ts",

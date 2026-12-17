@@ -68,6 +68,22 @@ describe('generatePlan：模型可用', () => {
     ]);
   });
 
+  it('执行事项、完成标准里材料没有的数字同执行建议一样去掉：标题没了这项不要，标准没了用默认的', async () => {
+    const llm = async () => JSON.stringify({
+      summary: '',
+      items: [
+        { decision: 1, dept: 'd-rd', title: '11 月 30 日上线发布', standard: '11 月 30 日前发布成功。完成 3 轮压测。', due: '2026-11-30' },
+        { decision: 1, dept: 'd-rd', title: '采购 500 台服务器', standard: '到货', due: '2026-11-30' },
+        { decision: 1, dept: 'd-qa', title: '回归测试', standard: '覆盖率 95%', due: '2026-11-28' },
+      ],
+    });
+    const plan = await generatePlan({ meeting: meeting(['11 月 30 日上线，研发部负责发布，测试部配合回归']), project, org, today, llm });
+    expect(plan.items.map(x => [x.title, x.standard])).toEqual([
+      ['11 月 30 日上线发布', '11 月 30 日前发布成功。'],
+      ['回归测试', '完成「回归测试」，在系统内更新进度并提交完成说明'],
+    ]);
+  });
+
   it('概述里出现材料没有的数字的句子删掉', async () => {
     const llm = async () => JSON.stringify({ summary: '共 1 项任务。预算 80 万。', items: [{ decision: 1, dept: 'd-rd', title: '发布', standard: '上线', due: '2026-11-25' }] });
     const plan = await generatePlan({ meeting: meeting(['研发部发布']), project, org, today, llm });
@@ -114,6 +130,9 @@ describe('部门与日期解析', () => {
     expect(resolveDepts('人事及行政部', combo)).toEqual(['d-hra']);
     expect(deptsMentioned('请测试部配合研发部', org)).toEqual(['d-qa', 'd-rd']);
     expect(deptsMentioned('赵敏跟进', org)).toEqual(['d-qa']);
+    // 给了出处：出处（发言原文 + 发言人）里没有的人名不用来派活（模型整理决议时编进去的名字）
+    expect(deptsMentioned('赵敏跟进', org, '林晓 这个下周再跟进一下')).toEqual([]);
+    expect(deptsMentioned('赵敏跟进', org, '赵敏 我来跟进')).toEqual(['d-qa']);
   });
   it('dueFromText', () => {
     expect(dueFromText('11月30日前完成', today)).toBe('2026-11-30');

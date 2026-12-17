@@ -100,7 +100,7 @@
           :key="a.key"
           type="button"
           role="menuitem"
-          :class="{ primary: a.primary }"
+          :class="{ primary: a.primary, danger: a.danger }"
           :data-test="a.key === 'view' ? `mm-task-view-${rowMenu.id}` : `mm-task-menu-${a.key}`"
           @click="pick(a.key)"
         ><i :class="a.icon" aria-hidden="true"></i>{{ a.label }}</button>
@@ -121,7 +121,10 @@ import { computed, ref } from 'vue';
 import type { MmTaskView } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import TermTip from './TermTip.vue';
-import { fmtDue, mm, mmBoot, useRowMenu } from './shared';
+import { errorMessage, fmtDue, mm, mmBoot, useRowMenu } from './shared';
+import { mmConfirm } from './mmConfirm';
+import { gateDelete, mmObject } from './orgGate';
+import { useNotificationStore } from '../../stores/notification';
 import { hasOpenObjection, orderTasks, pct, taskShortStatus, taskStartYmd, taskTone, type TaskCan } from './pagesLogic';
 
 const props = withDefaults(defineProps<{
@@ -165,9 +168,9 @@ const menuTask = computed(() => (rowMenu.value ? rows.value.find((t) => t.id ===
 const menuCan = ref<{ id: string; can: TaskCan; assignAsLead: boolean } | null>(null);
 const menuLoading = ref(false);
 let menuSeq = 0;
-type MenuKey = 'view' | 'object' | 'change' | Exclude<TaskRowAct, 'raise'>;
+type MenuKey = 'view' | 'object' | 'change' | 'delete' | Exclude<TaskRowAct, 'raise'>;
 const menuItems = computed(() => {
-  const out: Array<{ key: MenuKey; icon: string; label: string; primary?: boolean }> = [
+  const out: Array<{ key: MenuKey; icon: string; label: string; primary?: boolean; danger?: boolean }> = [
     { key: 'view', icon: 'ri-file-list-3-line', label: i18nT('查看详情') },
   ];
   const c = menuCan.value && menuCan.value.id === rowMenu.value?.id ? menuCan.value : null;
@@ -179,6 +182,7 @@ const menuItems = computed(() => {
   if (c.can.complete) out.push({ key: 'complete', icon: 'ri-check-double-line', label: i18nT('标记完成') });
   if (c.can.change) out.push({ key: 'change', icon: 'ri-edit-2-line', label: i18nT('申请变更') });
   if (c.can.assign) out.push({ key: 'assign', icon: 'ri-user-shared-line', label: c.assignAsLead ? i18nT('转给员工') : i18nT('改派') });
+  if (c.can.delete) out.push({ key: 'delete', icon: 'ri-close-circle-line', label: i18nT('取消任务'), danger: true });
   return out;
 });
 async function openRowMenu(t: MmTaskView, ev: MouseEvent): Promise<void> {
@@ -209,7 +213,21 @@ function pick(key: MenuKey): void {
   // 焦点先回到「⋯」：打开的详情弹窗关掉后焦点回到这里
   closeRowMenu();
   if (key === 'view') emit('view', t);
+  else if (key === 'delete') void removeTask(t);
   else emit('act', t, key === 'object' || key === 'change' ? 'raise' : key);
+}
+
+/** 取消还没接收的任务（2.16.0，菜单名用户定为「取消任务」）：标成「已取消」留痕；任务页 / 看板收到 changed 事件自己刷新 */
+async function removeTask(t: MmTaskView): Promise<void> {
+  const tip = i18nT('确定取消任务「{title}」？取消后任务标为「已取消」，执行人会收到通知。', { title: t.title });
+  if (!(await gateDelete(i18nT('取消任务'), () => mmConfirm(tip, { danger: true, okText: i18nT('取消任务') }), mmObject('task', t.id)))) return;
+  const notif = useNotificationStore();
+  try {
+    await mm('task.delete', { id: t.id });
+    notif.success(i18nT('已取消任务'));
+  } catch (e) {
+    notif.error(errorMessage(e));
+  }
 }
 
 /** 任务负责人：主进程给的 owners（带部门）；老版本主进程没有 owners 时退回 ownerName（只有名字） */
@@ -244,6 +262,7 @@ function ownersOf(t: MmTaskView): Array<{ name: string; deptName?: string }> {
 .mm-tt-menu button { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 11px; border: none; border-radius: var(--radius-3); background: none; font: inherit; font-size: 13px; color: var(--color-text-primary); text-align: start; white-space: nowrap; cursor: pointer; }
 .mm-tt-menu button i { font-size: 15px; color: var(--color-text-secondary); }
 .mm-tt-menu button.primary, .mm-tt-menu button.primary i { color: var(--color-brand); font-weight: 600; }
+.mm-tt-menu button.danger, .mm-tt-menu button.danger i { color: var(--color-danger); }
 .mm-tt-menu button:hover:not(:disabled), .mm-tt-menu button:focus-visible { background: var(--color-bg-hover); outline: none; }
 .mm-tt-menu button:disabled { opacity: .5; cursor: not-allowed; }
 .mm-tt-menu__wait { margin: 0; padding: 4px 12px; color: var(--color-text-muted); font-size: 13px; }

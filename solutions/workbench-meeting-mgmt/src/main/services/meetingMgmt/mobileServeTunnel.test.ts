@@ -385,10 +385,25 @@ describe('会议：自动外网地址', () => {
     expect((await t2.call<any>('linxiao', 'mobile.status')).publicBase).toBe(AUTO);
     t2.tf.setAccount('acct-b');
     expect((await t2.call<any>('linxiao', 'mobile.status')).publicBase).toBeUndefined();
-    t2.tf.made[0].set({ state: 'signed-out' });
+    // 换回原账号：按它重连，重连期间照用它最近一次的地址；没登录（signed-out）不用
     t2.tf.setAccount('acct-a');
+    expect((await t2.call<any>('linxiao', 'mobile.status')).publicBase).toBe(AUTO);
+    t2.tf.made.at(-1)!.set({ state: 'signed-out' });
     expect((await t2.call<any>('linxiao', 'mobile.status')).publicBase).toBeUndefined();
     await t2.svc.stop();
+  });
+
+  it('在线时换了登录账号：旧账号的通道断开、按新账号重连，卡片链接不再带旧账号的地址', async () => {
+    const t = make('switch');
+    await t.call('linxiao', 'mobile.start');
+    t.tf.made[0].set({ state: 'online', url: AUTO });
+    expect((await t.call<any>('linxiao', 'mobile.link', {})).url.startsWith(`${AUTO}/`)).toBe(true);
+    t.tf.setAccount('acct-b');
+    expect((await t.call<any>('linxiao', 'mobile.link', {})).url).toMatch(/^http:\/\/192\.168\.1\.5:8280\//);
+    expect(t.tf.made[0].stopped).toBe(true);
+    expect(t.tf.made).toHaveLength(2);
+    expect(t.tf.made[1].deviceId).toBe(t.tf.made[0].deviceId);
+    await t.svc.stop();
   });
 
   it('电脑编号只生成一次（重开服务、应用重启都是同一个）', async () => {

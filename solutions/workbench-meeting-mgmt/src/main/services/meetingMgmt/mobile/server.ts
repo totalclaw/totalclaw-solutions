@@ -97,7 +97,7 @@ export const MM_MOBILE_ACTIONS: ReadonlySet<string> = new Set([
 export interface MeetingMobileServerOptions {
   /** 端口从这里开始顺序探测（默认 8280） */
   port?: number;
-  /** 外网 https 地址（设置里的卡片地址）：内网 http 页面录不了音时，引导到这个地址的同一页 */
+  /** 这台电脑自己的外网 https 地址（自动地址或本机填的卡片地址；不能是企业下发的）：内网 http 页面录不了音时，带着本人令牌引导到这个地址的同一页 */
   publicBase?: () => string | undefined;
   /** 工作台数据目录：dispatch 返回片段文件路径时，只服务这个目录里的文件 */
   dataDir: string;
@@ -436,7 +436,8 @@ export async function startMeetingMobileServer(o: MeetingMobileServerOptions): P
       return null;
     }
     if (token && badTokens.fail(c.clientIp)) log('mobile token brute-force locked', { ip: c.clientIp });
-    if (page) sendPage(c.req, c.res, expiredClearPage, 401);
+    // 带了令牌被拒才让页面忘掉本机记着的（同一个令牌才忘）；没带令牌的不动
+    if (page) sendPage(c.req, c.res, token ? expiredClearPage : expiredPage, 401);
     else sendJson(c.res, 401, { ok: false, error: 'UNAUTHORIZED' }, !c.req.complete);
     return null;
   };

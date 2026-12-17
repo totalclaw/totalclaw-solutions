@@ -542,7 +542,6 @@ describe('任务状态机', () => {
     R.acceptTask(t, 'zhouting', NOW);
     expect(t.status).toBe('not_started');
     expect(() => R.acceptTask(t, 'zhouting', NOW)).toThrow('不能接收');
-    expect(() => R.completeTask(t, 'zhouting', '', NOW)).toThrow('请先更新进度');
     expect(() => R.updateProgress(t, 'zhouting', 120, '', NOW)).toThrow('0~100');
     R.updateProgress(t, 'zhouting', 40, '已下单', NOW);
     expect(t).toMatchObject({ status: 'in_progress', percent: 40 });

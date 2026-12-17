@@ -101,7 +101,7 @@ describe('进度：话里明说的数由代码认', () => {
     expect(d).toMatchObject({ percent: 100, complete: true });
     const e = await draftProgress({ text: '全部做完了', mode: 'progress', task: { ...task, status: 'not_started' }, canComplete: false, llm: fakeLlm(reply).llm });
     expect(e.complete).toBe(false);
-    expect(e.hints.join()).toContain('之后才能标记完成');
+    expect(e.hints.join()).toContain('现在不能标记完成');
     // 模型说完成、但话里只说了「完成了 3 个」：不算完成
     const f = await draftProgress({ text: '完成了3个接口', mode: 'progress', task, canComplete: true, llm: fakeLlm({ percent: 70, note: '完成了3个接口。', complete: false, hints: [] }).llm });
     expect(f.complete).toBe(false);

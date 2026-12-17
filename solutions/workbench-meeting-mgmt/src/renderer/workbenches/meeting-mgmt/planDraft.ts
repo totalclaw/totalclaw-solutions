@@ -7,26 +7,29 @@
  * 条目原样整份留着（2.1.0 起含 projectId 归属项目、support 任务支持建议），保存 / 确认下发时随条目一起提交。
  */
 import type { MmPlanItem } from '../../../shared/meetingMgmt/types';
+import { mmBoot } from './shared';
 
 /** 一次 AI 修改：改之前的草稿（撤销用）+ 改之后的样子（之后又手动改过就不能整步撤销了） */
 export interface PlanRevision { items: MmPlanItem[]; summary: string; dirty: boolean; afterKey: string }
 export interface PlanDraft { base: string; items: MmPlanItem[]; summary: string; revs: PlanRevision[] }
 
 const drafts = new Map<string, PlanDraft>();
+/** 按「当前身份 + 会议」存：管理员切成别人（代办 / 演示）后，看不到、也提交不了上一个身份没保存的改动 */
+const keyOf = (meetingId: string) => `${mmBoot.value?.me?.person?.id || ''}\n${meetingId}`;
 
 /** 草稿内容的指纹（比对「有没有再改过」用） */
 export function planKey(items: MmPlanItem[], summary: string): string {
   return JSON.stringify([items, summary]);
 }
 export function getPlanDraft(meetingId: string): PlanDraft | undefined {
-  return drafts.get(meetingId);
+  return drafts.get(keyOf(meetingId));
 }
 export function setPlanDraft(meetingId: string, d: PlanDraft): void {
-  drafts.set(meetingId, d);
+  drafts.set(keyOf(meetingId), d);
 }
 /** 丢掉草稿（保存了 / 放弃了 / 方案已不可改） */
 export function dropPlanDraft(meetingId: string): void {
-  drafts.delete(meetingId);
+  drafts.delete(keyOf(meetingId));
 }
 /** 测试用：清空 */
 export function resetPlanDrafts(): void {

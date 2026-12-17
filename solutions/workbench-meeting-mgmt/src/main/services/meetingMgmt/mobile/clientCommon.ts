@@ -8,17 +8,35 @@
  * XHR 带进度）、toast、底部弹层 openSheet / confirmBox / formSheet、令牌失效页 showExpired、轻量 Markdown 渲染。
  */
 /**
- * 本机记住令牌用的 localStorage 键（页面里求值的表达式）：按地址分开。
- * 泰途转发的地址都在 mm.taituai.com 下（/<电脑编号>/m），几台电脑共用一个键会互相覆盖，群链接 /g 就拿着别的电脑的令牌进到失效页；
- * 局域网地址在根路径，键还是原来的 mm.token（手机上已经记着的照常用）。
+ * 本机记住令牌（群链接 /g 不带令牌，靠它认人）。页面里先放这段，得到 MM_TK。
+ * 只在根路径记（局域网地址 / 本机自己的地址）：泰途转发的地址都在 mm.taituai.com/<电脑编号>/ 下，各公司共用一个源，
+ * 那里记下的令牌任何一家的页面都读得到 —— 所以带前缀的地址一律不记，并清掉以前记下的（2.15.1 前的 mm.token、2.15.1 的 mm.token/<编号>/）。
  */
-export const MM_TOKEN_KEY_JS = String.raw`'mm.token'+location.pathname.replace(/[^/]*$/,'').replace(/^\/$/,'')`;
+export const MM_TOKEN_STORE_JS = String.raw`var MM_TK = (function () {
+  var on = location.pathname.replace(/[^/]*$/, '') === '/';
+  if (!on) { try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('mm.token') === 0) localStorage.removeItem(k); } } catch (e) { /* private mode */ } }
+  return {
+    on: on,
+    get: function () { if (!on) return ''; try { return localStorage.getItem('mm.token') || ''; } catch (e) { return ''; } },
+    set: function (t) { if (on && t) { try { localStorage.setItem('mm.token', t); } catch (e) { /* private mode */ } } },
+    // forget it only when this very token was rejected
+    drop: function (t) { if (on && t) { try { if (localStorage.getItem('mm.token') === t) localStorage.removeItem('mm.token'); } catch (e) { /* ignore */ } } },
+  };
+})();`;
 export const MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
-// remember the token: group links (/g, no token) use it to recognize the person
-var TOKEN_KEY = ${MM_TOKEN_KEY_JS};
-if (TOKEN) { try { localStorage.setItem(TOKEN_KEY, TOKEN); } catch (e) { /* private mode */ } }
+${MM_TOKEN_STORE_JS}
+// Remember the token for group links. Someone else's personal link opened on this phone must not silently replace
+// the person already remembered: replace it only when the remembered token no longer works (401).
+(function () {
+  var kept = MM_TK.get();
+  if (!TOKEN || !MM_TK.on || kept === TOKEN) return;
+  if (!kept) { MM_TK.set(TOKEN); return; }
+  fetch('api/invoke', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + kept }, body: '{"action":"boot","payload":{}}', cache: 'no-store' })
+    .then(function (r) { if (r && r.status === 401 && MM_TK.get() === kept) MM_TK.set(TOKEN); })
+    .catch(function () { /* offline: keep the remembered one */ });
+})();
 var META = { maxUploadBytes: 2147483648, httpsBase: '' };
 var EXPIRED = false;
 var OPEN_SHEETS = [];
@@ -111,7 +129,7 @@ function showExpired() {
   EXPIRED = true;
   closeAllSheets();
   if (typeof stopPlayer === 'function') { try { stopPlayer(); } catch (e) { /* ignore */ } }
-  try { if (localStorage.getItem(TOKEN_KEY) === TOKEN) localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+  MM_TK.drop(TOKEN);
   var masks = document.querySelectorAll('.mask');
   for (var i = 0; i < masks.length; i++) masks[i].remove();
   var app = document.getElementById('app');

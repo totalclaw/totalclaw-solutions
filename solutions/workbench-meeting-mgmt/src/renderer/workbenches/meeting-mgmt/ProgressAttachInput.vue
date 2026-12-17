@@ -14,7 +14,7 @@
       </li>
     </ul>
     <label class="ss-field">
-      <span>{{ $t('链接（每行一个，可不填）') }}</span>
+      <span>{{ $t('链接（每行一个）') }}</span>
       <textarea v-model="linkText" rows="2" :placeholder="'https://'" :disabled="disabled" data-test="mm-attach-links"></textarea>
     </label>
     <p v-if="error" class="ss-note warn" data-test="mm-attach-error"><i class="ri-alert-line"></i>{{ error }}</p>
@@ -27,12 +27,14 @@
  * 提交时由调用方把 paths() / links() 带进 task.progress / task.complete。链接只收 http(s)，最多 10 个。
  * seed / snapshot()（2.2.0）：从「更新进度」改为「标记完成」时，已经选好的附件和链接带过去，不用重选。
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { t as i18nT } from '../../i18n';
 import { errorMessage, mm } from './shared';
 
 export interface ProgressAttachSnapshot { files: Array<{ path: string; name: string; size: number; image: boolean }>; linkText: string }
 const props = defineProps<{ disabled?: boolean; seed?: ProgressAttachSnapshot | null }>();
+/** 选的文件、填的链接变了（会议助手的卡片按它判断能不能提交，2.16.0） */
+const emit = defineEmits<{ (e: 'change', s: ProgressAttachSnapshot): void }>();
 
 interface Picked { path: string; name: string; size: number; image: boolean }
 const MAX_FILES = 10;
@@ -77,6 +79,8 @@ function fmtSize(n: number): string {
   if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
+
+watch([files, linkText], () => emit('change', { files: files.value.map((f) => ({ ...f })), linkText: linkText.value }), { deep: true });
 
 defineExpose({
   paths: () => files.value.map((f) => f.path),

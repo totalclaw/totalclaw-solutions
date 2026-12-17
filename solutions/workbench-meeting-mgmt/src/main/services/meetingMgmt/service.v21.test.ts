@@ -11,9 +11,9 @@
  *   需求 1 AI 支持建议：方案里整批 / 单项生成（不保存）、保存和下发时带上；直接建任务时生成
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 vi.mock('../accountScope', () => ({ accountPath: (...sub: string[]) => join(tmpdir(), 'mm-v21-unused', ...sub) }));
 vi.mock('../sealedSecret', () => ({ canSealSecret: () => true, sealSecret: (s: string) => `S:${s}`, unsealSecret: (s: string) => s.slice(2) }));
@@ -90,9 +90,42 @@ describe('需求 2：会议 / 任务 / 项目解耦', () => {
     await expect(t.call('liuyang', 'meeting.projects.set', { id: m.id, projectIds: [] })).rejects.toThrow('只有主持人、创建人或管理员');
     const m2 = await t.call<any>('linxiao', 'meeting.projects.set', { id: m.id, projectIds: ['pj_dfactory', 'pj_east'] });
     expect(m2.projectIds).toEqual(['pj_dfactory', 'pj_east']);
+    // 关联着的项目归档了：不能从这里把会议摘掉（2.16.0）
+    t.store.update((s) => { s.projects.find((x) => x.id === 'pj_east')!.status = 'archived'; });
+    await expect(t.call('linxiao', 'meeting.projects.set', { id: m.id, projectIds: ['pj_dfactory'] })).rejects.toThrow('已归档，不能取消这场会议和它的关联');
+    t.store.update((s) => { s.projects.find((x) => x.id === 'pj_east')!.status = 'active'; });
     const m3 = await t.call<any>('linxiao', 'meeting.projects.set', { id: m.id, projectIds: [] });
     expect(m3.projectIds).toEqual([]);
     expect(t.store.read().meetings.find((x) => x.id === m.id)!.projectId).toBe('');
+  });
+
+  it('主持人离职（2.16.0）：创建人 / 管理员 / 项目负责人能换主持人，新主持人收到通知、接着推进；主持人在职、走完了的会议不能换', async () => {
+    const m = await t.call<any>('hejing', 'meeting.create', { title: '离职交接会', hostId: 'xuliang', attendeeIds: ['zhouting'] });
+    await expect(t.call('hejing', 'meeting.host.set', { id: m.id, hostId: 'zhouting' })).rejects.toThrow('主持人还在职');
+    t.store.update((s) => { s.org.people.find((p) => p.id === 'xuliang')!.left = true; });
+    try {
+      // 创建人有入口和待办；参会的普通人没有
+      expect((await t.call<any>('hejing', 'meeting.get', { id: m.id })).can.changeHost).toBe(true);
+      expect((await t.call<any>('hejing', 'home.get')).todos.some((x: any) => x.type === 'change_host' && x.link.id === m.id)).toBe(true);
+      expect((await t.call<any>('zhouting', 'meeting.get', { id: m.id })).can.changeHost).toBe(false);
+      expect((await t.call<any>('zhouting', 'home.get')).todos.some((x: any) => x.type === 'change_host')).toBe(false);
+      await expect(t.call('zhouting', 'meeting.host.set', { id: m.id, hostId: 'zhouting' })).rejects.toThrow('只有管理员、会议创建人或项目负责人');
+      // 管理员也有待办
+      expect((await t.call<any>('linxiao', 'home.get')).todos.some((x: any) => x.type === 'change_host' && x.link.id === m.id)).toBe(true);
+      // 新主持人要在职
+      await expect(t.call('hejing', 'meeting.host.set', { id: m.id, hostId: 'xuliang' })).rejects.toThrow();
+      const v = await t.call<any>('hejing', 'meeting.host.set', { id: m.id, hostId: 'zhouting' });
+      expect(v.hostId).toBe('zhouting');
+      expect(v.attendeeIds).toContain('zhouting');
+      expect(t.notices('zhouting', 'host_changed').at(-1)).toMatchObject({ title: '你成了会议主持人：离职交接会', link: { kind: 'meeting', id: m.id } });
+      const g = await t.call<any>('zhouting', 'meeting.get', { id: m.id });
+      expect(g.can).toMatchObject({ upload: true, changeHost: false });
+      expect((await t.call<any>('hejing', 'home.get')).todos.some((x: any) => x.type === 'change_host' && x.link.id === m.id)).toBe(false);
+      // 手机页不能换
+      await expect(t.svc.dispatch('hejing', 'meeting.host.set', { id: m.id, hostId: 'zhouting' }, 'mobile')).rejects.toThrow('请在电脑端操作');
+    } finally {
+      t.store.update((s) => { s.org.people.find((p) => p.id === 'xuliang')!.left = false; });
+    }
   });
 
   it('归档：会议关联的项目全部归档才只读；还挂着进行中的项目就照常', async () => {
@@ -160,6 +193,33 @@ describe('需求 4：直接建任务 + 所有人都能建项目', () => {
     expect((await t.call<any[]>('hejing', 'task.list', { view: 'all', projectId: '__none__' })).map((y) => y.id)).toContain(r.id);
   });
 
+  it('取消待接收的任务（2.16.0，菜单「取消任务」）：任务负责人 / 管理员能取消，标成「已取消」留痕并通知执行人；执行人、无关的人不能删；接收了就不能删', async () => {
+    const r = await t.call<any>('hejing', 'task.create', { title: '待删的任务', due: '2026-12-20', deptId: 'd_pur' });
+    expect((await t.call<any>('hejing', 'task.get', { id: r.id })).can.delete).toBe(true);
+    expect((await t.call<any>('linxiao', 'task.get', { id: r.id })).can.delete).toBe(true);
+    expect((await t.call<any>('zhouting', 'task.get', { id: r.id })).can.delete).toBe(false);
+    await expect(t.call('zhouting', 'task.delete', { id: r.id })).rejects.toThrow('只有任务负责人或管理员可以取消任务');
+    await expect(t.call('qiancheng', 'task.delete', { id: r.id })).rejects.toThrow();
+    const before = t.notices('zhouting', 'task_progress').length;
+    await t.call('hejing', 'task.delete', { id: r.id, note: '重复了' });
+    expect(t.task(r.id)).toMatchObject({ status: 'cancelled' });
+    expect(t.task(r.id).events.at(-1)).toMatchObject({ by: 'hejing', action: 'cancelled', note: '重复了' });
+    expect(t.notices('zhouting', 'task_progress').slice(before)).toEqual([expect.objectContaining({ title: '任务已取消：待删的任务', link: { kind: 'task', id: r.id } })]);
+    expect(t.notices('hejing', 'task_progress').filter((n) => n.link.id === r.id)).toHaveLength(0);
+    // 已取消的不能再删、不能再接收
+    expect((await t.call<any>('hejing', 'task.get', { id: r.id })).can.delete).toBe(false);
+    await expect(t.call('zhouting', 'task.accept', { id: r.id })).rejects.toThrow('已取消');
+    // 管理员删
+    const r2 = await t.call<any>('hejing', 'task.create', { title: '管理员删', due: '2026-12-20', deptId: 'd_pur' });
+    await t.call('linxiao', 'task.delete', { id: r2.id });
+    expect(t.task(r2.id).status).toBe('cancelled');
+    // 接收了就不是待接收：不能删
+    const r3 = await t.call<any>('hejing', 'task.create', { title: '已接收', due: '2026-12-20', deptId: 'd_pur' });
+    await t.call('zhouting', 'task.accept', { id: r3.id });
+    expect((await t.call<any>('hejing', 'task.get', { id: r3.id })).can.delete).toBe(false);
+    await expect(t.call('hejing', 'task.delete', { id: r3.id })).rejects.toThrow('不能取消');
+  });
+
   it('开始日期（2.1.1）：选了就存在任务上（任务天数按开始到截止算）；不选没有这一项；格式不对、晚于截止都拒绝', async () => {
     const r = await t.call<any>('hejing', 'task.create', { title: '整理供应商名录', due: '2026-12-15', start: '2026-12-08', deptId: 'd_pur' });
     expect(t.task(r.id)).toMatchObject({ start: '2026-12-08', due: '2026-12-15' });
@@ -209,7 +269,8 @@ describe('三个角色 + 需求 6 进展审批 + 需求 5 附件', () => {
     await expect(t.call('hejing', 'task.assign', { id, assigneeId: 'xuliang' })).rejects.toThrow('只有部门负责人或任务负责人');
     const g = await t.call<any>('hejing', 'task.get', { id });
     expect(g.roles).toEqual({ ownerIds: ['liuyang'], deptLeadId: 'zhouting', executorId: 'hejing' });
-    expect(g.review).toEqual({ needed: true, reviewerIds: ['zhouting'] });
+    // 进展由部门负责人审，标记完成由任务负责人验收（2.16.0）
+    expect(g.review).toEqual({ needed: true, reviewerIds: ['zhouting'], acceptorIds: ['liuyang'] });
   });
 
   it('员工交进展（带附件和链接）：进度先不变、存成待审批；审批人收到通知和待办；员工自己不能审', async () => {
@@ -260,13 +321,32 @@ describe('三个角色 + 需求 6 进展审批 + 需求 5 附件', () => {
     expect(t.notices('hejing', 'progress_result').at(-1)!.title).toContain('进展已通过');
   });
 
-  it('标记完成也要审批：通过后才算完成', async () => {
-    await t.call('hejing', 'task.complete', { id, note: '全部核完' });
+  it('标记完成（2.16.0）：要附件或链接；进「验收中」由任务负责人验收，不通过回进行中，通过才完成；进度 100% 等于标记完成', async () => {
+    await expect(t.call('hejing', 'task.complete', { id, note: '全部核完' })).rejects.toThrow('附件和链接至少填写一项');
+    await expect(t.call('hejing', 'task.progress', { id, percent: 100, note: '' })).rejects.toThrow('附件和链接至少填写一项');
     expect(t.task(id).status).toBe('in_progress');
+    await t.call('hejing', 'task.complete', { id, note: '全部核完', links: ['https://example.com/done'] });
+    expect(t.task(id)).toMatchObject({ status: 'accepting', percent: 60 });
+    expect(t.task(id).pendingProgress).toMatchObject({ kind: 'complete', links: ['https://example.com/done'] });
+    expect(t.notices('liuyang', 'progress_review').at(-1)!.title).toContain('任务待验收');
+    expect((await t.call<any>('liuyang', 'home.get')).todos.some((x: any) => x.type === 'review_progress' && x.link.id === id)).toBe(true);
+    // 部门负责人不验收完成
+    expect((await t.call<any>('zhouting', 'task.get', { id })).can.approveProgress).toBe(false);
+    await expect(t.call('zhouting', 'task.progress.review', { id, decision: 'approve' })).rejects.toThrow('只有任务负责人可以验收');
+    // 验收中不能再交进度、不能再标记完成
+    await expect(t.call('hejing', 'task.progress', { id, percent: 70, note: '' })).rejects.toThrow();
+    await expect(t.call('liuyang', 'task.progress.review', { id, decision: 'reject', reason: ' ' })).rejects.toThrow('请写明验收不通过的原因');
+    await t.call('liuyang', 'task.progress.review', { id, decision: 'reject', reason: '缺签字版' });
+    expect(t.task(id)).toMatchObject({ status: 'in_progress', percent: 60 });
+    expect(t.task(id).pendingProgress).toBeUndefined();
+    expect(t.notices('hejing', 'progress_result').at(-1)!.summary).toContain('缺签字版');
+    // 再交：进度拉到 100% 带附件 = 标记完成
+    await t.call('hejing', 'task.progress', { id, percent: 100, note: '补了签字版', files: [file('签字版.pdf', 'PDF')] });
+    expect(t.task(id)).toMatchObject({ status: 'accepting' });
     expect(t.task(id).pendingProgress!.kind).toBe('complete');
-    await t.call('zhouting', 'task.progress.review', { id, decision: 'approve' });
+    await t.call('liuyang', 'task.progress.review', { id, decision: 'approve' });
     expect(t.task(id)).toMatchObject({ status: 'done', percent: 100 });
-    expect(t.notices('liuyang', 'task_done').some((n) => n.link.id === id)).toBe(true);
+    expect(t.notices('hejing', 'progress_result').at(-1)!.title).toContain('验收通过');
   });
 
   it('部门负责人自己做（没转给员工）：交的进展直接生效', async () => {
@@ -289,6 +369,24 @@ describe('三个角色 + 需求 6 进展审批 + 需求 5 附件', () => {
     await t.call('liuyang', 'task.progress.review', { id: id3, decision: 'approve' });
     expect(t.task(id3).percent).toBe(50);
     t.store.update((s) => { s.org.people.find((p) => p.id === 'zhouting')!.left = false; });
+  });
+
+  it('改派让待审批的进展作废时，它带的附件文件也删掉；生效 / 驳回记录里的照留（2.16.0）', async () => {
+    const id5 = (await t.call<any>('liuyang', 'task.create', { title: '附件清理', due: '2026-12-10', deptId: 'd_pur' })).id;
+    await t.call('zhouting', 'task.accept', { id: id5 });
+    await t.call('zhouting', 'task.assign', { id: id5, assigneeId: 'hejing' });
+    await t.call('hejing', 'task.accept', { id: id5 });
+    await t.call('hejing', 'task.progress', { id: id5, percent: 20, note: '', files: [file('留着.txt', 'KEEP')] });
+    await t.call('zhouting', 'task.progress.review', { id: id5, decision: 'approve' });
+    await t.call('hejing', 'task.progress', { id: id5, percent: 40, note: '', files: [file('作废.txt', 'DROP')] });
+    const kept = t.task(id5).progressLog.at(-1)!.attachments![0]!;
+    const dropped = t.task(id5).pendingProgress!.attachments[0]!;
+    const dir = t.store.taskFilesDir(id5);
+    expect(existsSync(join(dir, basename(dropped.file)))).toBe(true);
+    await t.call('zhouting', 'task.assign', { id: id5, assigneeId: 'xuliang' });
+    expect(t.task(id5).pendingProgress).toBeUndefined();
+    expect(existsSync(join(dir, basename(dropped.file)))).toBe(false);
+    expect(existsSync(join(dir, basename(kept.file)))).toBe(true);
   });
 
   it('附件和链接的限制：超过 10 个、单个超过 50MB、不是 http(s) 的链接都不收，也不会留下文件', async () => {
@@ -376,5 +474,27 @@ describe('2.15.0：「AI分析建议」删掉了（用户：「原来 AI分析�
   it('直接建任务：传了 support 也不存', async () => {
     const r = await t.call<any>('hejing', 'task.create', { title: '盘点仓库', due: '2027-01-10', deptId: 'd_pur', support: '**任务理解**' });
     expect('support' in (t.store.read().tasks.find((x) => x.id === r.id) as any)).toBe(false);
+  });
+});
+
+describe('手机页传的进展附件（审查）：临时文件挪进附件目录、不占本人上传名额；显示名去掉落盘前缀', () => {
+  it('上传目录里的文件挪走（原处不再有），名字同 meeting.upload 去掉「日期-时间-随机数-」；电脑上选的本机文件照旧拷贝', async () => {
+    const t = make('phone-attach');
+    await t.call('linxiao', 'boot');
+    const id = (await t.call<any>('liuyang', 'task.create', { title: '核对来料检验记录', due: '2026-12-10', deptId: 'd_pur' })).id;
+    await t.call('zhouting', 'task.accept', { id });
+    const dir = join(t.store.uploadsDir(), 'p-0123456789ab');
+    mkdirSync(dir, { recursive: true });
+    const tmpUp = join(dir, '20261217-153000-a1b2c3-现场.png');
+    writeFileSync(tmpUp, 'PNGDATA');
+    const own = file('记录.xlsx', 'XLSX');
+    await t.call('zhouting', 'task.progress', { id, percent: 40, note: '核了一半', files: [tmpUp, own] }, 'mobile');
+    const task = t.task(id);
+    const atts = task.pendingProgress?.attachments ?? task.progressLog.at(-1)?.attachments ?? [];
+    expect(atts.map((a) => a.name)).toEqual(['现场.png', '记录.xlsx']);
+    expect(existsSync(tmpUp)).toBe(false);
+    expect(existsSync(own)).toBe(true);
+    const r = await t.call<any>('liuyang', 'task.attachment', { id, fileId: atts[0]!.id });
+    expect(readFileSync(r.path, 'utf8')).toBe('PNGDATA');
   });
 });

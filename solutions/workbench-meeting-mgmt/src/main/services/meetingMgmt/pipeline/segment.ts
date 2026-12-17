@@ -587,7 +587,7 @@ export async function refineSlicesBySpeaker(input: {
  * 这里把孤岛和两翼各提一次声纹，确实不像两翼（见 isInterjectionIsland）才切成三段并标记，认人时不再归回主讲人。
  * 两翼沿用原整片声纹（只重提孤岛本身）：两翼重提会让长段多出一批短声纹，67 分钟实测因此多聚出一组 27 秒的假发言人。
  */
-async function splitIslands(
+export async function splitIslands(
   cur: { slices: PlannedSlice[]; embs: Array<number[] | null>; emb2s: Array<number[] | null> },
   mask: Uint8Array,
   spec: WorkerSpec,
@@ -629,12 +629,12 @@ async function splitIslands(
     if (!isl) { slices.push(sl); embs.push(cur.embs[si] ?? null); emb2s.push(cur.emb2s[si] ?? null); islands.push(false); return; }
     let from = sl.start;
     for (const c of isl.sort((a, b) => a.s - b.s)) {
-      const ls = Math.max(from, c.s - padOf(ISLAND_MIN_GAP_SEC));
+      let ls = Math.max(from, c.s - padOf(ISLAND_MIN_GAP_SEC));
       const le = Math.min(sl.end, c.e + padOf(ISLAND_MIN_GAP_SEC));
       if (ls - from > 0.3) {
         slices.push({ start: round3(from), end: round3(ls), speech: speechSecIn(mask, from, ls) });
         embs.push(cur.embs[si] ?? null); emb2s.push(cur.emb2s[si] ?? null); islands.push(false);
-      }
+      } else ls = from; // 不到 0.3 秒的零头（两个插话之间）并进这个插话，原来哪片都不进、这点音频就丢了
       reEmb.push(slices.length);
       slices.push({ start: round3(ls), end: round3(le), speech: speechSecIn(mask, ls, le) });
       embs.push(null); emb2s.push(null); islands.push(true);
@@ -643,6 +643,11 @@ async function splitIslands(
     if (sl.end - from > 0.3) {
       slices.push({ start: round3(from), end: sl.end, speech: speechSecIn(mask, from, sl.end) });
       embs.push(cur.embs[si] ?? null); emb2s.push(cur.emb2s[si] ?? null); islands.push(false);
+    } else if (sl.end > from) {
+      // 结尾不到 0.3 秒的零头并进最后一个插话
+      const last = slices[slices.length - 1]!;
+      last.end = sl.end;
+      last.speech = speechSecIn(mask, last.start, sl.end);
     }
   });
   const re = await scanSlices(spec, wavPath, reEmb.map(i => slices[i]!), { ...scanOptsBase, windows: false });

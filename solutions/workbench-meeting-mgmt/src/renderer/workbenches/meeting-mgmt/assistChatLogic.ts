@@ -7,7 +7,7 @@ import type {
 } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import type { MinutesPreview } from './pagesLogic';
-import type { AssistForm } from './assistActions';
+import type { AssistFile, AssistForm } from './assistActions';
 
 /**
  * 一条会话：
@@ -40,6 +40,12 @@ export interface AssistMsg {
   link?: MmLink;
   /** 点了但没办成（结项检查没过）：不显示成绿色的「已执行」，下面列出没完成的事项 */
   notDone?: string[];
+  /** 2.16.0 一张卡几步（改几处发言人…）：已经做完几步（出错停下后再点，从没做的那步接着做） */
+  stepsDone?: number;
+  /** 2.16.0 试听：载入的片段（data URL） */
+  audio?: string;
+  /** 2.16.0 这句话带的附件（本机文件） */
+  files?: AssistFile[];
 }
 
 /** 带给后台的对话记录：用户原话 + 助手回复的要点（最近 8 条） */
@@ -102,6 +108,19 @@ export function actionTitle(a: MmAssistAction): string {
     case 'page_action': return a.personNames.length
       ? i18nT('{label}：{names}', { label: a.label, names: a.personNames.join(i18nT('、')) })
       : i18nT('点页面上的「{label}」', { label: a.label });
+    case 'change_speaker': return i18nT('改「{title}」的发言人', { title: a.meetingTitle });
+    case 'play_speaker_clip': return i18nT('试听「{name}」的发言片段', { name: a.speakerName });
+    case 'mark_speaker': return a.kind === 'ignored'
+      ? i18nT('把{names}标为无效 / 杂音', { names: a.speakers.map((x) => `「${x.speakerName}」`).join(i18nT('、')) })
+      : i18nT('把{names}标为外部人员', { names: a.speakers.map((x) => `「${x.speakerName}」`).join(i18nT('、')) });
+    case 'dispute_segment': return i18nT('标记「这段不是我」');
+    case 'keep_disputed': return i18nT('「这段不是我」维持原样');
+    case 'proxy_confirm': return a.mode === 'skip' ? i18nT('跳过 {name} 的确认', { name: a.personName }) : i18nT('代 {name} 确认发言', { name: a.personName });
+    case 'return_speech': return i18nT('退回 {name} 的发言重新确认', { name: a.personName });
+    case 'reorganize_minutes': return i18nT('AI 重新整理「{title}」的纪要', { title: a.meetingTitle });
+    case 'cancel_processing': return i18nT('取消「{title}」的处理', { title: a.meetingTitle });
+    case 'approve_summary': return i18nT('项目「{name}」结项审核通过并归档', { name: a.projectName });
+    case 'regenerate_summary': return i18nT('重新生成项目「{name}」的总结报告', { name: a.projectName });
   }
   return '';
 }

@@ -291,7 +291,12 @@
         <!-- 还没对应身份时只能留在「组织架构」（go 会拒绝去别的步骤），「先跳过」点了没反应 —— 这时不给，离开用右上角「稍后再说」（2.11.2） -->
         <button v-if="cur !== 'finish' && stepState(cur) !== 'done' && !preBind" type="button" class="ss-link" data-test="mm-setup-skip" @click="skip">{{ $t('先跳过') }}</button>
         <button v-if="cur !== 'finish' && !preBind" type="button" class="ss-btn primary" data-test="mm-setup-next" @click="go(ALL[idx + 1]!)">{{ $t('下一步') }}</button>
-        <button v-else type="button" class="ss-btn primary" :disabled="busy" data-test="mm-setup-done" @click="finish">{{ $t('完成') }}</button>
+        <template v-else>
+          <!-- 还没对应身份时「完成」主进程会拒绝（只有企业管理统一配置、还没收到通讯录时放行）：写明为什么，能在这里对应的给「对应你的身份」 -->
+          <small v-if="finishBlocked" class="mm-sw2__why" data-test="mm-setup-done-why">{{ finishBlocked }}</small>
+          <button v-if="finishBlocked && bindHere && !needIdentity" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-setup-bind" @click="askIdentity">{{ $t('对应你的身份') }}</button>
+          <button v-else type="button" class="ss-btn primary" :disabled="busy || !!finishBlocked" data-test="mm-setup-done" @click="finish">{{ $t('完成') }}</button>
+        </template>
       </footer>
     </div>
   </div>
@@ -354,6 +359,22 @@ const cloudBind = computed(() => mmBoot.value?.binding?.mode === 'cloud');
 /** 2.12.0：企业微信由企业管理统一配置（null = 照旧在会议里配） */
 const wecomOrg = computed(() => mmBoot.value?.wecomOrg ?? null);
 const idx = computed(() => ALL.indexOf(cur.value));
+/** 还没对应身份、本机已经有企业微信组织架构、不是云端对应：在引导里选出自己就能对应 */
+const bindHere = computed(() => preBind.value && !!mmBoot.value?.binding?.orgReady && !cloudBind.value);
+/**
+ * 还没对应身份时「完成」为什么点不了（和主进程 setup.finish 同一规则：只有企业管理统一配置、这台电脑还没有通讯录时放行）。
+ * 空串 = 能点；文字和主进程拒绝时说的一样
+ */
+const finishBlocked = computed(() => {
+  const b = mmBoot.value?.binding;
+  if (!preBind.value || (wecomOrg.value && !b?.orgReady)) return '';
+  if (!b?.orgReady) return i18nT('企业微信组织架构还没配置：先配置企业微信组织架构，再对应你的身份之后才能操作');
+  if (!cloudBind.value) return i18nT('先对应你在企业微信组织架构里是哪一位，对应好之后才能操作');
+  if (b.wecomName) return i18nT('你对应的是企业微信里的「{p0}」，这台电脑上的企业微信组织架构里没有这个人：先同步企业微信通讯录', { p0: b.wecomName });
+  return ['owner', 'admin'].includes(String(mmBoot.value?.account?.companyRole || ''))
+    ? i18nT('你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁')
+    : i18nT('你的账号还没有对应企业微信里的人：请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁');
+});
 const skipped = reactive(new Set<StepKey>());
 const loadError = ref('');
 const error = ref('');
@@ -369,7 +390,15 @@ const myMobile = ref('');
 const consent = ref(false);
 const recorded = ref<{ data: string; ext: string; seconds: number } | null>(null);
 const voiceResult = ref<{ ok: boolean; seconds?: number; error?: string } | null>(null);
-const llm = ref<{ ok: boolean; reply?: string; ms?: number } | null>(null);
+/**
+ * 大模型测通过的结果记在本机：配置引导关掉再开，这一步还算好的。
+ * shortcut: 界面拿不到 App 当前选的是哪个模型，测通过后在 App 里换了模型仍显示「可用」直到重测；setup.status 带上模型标识后改按它作废
+ */
+const LLM_OK_KEY = 'mm.setup.llmOk';
+function readLlmOk(): { ok: boolean; reply?: string; ms?: number } | null {
+  try { const v = JSON.parse(localStorage.getItem(LLM_OK_KEY) || 'null'); return v?.ok === true ? v : null; } catch { return null; }
+}
+const llm = ref<{ ok: boolean; reply?: string; ms?: number } | null>(readLlmOk());
 const orgConfirmed = ref(false);
 const showSecret = ref(false);
 const needIdentity = ref(false);
@@ -730,7 +759,13 @@ function importVoice(): Promise<void> {
 
 // ── 大模型 ──
 function testLlm(): Promise<void> {
-  return run('llm', async () => { llm.value = await mm<{ ok: boolean; reply?: string; ms?: number }>('setup.llmTest'); });
+  return run('llm', async () => {
+    llm.value = await mm<{ ok: boolean; reply?: string; ms?: number }>('setup.llmTest');
+    try {
+      if (llm.value?.ok) localStorage.setItem(LLM_OK_KEY, JSON.stringify(llm.value));
+      else localStorage.removeItem(LLM_OK_KEY);
+    } catch { /* 存不下就只管这次 */ }
+  });
 }
 
 function finish(): Promise<void> {
@@ -838,6 +873,7 @@ onBeforeUnmount(() => {
 .mm-sw2__sum li.done i { color: var(--color-success); }
 .mm-sw2__sum li span { flex: 1; color: var(--color-text-secondary); }
 .mm-sw2__foot { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--color-border-subtle); }
+.mm-sw2__why { flex: 0 1 auto; min-width: 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; text-align: end; }
 .mm-grow { flex: 1; }
 .spin { animation: mm-sw2-spin 1s linear infinite; }
 @keyframes mm-sw2-spin { to { transform: rotate(360deg); } }

@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { MmMeetingFile, MmPerson, MmProcessStage } from '../../../../shared/meetingMgmt/types';
-import { buildSegments, cleanAsrText, configureMeetingPipeline, echoesPrompt, languageSamples, languageVoteOk, runMeetingPipeline, simplifyZh } from './index';
+import { buildSegments, cleanAsrText, configureMeetingPipeline, echoesPrompt, languageSamples, languageVoteOk, REMOTE_ASR_RESUME_FILE, runMeetingPipeline, simplifyZh } from './index';
 import { __resetMeetingPipelineConfig } from './runtime';
 import { frameEnergiesDb, readWavInfo } from './audio';
 import { planSlices } from './slice';
@@ -255,6 +255,17 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
     expect(texts.some(t => /以录音为准/.test(t))).toBe(true);
   });
 
+  it('提取音轨中途取消 / 失败：每份文件解出来的中间 wav 一起删掉，不在会议目录里留录音副本', async () => {
+    useRuntime();
+    const ctrl = new AbortController();
+    const work = join(dir, 'w-abort');
+    await expect(runMeetingPipeline({
+      meetingId: 'm-abort', workDir: work, files: [file(m4a, 'a.m4a'), file(m4a, 'b.m4a')], attendees, voiceprints: [], threshold: 0.5, asr: 'local', llm: async () => null,
+      signal: ctrl.signal, onStage: (_s, _p, t) => { if (t?.includes('2/2')) ctrl.abort(); },
+    })).rejects.toThrow();
+    expect(existsSync(join(work, '_audio'))).toBe(false);
+  });
+
   it('agent 转写：文字来自注入的转写函数，声纹仍在本机提', async () => {
     const log: any[] = [];
     useRuntime({}, fakeWorkerFactory({ log, emb: (s, e, k) => voice(who(s, e) === 'A' ? 1 : 2, k) }));
@@ -348,6 +359,41 @@ describe.skipIf(!FFMPEG || !FFPROBE || !hasEncoder('aac'))('runMeetingPipeline',
       expect(r.segments.length).toBeGreaterThan(0);
       expect(r.segments.every(s => s.speakerLabel === 'S1')).toBe(true);
       expect(notes.some(t => /不区分发言人/.test(t))).toBe(true);
+    });
+
+    it('AI 服务转写没装 / 没起来（unavailable）：探一片就回落本机转写，处理记录里说明，不再逐段发', async () => {
+      useRuntime();
+      let calls = 0;
+      configureMeetingPipeline({ agentTranscribe: async () => { calls++; return { ok: false, unavailable: true, error: '语音服务未就绪' }; } });
+      const notes: string[] = [];
+      const r = await run('cf7', m4a, notes);
+      expect(calls).toBe(1);
+      expect(notes.some(t => t.includes('AI 服务转写暂不可用，改用本机转写'))).toBe(true);
+      expect(r.segments.map(s => s.text).join('')).toContain('研发部负责完成接口开发');
+    });
+
+    it('中途停下（额度用完）：已转好的段记下来，重试时不再发、接着转；全部转完后删掉记录', async () => {
+      useRuntime();
+      const okSent = new Set<string>();
+      let n = 0;
+      // 第 1 次是开头探服务的那一片，不算进「已转好」
+      configureMeetingPipeline({ agentTranscribe: async (b64) => {
+        n++;
+        if (n === 1) return { ok: true, text: '探一下。' };
+        if (n <= 6) { okSent.add(b64); return { ok: true, text: '第一遍转好的。' }; }
+        return { ok: false, error: 'HTTP 402 quota exceeded', status: 402, fatal: true } as any;
+      } });
+      await expect(run('cf8', longWav(), [])).rejects.toThrow(/中途不可用.*重试时接着转/);
+      expect(existsSync(join(dir, 'cf8', REMOTE_ASR_RESUME_FILE))).toBe(true);
+      const again: string[] = [];
+      let m = 0;
+      configureMeetingPipeline({ agentTranscribe: async (b64) => { if (++m > 1) again.push(b64); return { ok: true, text: '第二遍转的。' }; } });
+      const r = await run('cf8', longWav(), []);
+      expect(okSent.size).toBe(5);
+      expect(again.length).toBeGreaterThan(0);
+      expect(again.filter(b => okSent.has(b))).toEqual([]);
+      expect(r.segments.map(s => s.text).join('')).toContain('第一遍转好的');
+      expect(existsSync(join(dir, 'cf8', REMOTE_ASR_RESUME_FILE))).toBe(false);
     });
 
     it('本机转写时缺 Python 仍报中文原因', async () => {

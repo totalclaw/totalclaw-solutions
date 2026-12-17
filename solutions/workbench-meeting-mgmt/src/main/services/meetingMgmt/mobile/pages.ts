@@ -6,7 +6,7 @@
  */
 import { MM_MOBILE_TEXT, mmText } from './text';
 import { MM_MOBILE_CSS } from './styles';
-import { MM_CLIENT_COMMON_JS, MM_TOKEN_KEY_JS } from './clientCommon';
+import { MM_CLIENT_COMMON_JS, MM_TOKEN_STORE_JS } from './clientCommon';
 import { MM_APP_JS } from './appScript';
 import { MM_VOICE_JS } from './voiceScript';
 
@@ -44,18 +44,19 @@ const expiredBody = `<body><div id="app"><div class="expired"><div class="ic">!<
   + `<h1>${escHtml(mmText('expired.title'))}</h1><p>${escHtml(mmText('expired.body'))}</p>`
   + `<p class="muted">${escHtml(mmText('expired.hint'))}</p></div></div>`;
 export const MEETING_MOBILE_EXPIRED_HTML = `${head(mmText('expired.title'))}${expiredBody}</body></html>`;
-/** 令牌确实无效（401）时：顺手忘掉本机记着的令牌，免得群链接一直跳到失效页 */
+/** 带着令牌来、令牌确实无效（401）时：本机记着的正是这个令牌才忘掉（别的人记着的不动），免得群链接一直跳到失效页 */
 export const MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText('expired.title'))}${expiredBody}`
-  + `<script>try{localStorage.removeItem(${MM_TOKEN_KEY_JS})}catch(e){}</script></body></html>`;
+  + `<script>(function(){${MM_TOKEN_STORE_JS}var t='';try{t=new URLSearchParams(location.search).get('t')||''}catch(e){}MM_TK.drop(t)})();</script></body></html>`;
 
 /**
  * 群链接入口 /g（不带令牌，群里谁都能看到）：本机记着令牌 → 带上令牌跳到手机页（?p=v 跳声纹采集页），hash 原样带过去；
- * 没记着 → 提示先打开一次个人专属链接。
+ * 没记着 → 提示先打开一次个人专属链接。泰途转发地址（带前缀）上不记令牌，群链接认不出人：说明点发给本人的卡片。
  */
 export const MEETING_GROUP_ENTRY_HTML = `${head(mmText('group.title'))}<body><div id="app"><div class="expired">`
   + `<p id="g-open">${escHtml(mmText('group.opening'))}</p>`
   + `<div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText('group.need'))}</h1><p class="muted">${escHtml(mmText('group.how'))}</p></div>`
-  + `</div></div><script>(function(){var t='';try{t=localStorage.getItem(${MM_TOKEN_KEY_JS})||''}catch(e){}`
+  + `<div id="g-pub" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText('group.needPublic'))}</h1><p class="muted">${escHtml(mmText('group.howPublic'))}</p></div>`
+  + `</div></div><script>(function(){${MM_TOKEN_STORE_JS}var t=MM_TK.get();`
   + `var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}`
   + `if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}`
-  + `document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
+  + `document.getElementById('g-open').style.display='none';document.getElementById(MM_TK.on?'g-need':'g-pub').style.display='block'})();</script></body></html>`;

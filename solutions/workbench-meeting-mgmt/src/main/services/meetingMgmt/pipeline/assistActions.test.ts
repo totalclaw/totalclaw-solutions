@@ -7,7 +7,7 @@ import {
   namedInMessage, objectPhrase, peopleSaid, peopleSaidDetail, phraseFits, pickByName, projectNameFallback, quotedNames, reasonOf, saysCancelTask, saysComplete,
   shiftedDue, splitNames, stripDatePhrases, taskDates, taskSpansFallback, unsupportedReason,
 } from './assistActions';
-import { heuristicTool, objectionDecision, routeAssist } from './assistChat';
+import { heuristicTool, objectionDecision, progressDecision, routeAssist } from './assistChat';
 import type { MmAssistTool } from '../../../../shared/meetingMgmt/types';
 
 const NOW = new Date(2026, 10, 16, 10, 0, 0).getTime(); // 周一
@@ -431,5 +431,19 @@ describe('2.13.0 审查第二轮：说的是哪一个', () => {
     expect(distinctiveOverlap('来料检验那个任务', '核对来料检验记录', '核对来料检验记录')).toBe('');
     expect(phraseFits('来料检验', '核对来料检验记录')).toBe(true);
     expect(phraseFits('季度复盘', 'A2 试产问题复盘会')).toBe(false);
+  });
+});
+
+describe('审查修正：审核进度 / 处理异议按用户原话', () => {
+  it('原话明说了驳回 / 通过 / 采纳：模型（看得到对方写的理由）给反了也照原话；两边都说了照模型', () => {
+    expect(progressDecision('驳回，数据不对', { decision: 'approve' })).toBe('reject');
+    expect(progressDecision('通过', { decision: 'reject' })).toBe('approve');
+    expect(progressDecision('不通过', { decision: 'approve' })).toBe('reject');
+    expect(objectionDecision('采纳', 'review', { decision: 'reject' })).toBe('adopt');
+    expect(objectionDecision('驳回', 'review', { decision: 'adopt' })).toBe('reject');
+    expect(objectionDecision('不同意，上报裁决', 'dept_reply', { decision: 'accept' })).toBe('escalate');
+    expect(objectionDecision('不调整', 'arbitration', { decision: 'adjust' })).toBe('keep');
+    expect(progressDecision('通过吧，不用退回', { decision: 'approve' })).toBe('approve');
+    expect(progressDecision('就这样吧', { decision: 'reject' })).toBe('reject');
   });
 });

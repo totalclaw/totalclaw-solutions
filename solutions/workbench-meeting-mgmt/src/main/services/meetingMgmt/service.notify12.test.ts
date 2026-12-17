@@ -24,7 +24,7 @@ vi.mock('./mobile/server', () => ({
 import type { MmDept, MmNotice, MmPerson } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore } from './store';
 import { MeetingMgmtService, voiceprintSendTargets, type MmExternals, type PipelineInputLike } from './service';
-import { diffOrg } from './wecom';
+import { diffOrg, wecomErrorText, wecomUntrustedText } from './wecom';
 import { noticeButtonText, noticeTypeLabel } from './notifier';
 
 const NOW = new Date(2026, 10, 16, 10, 0, 0).getTime();
@@ -91,10 +91,16 @@ const upload = async (t: ReturnType<typeof make>, name = 'rec.m4a', meetingId = 
   await t.svc.idle();
 };
 
+/** 配好企微自建应用；演示组织里的企微账号是编的、不发卡片 —— 这里当成管理员手动填过真实账号 */
+const connectApp = async (t: ReturnType<typeof make>) => {
+  await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+  t.store.update((s) => { for (const p of s.org.people) p.wecomIdManual = true; });
+};
+
 describe('转写完成：消息中心 + 企微 + 系统通知，同一人只一条', () => {
   it('主持人上传、自己没发言（不用确认）：主持人收 1 条「转写完成」（消息中心 + 企微卡片），发言人各收 1 条「发言待确认」；系统通知弹一次', async () => {
     const t = make('done-app', { runMeetingPipeline: fakePipeline({ skip: ['chenlifeng'] }) });
-    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+    await connectApp(t);
     await upload(t);
     const m = t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')!;
     expect(m.status).toBe('pending_confirm');
@@ -118,7 +124,7 @@ describe('转写完成：消息中心 + 企微 + 系统通知，同一人只一�
 
   it('主持人自己也是发言人：「转写完成」并进他的「发言待确认」，企微只一张', async () => {
     const t = make('done-merge');
-    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+    await connectApp(t);
     await upload(t);
     expect(t.notices('chenlifeng')).toHaveLength(1);
     expect(t.notices('chenlifeng')[0]).toMatchObject({ type: 'speech_confirm', title: '转写完成，发言待确认：A2 量产导入周会' });
@@ -154,7 +160,7 @@ describe('转写失败 / 取消', () => {
     const pipe = vi.fn(fakePipeline());
     pipe.mockImplementationOnce(fakePipeline({ fail: '没有检测到人声' }));
     const t = make('fail', { runMeetingPipeline: pipe });
-    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+    await connectApp(t);
     await upload(t);
     expect(t.store.read().meetings.find((x) => x.id === 'mt_a2_weekly')!.status).toBe('failed');
     expect(t.notices('chenlifeng')).toHaveLength(1);
@@ -212,7 +218,7 @@ describe('声纹采集邀请：勾选发送对象', () => {
 
   it('自建应用：只给勾的 2 人推卡片（已采集的人收「重新采集」）；不勾 = 全部未采集；勾的人都不在了报错', async () => {
     const t = make('vp-app');
-    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+    await connectApp(t);
     const src = join(tmp, 'vp-app.m4a');
     writeFileSync(src, 'audio');
     await t.call('linxiao', 'voiceprint.enroll', { personId: 'zhouting', path: src, consent: true });
@@ -248,5 +254,98 @@ describe('声纹采集邀请：勾选发送对象', () => {
     expect(content).toContain('@吴刚');
     expect(content).not.toContain('@林晓');
     expect(content).not.toContain('@郑凯');
+  });
+});
+
+describe('企微推送：发给谁、失败记录与重发（2026-12-17 审查）', () => {
+  /** 直接塞几条推送失败的通知（真机上 12-09 ~ 12-16 攒下的那种） */
+  const seed = (t: ReturnType<typeof make>, list: Array<Partial<MmNotice> & { id: string }>) => t.store.update((s) => {
+    for (const x of list) s.notices.push({ at: NOW, to: 'wugang', type: 'nudge', title: x.id, summary: 's', link: { kind: 'task', id: 'x' }, read: false, wecom: { error: '旧原因' }, ...x });
+  });
+
+  it('演示组织：卡片和声纹邀请都不发给编的账号，记「演示组织」原因、不算进失败条数', async () => {
+    const t = make('demo-skip');
+    await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's', cardBaseUrl: 'https://mm.example.com' });
+    await upload(t);
+    expect(t.wecom.sendCard).not.toHaveBeenCalled();
+    const n = t.notices('zhouting')[0]!;
+    expect(n.wecom).toMatchObject({ final: true, error: expect.stringContaining('演示组织') });
+    expect((await t.call<any>('linxiao', 'boot')).pushFailed).toBe(0);
+    const r = await t.call<any>('linxiao', 'voiceprint.send', { personIds: ['wugang'] });
+    expect(r).toMatchObject({ sent: 0, failed: [{ personId: 'wugang', error: expect.stringContaining('演示组织') }] });
+    expect(t.wecom.sendCard).not.toHaveBeenCalled();
+  });
+
+  it('导入的通讯录里没填企微账号的人：不拿人员 id 去发，原因是「通讯录里没有这个人的企业微信账号」', async () => {
+    const t = make('no-uid');
+    await connectApp(t);
+    t.store.update((s) => { const p = s.org.people.find((x) => x.id === 'wugang')!; delete p.wecomUserId; delete p.wecomIdManual; });
+    await upload(t);
+    expect(t.wecom.sendCard.mock.calls.map((c) => c[0][0])).not.toContain('wugang');
+    expect(t.notices('wugang')[0]!.wecom?.error).toBe('通讯录里没有这个人的企业微信账号');
+  });
+
+  it('全部重发：只发没读、7 天以内、在职的人、不是「可能已经发出」的；失败条数也只数这些；单条可以重发「可能已经发出」的', async () => {
+    const t = make('resend');
+    await connectApp(t);
+    seed(t, [
+      { id: 'nt_fresh' }, { id: 'nt_read', read: true }, { id: 'nt_old', at: NOW - 8 * 86_400_000 },
+      { id: 'nt_left', to: 'lina' }, { id: 'nt_maybe', wecom: { error: '可能已经发出', maybeSent: true } },
+    ]);
+    t.store.update((s) => { s.org.people.find((x) => x.id === 'lina')!.left = true; });
+    expect((await t.call<any>('linxiao', 'boot')).pushFailed).toBe(2);
+    const items = (await t.call<any>('linxiao', 'notice.push.failed')).items;
+    expect(Object.fromEntries(items.map((x: any) => [x.id, x.retryable]))).toEqual({ nt_fresh: true, nt_read: false, nt_old: false, nt_left: false, nt_maybe: true });
+    expect(await t.call<any>('linxiao', 'notice.push.retry', { all: true })).toEqual({ sent: 1, failed: 0 });
+    expect(t.wecom.sendCard.mock.calls.map((c) => c[1].title)).toEqual(['nt_fresh']);
+    expect(await t.call<any>('linxiao', 'notice.push.retry', { ids: ['nt_maybe', 'nt_read'] })).toEqual({ sent: 1, failed: 0 });
+    expect(t.wecom.sendCard.mock.calls.map((c) => c[1].title)).toEqual(['nt_fresh', 'nt_maybe']);
+  });
+
+  it('凭据读不出：重发不再把记录清掉就没了，照样记失败并写明原因；清除失败记录一次清掉全部', async () => {
+    const seal = { can: () => true, seal: (s: string) => `S:${s}`, unseal: vi.fn((s: string) => s.slice(2)) };
+    const t = make('unseal', { seal });
+    await connectApp(t);
+    seed(t, [{ id: 'nt_a' }, { id: 'nt_b' }]);
+    seal.unseal.mockImplementation(() => { throw new Error('keychain locked'); });
+    expect(await t.call<any>('linxiao', 'notice.push.retry', { all: true })).toEqual({ sent: 0, failed: 2 });
+    const failed = await t.call<any>('linxiao', 'notice.push.failed');
+    expect(failed.items.map((x: any) => x.error)).toEqual([expect.stringContaining('读不出保存的企业微信凭据'), expect.stringContaining('读不出保存的企业微信凭据')]);
+    await expect(t.call('zhouting', 'notice.push.dismiss')).rejects.toThrow('管理员');
+    expect(await t.call<any>('linxiao', 'notice.push.dismiss')).toEqual({ cleared: 2 });
+    expect((await t.call<any>('linxiao', 'notice.push.failed')).total).toBe(0);
+    expect(t.notices('wugang').map((n) => n.id)).toEqual(['nt_a', 'nt_b']); // 通知本身还在
+  });
+
+  it('重发很多条给同一个人：一分钟满 25 张就等一分钟；企微说太频繁（45009）就停下，剩下的记失败', async () => {
+    const t = make('pace');
+    await connectApp(t);
+    seed(t, Array.from({ length: 30 }, (_, i) => ({ id: `nt_p${i}` })));
+    const sleep = vi.fn(async () => {});
+    (t.svc as any).sleepFn = sleep;
+    expect(await t.call<any>('linxiao', 'notice.push.retry', { all: true })).toEqual({ sent: 30, failed: 0 });
+    expect(sleep).toHaveBeenCalledTimes(5);
+    expect(sleep.mock.calls[0]).toEqual([60_200]);
+
+    const t2 = make('rate');
+    await connectApp(t2);
+    seed(t2, Array.from({ length: 4 }, (_, i) => ({ id: `nt_r${i}` })));
+    t2.wecom.sendCard.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: '企业微信接口调用次数超过限制，请稍后再试', errcode: 45009 } as any);
+    expect(await t2.call<any>('linxiao', 'notice.push.retry', { all: true })).toEqual({ sent: 1, failed: 3 });
+    expect(t2.wecom.sendCard).toHaveBeenCalledTimes(2);
+  });
+
+  it('旧记录里「加本机出口 IP」的 60020 原因：有转发服务器时显示成现在的说法（加转发服务器的固定 IP），认不出的不动', async () => {
+    const relayIp = '39.103.124.158';
+    const t = make('old60020', { wecomRelayInfo: async () => ({ enabled: true, ips: [relayIp], signedIn: true }) });
+    await connectApp(t);
+    seed(t, [{ id: 'nt_ip', wecom: { error: wecomErrorText(60020, 'from ip: 113.87.12.34') } }, { id: 'nt_other', wecom: { error: '别的原因' } }]);
+    const items = (await t.call<any>('linxiao', 'notice.push.failed')).items;
+    expect(items.find((x: any) => x.id === 'nt_ip').error).toBe(wecomUntrustedText(relayIp, '113.87.12.34'));
+    expect(items.find((x: any) => x.id === 'nt_other').error).toBe('别的原因');
+    const t2 = make('old60020-norelay');
+    await connectApp(t2);
+    seed(t2, [{ id: 'nt_ip', wecom: { error: wecomErrorText(60020, 'from ip: 113.87.12.34') } }]);
+    expect((await t2.call<any>('linxiao', 'notice.push.failed')).items[0].error).toBe(wecomErrorText(60020, 'from ip: 113.87.12.34'));
   });
 });

@@ -148,6 +148,13 @@
         <i class="ri-user-shared-2-line"></i><span>{{ proxyNote }}</span>
         <button v-if="stage !== 'confirm'" type="button" class="ss-link" @click="pickStage('confirm')">{{ $t('去处理') }}</button>
       </p>
+      <!-- 主持人离职了（2.16.0）：会议后面的步骤（指认、终审、生成任务…）没人能做，管理员 / 创建人 / 项目负责人换一位 -->
+      <div v-if="d.can?.changeHost" class="ss-note warn mm-dt__hostchange" data-test="mm-change-host">
+        <i class="ri-user-unfollow-line" aria-hidden="true"></i>
+        <span>{{ $t('主持人{name}已离职，会议后面的步骤没人能做，请换一位主持人接着推进。', { name: nameOf(m.hostId) }) }}</span>
+        <PersonSearchSelect v-if="hostPeople" v-model="newHostId" :people="hostPeople" :exclude="[m.hostId]" :aria-label="$t('新主持人')" data-test="mm-change-host-select" />
+        <button type="button" class="ss-btn sm primary" :disabled="!newHostId || hostSaving" data-test="mm-change-host-submit" @click="changeHost">{{ $t('更换主持人') }}</button>
+      </div>
       <p v-if="busyNote" class="ss-note" role="status" aria-live="polite" data-test="mm-busy-note"><i class="ri-loader-4-line spin"></i>{{ busyNote }}</p>
       <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
 
@@ -162,6 +169,8 @@
             :live="live"
             :now="now"
             :wait-from="waitFrom"
+            :lock="!!busy"
+            @busy="busy = $event"
             @changed="onChildChanged"
             @log="openLog"
             @wait="waitFrom = Date.now()"
@@ -385,7 +394,7 @@ import {
 } from './shared';
 import {
   FILE_KIND_LABEL, MEETING_STATUS_TONE, STAGE_LABEL, fmtDuration, fmtMs, fmtSize, meetingRoleLabel,
-  speakerName, speakerPersonId, type MmMeetingDetail, type MmTone,
+  loadPeople, speakerName, speakerPersonId, type MmMeetingDetail, type MmPeople, type MmTone,
 } from './meetingUi';
 import type { MinutesPreview } from './pagesLogic';
 import TermTip from './TermTip.vue';
@@ -398,6 +407,7 @@ import { useAssistFocus, useAssistHost, useAssistPageOps, assistBus, type Assist
 import SpeakerBriefAssist from './SpeakerBriefAssist.vue';
 import PlanPanel from './PlanPanel.vue';
 import NudgeDialog from './NudgeDialog.vue';
+import PersonSearchSelect from './PersonSearchSelect.vue';
 import { askApproveStale, askReconfirm, mmConfirm, reconfirmAsk } from './mmConfirm';
 import { gateExportAudio, gateSignOff, mmObject } from './orgGate';
 
@@ -455,8 +465,10 @@ watch(busy, (v) => {
   const start = Date.now();
   busyTimer = setInterval(() => { busySec.value = Math.floor((Date.now() - start) / 1000); }, 1000);
 });
+/** 「先 AI 重新整理」也占着 approve 这个 busy（按钮一起转圈），提示要说整理、不是定稿 */
+const reorganizing = ref(false);
 const busyNote = computed(() => {
-  const text = busy.value ? SLOW_ACTION_TEXT[busy.value] : '';
+  const text = reorganizing.value ? i18nT('AI 正在按现在的发言人和文字重新整理纪要') : busy.value ? SLOW_ACTION_TEXT[busy.value] : '';
   return text && busySec.value >= 2 ? i18nT('{text}…已等 {n} 秒', { text, n: busySec.value }) : '';
 });
 
@@ -517,6 +529,11 @@ async function loadProjOptions(): Promise<void> {
 /** 勾一个存一个（直接改，不再有「保存 / 取消」） */
 async function saveProjects(ids: string[]): Promise<void> {
   if (projSaving.value || !d.value) return;
+  // 已归档的项目只读，勾掉它不生效（后台也会拒绝）
+  if (linkedProjects.value.some((p) => 'status' in p && p.status === 'archived' && !ids.includes(p.id))) {
+    notif.warn(i18nT('已归档的项目不能取消关联'));
+    return;
+  }
   projSaving.value = true;
   const mid = m.value.id;
   try {
@@ -592,6 +609,14 @@ function nudgeWaitMin(c: MmConfirmation): number {
   return c.remindedAt && wait > 0 ? Math.ceil(wait / 60_000) : 0;
 }
 const nudgeNow = ref(Date.now());
+/** 有人还在冷却：每 30 秒走一次，冷却到点「催办」自己恢复（和首页一样；原来只在刷新时更新，按钮一直灰着） */
+const nudgeCooling = computed(() => (d.value?.meeting.confirmations ?? []).some((c) => !!c.remindedAt && c.remindedAt + MM_NUDGE_COOLDOWN_MS > nudgeNow.value));
+let nudgeTick: ReturnType<typeof setInterval> | null = null;
+watch(nudgeCooling, (on) => {
+  if (on && !nudgeTick) nudgeTick = setInterval(() => { nudgeNow.value = Date.now(); }, 30_000);
+  if (!on && nudgeTick) { clearInterval(nudgeTick); nudgeTick = null; }
+}, { immediate: true });
+onBeforeUnmount(() => { if (nudgeTick) clearInterval(nudgeTick); });
 const nudgeFor = ref<{ f: MmFollowup; personIds: string[] } | null>(null);
 function nudgeSpeaker(c: MmConfirmation): void {
   const dt = d.value;
@@ -609,6 +634,25 @@ async function onSpeakerNudged(f: MmFollowup): Promise<void> {
   nudgeFor.value = null;
   notif.success(i18nT('已催办 {p0}：{p1}', { p0: f.targets.map((x) => x.name).join(i18nT('、')), p1: f.title }));
   await refresh();
+}
+// 换主持人（2.16.0）
+const hostPeople = ref<MmPeople | null>(null);
+const newHostId = ref('');
+const hostSaving = ref(false);
+watch(() => !!d.value?.can?.changeHost, (on) => { if (on && !hostPeople.value) loadPeople().then((p) => { hostPeople.value = p; }).catch((e) => notif.error(errorMessage(e))); }, { immediate: true });
+async function changeHost(): Promise<void> {
+  if (!newHostId.value || hostSaving.value) return;
+  hostSaving.value = true;
+  try {
+    await mm('meeting.host.set', { id: props.meetingId, hostId: newHostId.value });
+    notif.success(i18nT('已更换主持人，已通知对方'));
+    newHostId.value = '';
+    await refresh();
+  } catch (e) {
+    notif.error(errorMessage(e));
+  } finally {
+    hostSaving.value = false;
+  }
 }
 const proxyNote = computed(() => {
   const dt = d.value;
@@ -1064,6 +1108,7 @@ async function exportAudio(fileId?: string): Promise<void> {
 /** 审核通过前先按现在的发言人和文字重新整理纪要：整理完停在纪要让主持人核对，不自动通过 */
 async function reorganizeBeforeApprove(id: string): Promise<void> {
   busy.value = 'approve';
+  reorganizing.value = true;
   error.value = '';
   if (minStage.value) setStage(minStage.value, true);
   try {
@@ -1076,6 +1121,7 @@ async function reorganizeBeforeApprove(id: string): Promise<void> {
     notif.error(errorMessage(e));
   } finally {
     busy.value = '';
+    reorganizing.value = false;
   }
 }
 
@@ -1089,6 +1135,8 @@ async function runAction(key: ActionKey): Promise<boolean> {
   if (key === 'goConfirm') { pickStage('confirm'); return true; }
   if (key === 'goReview') { pickStage('review'); return true; }
   if (!d.value || busy.value) return false;
+  // 先清掉上一次的错误：取消确认框返回 false 时不能把旧错误当成这次的（助手卡片会把它再抛一遍）
+  error.value = '';
   const id = d.value.meeting.id;
   const rev = d.value.my.confirmRev;
   if (key === 'approve') {
@@ -1400,6 +1448,9 @@ button.mm-steps__btn:focus-visible { outline: 2px solid var(--color-brand); outl
 .mm-btn.plain:hover:where(:not(:disabled)) { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border)); color: var(--color-brand); }
 
 .mm-dt__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.mm-dt__hostchange { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mm-dt__hostchange > span { flex: 1 1 260px; }
+.mm-dt__hostchange :deep(.mm-pss) { flex: 0 1 220px; }
 /* 纪要：「会议纪要」（摘要 + 议题一个整体）占满整栏（2.5.0 纪要助手收进右侧会议助手） */
 .mm-dt__main { container-type: inline-size; }
 .mm-mwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

@@ -25,6 +25,7 @@
     "apps/desktop-shell/src/main/services/ffmpegPath.ts",
     "apps/desktop-shell/src/main/services/lanServer.ts",
     "apps/desktop-shell/src/main/services/localAsr.ts",
+    "apps/desktop-shell/src/main/services/pdfOcr.ts",
     "apps/desktop-shell/src/main/services/pyPluginInstaller.ts",
     "apps/desktop-shell/src/main/services/qiyeApiClient.ts",
     "apps/desktop-shell/src/main/services/sealedSecret.ts",

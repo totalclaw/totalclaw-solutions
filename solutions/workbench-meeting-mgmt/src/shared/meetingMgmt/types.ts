@@ -75,7 +75,7 @@ export interface MmWecomConfig {
    * 2.12.0：这份配置是「企业管理 → 企业微信」统一配置后下发到本机的（ver = 下发的版本）。
    * 有它时会议里不能改企业微信配置（Secret / 群机器人地址也不能查看），企业管理里改了自动跟上。
    */
-  managed?: { ver: string; at: number };
+  managed?: { ver: string; at: number; member?: string };
 }
 
 export interface MmSettings {
@@ -466,7 +466,8 @@ export type MmMeetingBackup = Pick<MmMeeting,
 // ─── 任务、异议 ───────────────────────────────────────────────────────
 
 /** 任务状态（需求 7.3）；逾期是标记不是状态 */
-export type MmTaskStatus = 'to_accept' | 'not_started' | 'in_progress' | 'done' | 'cancelled';
+/** accepting = 验收中（2.16.0：执行人标记完成后等任务负责人验收；通过 → done，不通过 → in_progress） */
+export type MmTaskStatus = 'to_accept' | 'not_started' | 'in_progress' | 'accepting' | 'done' | 'cancelled';
 
 /** 异议处理阶段（任务处于异议处理中时） */
 export type MmObjectionStage = 'review' | 'dept_reply' | 'arbitration' | 'resolved';
@@ -627,7 +628,8 @@ export type MmNoticeType =
   | 'meeting_upload' // 别人建的会议指定你当主持人，会后要你上传录音 / 文字记录
   | 'summary_failed' // 结项后总结报告没生成出来（通知项目负责人去重新生成）
   | 'progress_review' // 员工交了进展，待部门负责人审批（2.1.0）
-  | 'progress_result'; // 进展审批结果（通过 / 驳回，通知提交的人）
+  | 'progress_result' // 进展审批结果（通过 / 驳回，通知提交的人）
+  | 'host_changed'; // 原主持人离职，你被指定为这场会议的主持人（2.16.0）
 
 export type MmLinkKind = 'meeting' | 'meeting_plan' | 'task' | 'project' | 'project_summary' | 'report';
 
@@ -648,7 +650,11 @@ export interface MmNotice {
   summary: string;
   link: MmLink;
   read: boolean;
-  wecom?: { sentAt?: number; error?: string };
+  /**
+   * 企微推送结果。maybeSent = 经转发发送时通道中途断了、可能已经发出（「全部重发」不重发它，要人先确认）；
+   * final = 不是发送故障（演示组织里的人、通讯录里没有企微账号）：不算进「N 条通知没发出去」
+   */
+  wecom?: { sentAt?: number; error?: string; maybeSent?: boolean; final?: boolean };
 }
 
 export type MmTodoType =
@@ -670,7 +676,8 @@ export type MmTodoType =
   | 'proxy_confirm' // 已离职的发言人还没确认，待代确认或跳过（主持人）
   | 'upload_files' // 会议开过了还没上传录音 / 文字记录（主持人）
   | 'regen_report' // 结项后总结报告没生成出来，待重新生成（项目负责人）
-  | 'review_progress'; // 员工交的进展待审批（部门负责人，2.1.0）
+  | 'review_progress' // 员工交的进展待审批（部门负责人，2.1.0）
+  | 'change_host'; // 主持人已离职，会议没人推进，待更换主持人（管理员 / 创建人 / 项目负责人，2.16.0）
 
 export interface MmTodo {
   id: string;
@@ -853,6 +860,8 @@ export interface MmMeetingDetail {
     cancel?: boolean;
     /** 替已离职的发言人代确认 / 跳过（主持人） */
     proxy?: boolean;
+    /** 主持人离职了，能换主持人（2.16.0） */
+    changeHost?: boolean;
   };
 }
 
@@ -1166,7 +1175,18 @@ export type MmAssistTool =
   | 'assign_task' | 'accept_task' | 'update_progress' | 'set_task_start' | 'request_change'
   | 'delete_meeting' | 'retry_meeting' | 'edit_project_members' | 'close_project' | 'generate_report'
   /** 2.14.0：点页面上现在有的按钮（「生成任务」「无需生成任务」「指定任务负责人」…），和人点一样 */
-  | 'page_action';
+  | 'page_action'
+  /** 2.16.0：发言人（改 / 指认 / 试听 / 标外部或杂音 / 这段不是我 / 维持原样）和流程里的几个按钮；只对正在看的会议 / 项目，出确认卡、点了走页面上同一个动作 */
+  | 'change_speaker' | 'play_speaker_clip' | 'mark_speaker' | 'dispute_segment' | 'keep_disputed'
+  | 'proxy_confirm' | 'return_speech' | 'reorganize_minutes' | 'cancel_processing' | 'approve_summary' | 'regenerate_summary';
+
+/** 改发言人的一处（2.16.0）：整位发言人（走 meeting.speaker.assign，和「指认 / 更正发言人」一样）或一段（走 meeting.segment.speaker） */
+export type MmAssistSpeakerChange =
+  | { kind: 'speaker'; label: string; fromName: string; segments: number; toId: string; toName: string }
+  | { kind: 'segment'; segmentId: string; start: number; text: string; fromName: string; toId: string; toName: string };
+
+/** 卡片上列的一段发言（2.16.0） */
+export interface MmAssistSegRef { segmentId: string; start: number; text: string; speakerName: string; note?: string }
 
 /**
  * 页面上现在能替人点的按钮（2.14.0，用户 2026-12-17「加上操作页面的能力」）：页面组件登记，助手随每一句带给后台。
@@ -1249,7 +1269,8 @@ export type MmAssistAction =
   /** 接收任务（2.13.0）：走 task.accept */
   | { type: 'accept_task'; taskId: string; taskTitle: string; due: string; ownerNames: string[] }
   /** 更新进度 / 标记完成（2.13.0）：走 task.progress / task.complete；needsReview = 交了要部门负责人审批 */
-  | { type: 'update_progress'; taskId: string; taskTitle: string; kind: 'progress' | 'complete'; canComplete: boolean; current: number; percent: number; note: string; needsReview: boolean; hints: string[] }
+  /** 2.16.0：标记完成（含进度 100%）要成果链接 link（对话里带不了附件），交了由 acceptorNames 验收；空 = 自己就是任务负责人，直接完成 */
+  | { type: 'update_progress'; taskId: string; taskTitle: string; kind: 'progress' | 'complete'; canComplete: boolean; current: number; percent: number; note: string; needsReview: boolean; link?: string; acceptorNames?: string[]; hints: string[] }
   /** 改开始日期（2.13.0）：走 task.start.set；start '' = 清掉 */
   | { type: 'set_task_start'; taskId: string; taskTitle: string; before: string; start: string; due: string; hints: string[] }
   /** 提异议 / 申请变更（2.13.0，执行人）：走 task.objection.raise；改截止日、内容都要由任务负责人复核 */
@@ -1265,7 +1286,29 @@ export type MmAssistAction =
   /** 生成进度汇总报告（2.13.0）：走 project.report.generate */
   | { type: 'generate_report'; projectId: string; projectName: string }
   /** 点页面上的按钮（2.14.0）：点卡片 = 点页面上那个按钮（同一个处理函数）；按钮已经不在页面上就说一声 */
-  | { type: 'page_action'; opId: string; label: string; button: string; desc: string; personIds: string[]; personNames: string[]; hints: string[] };
+  | { type: 'page_action'; opId: string; label: string; button: string; desc: string; personIds: string[]; personNames: string[]; hints: string[] }
+  /** 改发言人 / 指认（2.16.0）：changes 就是点了要改的全部（按顺序一处一处改） */
+  | { type: 'change_speaker'; meetingId: string; meetingTitle: string; changes: MmAssistSpeakerChange[] }
+  /** 试听发言人片段（2.16.0）：走 meeting.speaker.clip，卡片上播放 */
+  | { type: 'play_speaker_clip'; meetingId: string; meetingTitle: string; label: string; speakerName: string; segments: number }
+  /** 整位发言人标成外部人员（name = 称呼，卡片上能改）/ 无效杂音（2.16.0）：走 meeting.speaker.mark，每位一次 */
+  | { type: 'mark_speaker'; meetingId: string; meetingTitle: string; kind: 'external' | 'ignored'; name: string; speakers: Array<{ label: string; speakerName: string; segments: number }> }
+  /** 发言人本人标「这段不是我」（2.16.0）：走 meeting.segment.dispute，每段一次 */
+  | { type: 'dispute_segment'; meetingId: string; meetingTitle: string; segments: MmAssistSegRef[]; note: string }
+  /** 主持人核实「这段就是他说的」（2.16.0）：走 meeting.segment.dispute.keep，每段一次 */
+  | { type: 'keep_disputed'; meetingId: string; meetingTitle: string; segments: MmAssistSegRef[] }
+  /** 主持人代已离职的发言人确认 / 跳过（2.16.0）：走 meeting.confirm.proxy */
+  | { type: 'proxy_confirm'; meetingId: string; meetingTitle: string; personId: string; personName: string; mode: 'confirm' | 'skip'; note: string }
+  /** 终审退回某位发言人（2.16.0）：走 meeting.review.return */
+  | { type: 'return_speech'; meetingId: string; meetingTitle: string; personId: string; personName: string; note: string }
+  /** AI 重新整理纪要（2.16.0）：走 meeting.minutes.reorganize；handEdited = 纪要手改过（会被盖掉） */
+  | { type: 'reorganize_minutes'; meetingId: string; meetingTitle: string; handEdited: boolean }
+  /** 取消正在处理的会议（2.16.0）：走 meeting.process.cancel */
+  | { type: 'cancel_processing'; meetingId: string; meetingTitle: string }
+  /** 总结报告审核通过并归档（2.16.0）：走 project.summary.approve */
+  | { type: 'approve_summary'; projectId: string; projectName: string }
+  /** 重新生成总结报告（2.16.0）：走 project.summary.regenerate；edited = 在线改过（会被盖掉） */
+  | { type: 'regenerate_summary'; projectId: string; projectName: string; edited: boolean };
 
 /** 结项检查没过的一项（和项目页「结项检查」一样，多一个该谁处理） */
 export interface MmAssistCloseItem extends MmCloseCheckItem {

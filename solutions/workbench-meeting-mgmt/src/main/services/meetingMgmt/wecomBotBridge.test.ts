@@ -88,6 +88,14 @@ describe('认人与群聊', () => {
     expect(s.calls).toEqual([]);
   });
 
+  it('在组织里认不出人：不叫人去「通讯录」填（组织里填不了），叫找企业管理员在「工作台权限」里对应', async () => {
+    const s = setup();
+    s.deps.orgManaged = () => true;
+    const r = await s.say('我的任务', { userId: 'stranger', chatId: 'stranger' });
+    expect(r).toContain('企业管理 → 工作台权限');
+    expect(r).not.toContain('通讯录');
+  });
+
   it('群里：不办任务，只提示私聊（同一个群同一个人 10 分钟内只提示一次）', async () => {
     const s = setup();
     const r = await s.say('我的任务', { chatType: 'group', chatId: 'grp1' });
@@ -248,22 +256,28 @@ describe('交进展：AI 草稿 → 确认 → 提交', () => {
   it('草稿说做完了（complete=true）且任务在进行中 → 确认后 task.complete（带说明），不走 task.progress', async () => {
     const s = setup({ draft: { complete: true, percent: 100, note: '200 套全部到货，验收单已上传', hints: [] }, reviewNeeded: false });
     await s.say('我的任务');
-    const draft = await s.say('1 做完了');
+    // 2.16.0：完成要附上成果，没带链接不出草稿
+    expect(await s.say('1 做完了')).toContain('附件和链接至少一项');
     expect(s.acts('assist.progress.draft').at(-1)!.payload).toEqual({ taskId: 't1', text: '做完了' });
+    const draft = await s.say('1 做完了 https://pan.example.com/s/abc');
     expect(draft).toContain('提交为：标记完成');
+    expect(draft).toContain('成果链接：https://pan.example.com/s/abc');
     await s.say('确认');
-    expect(s.acts('task.complete')).toEqual([{ personId: 'p3', action: 'task.complete', payload: { id: 't1', note: '200 套全部到货，验收单已上传' } }]);
+    expect(s.acts('task.complete')).toEqual([{ personId: 'p3', action: 'task.complete', payload: { id: 't1', note: '200 套全部到货，验收单已上传', links: ['https://pan.example.com/s/abc'] } }]);
     expect(s.acts('task.progress')).toEqual([]);
   });
 
-  it('草稿说做完了但任务还没开始记进度：按进度提交并说明原因（不能直接标记完成）', async () => {
-    const s = setup({ draft: { complete: true, percent: 100, note: '对完了', hints: [] } });
+  it('进度 100% 就是标记完成（2.16.0）：没带链接不出草稿；带了走 task.complete', async () => {
+    const s = setup({ draft: { complete: false, percent: 100, note: '对完了', hints: [] } });
     await s.say('我的任务');
-    const draft = await s.say('3 对账做完了');
-    expect(draft).toContain('要先交一次进度才能标记完成');
+    expect(await s.say('3 对账进度 100%')).toContain('附件和链接至少一项');
     await s.say('确认');
-    expect(s.acts('task.progress')).toEqual([{ personId: 'p3', action: 'task.progress', payload: { id: 't3', percent: 100, note: '对完了' } }]);
+    expect(s.acts('task.progress')).toEqual([]);
     expect(s.acts('task.complete')).toEqual([]);
+    expect(await s.say('3 对账进度 100% https://doc.example.com/x')).toContain('提交为：标记完成');
+    await s.say('确认');
+    expect(s.acts('task.complete')).toEqual([{ personId: 'p3', action: 'task.complete', payload: { id: 't3', note: '对完了', links: ['https://doc.example.com/x'] } }]);
+    expect(s.acts('task.progress')).toEqual([]);
   });
 
   it('句首的数量不当编号（「10 个样品到了」「60% 了」）；「第二个」「任务 2」当编号', async () => {

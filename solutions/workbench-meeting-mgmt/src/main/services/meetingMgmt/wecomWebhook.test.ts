@@ -110,4 +110,14 @@ describe('发送', () => {
     expect(sleeps[0]).toBeGreaterThanOrEqual(58_000);
     expect(fetchImpl).toHaveBeenCalledTimes(21);
   });
+
+  it('等了 3 轮名额还是满的：不发、报「发送太频繁」，不会越过每分钟 20 条', async () => {
+    const t = 1_000_000;
+    const fetchImpl = vi.fn(async () => ok());
+    // 时间不往前走（名额一直被占满）
+    const hook = new WecomWebhook(`${WEBHOOK_SEND_URL}?key=${KEY}`, fetchImpl as any, async () => {}, () => t);
+    for (let i = 0; i < 20; i++) await hook.sendMarkdown(`m${i}`);
+    expect(await hook.sendMarkdown('m20')).toMatchObject({ ok: false, errcode: 45009, error: expect.stringContaining('太频繁') });
+    expect(fetchImpl).toHaveBeenCalledTimes(20);
+  });
 });

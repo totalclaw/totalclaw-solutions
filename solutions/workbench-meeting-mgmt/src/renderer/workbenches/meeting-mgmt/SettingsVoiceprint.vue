@@ -189,7 +189,7 @@
           <PersonPicker v-model="rec.personId" :people="people" :depts="depts" :multiple="false" :max-height="180" />
           <small v-if="!rec.personId" class="mm-sv__pick" data-test="mm-vp-rec-pick-hint">{{ $t('先选被采集的是谁：不会默认成你自己，免得把别人的声音记到你名下') }}</small>
         </div>
-        <VoiceRecorder v-if="recordOpen" :script="recordScript" :disabled="busy" @recorded="rec.recorded = $event" @reset="rec.recorded = null" />
+        <VoiceRecorder v-if="recordOpen" :key="recKey" :script="recordScript" :disabled="busy" @recorded="rec.recorded = $event" @reset="rec.recorded = null" />
         <label class="mm-sv__consent">
           <input v-model="rec.consent" type="checkbox" :disabled="!rec.personId" data-test="mm-vp-rec-consent" />
           <span v-if="!rec.personId">{{ $t('选好员工后在这里确认授权') }}</span>
@@ -260,6 +260,8 @@ const fileEl = ref<HTMLInputElement | null>(null);
 const recordOpen = ref(false);
 const rec = reactive<{ personId: string; consent: boolean; recorded: { data: string; ext: string; seconds: number } | null }>({ personId: '', consent: false, recorded: null });
 const recError = ref('');
+/** 录音组件按这个重建：换了被采集的人就把上一个人的录音清掉 */
+const recKey = ref(0);
 
 const wecomConnected = computed(() => !!mmBoot.value?.pushChannel || !!mmBoot.value?.wecomConnected);
 const myId = computed(() => mmBoot.value?.me.person?.id || '');
@@ -391,8 +393,16 @@ async function load(): Promise<void> {
   }
 }
 watch(() => props.refreshSeq, () => { void load(); }, { immediate: true });
-// 换了被采集的人：授权要重新勾（给 A 勾的同意不能算到 B 头上）
-watch(() => rec.personId, () => { rec.consent = false; });
+// 换了被采集的人：授权要重新勾（给 A 勾的同意不能算到 B 头上）；
+// 已经选过人再换时，上一个人的录音 / 录音文件也作废（A 的声音不能采成 B 的声纹）
+watch(() => rec.personId, (id, prev) => {
+  rec.consent = false;
+  if (prev && id !== prev) { rec.recorded = null; recKey.value += 1; }
+});
+watch(() => imp.personId, (id, prev) => {
+  imp.consent = false;
+  if (prev && id !== prev) { imp.path = ''; if (fileEl.value) fileEl.value.value = ''; }
+});
 
 const personName = (id: string) => rows.value.find((r) => r.person.id === id)?.person.name || props.people.find((p) => p.id === id)?.name || id;
 const recordScript = computed(() => {

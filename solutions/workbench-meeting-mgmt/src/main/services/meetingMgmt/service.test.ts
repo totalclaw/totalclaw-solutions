@@ -330,6 +330,9 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
     await expect(t.call('zhouting', 'meeting.decide', { id: meeting.id, decision: 'generate' })).rejects.toThrow('只有主持人');
     const m = await t.call<MmMeeting>('linxiao', 'meeting.decide', { id: meeting.id, decision: 'generate' });
     expect(m.status).toBe('pending_owner');
+    // 手机页按 can.editPlan 给编辑（同 rules.assertPlanEditable）：待指定负责人时主持人能改，别人不能
+    expect((await t.call<any>('linxiao', 'meeting.get', { id: meeting.id })).can.editPlan).toBe(true);
+    expect((await t.call<any>('zhouting', 'meeting.get', { id: meeting.id })).can.editPlan).toBe(false);
     expect((t.ext.generatePlan as any).mock.calls[0][0]).toMatchObject({ today: '2026-11-16', org: expect.anything() });
     // 2.6.0（「这个拆解的任务应该也能修改」）：待指定负责人时主持人能先改方案；别人不行；还不能确认下发
     await expect(t.call('zhouting', 'meeting.plan.save', { id: meeting.id, items: [] })).rejects.toThrow('只有主持人');
@@ -404,15 +407,19 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
     const g = await t.call<any>('sunhao', 'task.get', { id });
     expect(g.can).toMatchObject({ accept: true, object: true, progress: false, complete: false, review: false });
     await t.call('sunhao', 'task.accept', { id });
-    await expect(t.call('sunhao', 'task.complete', { id })).rejects.toThrow('请先更新进度');
+    await expect(t.call('sunhao', 'task.complete', { id })).rejects.toThrow('附件和链接至少填写一项');
     expect((await t.call<MmTaskView>('sunhao', 'task.progress', { id, percent: 50, note: '检验规范已出' })).status).toBe('in_progress');
     // 进度更新：每位任务负责人收到一条，点开是这个任务；更新的人自己不收
     const prog = t.notices(undefined, 'task_progress');
     expect(prog.map((n) => n.to).sort()).toEqual(['lina', 'liuyang']);
     expect(prog[0]).toMatchObject({ title: '任务进度更新：来料检验', summary: '孙浩更新到 50%：检验规范已出', link: { kind: 'task', id } });
-    expect((await t.call<MmTaskView>('sunhao', 'task.complete', { id, note: '完成' })).status).toBe('done');
-    expect(t.notices('liuyang', 'task_done')[0].title).toBe('任务已完成：来料检验');
+    // 2.16.0：标记完成要带成果，进「验收中」；任务负责人收到验收通知，一位验收通过才完成，其他负责人收到「任务已完成」
+    expect((await t.call<MmTaskView>('sunhao', 'task.complete', { id, note: '完成', links: ['https://doc.example.com/qa'] })).status).toBe('accepting');
+    expect(t.notices('liuyang', 'progress_review').at(-1)).toMatchObject({ title: '任务待验收：来料检验', summary: '孙浩已标记完成，请验收' });
+    expect(t.notices('lina', 'progress_review').at(-1)!.title).toBe('任务待验收：来料检验');
+    expect((await t.call<MmTaskView>('liuyang', 'task.progress.review', { id, decision: 'approve' })).status).toBe('done');
     expect(t.notices('lina', 'task_done')[0].title).toBe('任务已完成：来料检验');
+    expect(t.notices('liuyang', 'task_done')).toHaveLength(0);
   });
 
   it('异议支路：采纳并调整 → 部门负责人重新确认', async () => {
@@ -424,8 +431,8 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
     expect(v).toMatchObject({ status: 'to_accept', due: '2026-11-30' });
     expect(t.notices('wugang', 'plan_adjusted')[0].summary).toBe('地面改造（截止 2026-11-30）');
     await t.call('wugang', 'task.accept', { id });
-    await t.call('wugang', 'task.progress', { id, percent: 100, note: '改造完成' });
-    await t.call('wugang', 'task.complete', { id });
+    await t.call('wugang', 'task.progress', { id, percent: 100, note: '改造完成', links: ['https://doc.example.com/prod'] });
+    await t.call('liuyang', 'task.progress.review', { id, decision: 'approve' });
   });
 
   it('异议支路：驳回 → 提交裁决 → 项目负责人维持原方案，结果通知双方', async () => {
@@ -453,8 +460,8 @@ describe('完整闭环：新建项目 → 会议 → 纪要 → 方案 → 任�
 
   it('全部完成 → 结项中（AI 生成总结，通知负责人审核）；结项中不能新建会议', async () => {
     const id = tasks.d_pur.id;
-    await t.call('zhouting', 'task.progress', { id, percent: 100, note: '到货' });
-    await t.call('zhouting', 'task.complete', { id });
+    await t.call('zhouting', 'task.progress', { id, percent: 100, note: '到货', links: ['https://doc.example.com/pur'] });
+    await t.call('liuyang', 'task.progress.review', { id, decision: 'approve' });
     expect(await t.call<any>('linxiao', 'project.close', { id: project.id })).toEqual({ ok: true, items: [] });
     await t.svc.idle();
     const p = await t.call<any>('linxiao', 'project.get', { id: project.id });
@@ -668,6 +675,7 @@ describe('企业微信', () => {
     const t = make('wecom');
     const w = await t.call<any>('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1000002', secret: 'top-secret', cardBaseUrl: 'https://mm.example.com' });
     expect(w).toEqual({ corpId: 'ww1', agentId: '1000002', hasSecret: true, cardBaseUrl: 'https://mm.example.com' });
+    t.store.update((s) => { for (const p of s.org.people) p.wecomIdManual = true; }); // 演示组织的企微账号是编的、不发卡片：当成手动填过真实账号
     expect(readFileSync(t.store.statePath(), 'utf-8')).not.toContain('top-secret');
     expect(t.store.readSecret()).toBe('S:top-secret');
     expect((await t.call<any>('linxiao', 'boot')).wecomConnected).toBe(true);
@@ -700,11 +708,10 @@ describe('企业微信', () => {
     await expect(t.call('linxiao', 'org.person.contact', { personId: 'chenlifeng', wecomUserId: '@all' })).rejects.toThrow('企微账号格式不对');
     t.store.update((s) => { const p = s.org.people.find((x) => x.id === 'chenlifeng')!; p.wecomUserId = '@all'; p.wecomIdManual = true; });
     await t.call('zhengkai', 'task.accept', { id: 'mt_a2_kickoff_k1' });
-    await t.call('zhengkai', 'task.progress', { id: 'mt_a2_kickoff_k1', percent: 100, note: '' });
-    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1' });
+    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1', links: ['https://doc.example.com/k1'] });
     await t.svc.idle();
     expect(t.wecom.sendCard.mock.calls.some((c) => c[0].some((u: string) => u.startsWith('@')))).toBe(false);
-    expect(t.notices('chenlifeng', 'task_done')[0].wecom?.error).toContain('企微账号无效');
+    expect(t.notices('chenlifeng', 'progress_review')[0].wecom?.error).toContain('企微账号无效');
   });
 
   it('载入演示数据：现有的是正式数据（同步 / 导入的组织，或没载入过演示却已有项目会议）时先数出会丢什么，确认（replace）后才换', async () => {
@@ -787,20 +794,20 @@ describe('企业微信', () => {
   it('没有卡片地址（没开手机页、没填地址）：只进消息中心，记下原因', async () => {
     const t = make('wecom-nobase');
     await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's' });
+    t.store.update((s) => { for (const p of s.org.people) p.wecomIdManual = true; }); // 演示组织的企微账号是编的、不发卡片：当成手动填过真实账号
     await t.call('zhengkai', 'task.accept', { id: 'mt_a2_kickoff_k1' });
-    await t.call('zhengkai', 'task.progress', { id: 'mt_a2_kickoff_k1', percent: 100, note: '' });
-    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1' });
+    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1', links: ['https://doc.example.com/k1'] });
     await t.svc.idle();
     expect(t.wecom.sendCard).not.toHaveBeenCalled();
-    expect(t.notices('chenlifeng', 'task_done')[0].wecom?.error).toContain('卡片跳转地址');
+    expect(t.notices('chenlifeng', 'progress_review')[0].wecom?.error).toContain('卡片跳转地址');
   });
 
   it('推送失败看得到、能重发：开了手机页后全部重发成功；首页给管理员失败条数', async () => {
     const t = make('wecom-retry');
     await t.call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1', secret: 's' });
+    t.store.update((s) => { for (const p of s.org.people) p.wecomIdManual = true; }); // 演示组织的企微账号是编的、不发卡片：当成手动填过真实账号
     await t.call('zhengkai', 'task.accept', { id: 'mt_a2_kickoff_k1' });
-    await t.call('zhengkai', 'task.progress', { id: 'mt_a2_kickoff_k1', percent: 100, note: '' });
-    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1' });
+    await t.call('zhengkai', 'task.complete', { id: 'mt_a2_kickoff_k1', links: ['https://doc.example.com/k1'] });
     await t.svc.idle();
     const failed = await t.call<any>('linxiao', 'notice.push.failed');
     expect(failed.total).toBeGreaterThan(0);

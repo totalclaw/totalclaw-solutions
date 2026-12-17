@@ -168,17 +168,18 @@
           <!-- 员工交的、等部门负责人审批的进展（2.1.0） -->
           <section v-if="pending" class="mm-td__pending" data-test="mm-td-pending">
             <header>
-              <TermTip term="word:pendingReview"><span class="mm-tag warn">{{ $t('待审批') }}</span></TermTip>
-              <b>{{ pending.kind === 'complete' ? $t('{name}申请标记完成', { name: nameOf(data.names, pending.by, pending.by) }) : $t('{name}提交了进展：{n}%', { name: nameOf(data.names, pending.by, pending.by), n: pct(pending.percent) }) }}</b>
+              <span v-if="pending.kind === 'complete'" class="mm-tag warn" data-test="mm-td-accepting">{{ $t('验收中') }}</span>
+              <TermTip v-else term="word:pendingReview"><span class="mm-tag warn">{{ $t('待审批') }}</span></TermTip>
+              <b>{{ pending.kind === 'complete' ? $t('{name}已标记完成，等待验收', { name: nameOf(data.names, pending.by, pending.by) }) : $t('{name}提交了进展：{n}%', { name: nameOf(data.names, pending.by, pending.by), n: pct(pending.percent) }) }}</b>
               <time>{{ fmtMdHm(pending.at) }}</time>
             </header>
             <p v-if="pending.note" class="mm-tl__note">{{ pending.note }}</p>
             <ProgressAttachments :task-id="taskId" :attachments="pending.attachments" :links="pending.links" />
-            <p v-if="!can.approveProgress" class="ss-muted" data-test="mm-td-pending-wait">{{ $t('等待 {name} 审批，通过后才生效', { name: reviewerNames }) }}</p>
+            <p v-if="!can.approveProgress" class="ss-muted" data-test="mm-td-pending-wait">{{ pending.kind === 'complete' ? $t('等待任务负责人 {name} 验收，通过后才算完成', { name: acceptorNames }) : $t('等待 {name} 审批，通过后才生效', { name: reviewerNames }) }}</p>
             <div v-else class="mm-td__review" data-test="mm-td-review">
               <!-- AI 对照交付标准核对（2.2.0）：只给审批人；「用作驳回理由」只填进下面的驳回原因，驳不驳还是点按钮 -->
               <SubmissionCheckAssist :task-id="taskId" :submission-id="pending.id" can-reject @use-reject="useRejectDraft" />
-              <label v-if="rejecting" class="ss-field"><span>{{ $t('驳回原因') }}</span><textarea ref="rejectEl" v-model="rejectReason" rows="2" maxlength="500" :placeholder="$t('哪里不对、要补什么')" data-test="mm-td-reject-reason"></textarea></label>
+              <label v-if="rejecting" class="ss-field"><span>{{ pending.kind === 'complete' ? $t('不通过的原因') : $t('驳回原因') }}</span><textarea ref="rejectEl" v-model="rejectReason" rows="2" maxlength="500" :placeholder="$t('哪里不对、要补什么')" data-test="mm-td-reject-reason"></textarea></label>
             </div>
           </section>
 
@@ -208,7 +209,7 @@
             <p class="mm-td__status">
               <span>{{ $t('状态') }}</span>
               <span class="mm-tag brand">{{ TASK_STATUS_LABEL.in_progress }}</span>
-              <small>{{ task.status === 'not_started' ? $t('第一次更新进度后，任务从「未开始」变为「进行中」；做完了用「标记完成」') : $t('做完了用「标记完成」') }}</small>
+              <small>{{ task.status === 'not_started' ? $t('第一次更新进度后，任务从「未开始」变为「进行中」；拉到 100% 就是标记完成') : $t('拉到 100% 就是标记完成') }}</small>
             </p>
             <label class="ss-field"><span>{{ $t('说明') }}</span><textarea v-model="progressForm.note" rows="3" :placeholder="$t('这周做了什么、遇到什么问题')" data-test="mm-progress-note"></textarea></label>
             <ProgressAttachInput ref="attachRef" :disabled="busy" />
@@ -228,11 +229,13 @@
 
           <section v-if="form === 'complete'" class="mm-td__form" data-test="mm-form-complete">
             <h4>{{ $t('标记完成') }}</h4>
-            <p class="ss-muted">{{ $t('标记后通知任务负责人 {name}；完成后不能再改进度。', { name: ownerNames }) }}</p>
+            <p class="ss-muted" data-test="mm-complete-accept-hint">{{ acceptorIds.length
+              ? $t('提交后任务进入「验收中」，由任务负责人 {name} 验收：通过才算完成，不通过回到进行中。', { name: acceptorNames })
+              : $t('你就是任务负责人，提交后直接完成；完成后不能再改进度。') }}</p>
             <ProgressDraftAssist :task-id="taskId" kind="complete" @fill="fillComplete" />
             <label class="ss-field"><span>{{ $t('完成说明（可选）') }}</span><textarea v-model="completeNote" rows="3" :placeholder="$t('交付物放在哪里、和交付标准的对照')" data-test="mm-complete-note"></textarea></label>
+            <p class="ss-note" data-test="mm-complete-need-deliverable"><i class="ri-attachment-2"></i>{{ $t('附件和链接至少填写一项（成果放在哪里）') }}</p>
             <ProgressAttachInput ref="attachRef" :disabled="busy" :seed="attachSeed" />
-            <p v-if="needsReview" class="ss-note" data-test="mm-complete-review-hint"><i class="ri-shield-check-line"></i>{{ $t('提交后需要 {name} 审批，通过后才算完成', { name: reviewerNames }) }}</p>
           </section>
 
           <section v-if="form === 'raise'" class="mm-td__form" data-test="mm-form-raise">
@@ -301,14 +304,14 @@
             <button type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-td-form-cancel" @click="form = ''">{{ $t('取消') }}</button>
           </template>
           <template v-else-if="rejecting && pending && can.approveProgress">
-            <button type="button" class="ss-btn danger" :disabled="busy || !rejectReason.trim()" data-test="mm-td-reject-submit" @click="review('reject')">{{ $t('确认驳回') }}</button>
+            <button type="button" class="ss-btn danger" :disabled="busy || !rejectReason.trim()" data-test="mm-td-reject-submit" @click="review('reject')">{{ pending.kind === 'complete' ? $t('确认不通过') : $t('确认驳回') }}</button>
             <button type="button" class="ss-btn ghost" :disabled="busy" data-test="mm-td-reject-cancel" @click="rejecting = false">{{ $t('取消') }}</button>
           </template>
           <template v-else>
             <span v-if="hasOwnActions" class="mm-td__cap">{{ $t('你现在可以') }}</span>
             <template v-if="pending && can.approveProgress">
-              <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-td-approve" @click="review('approve')"><i class="ri-check-line"></i>{{ $t('批准') }}</button>
-              <button type="button" class="ss-btn" :disabled="busy" data-test="mm-td-reject" @click="startReject"><i class="ri-arrow-go-back-line"></i>{{ $t('驳回…') }}</button>
+              <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-td-approve" @click="review('approve')"><i class="ri-check-line"></i>{{ pending.kind === 'complete' ? $t('验收通过') : $t('批准') }}</button>
+              <button type="button" class="ss-btn" :disabled="busy" data-test="mm-td-reject" @click="startReject"><i class="ri-arrow-go-back-line"></i>{{ pending.kind === 'complete' ? $t('验收不通过…') : $t('驳回…') }}</button>
             </template>
             <button v-if="can.accept" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-accept" @click="accept"><i class="ri-checkbox-circle-line"></i>{{ $t('接收任务') }}</button>
             <button v-if="can.progress" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-task-progress" @click="openForm('progress')"><i class="ri-line-chart-line"></i>{{ $t('更新进度') }}</button>
@@ -381,7 +384,7 @@ interface TaskGet {
   /** 2.1.0 三个角色 */
   roles?: { ownerIds: string[]; deptLeadId: string; executorId: string };
   /** 执行人交的进展要不要审批、谁来审 */
-  review?: { needed: boolean; reviewerIds: string[] };
+  review?: { needed: boolean; reviewerIds: string[]; acceptorIds?: string[] };
   pendingProgress?: MmProgressSubmission | null;
   rejectedProgress?: MmProgressSubmission[];
 }
@@ -486,6 +489,9 @@ const pending = computed(() => data.value?.pendingProgress ?? null);
 const rejected = computed(() => [...(data.value?.rejectedProgress ?? [])].sort((a, b) => b.at - a.at).slice(0, 3));
 const needsReview = computed(() => !!data.value?.review?.needed);
 const reviewerNames = computed(() => (data.value?.review?.reviewerIds ?? []).map((id) => nameOf(data.value!.names, id, id)).join(i18nT('、')) || i18nT('部门负责人'));
+/** 标记完成由谁验收（2.16.0）：空 = 执行人自己就是任务负责人，直接完成 */
+const acceptorIds = computed(() => data.value?.review?.acceptorIds ?? []);
+const acceptorNames = computed(() => acceptorIds.value.map((id) => nameOf(data.value!.names, id, id)).join(i18nT('、')) || ownerNames.value);
 const progressLog = computed(() => [...(task.value?.progressLog ?? [])].sort((a, b) => b.at - a.at));
 const lastLog = computed(() => progressLog.value[0] ?? null);
 /**
@@ -559,7 +565,7 @@ function feedText(it: TaskTimelineItem): string {
   }
 }
 
-const statusTone = (s: MmTaskStatus) => (s === 'done' ? 'ok' : s === 'in_progress' ? 'brand' : s === 'to_accept' ? 'warn' : '');
+const statusTone = (s: MmTaskStatus) => (s === 'done' ? 'ok' : s === 'in_progress' ? 'brand' : s === 'to_accept' || s === 'accepting' ? 'warn' : '');
 
 
 let reqSeq = 0;
@@ -671,6 +677,10 @@ function fillComplete(v: { note: string }): void {
   completeNote.value = v.note;
 }
 /** AI 判断已经做完：换成「标记完成」表单，说明和已经选好的附件、链接带过去（还是要人点「确认完成」） */
+// 进度拉到 100% 就是标记完成（2.16.0）：换成标记完成表单，说明和附件带过去
+watch(() => progressForm.percent, (v) => {
+  if (form.value === 'progress' && Math.round(Number(v) || 0) >= 100 && can.value.complete) switchToComplete({ note: progressForm.note });
+});
 function switchToComplete(v: { note: string }): void {
   if (!can.value.complete) return;
   const snap = attachRef.value?.snapshot?.() ?? null;
@@ -735,13 +745,19 @@ function submitProgress(): Promise<void> {
 function submitComplete(): Promise<void> {
   const x = extras();
   if (!x) return Promise.resolve();
+  // 完成要有成果（2.16.0）：附件和链接至少一项，主进程还会再核对
+  if (!x.files && !x.links) { attachRef.value?.setError(i18nT('标记完成要附上成果：附件和链接至少填写一项')); return Promise.resolve(); }
   return run('task.complete', { id: props.taskId, note: completeNote.value.trim() || undefined, ...x },
-    needsReview.value ? i18nT('已提交完成申请，等待审批') : i18nT('已标记完成，已通知任务负责人'));
+    acceptorIds.value.length ? i18nT('已提交，等待任务负责人验收') : i18nT('已标记完成'));
 }
 async function review(decision: 'approve' | 'reject'): Promise<void> {
-  if (!(await gateSignOff(decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回'), undefined, mmObject('task', props.taskId)))) return;
+  const accepting = pending.value?.kind === 'complete';
+  const title = accepting ? (decision === 'approve' ? i18nT('任务验收：通过') : i18nT('任务验收：不通过')) : (decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回'));
+  if (!(await gateSignOff(title, undefined, mmObject('task', props.taskId)))) return;
   return run('task.progress.review', { id: props.taskId, decision, ...(decision === 'reject' ? { reason: rejectReason.value.trim() } : {}) },
-    decision === 'approve' ? i18nT('已通过，进展已生效') : i18nT('已驳回，对方会收到原因')).then(() => {
+    accepting
+      ? (decision === 'approve' ? i18nT('验收通过，任务已完成') : i18nT('验收不通过，任务回到进行中，对方会收到原因'))
+      : (decision === 'approve' ? i18nT('已通过，进展已生效') : i18nT('已驳回，对方会收到原因'))).then(() => {
     if (!error.value) { rejecting.value = false; rejectReason.value = ''; }
   });
 }

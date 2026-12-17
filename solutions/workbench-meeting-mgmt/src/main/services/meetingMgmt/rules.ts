@@ -94,6 +94,7 @@ export function taskStatusLabel(s: MmTaskStatus): string {
     case 'to_accept': return i18nT('待接收');
     case 'not_started': return i18nT('未开始');
     case 'in_progress': return i18nT('进行中');
+    case 'accepting': return i18nT('验收中');
     case 'done': return i18nT('已完成');
     case 'cancelled': return i18nT('已取消');
     default: return String(s);
@@ -1451,12 +1452,11 @@ export function updateProgress(t: MmTask, actor: string, percent: number, note: 
   log(t, actor, 'progress', now, text || undefined);
 }
 
-/** 标记完成：进行中 → 已完成 */
+/** 标记完成 → 已完成（不用验收时直接走这里；要验收的由任务负责人验收通过后走这里） */
 export function completeTask(t: MmTask, actor: string, note: string | undefined, now: number, extra?: ProgressExtra): void {
   assertAssignee(t, actor, i18nT('标记完成'));
   assertNoObjection(t);
-  if (t.status === 'not_started') fail(i18nT('请先更新进度，再标记完成'));
-  assertTaskStatus(t, ['in_progress'], i18nT('标记完成'));
+  assertTaskStatus(t, ['not_started', 'in_progress', 'accepting'], i18nT('标记完成'));
   const text = String(note ?? '').trim().slice(0, 2000);
   t.status = 'done';
   t.percent = 100;
@@ -1522,9 +1522,26 @@ export function progressReviewers(t: MmTask, org: MmOrg): string[] {
   return taskOwners(t).filter((id) => id !== t.assigneeId && activePerson(org, id));
 }
 
-/** 有待审批的进展时，能审批的人（没有就是空） */
+/**
+ * 验收人（2.16.0，用户 2026-12-17「任务执行人标记完成需要向任务负责人发送验收通知」）：在职的任务负责人；
+ * 执行人自己就是任务负责人时不用验收（返回空）；任务负责人都不在职时按进展审批人兜底。
+ */
+export function acceptReviewers(t: MmTask, org: MmOrg): string[] {
+  const owners = taskOwners(t);
+  if (owners.includes(t.assigneeId)) return [];
+  const live = owners.filter((id) => activePerson(org, id));
+  return live.length ? live : progressReviewers(t, org);
+}
+
+/** 有待审批的进展时，能审批的人（没有就是空）：标记完成的是验收人，更新进度的是部门负责人 */
 export function pendingReviewers(t: MmTask, org: MmOrg): string[] {
-  return t.pendingProgress ? progressReviewers(t, org) : [];
+  if (!t.pendingProgress) return [];
+  return t.pendingProgress.kind === 'complete' ? acceptReviewers(t, org) : progressReviewers(t, org);
+}
+
+/** 完成要有成果：附件和链接至少一项（2.16.0） */
+function assertDeliverable(attachments: MmAttachment[], links: string[]): void {
+  if (!attachments.length && !links.length) fail(i18nT('标记完成要附上成果：附件和链接至少填写一项'));
 }
 
 export const MM_PROGRESS_MAX_FILES = 10;
@@ -1557,49 +1574,64 @@ export function submitProgress(
   t: MmTask, actor: string, org: MmOrg,
   sub: { kind: 'progress' | 'complete'; percent?: number; note?: string; status?: 'not_started' | 'in_progress'; attachments?: MmAttachment[]; links?: string[] },
   now: number, newIdFn: () => string,
-): { applied: boolean; replaced?: MmProgressSubmission } {
+): { applied: boolean; kind: 'progress' | 'complete'; replaced?: MmProgressSubmission } {
   const attachments = sub.attachments ?? [];
   const links = sub.links ?? [];
   if (attachments.length > MM_PROGRESS_MAX_FILES) fail(i18nT('每条进展最多 {n} 个附件', { n: MM_PROGRESS_MAX_FILES }));
   const id = newIdFn();
+  // 进度 100% 就是标记完成（2.16.0）：要附成果，由任务负责人验收
+  if (sub.kind === 'complete' || (sub.status !== 'not_started' && Math.round(Number(sub.percent)) === 100)) {
+    assertAssignee(t, actor, i18nT('标记完成'));
+    assertNoObjection(t);
+    assertTaskStatus(t, ['not_started', 'in_progress'], i18nT('标记完成'));
+    assertDeliverable(attachments, links);
+    if (!acceptReviewers(t, org).length) {
+      completeTask(t, actor, sub.note, now, { id, attachments, links });
+      return { applied: true, kind: 'complete' };
+    }
+    const replaced = t.pendingProgress;
+    t.pendingProgress = { id, at: now, by: actor, kind: 'complete', status: 'done', percent: 100, note: String(sub.note ?? '').trim().slice(0, 2000), attachments, links };
+    t.status = 'accepting';
+    log(t, actor, 'complete_submitted', now, t.pendingProgress.note || undefined);
+    return { applied: false, kind: 'complete', ...(replaced ? { replaced } : {}) };
+  }
   if (!progressNeedsReview(t, org)) {
-    if (sub.kind === 'complete') completeTask(t, actor, sub.note, now, { id, attachments, links });
-    else updateProgress(t, actor, Number(sub.percent), String(sub.note ?? ''), now, sub.status, { id, attachments, links });
-    return { applied: true };
+    updateProgress(t, actor, Number(sub.percent), String(sub.note ?? ''), now, sub.status, { id, attachments, links });
+    return { applied: true, kind: 'progress' };
   }
   // 要审批：先做和直接生效时一样的校验（谁能交、什么状态能交、进度范围），通过了才存成待审批
-  const what = sub.kind === 'complete' ? i18nT('标记完成') : i18nT('更新进度');
+  const what = i18nT('更新进度');
   assertAssignee(t, actor, what);
   assertNoObjection(t);
-  if (sub.kind === 'complete') {
-    if (t.status === 'not_started') fail(i18nT('请先更新进度，再标记完成'));
-    assertTaskStatus(t, ['in_progress'], what);
-  } else {
-    assertTaskStatus(t, ['not_started', 'in_progress'], what);
-  }
-  const percent = sub.kind === 'complete' ? 100 : checkPercent(Number(sub.percent), sub.status);
-  const status: MmTaskStatus = sub.kind === 'complete' ? 'done' : sub.status === 'not_started' ? 'not_started' : 'in_progress';
+  assertTaskStatus(t, ['not_started', 'in_progress'], what);
+  const percent = checkPercent(Number(sub.percent), sub.status);
+  const status: MmTaskStatus = sub.status === 'not_started' ? 'not_started' : 'in_progress';
   const replaced = t.pendingProgress;
   t.pendingProgress = {
-    id, at: now, by: actor, kind: sub.kind, status, percent,
+    id, at: now, by: actor, kind: 'progress', status, percent,
     note: String(sub.note ?? '').trim().slice(0, 2000), attachments, links,
   };
   log(t, actor, replaced ? 'progress_resubmitted' : 'progress_submitted', now, t.pendingProgress.note || undefined);
-  return { applied: false, ...(replaced ? { replaced } : {}) };
+  return { applied: false, kind: 'progress', ...(replaced ? { replaced } : {}) };
+}
+
+function assertReviewer(t: MmTask, org: MmOrg, actor: string): void {
+  if (pendingReviewers(t, org).includes(actor)) return;
+  fail(t.pendingProgress?.kind === 'complete' ? i18nT('只有任务负责人可以验收') : i18nT('只有部门负责人可以审批这条进展'));
 }
 
 /** 审批人通过：把待审批的进展按提交的内容生效（记在提交人名下，生效时间是现在） */
 export function approveProgress(t: MmTask, actor: string, org: MmOrg, now: number): MmProgressSubmission {
   const p = t.pendingProgress;
   if (!p) fail(i18nT('这条进展已经处理过了'));
-  if (!progressReviewers(t, org).includes(actor)) fail(i18nT('只有部门负责人可以审批这条进展'));
+  assertReviewer(t, org, actor);
   if (p!.by !== t.assigneeId) fail(i18nT('任务已经换了执行人，这条进展不能再审批'));
   const review = { result: 'approved' as const, by: actor, at: now };
   const extra = { id: p!.id, attachments: p!.attachments, links: p!.links, submittedAt: p!.at, review };
   if (p!.kind === 'complete') completeTask(t, p!.by, p!.note, now, extra);
   else updateProgress(t, p!.by, p!.percent, p!.note, now, p!.status === 'not_started' ? 'not_started' : undefined, extra);
   delete t.pendingProgress;
-  log(t, actor, 'progress_approved', now);
+  log(t, actor, p!.kind === 'complete' ? 'complete_accepted' : 'progress_approved', now);
   return p!;
 }
 
@@ -1607,13 +1639,15 @@ export function approveProgress(t: MmTask, actor: string, org: MmOrg, now: numbe
 export function rejectProgress(t: MmTask, actor: string, org: MmOrg, reason: string, now: number): MmProgressSubmission {
   const p = t.pendingProgress;
   if (!p) fail(i18nT('这条进展已经处理过了'));
-  if (!progressReviewers(t, org).includes(actor)) fail(i18nT('只有部门负责人可以审批这条进展'));
+  assertReviewer(t, org, actor);
   const why = String(reason ?? '').trim().slice(0, 500);
-  if (!why) fail(i18nT('请写明驳回原因'));
+  if (!why) fail(p!.kind === 'complete' ? i18nT('请写明验收不通过的原因') : i18nT('请写明驳回原因'));
+  // 验收不通过：回到进行中（2.16.0）
+  if (p!.kind === 'complete' && t.status === 'accepting') t.status = 'in_progress';
   const done = { ...p!, review: { result: 'rejected' as const, by: actor, at: now, reason: why } };
   t.rejectedProgress = [...(t.rejectedProgress ?? []), done].slice(-20);
   delete t.pendingProgress;
-  log(t, actor, 'progress_rejected', now, why);
+  log(t, actor, p!.kind === 'complete' ? 'complete_rejected' : 'progress_rejected', now, why);
   return done;
 }
 
@@ -1662,6 +1696,7 @@ function applyChanges(t: MmTask, o: MmObjection, changes: TaskChanges | undefine
   if (!due && o.target === 'time' && o.suggestedDue) due = o.suggestedDue;
   if (due) {
     if (!isYmd(due)) fail(i18nT('截止日请写成 2026-12-20 这样的日期'));
+    if (t.start && due < t.start) fail(i18nT('截止日 {p0} 早于任务的开始日期 {p1}，请改一个不早于开始日期的截止日', { p0: due, p1: t.start }));
     if (due !== t.due) { t.due = due; t.reminders = {}; }
   }
 }
@@ -1676,9 +1711,17 @@ function resolveObjection(t: MmTask, outcome: NonNullable<MmObjection['outcome']
 }
 
 function cancelTask(t: MmTask, actor: string, now: number, note: string): void {
-  resolveObjection(t, 'cancelled', now);
+  if (t.objection) resolveObjection(t, 'cancelled', now);
   t.status = 'cancelled';
+  t.pendingProgress = undefined; // 任务取消了，等审批的进展不再有人批（2.15.2）
   log(t, actor, 'cancelled', now, note || undefined);
+}
+
+/** 取消还没接收的任务（2.16.0，任务页行菜单「取消任务」）：标成「已取消」留痕，结项算办完；谁能删由 service 判（任务负责人或管理员） */
+export function cancelUnaccepted(t: MmTask, actor: string, now: number, note: string): void {
+  assertNoObjection(t);
+  assertTaskStatus(t, ['to_accept'], i18nT('取消'));
+  cancelTask(t, actor, now, note);
 }
 
 export type ObjectionResult = 'adopted' | 'rejected' | 'cancelled' | 'accepted_reject' | 'escalated' | 'kept' | 'adjusted';
@@ -1702,6 +1745,7 @@ export function reviewObjection(
     resolveObjection(t, 'adopted', now);
     t.status = 'to_accept';
     t.acceptedAt = undefined;
+    t.pendingProgress = undefined; // 任务按调整后的内容重新接收，调整前交的进展 / 完成申请作废（2.15.2）
     log(t, actor, 'review_adopt', now, text || undefined);
     return 'adopted';
   }
@@ -1748,8 +1792,10 @@ export function arbitrateObjection(
   if (!o || o.stage !== 'arbitration') fail(i18nT('这个任务没有待裁决的异议'));
   const text = String(note ?? '').trim().slice(0, 2000);
   const toRunning = (): void => {
-    if (o.prevStatus === 'in_progress') t.status = 'in_progress';
-    else { t.status = 'not_started'; if (!t.acceptedAt) t.acceptedAt = now; }
+    // 和接收一样按进度定：中途调整过的任务原来是待接收，但进度不是 0（2.15.2）
+    if (o.prevStatus === 'in_progress' || t.percent > 0) t.status = 'in_progress';
+    else t.status = 'not_started';
+    if (!t.acceptedAt) t.acceptedAt = now;
   };
   if (decision === 'keep') {
     o.arbitration = { by: actor, at: now, decision: 'keep', note: text };

@@ -75,6 +75,10 @@ export interface WecomSendResult {
   error?: string;
   /** 部分接收人无效（不在可见范围 / 已离职 / 没有许可）：消息照发，这些人收不到 */
   invalidUsers?: string[];
+  /** 失败时企微的错误码（45009 = 调用太频繁，调用方据此停下不再接着发） */
+  errcode?: number;
+  /** 经转发服务器发送时通道中途断了：企微可能已经发出，不能当成没发、自动重发 */
+  maybeSent?: boolean;
 }
 
 /** 企微接口从哪出去：direct = 这台电脑直连；relay = 经泰途转发服务器（企微看到的是服务器的固定 IP） */
@@ -97,6 +101,8 @@ export class WecomApiError extends Error {
   notSent = false;
   /** 走转发时通道给的原因类别（wecomRelay.ts 的 WecomRelayErrorCode） */
   relayCode = '';
+  /** 写接口经转发发出后通道断了：企微可能已经执行（卡片可能已经发出去） */
+  maybeSent = false;
 
   constructor(message: string, readonly errcode: number, readonly errmsg: string, readonly api: string) {
     super(message);
@@ -330,7 +336,8 @@ export class WecomClient {
       }
       return invalid.length ? { ok: true, invalidUsers: [...new Set(invalid)] } : { ok: true };
     } catch (e) {
-      return { ok: false, error: userFacingError(e, i18nT('发送失败')) };
+      const api = e instanceof WecomApiError ? e : null;
+      return { ok: false, error: userFacingError(e, i18nT('发送失败')), ...(api ? { errcode: api.errcode } : {}), ...(api?.maybeSent ? { maybeSent: true } : {}) };
     }
   }
 
@@ -501,6 +508,7 @@ export class WecomClient {
           : i18nT('经泰途转发服务器连企业微信没成功：{p0}', { p0: reason });
         const err = tag(new WecomApiError(msg, -2, reason, api), !sent);
         err.relayCode = str(re.code);
+        err.maybeSent = sent && method === 'POST';
         throw err;
       }
       throw tag(new WecomApiError(i18nT('连不上企业微信（{p0}）：请检查本机网络，能否访问 qyapi.weixin.qq.com', { p0: reason }), -2, reason, api));
@@ -553,6 +561,8 @@ function bothFailed(e1: unknown, e2: unknown, relay: WecomRelayLike, api: string
   const pick = (r: WecomRoute): WecomApiError | null => [e1, e2].find((e): e is WecomApiError => e instanceof WecomApiError && e.route === r) ?? null;
   const viaRelay = pick('relay');
   const direct = pick('direct');
+  // 直连被拒、改走转发时通道中途断了：卡片可能已经发出，照原样报「可能已经发出」，不能并进 60020 长句里叫人重试
+  if (viaRelay?.maybeSent) return viaRelay;
   if (!viaRelay || !direct) return e2;
   const relayIp = (viaRelay.errcode === IP_NOT_TRUSTED ? ipIn(viaRelay.errmsg) : '') || relay.ips()[0] || '';
   const localIp = direct.errcode === IP_NOT_TRUSTED ? ipIn(direct.errmsg) : '';

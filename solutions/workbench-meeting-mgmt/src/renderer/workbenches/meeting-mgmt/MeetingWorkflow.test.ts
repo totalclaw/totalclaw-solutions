@@ -480,6 +480,33 @@ describe('声纹库', () => {
   });
 });
 
+describe('会议详情 · 主持人离职换主持人（2.16.0）', () => {
+  it('能换的人看到提示条：选在职的人、点更换，调 meeting.host.set；离职的原主持人不在候选里；不能换的人看不到', async () => {
+    bootAs('u2', '赵磊');
+    const m = meeting({ hostId: 'u3', status: 'pending_assign' });
+    let can = true;
+    const h = setup({
+      'meeting.get': () => detailOf(m, { isHost: false, isSpeaker: false, myLabels: [] }, { can: { changeHost: can } as any }),
+      'meeting.host.set': () => ({ ...m, hostId: 'u1' }),
+    });
+    const w = mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    const bar = w.find('[data-test="mm-change-host"]');
+    expect(bar.text()).toContain('孙浩');
+    expect((w.find('[data-test="mm-change-host-submit"]').element as HTMLButtonElement).disabled).toBe(true);
+    await w.find('[data-test="mm-change-host-select"]').trigger('focus');
+    await flushPromises();
+    expect(document.body.querySelector('[data-test="mm-change-host-select-opt-u3"]')).toBeNull();
+    (document.body.querySelector('[data-test="mm-change-host-select-opt-u1"]') as HTMLElement).click();
+    await flushPromises();
+    can = false;
+    await w.find('[data-test="mm-change-host-submit"]').trigger('click');
+    await flushPromises();
+    expect(h.last('meeting.host.set')).toEqual({ id: 'm1', hostId: 'u1' });
+    expect(w.find('[data-test="mm-change-host"]').exists()).toBe(false);
+  });
+});
+
 describe('会议详情 · 指认 / 更正发言人收进提示条右侧按钮的弹窗（2026-12-02）', () => {
   const pendingAssign = () => meeting({
     status: 'pending_assign', confirmations: [],

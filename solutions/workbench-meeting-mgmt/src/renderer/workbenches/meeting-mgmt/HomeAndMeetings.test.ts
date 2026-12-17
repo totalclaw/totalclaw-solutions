@@ -201,7 +201,7 @@ describe('企微推送失败', () => {
 
   it('失败记录列表：单条重发、全部重发，显示结果并刷新', async () => {
     bootAs('u1', '林晓', true);
-    let left = [{ id: 'n1', at: 0, to: 'u2', toName: '周婷', type: 'task_done', title: '任务完成：A', error: '没有可用的卡片跳转地址' }, { id: 'n2', at: 0, to: 'u3', toName: '赵磊', type: 'task_done', title: '任务完成：B', error: '接收人不在企微应用可见范围内' }];
+    let left = [{ id: 'n1', at: 0, to: 'u2', toName: '周婷', type: 'task_done', title: '任务完成：A', error: '没有可用的卡片跳转地址', retryable: true }, { id: 'n2', at: 0, to: 'u3', toName: '赵磊', type: 'task_done', title: '任务完成：B', error: '接收人不在企微应用可见范围内', retryable: true }];
     const h = setup({
       'notice.push.failed': () => ({ total: left.length, items: left }),
       'notice.push.retry': (p) => { if (p.ids) { left = left.filter((x) => !p.ids.includes(x.id)); return { sent: 1, failed: 0 }; } return { sent: 0, failed: left.length }; },
@@ -219,6 +219,28 @@ describe('企微推送失败', () => {
     await flushPromises();
     expect(h.calls.filter((c) => c[0] === 'notice.push.retry').at(-1)?.[1]).toEqual({ all: true });
     expect(w.find('[data-test="mm-push-result"]').classes()).toContain('danger');
+  });
+
+  it('已读 / 过期的不能单条重发；清除失败记录先确认；可信 IP 提示带转发服务器的 IP', async () => {
+    bootAs('u1', '林晓', true);
+    let left = [{ id: 'n1', at: 0, to: 'u2', toName: '周婷', type: 'task_done', title: '任务完成：A', error: '发送失败', retryable: false }];
+    const h = setup({
+      'notice.push.failed': () => ({ total: left.length, items: left }),
+      'notice.push.dismiss': () => { const cleared = left.length; left = []; return { cleared }; },
+      'wecom.relay': () => ({ enabled: true, signedIn: true, ips: ['39.103.124.158'] }),
+      'boot': () => mmBoot.value,
+    });
+    const w = mountIt(PushFailedList);
+    await flushPromises();
+    expect(w.find('[data-test="mm-push-retry-n1"]').attributes('disabled')).toBeDefined();
+    expect(w.find('[data-test="mm-push-retry-all"]').attributes('disabled')).toBeDefined();
+    expect(w.find('[data-test="mm-push-relay-ip"]').text()).toContain('39.103.124.158');
+    dialogConfirm.mockClear();
+    await w.find('[data-test="mm-push-dismiss"]').trigger('click');
+    await flushPromises();
+    expect(dialogConfirm).toHaveBeenCalledTimes(1);
+    expect(h.names()).toContain('notice.push.dismiss');
+    expect(w.findAll('tbody tr')).toHaveLength(0);
   });
 });
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { MmMeeting, MmOrg, MmPlanItem, MmProject } from '../../../../shared/meetingMgmt/types';
 import { buildDemoOrg } from '../demo';
 import * as R from '../rules';
-import { heuristicTool, routeAssist, saysPlanEdit } from './assistChat';
+import { heuristicTool, routeAssist, saysContentEdit, saysPlanEdit } from './assistChat';
 import { bulkAssignOps, diffPlanItems, generatePlan, normActions, revisePlan } from './plan';
 import type { MmAssistTool } from '../../../../shared/meetingMgmt/types';
 
@@ -190,5 +190,53 @@ describe('保存与下发：执行建议跟着走', () => {
     let n = 0;
     const tasks = R.confirmPlan(m, 'linxiao', [project], o, Date.now(), () => `t${++n}`);
     expect(tasks.map((t) => t.actions)).toEqual(['1. 整理\n2. 排序', undefined]);
+  });
+});
+
+describe('审查修正（会议助手改方案）', () => {
+  const tools: MmAssistTool[] = ['ask_meeting', 'ask_overall', 'revise_plan', 'dispatch_plan', 'page_action', 'create_task', 'assign_task', 'nudge'];
+  it('改内容的话里带着流程词（上传 / 重新处理 / 终审）也是改内容，不是流程里的那一步', () => {
+    expect(saysContentEdit('第3项改为上传测试报告', tools)).toBe(true);
+    expect(saysContentEdit('新增一项：重新处理样品数据', tools)).toBe(true);
+    expect(saysContentEdit("把发言里的'终审'改成'中审'", ['ask_meeting', 'revise_transcript'])).toBe(true);
+    // 现在改不了发言：不算（照流程说）
+    expect(saysContentEdit("把发言里的'终审'改成'中审'", ['ask_meeting'])).toBe(false);
+    for (const m of ['生成任务', '确认方案并下发', '重新上传', '审核通过']) expect(saysContentEdit(m, tools), m).toBe(false);
+  });
+  it('看 / 解释清单里的内容不是改：「解释一下第2项的执行建议」「列出所有任务的截止时间」「说一下第2项的完成时间」', async () => {
+    for (const m of ['解释一下第2项的执行建议', '列出所有任务的截止时间', '说一下第2项的完成时间']) {
+      expect(saysPlanEdit(m), m).toBe(false);
+      expect((await routeAssist({ message: m, history: '', context: '', tools, llm: NO_LLM })).tool, m).not.toBe('revise_plan');
+    }
+  });
+  it('「确认方案并下发给各部门」「确认方案，下发给大家」是确认下发，不是改「下发给」', async () => {
+    for (const m of ['确认方案并下发给各部门', '确认方案，下发给大家']) {
+      expect(saysPlanEdit(m), m).toBe(false);
+      expect((await routeAssist({ message: m, history: '', context: '', tools, llm: NO_LLM })).tool, m).toBe('dispatch_plan');
+    }
+  });
+  it('整组下发给重名的人：不按各项部门拆给两个人，先问是哪一位', async () => {
+    const o = org();
+    o.people.push({ id: 'zhangjj2', name: '张晶晶', deptId: 'd_prod' });
+    const r = await revisePlan({ items: items(), summary: 's', instruction: '所有任务都下发给张晶晶', org: o, today, llm: NO_LLM });
+    expect(r.items.map((x) => x.assigneeId)).toEqual([undefined, undefined, 'wangpeng']);
+    expect(r.ask).toContain('销售部');
+    expect(r.ask).toContain('生产部');
+  });
+  it('「这些 / 上面的任务都…」不当成所有任务（交给模型）；「全部任务」照旧', () => {
+    const o = org();
+    expect(bulkAssignOps('这些任务都下发给张晶晶', items(), o)).toBeNull();
+    expect(bulkAssignOps('上面的任务都交给张晶晶', items(), o)).toBeNull();
+    expect(bulkAssignOps('全部任务都交给张晶晶', items(), o)?.map((x) => x.no)).toEqual([1, 2, 3]);
+  });
+  it('执行建议给模型看全文；整份太长时截断了的那格不让模型改（改了会丢掉没看到的步骤）', async () => {
+    const long = Array.from({ length: 8 }, (_, k) => `${k + 1}. 第${k + 1}步${'很长的说明'.repeat(8)}`).join('\n');
+    let prompt = '';
+    await revisePlan({ items: [{ ...items()[0]!, actions: long }], summary: 's', instruction: '第1项执行建议第2步改短', org: org(), today, llm: async (p) => { prompt = p; return JSON.stringify({ ops: [] }); } });
+    expect(prompt).toContain('8. 第8步');
+    const many = Array.from({ length: 40 }, (_, k) => ({ ...items()[0]!, id: `p${k}`, actions: long }));
+    const r = await revisePlan({ items: many, summary: 's', instruction: '第1项执行建议第2步改短', org: org(), today, llm: async () => JSON.stringify({ ops: [{ op: 'update', no: 1, actions: ['只剩一步'] }] }) });
+    expect(r.items[0]!.actions).toBe(long);
+    expect(r.skipped.join('\n')).toContain('执行建议太长');
   });
 });

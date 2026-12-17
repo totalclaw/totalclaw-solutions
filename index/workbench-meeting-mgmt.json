@@ -1,12 +1,12 @@
 {
   "id": "workbench-meeting-mgmt",
-  "version": "2.15.1",
-  "treeDigest": "a765d9d8e948e614f04be69941df3d96b3b6caa37f5d8eac3002fba5212dfc36",
+  "version": "2.16.0",
+  "treeDigest": "3357274966c1882497aa5432d1a94e46338073acfa46dd4270ac7825c6b5e955",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 118168,
-      "sha256": "f88469c8a9292098d421a11aea2dae71ab1724113cf2262e722280aaccb6e7fc"
+      "size": 121693,
+      "sha256": "4493eaf6da53b90560a1a1d886a7df180d53ec49daf553914692245a8fb8bd74"
     },
     {
       "path": "README.md",
@@ -15,43 +15,43 @@
     },
     {
       "path": "dist/host-modules.json",
-      "size": 2061,
-      "sha256": "23d340f737f823c449535ce95c3e50bdda130cad79cc681a36c5f927c3b88f06"
+      "size": 2115,
+      "sha256": "cc1d779f3db9fffd3676d071eecff061ea71b7b9b8f0c53b8c6cec5864c9f0f0"
     },
     {
       "path": "dist/main.cjs",
-      "size": 1549917,
-      "sha256": "13fe87cb92fa6dd0c0e188d7ba469f2c96c01a0157753ee75b2230f92343f021"
+      "size": 1621339,
+      "sha256": "38fab1067bbcb640680d3e829405ff9e43cf7c8183fde26d17394fdcacc7422f"
     },
     {
       "path": "dist/renderer.mjs",
-      "size": 1712258,
-      "sha256": "221be39877600b0d7db0ba7c242af858ecdec5023ca905457d87556dfaf03478"
+      "size": 1758697,
+      "sha256": "c420666c249bc2400ece5fa4366599850de86a955af0b46c3380377f7da3307d"
     },
     {
       "path": "dist/style.css",
-      "size": 354394,
-      "sha256": "209b7d6b6fa71e389d14f4104a9af5e60cefda2d995eecec1a4828e85dfd7d0d"
+      "size": 358659,
+      "sha256": "62678d7f5881d825935e66a3f35b109eb9b2721ac2042c3987cf3e9d9a9b8c7e"
     },
     {
       "path": "i18n/ar.json",
-      "size": 300741,
-      "sha256": "5b98b7d423466952991091d3f389935b884fab6c7ffaaf26168939741a1734a5"
+      "size": 328479,
+      "sha256": "c5ea6ff236c98722819e7a7a752d8f12d5fcf1a92fc25ddcbc98f811f8ca108e"
     },
     {
       "path": "i18n/en.json",
-      "size": 232987,
-      "sha256": "70b4384f872d00ba0c5ce66797fe07e0907be30b9c69abb32b9d6fc4b35f08a1"
+      "size": 255302,
+      "sha256": "9aa332a6659a012b591ad40c22cf20a2425f500f1164cb05390bf6090d32f345"
     },
     {
       "path": "i18n/ms.json",
-      "size": 244391,
-      "sha256": "1291938ad9130ee9653ef8c775bdbdcd78a8d1854de5999d111f72353972723b"
+      "size": 267509,
+      "sha256": "d9113381a1193105a3f3bd981c8a9973d46dd79786da1f972a34651f2b944355"
     },
     {
       "path": "i18n/vi.json",
-      "size": 270494,
-      "sha256": "ca0fa5c5c136d628e04eaaf44a4b007a9dc0b470c5fbd90e09ada7fe31606f84"
+      "size": 296266,
+      "sha256": "c935ddc8053f36c1716ac72dae5ddd194e82716024ed1498eec482a3a6467386"
     },
     {
       "path": "migrations/README.md",
@@ -61,10 +61,21 @@
     {
       "path": "solution.json",
       "size": 2818,
-      "sha256": "19baff5bbb58ba08ce565b9c4853144efa44240c66a13cea1c0ec6005064f48e"
+      "sha256": "3c5edbe23ee45ced082011c88bcfb7a903f3a6e1096eb816cabc8bc7965c4082"
     }
   ],
   "versions": [
+    {
+      "version": "2.16.0",
+      "ref": "workbench-meeting-mgmt@2.16.0",
+      "treeDigest": "3357274966c1882497aa5432d1a94e46338073acfa46dd4270ac7825c6b5e955",
+      "filesRef": "index/workbench-meeting-mgmt/2.16.0.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.36",
+      "hostApi": 2,
+      "publishedAt": "2026-12-17"
+    },
     {
       "version": "2.15.1",
       "ref": "workbench-meeting-mgmt@2.15.1",
@@ -378,17 +389,6 @@
       "ref": "workbench-meeting-mgmt@2.0.45",
       "treeDigest": "6e862128d49c554aa7079ed156a5f67969946d619b615449ec25eed985447ba3",
       "filesRef": "index/workbench-meeting-mgmt/2.0.45.json",
-      "channel": "stable",
-      "rollout": 100,
-      "minAppVersion": "2.0.19",
-      "hostApi": 2,
-      "publishedAt": "2026-12-08"
-    },
-    {
-      "version": "2.0.44",
-      "ref": "workbench-meeting-mgmt@2.0.44",
-      "treeDigest": "646c5b3ada2c62ac38a9610cb14c5a6aa5d8cf7b571e8b914ac515283320af13",
-      "filesRef": "index/workbench-meeting-mgmt/2.0.44.json",
       "channel": "stable",
       "rollout": 100,
       "minAppVersion": "2.0.19",

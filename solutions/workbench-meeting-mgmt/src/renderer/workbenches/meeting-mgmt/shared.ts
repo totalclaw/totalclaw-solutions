@@ -347,6 +347,7 @@ export const TASK_STATUS_LABEL: Record<MmTaskStatus, string> = {
   to_accept: i18nT('待接收'),
   not_started: i18nT('未开始'),
   in_progress: i18nT('进行中'),
+  accepting: i18nT('验收中'),
   done: i18nT('已完成'),
   cancelled: i18nT('已取消'),
 };
@@ -392,6 +393,7 @@ export const TODO_TYPE_LABEL: Record<MmTodoType, string> = {
   upload_files: i18nT('待上传'),
   regen_report: i18nT('总结报告未生成'),
   review_progress: i18nT('进展待审批'),
+  change_host: i18nT('主持人已离职'),
 };
 
 /** 待办卡片右侧按钮文字（原型：去裁决 / 查看任务 / 确认发言 / 去终审 / 确认方案） */
@@ -415,6 +417,7 @@ export const TODO_ACTION_LABEL: Record<MmTodoType, string> = {
   upload_files: i18nT('去上传'),
   regen_report: i18nT('去生成'),
   review_progress: i18nT('去审批'),
+  change_host: i18nT('更换主持人'),
 };
 
 export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
@@ -444,6 +447,7 @@ export const NOTICE_TYPE_LABEL: Record<MmNoticeType, string> = {
   summary_failed: i18nT('总结报告未生成'),
   progress_review: i18nT('进展待审批'),
   progress_result: i18nT('进展审批结果'),
+  host_changed: i18nT('你成了会议主持人'),
 };
 
 // ── 格式 ─────────────────────────────────────────────

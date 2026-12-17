@@ -53,8 +53,11 @@ export function resolveDepts(v: unknown, depts: MmDept[]): string[] {
   return [...new Set(out)];
 }
 
-/** 决议文字里点到的部门（按出现先后）；没点到部门时看点到的人所在部门 */
-export function deptsMentioned(text: string, org: MmOrg): string[] {
+/**
+ * 决议文字里点到的部门（按出现先后）；没点到部门时看点到的人所在部门。
+ * support = 决议出处（decisionSupport）：给了就只认出处里也出现的人名 —— 模型整理决议时可能写进会上没人说过的名字，不能按它派活。
+ */
+export function deptsMentioned(text: string, org: MmOrg, support?: string): string[] {
   const hits: Array<{ id: string; pos: number }> = [];
   for (const d of org.depts) {
     let pos = -1;
@@ -68,11 +71,20 @@ export function deptsMentioned(text: string, org: MmOrg): string[] {
     for (const p of org.people) {
       if (p.left || p.name.length < 2) continue;
       const pos = text.indexOf(p.name);
-      if (pos >= 0 && org.depts.some(d => d.id === p.deptId)) hits.push({ id: p.deptId, pos });
+      if (pos >= 0 && (support === undefined || support.includes(p.name)) && org.depts.some(d => d.id === p.deptId)) hits.push({ id: p.deptId, pos });
     }
   }
   hits.sort((a, b) => a.pos - b.pos);
   return [...new Set(hits.map(h => h.id))];
+}
+
+/** 决议的出处：支撑它的发言原文 + 这些发言的发言人姓名；手加的决议没有出处（不核对，返回 undefined） */
+export function decisionSupport(d: MmDecision, meeting: Pick<MmMeeting, 'segments' | 'speakers'>, org: MmOrg): string | undefined {
+  if (!d.segmentIds?.length) return undefined;
+  const ids = new Set(d.segmentIds);
+  const segs = (meeting.segments || []).filter((s) => ids.has(s.id));
+  const speaker = (label: string) => org.people.find((p) => p.id === (meeting.speakers || []).find((x) => x.label === label)?.personId)?.name || '';
+  return segs.map((s) => `${speaker(s.speakerLabel)} ${s.text}`).join('\n');
 }
 
 /** 「十二月十五号」「二〇二七年一月五日」里的中文数字换成阿拉伯数字（转写出来的决议常是这种写法）；只动「年 / 月 / 日 / 号」前面的 */
@@ -141,7 +153,7 @@ export function fallbackPlanItems(decisions: MmDecision[], meeting: MmMeeting, p
   const items: MmPlanItem[] = [];
   const fallbackDept = hostDept(meeting, project, org);
   for (const d of decisions) {
-    let depts = deptsMentioned(d.text, org);
+    let depts = deptsMentioned(d.text, org, decisionSupport(d, meeting, org));
     if (!depts.length && fallbackDept) depts = [fallbackDept];
     const due = dueFromText(d.text, today) || defaultDue(d.text, today);
     const title = truncate(d.text.replace(/[。；;]+$/, ''), 60);
@@ -210,18 +222,22 @@ export async function generatePlan(i: { meeting: MmMeeting; project?: MmProject;
         ...allowedNumbers(today, { strict: true }),
       ]);
       for (const it of j.items) {
-        const title = typeof it?.title === 'string' ? truncate(it.title.replace(/\s+/g, ' '), 120) : '';
+        // 执行事项、完成标准里的数字同执行建议：只认决议、会议材料里有的（模型给的完成时间也认），对不上的句子去掉
+        const dueRaw = typeof it?.due === 'string' ? it.due.trim().slice(0, 10) : '';
+        const dueOk = isDateStr(dueRaw) && dueRaw > today && daysBetween(today, dueRaw) <= 366;
+        const itemNums = dueOk ? new Set([...actionNums, ...allowedNumbers(dueRaw)]) : actionNums;
+        const title = typeof it?.title === 'string' ? guardNumbers(truncate(it.title.replace(/\s+/g, ' '), 120), itemNums).text : '';
         if (title.length < 2) continue;
         const dn = Number(it?.decision);
         const dec = Number.isInteger(dn) && dn >= 1 && dn <= decisions.length ? decisions[dn - 1]! : undefined;
         const deptRaw = it?.dept ?? it?.deptId ?? it?.department;
         let ids = resolveDepts(deptRaw, depts);
         // 模型编了个组织里没有的部门：这一项不要；没给部门才按决议里点到的部门补
-        if (!ids.length && (deptRaw === undefined || deptRaw === null || deptRaw === '') && dec) ids = deptsMentioned(dec.text, org);
+        if (!ids.length && (deptRaw === undefined || deptRaw === null || deptRaw === '') && dec) ids = deptsMentioned(dec.text, org, decisionSupport(dec, meeting, org));
         if (!ids.length) continue;
-        const standard = typeof it?.standard === 'string' && it.standard.trim() ? truncate(it.standard.trim(), 300) : defaultStandard(title);
-        let due = typeof it?.due === 'string' ? it.due.trim().slice(0, 10) : '';
-        if (!isDateStr(due) || due <= today || daysBetween(today, due) > 366) {
+        const standard = (typeof it?.standard === 'string' ? guardNumbers(truncate(it.standard.trim(), 300), itemNums).text : '') || defaultStandard(title);
+        let due = dueRaw;
+        if (!dueOk) {
           const t = dec?.text || title;
           due = dueFromText(t, today) || defaultDue(t, today);
         } else if (dec) {
@@ -276,9 +292,13 @@ export function normActions(v: unknown, allowed: Set<string>): string {
     .filter((l) => l.length >= 2);
   return steps.map((l, k) => `${k + 1}. ${l}`).join('\n');
 }
-/** 给模型看的一格：多行压成一行（「1. … / 2. …」），太长截断 */
-function actionsInline(a?: string): string {
-  return a?.trim() ? truncate(a.trim().replace(/\n+/g, ' / '), 240) : '""';
+/** 执行建议给模型看的一格最多多少字（整份清单的执行建议加起来不超过 ACTIONS_FULL_CAP 时给全文） */
+const ACTIONS_INLINE = 240;
+const ACTIONS_FULL_CAP = 12_000;
+/** 给模型看的一格：多行压成一行（「1. … / 2. …」）；full=false 时太长截断 */
+function actionsInline(a?: string, full = false): string {
+  const t = a?.trim() ? a.trim().replace(/\n+/g, ' / ') : '';
+  return t ? (full ? t : truncate(t, ACTIONS_INLINE)) : '""';
 }
 
 // ─── 一句话改方案（2026-12-05） ───────────────────────────────────────
@@ -335,7 +355,8 @@ export interface PlanReviseResult {
 
 // i18n-ignore：「（把）销售部（的任务）都下发给张晶晶」「所有任务都交给…」「市场部和销售部的任务统一由…负责」（和用户原话比对）
 const BULK_ASSIGN = /^(?:请|麻烦|帮我|帮忙)?\s*(?:把|将)?\s*(.+?)\s*(?:都|全部|全都|统一|一律)\s*(?:下发给|交给|派给|分给|由)\s*([^，,。；;！!？?\s]{1,24}?)\s*(?:来?\s*负责|吧)?\s*[。.!！]?$/;
-const ALL_SCOPE = /^(?:清单里|方案里|这里|上面)?\s*的?\s*(?:所有|全部|全|这些|每一?项|各项)?\s*的?\s*(?:任务|事项)?$/;
+// 「这些 / 上面的」指的是哪几项要看上文（助手看不到），不当成所有任务
+const ALL_SCOPE = /^(?:清单里|方案里|这里)?\s*的?\s*(?:所有|全部|全|每一?项|各项)?\s*的?\s*(?:任务|事项)?$/;
 /**
  * 整组改「下发给」：范围是所有任务，或者一个 / 几个部门（名字和通讯录里的部门一字不差）；认不准返回 null（交给模型）。
  * 返回逐项的 update（人名照原话，后面按通讯录认人、重名按任务所在部门认，认不出的列在「没照办」里）。
@@ -379,10 +400,21 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
   const deptName = (id: string): string => org.depts.find((d) => d.id === id)?.name || '';
   const active = org.people.filter((p) => !p.left);
   const personName = (id?: string): string => (id ? org.people.find((p) => p.id === id)?.name || '' : '');
-  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.start || '""'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'} | ${actionsInline(x.actions)} | ${(x.decisionId && i.decisionNo?.[x.decisionId]) || '-'}`);
+  // 执行建议给全文（只给前 240 字时改其中一步，后面几步就丢了）；整份太长才截断，截断了的那格下面不让改
+  const fullActions = i.items.reduce((n, x) => n + (x.actions?.length || 0), 0) <= ACTIONS_FULL_CAP;
+  const lines = i.items.map((x, k) => `${k + 1}. | ${deptName(x.deptId) || '-'} | ${x.title} | ${x.standard || '-'} | ${x.start || '""'} | ${x.due || '-'} | ${personName(x.assigneeId) || '""'} | ${actionsInline(x.actions, fullActions)} | ${(x.decisionId && i.decisionNo?.[x.decisionId]) || '-'}`);
   const history = (i.history || []).slice(-6).map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${String(h.text || '').slice(0, 300)}`).join('\n');
   // 2.14.0「销售部的任务都下发给张晶晶」「所有任务都交给…」：整组改下发给谁不经过模型（模型逐项列 update 时会漏项）；认不准的照常交给模型
   const fast = bulkAssignOps(instruction, i.items, org);
+  // 整组下发给一个重名的人：按各项所在部门认会分给不同的人 / 有的认不出 —— 先问是哪一位，不拆开
+  if (fast) {
+    const cands = active.filter((p) => p.name === fast[0]!.assignee);
+    const picks = new Set(fast.map((o) => { const c = cands.filter((p) => p.deptId === i.items[o.no - 1]!.deptId); return c.length === 1 ? c[0]!.id : ''; }));
+    if (cands.length > 1 && (picks.size !== 1 || picks.has(''))) {
+      const list = cands.map((p) => i18nT('{p0}（{p1}）', { p0: p.name, p1: deptName(p.deptId) || '-' })).join(i18nT('、'));
+      return { ...fail(''), ok: true, ask: i18nT('通讯录里有 {n} 位「{p0}」：{p1}。要下发给哪一位？可以说「{p0}@部门」', { n: cands.length, p0: fast[0]!.assignee, p1: list }) };
+    }
+  }
   let raw: string | null = fast ? JSON.stringify({ ops: fast, reply: '' }) : null;
   if (!fast) {
     try {
@@ -488,7 +520,10 @@ export async function revisePlan(i: PlanReviseInput): Promise<PlanReviseResult> 
     if (typeof op?.standard === 'string') item.standard = truncate(op.standard.trim(), 2000);
 
     // 执行建议（2.14.0 叫行动计划）：'' = 清掉；数字只认这句话、会议材料、清单里有的
-    if (typeof op?.actions === 'string' || Array.isArray(op?.actions)) {
+    if ((typeof op?.actions === 'string' || Array.isArray(op?.actions)) && !isNew && actionsInline(item.actions, fullActions) !== actionsInline(item.actions, true)) {
+      // 这格没给模型看全：照它写的改会丢掉没看到的那几步
+      skipped.push(i18nT('{p0}：执行建议太长，这次没法让 AI 看全，没改；请在任务清单里直接改', { p0: label }));
+    } else if (typeof op?.actions === 'string' || Array.isArray(op?.actions)) {
       const a = normActions(op.actions, new Set([...reviseNums, ...allowedNumbers(`${item.title} ${item.standard} ${item.start || ''} ${item.due}`)]));
       if (a) item.actions = a;
       else if (typeof op.actions === 'string' && !op.actions.trim()) delete item.actions;

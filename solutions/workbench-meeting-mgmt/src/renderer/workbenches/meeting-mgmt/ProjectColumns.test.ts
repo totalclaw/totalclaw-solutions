@@ -132,7 +132,8 @@ describe('我的项目：项目 / 会议 / 进展 三栏', () => {
     await w.find('[data-test="mm-prog-ttoggle-t1"]').trigger('click');
     expect(w.find('[data-test="mm-prog-ttoggle-t1"]').attributes('aria-expanded')).toBe('true');
     const det = w.find('[data-test="mm-prog-tdet-t1"]');
-    expect(stepStates(det.find('[data-test="mm-prog-tsteps-t1"]'))).toEqual(['done', 'done', 'bad', 'todo']);
+    // 待接收 / 未开始 / 进行中 / 验收中（2.16.0）/ 已完成
+    expect(stepStates(det.find('[data-test="mm-prog-tsteps-t1"]'))).toEqual(['done', 'done', 'bad', 'todo', 'todo']);
     expect(det.text()).toContain('周婷（我）');
     expect(det.text()).toContain('采购部');
     expect(det.text()).toContain('逾期 3 天');
@@ -141,7 +142,7 @@ describe('我的项目：项目 / 会议 / 进展 三栏', () => {
     await w.find('[data-test="mm-prog-ttoggle-t1"]').trigger('click');
     expect(w.find('[data-test="mm-prog-tdet-t1"]').exists()).toBe(false);
     await w.find('[data-test="mm-prog-ttoggle-t2"]').trigger('click');
-    expect(stepStates(w.find('[data-test="mm-prog-tsteps-t2"]'))).toEqual(['done', 'done', 'done', 'done']);
+    expect(stepStates(w.find('[data-test="mm-prog-tsteps-t2"]'))).toEqual(['done', 'done', 'done', 'done', 'done']);
     expect(w.find('[data-test="mm-prog-tdet-t2"]').text()).toContain('完成时间');
   });
 

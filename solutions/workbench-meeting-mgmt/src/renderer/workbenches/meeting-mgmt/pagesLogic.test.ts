@@ -335,3 +335,19 @@ describe('日期输入（2.1.1）：按年-月-日解析', () => {
     expect(taskStartYmd({})).toBe('');
   });
 });
+
+describe('任务动态：rules.ts 记下的每种事件都有中文说明（2.16.0：不再显示 progress_submitted 这种原名）', () => {
+  it('电脑端 eventText 和手机页 taskEvent 都认得', async () => {
+    const { MM_MOBILE_TEXT } = await import('../../../main/services/meetingMgmt/mobile/text');
+    const src: string = (await import('../../../main/services/meetingMgmt/rules.ts?raw')).default;
+    const actions = new Set<string>();
+    for (const m of src.matchAll(/\blog\(\s*\w+\s*,\s*[^,]+,\s*([^,]+?)\s*,\s*now\b/g)) {
+      for (const s of m[1]!.matchAll(/(?<!===\s*)'([a-z_]+)'/g)) actions.add(s[1]!);
+    }
+    expect([...actions]).toEqual(expect.arrayContaining(['complete_submitted', 'complete_accepted', 'complete_rejected', 'progress_submitted']));
+    for (const a of actions) {
+      expect(eventText({ action: a }), a).not.toBe(a);
+      expect((MM_MOBILE_TEXT.taskEvent as Record<string, string>)[a], a).toBeTruthy();
+    }
+  });
+});

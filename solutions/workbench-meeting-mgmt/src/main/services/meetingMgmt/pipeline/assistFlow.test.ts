@@ -3,7 +3,7 @@
  * 用户 2026-12-17：「助手里生成任务不给生，但是点击页面上的按钮却能生成任务，这俩表现要一致」「加上操作页面的能力，我还需要你理解流程」。
  */
 import { describe, expect, it } from 'vitest';
-import { asksFlow, flowNotNowText, flowReplyText, flowStep, flowStepSaid, pageOpSaid, pageOpsFrom, type FlowFacts } from './assistFlow';
+import { asksFlow, flowNotNowText, flowReplyText, flowStep, flowStepHeld, flowStepSaid, pageOpSaid, pageOpsFrom, type FlowFacts } from './assistFlow';
 import { routeAssist } from './assistChat';
 import type { MmAssistTool } from '../../../../shared/meetingMgmt/types';
 
@@ -73,6 +73,15 @@ describe('页面上的按钮', () => {
     expect(pageOpSaid('不需要生成任务', ops)?.ref).toBe('B2');
     expect(pageOpSaid('这场不用生成任务了', ops)?.ref).toBe('B2');
     expect(pageOpSaid('会上定了哪些事', ops)).toBeNull();
+  });
+  it('叫先别点的不点（「先别生成任务」「暂时别生成任务」「生成任务之前先等等」），流程上认得出是「先不做」', () => {
+    for (const m of ['先别生成任务', '暂时别生成任务', '生成任务之前先等等']) {
+      expect(pageOpSaid(m, ops), m).toBeNull();
+      expect(flowStepHeld(m), m).toBe(true);
+    }
+    expect(pageOpSaid('生成任务', ops)?.ref).toBe('B1');
+    expect(flowStepHeld('生成任务')).toBe(false);
+    expect(flowStepHeld('不需要生成任务')).toBe(false);
   });
   it('界面带来的按钮先清洗：没 id / 没名字的丢掉、同 id 只留一个、最多 12 个', () => {
     const r = pageOpsFrom([

@@ -106,6 +106,8 @@ export function confirmStartAt(m: MmMeeting, personId: string): number {
 }
 
 /** 按截止日的紧急程度：逾期 → 紧急；今天到期 → 今天；其余本周 */
+/** 过了截止日（不管状态）：待接收 / 异议中的任务 isTaskOverdue 不算逾期，但待办要按最急排 */
+const pastDue = (t: MmTask, now: number): boolean => isYmd(t.due) && ymd(now) > t.due;
 function dueUrgency(t: MmTask, now: number): MmTodo['urgency'] {
   if (isTaskOverdue(t, now)) return 'urgent';
   return t.due === ymd(now) ? 'today' : 'week';
@@ -131,8 +133,11 @@ export function needsProgressUpdate(t: MmTask, settings: MmSettings, now: number
   return now - lastProgressAt(t) >= Math.max(1, settings.trackCycleDays) * DAY_MS;
 }
 
+/** 还要主持人推进的会议（派发了 / 无需生成任务的已经走完） */
+export const hostChangeable = (m: Pick<MmMeeting, 'status'>): boolean => m.status !== 'dispatched' && m.status !== 'ended';
+
 /** 当前身份的全部待办（归档项目里的不算），按紧急程度、再按时间先后排 */
-export function computeTodos(s: TodoInput, personId: string | null, now: number): MmTodo[] {
+export function computeTodos(s: TodoInput, personId: string | null, now: number, opts: { admin?: boolean } = {}): MmTodo[] {
   if (!personId) return [];
   const todos: MmTodo[] = [];
   const projectOf = (id: string): MmProject | undefined => s.projects.find((p) => p.id === id);
@@ -146,6 +151,13 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
     if (meetingFrozen(m, s.projects)) continue;
     const base = { at: m.time, group: 'meeting' as const };
     const isHost = m.hostId === personId;
+    // 主持人离职了：会议后面的步骤没人能做，提醒能换主持人的人（同 service.canChangeHost）
+    if (hostChangeable(m) && !activePerson(s.org, m.hostId)
+      && (opts.admin || m.createdBy === personId || meetingProjectIds(m).some((id) => projectOf(id)?.ownerId === personId))) {
+      todos.push({ ...base, id: `change_host:${m.id}`, type: 'change_host', title: m.title,
+        subtitle: i18nT('{p0} · 主持人{p1}已离职，会议没人推进，请更换主持人', { p0: mname(m), p1: personName(s.org, m.hostId) }),
+        urgency: 'today', link: { kind: 'meeting', id: m.id } });
+    }
     // 会议开过了还没上传：只有主持人能上传，创建人不是主持人时没人知道该谁动手（还没到时间的会议不催）
     if (isHost && m.status === 'pending_upload' && m.time <= now) {
       todos.push({ ...base, id: `upload_files:${m.id}`, type: 'upload_files', title: m.title,
@@ -227,7 +239,7 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
       const pp = t.pendingProgress;
       todos.push({ id: `review_progress:${t.id}`, type: 'review_progress', title: t.title,
         subtitle: pp.kind === 'complete'
-          ? i18nT('{p0} · {p1}申请标记完成', { p0: project.name, p1: personName(s.org, pp.by) })
+          ? i18nT('{p0} · {p1}已标记完成，等你验收', { p0: project.name, p1: personName(s.org, pp.by) })
           : i18nT('{p0} · {p1}提交了进展：{n}%', { p0: project.name, p1: personName(s.org, pp.by), n: pp.percent }),
         urgency: isTaskOverdue(t, now) ? 'urgent' : 'today', hint: waitedHint(pp.at, now), link, at: pp.at, group: 'task' });
     }
@@ -236,7 +248,7 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
       const since = [...t.events].reverse().find((e) => e.action === 'review_adopt')?.at || t.createdAt;
       todos.push({ id: `accept_task:${t.id}`, type: 'accept_task', title: t.title,
         subtitle: i18nT('{p0} · 截止 {p1}', { p0: project.name, p1: t.due }),
-        urgency: t.due <= ymd(now) ? 'today' : 'week', hint: waitedHint(since, now), link, at: since, group: 'task' });
+        urgency: pastDue(t, now) ? 'urgent' : t.due === ymd(now) ? 'today' : 'week', hint: waitedHint(since, now), link, at: since, group: 'task' });
     }
     if (t.assigneeId === personId && needsProgressUpdate(t, s.settings, now)) {
       const overdue = isTaskOverdue(t, now);
@@ -254,7 +266,9 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
           ? i18nT('{p0} · 异议处理中，等 {p1} 裁决 · 截止 {p2}', { p0: project.name, p1: personName(s.org, project.ownerId), p2: t.due })
           : '';
       todos.push({ id: `do_task:${t.id}`, type: 'do_task', title: t.title,
-        subtitle: waiting || i18nT('{p0} · 截止 {p1} · 当前进度 {n}%', { p0: project.name, p1: t.due, n: t.percent }),
+        subtitle: waiting || (t.status === 'accepting'
+          ? i18nT('{p0} · 已标记完成，等 {p1} 验收', { p0: project.name, p1: ownerNames(s.org, pendingReviewers(t, s.org)) })
+          : i18nT('{p0} · 截止 {p1} · 当前进度 {n}%', { p0: project.name, p1: t.due, n: t.percent })),
         urgency: 'week', hint: o ? waitedHint(o.review?.at || o.raisedAt, now) : dueHint(t.due, now), link,
         at: o ? o.review?.at || o.raisedAt : isYmd(t.due) ? ymdStart(t.due) : t.createdAt, group: 'task' });
     }
@@ -269,7 +283,7 @@ export function computeTodos(s: TodoInput, personId: string | null, now: number)
     if (o.stage === 'dept_reply' && t.assigneeId === personId) {
       todos.push({ id: `dept_reply:${t.id}`, type: 'dept_reply', title: t.title,
         subtitle: i18nT('{p0}驳回了你的异议，请选择接受驳回或提交裁决', { p0: personName(s.org, o.review?.by || t.ownerId) }),
-        urgency: isTaskOverdue(t, now) ? 'urgent' : 'week', hint: waitedHint(o.review?.at || o.raisedAt, now), link, at: o.review?.at || o.raisedAt, group: 'task' });
+        urgency: pastDue(t, now) ? 'urgent' : 'week', hint: waitedHint(o.review?.at || o.raisedAt, now), link, at: o.review?.at || o.raisedAt, group: 'task' });
     }
     if (o.stage === 'arbitration' && project.ownerId === personId) {
       const since = [...t.events].reverse().find((e) => e.action === 'escalated')?.at || o.review?.at || o.raisedAt;
@@ -383,14 +397,14 @@ export function computeFollowups(s: TodoInput, personId: string | null, now: num
         subtitle: adjustedAt
           ? i18nT('{p0} · 调整后的任务等 {p1} 重新接收 · 截止 {p2}', { p0: project.name, p1: who, p2: t.due })
           : i18nT('{p0} · 等 {p1} 接收 · 截止 {p2}', { p0: project.name, p1: who, p2: t.due }),
-        targets: target, urgency: overdue ? 'urgent' : t.due === ymd(now) ? 'today' : 'week', hint: waitedHint(since, now), since, link });
+        targets: target, urgency: pastDue(t, now) ? 'urgent' : t.due === ymd(now) ? 'today' : 'week', hint: waitedHint(since, now), since, link });
       continue;
     }
     if (o?.stage === 'dept_reply') {
       const since = o.review?.at || o.raisedAt;
       out.push({ id: `dept_reply:${t.id}`, type: 'dept_reply', title: t.title,
         subtitle: i18nT('{p0} · 异议已驳回，等 {p1} 接受驳回或提交裁决', { p0: project.name, p1: who }),
-        targets: target, urgency: overdue ? 'urgent' : 'week', hint: waitedHint(since, now), since, link });
+        targets: target, urgency: pastDue(t, now) ? 'urgent' : 'week', hint: waitedHint(since, now), since, link });
       continue;
     }
     if (o || (t.status !== 'not_started' && t.status !== 'in_progress')) continue;
@@ -557,7 +571,7 @@ export function todoBadges(todos: MmTodo[]): { home: number; meetings: number; t
   };
 }
 
-const ACTIVE_FOR_ME = (t: MmTask): boolean => t.status === 'to_accept' || t.status === 'not_started' || t.status === 'in_progress';
+const ACTIVE_FOR_ME = (t: MmTask): boolean => t.status === 'to_accept' || t.status === 'not_started' || t.status === 'in_progress' || t.status === 'accepting';
 
 /** 我接收的任务里：本周截止（未逾期）/ 已逾期 */
 export function myTaskReminders(s: Pick<TodoInput, 'org' | 'projects' | 'meetings' | 'tasks'>, personId: string | null, now: number): { dueThisWeek: MmTaskView[]; overdue: MmTaskView[] } {

@@ -2,11 +2,11 @@
   <section class="mm-up" data-test="mm-upload-panel">
     <!-- 待上传 -->
     <template v-if="m.status === 'pending_upload'">
-      <div v-if="detail.my.isHost" class="mm-up__zone">
+      <div v-if="detail.my.isHost && editable" class="mm-up__zone">
         <i class="ri-upload-cloud-2-line mm-up__icon" aria-hidden="true"></i>
         <strong>{{ $t('上传会议录音、录屏或文字记录') }}</strong>
         <p>{{ $t('优先上传录音或录屏：系统按停顿切段转写，再和本场参会人的声纹比对，自动认出谁在说话。只有文字记录时，没有发言人标注的段落要你手动分配。') }}</p>
-        <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-pick-files" @click="pick">
+        <button type="button" class="ss-btn primary" :disabled="locked" data-test="mm-pick-files" @click="pick">
           <i :class="busy ? 'ri-loader-4-line spin' : 'ri-folder-open-line'"></i>{{ busy ? $t('正在拷入文件…') : $t('选择文件') }}
         </button>
         <ul class="mm-up__formats">
@@ -16,7 +16,7 @@
         </ul>
         <small class="ss-muted">{{ $t('扩展名不认识的文件会先探测，有音轨就当录音处理；可以一次选多个文件。') }}</small>
       </div>
-      <p v-else class="ss-note"><i class="ri-time-line"></i>{{ $t('等待主持人 {name} 上传会议文件', { name: hostName }) }}</p>
+      <p v-else-if="editable" class="ss-note"><i class="ri-time-line"></i>{{ $t('等待主持人 {name} 上传会议文件', { name: hostName }) }}</p>
     </template>
 
     <!-- 处理中 -->
@@ -25,7 +25,7 @@
         <p class="mm-up__line">
           <b><i class="ri-time-line"></i> {{ $t('排队中：前面还有 {n} 场会议在处理', { n: Math.max(1, detail.queue?.ahead || 0) }) }}</b>
           <span class="mm-grow"></span>
-          <button v-if="canCancel" type="button" class="ss-btn sm" :disabled="busy" data-test="mm-process-cancel" @click="cancel"><i class="ri-close-circle-line"></i>{{ $t('取消处理') }}</button>
+          <button v-if="canCancel" type="button" class="ss-btn sm" :disabled="locked" data-test="mm-process-cancel" @click="cancel"><i class="ri-close-circle-line"></i>{{ $t('取消处理') }}</button>
         </p>
         <small class="ss-muted">{{ $t('为了不把电脑拖慢，同一时间只处理一场会议；前面的处理完会自动开始这一场，不用守着。') }}</small>
       </div>
@@ -41,7 +41,7 @@
           <span v-if="proc.text" class="ss-muted">{{ proc.text }}</span>
           <span class="mm-grow"></span>
           <span v-if="startedAt" class="ss-muted">{{ $t('已用时 {t}', { t: fmtElapsed(now - startedAt) }) }}</span>
-          <button v-if="canCancel" type="button" class="ss-btn sm" :disabled="busy" data-test="mm-process-cancel" @click="cancel"><i class="ri-close-circle-line"></i>{{ $t('取消处理') }}</button>
+          <button v-if="canCancel" type="button" class="ss-btn sm" :disabled="locked" data-test="mm-process-cancel" @click="cancel"><i class="ri-close-circle-line"></i>{{ $t('取消处理') }}</button>
         </p>
         <p v-if="stalled" class="ss-note warn" data-test="mm-process-stalled">
           <i class="ri-hourglass-line"></i>
@@ -61,12 +61,12 @@
         <span v-else>{{ $t('处理失败（{stage}）：{error}', { stage: STAGE_LABEL[m.process?.stage || 'extract'], error: errorText(m.process?.error, $t('未知原因')) }) }}</span>
       </p>
       <div class="ss-actions">
-        <button v-if="detail.my.isHost" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-retry" @click="retry">
+        <button v-if="detail.my.isHost && editable" type="button" class="ss-btn primary" :disabled="locked" data-test="mm-retry" @click="retry">
           <i :class="busy ? 'ri-loader-4-line spin' : 'ri-restart-line'"></i>{{ $t('重试') }}
         </button>
-        <button v-if="detail.my.isHost" type="button" class="ss-btn" :disabled="busy" @click="pick"><i class="ri-folder-open-line"></i>{{ $t('换文件重新上传') }}</button>
+        <button v-if="detail.my.isHost && editable" type="button" class="ss-btn" :disabled="locked" data-test="mm-repick-files" @click="pick"><i class="ri-folder-open-line"></i>{{ $t('换文件重新上传') }}</button>
         <button type="button" class="ss-btn ghost" data-mm-log-trigger @click="emit('log')"><i class="ri-file-list-3-line"></i>{{ $t('查看处理日志') }}</button>
-        <span v-if="!detail.my.isHost" class="ss-muted">{{ $t('等待主持人 {name} 重试', { name: hostName }) }}</span>
+        <span v-if="!detail.my.isHost && editable" class="ss-muted">{{ $t('等待主持人 {name} 重试', { name: hostName }) }}</span>
       </div>
     </template>
     <p v-if="error" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ error }}</p>
@@ -75,7 +75,7 @@
 
 <script setup lang="ts">
 /** 会议详情 · 上传区（待上传）、处理进度（处理中，进度来自 process 事件）、失败重试。 */
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import type { MmProcessStage } from '../../../shared/meetingMgmt/types';
 import { useNotificationStore } from '../../stores/notification';
 import { t as i18nT } from '../../i18n';
@@ -90,13 +90,23 @@ const props = defineProps<{
   now: number;
   /** 「继续等待」后从这个时刻重新计 */
   waitFrom: number;
+  /** 详情页正在处理别的按钮（底部操作条的「重试」「上传」…）：这里的按钮一起等着 */
+  lock?: boolean;
 }>();
-const emit = defineEmits<{ (e: 'changed'): void; (e: 'log'): void; (e: 'wait'): void }>();
+/** busy：这里的动作开始 / 结束告诉详情页（共用一个忙碌状态，底部操作条的同一个动作不会再发一次） */
+const emit = defineEmits<{ (e: 'changed'): void; (e: 'log'): void; (e: 'wait'): void; (e: 'busy', key: 'pick' | 'retry' | 'cancel' | ''): void }>();
 
 const notif = useNotificationStore();
 const busy = ref(false);
 const error = ref('');
+const locked = computed(() => busy.value || !!props.lock);
+function begin(key: 'pick' | 'retry' | 'cancel'): void { busy.value = true; error.value = ''; emit('busy', key); }
+function end(): void { busy.value = false; emit('busy', ''); }
+// 动作还没回来就被卸载（切了环节）：卸载后发不出事件，先把详情页的忙碌状态放掉
+onBeforeUnmount(() => { if (busy.value) emit('busy', ''); });
 const m = computed(() => props.detail.meeting);
+/** 项目结项中 / 已归档时会议只读：和详情页一样不给上传、重试 */
+const editable = computed(() => props.detail.projectStatus === 'active');
 const hostName = computed(() => props.detail.names[m.value.hostId]?.name || '');
 
 const proc = computed(() => {
@@ -122,10 +132,9 @@ const canCancel = computed(() => !!props.detail.my.isHost && !!props.detail.can?
 
 /** 取消处理：重新转写的保留原结果；第一次处理的变成「处理失败（已取消）」，可重试或换文件 */
 async function cancel(): Promise<void> {
-  if (busy.value) return;
+  if (locked.value) return;
   if (!(await mmConfirm(i18nT('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。')))) return;
-  busy.value = true;
-  error.value = '';
+  begin('cancel');
   try {
     await mm('meeting.process.cancel', { id: m.value.id });
     notif.success(i18nT('已取消处理'));
@@ -133,14 +142,13 @@ async function cancel(): Promise<void> {
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
-    busy.value = false;
+    end();
   }
 }
 
 async function pick(): Promise<void> {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = '';
+  if (locked.value) return;
+  begin('pick');
   try {
     const r = await mm<unknown>('meeting.pickFiles', { id: m.value.id });
     if (r) notif.success(i18nT('文件已上传，开始处理'));
@@ -148,20 +156,19 @@ async function pick(): Promise<void> {
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
-    busy.value = false;
+    end();
   }
 }
 async function retry(): Promise<void> {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = '';
+  if (locked.value) return;
+  begin('retry');
   try {
     await mm('meeting.retry', { id: m.value.id });
     emit('changed');
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
-    busy.value = false;
+    end();
   }
 }
 </script>

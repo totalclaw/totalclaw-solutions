@@ -212,6 +212,66 @@ describe('按名字办事', () => {
     expect($(asst, 'mm-assistant-state').text()).toBe('进度 60% 已提交，等审批');
   });
 
+  it('标记完成（2.16.0）：附件和链接至少一项；交了进验收中，等任务负责人验收；进度填 100% 也按标记完成', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({
+      'assist.chat': () => ({ kind: 'action', action: { type: 'update_progress', taskId: 't1', taskTitle: '整理报表', kind: 'progress', canComplete: true, current: 40, percent: 80, note: '做完了', needsReview: true, link: '', acceptorNames: ['刘洋'], hints: [] } }),
+      'task.complete': () => ({ id: 't1', status: 'accepting', pendingProgress: { kind: 'complete' } }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '整理报表做完了');
+    // 进度拉条 + 数字框（不是原生的数字输入），附件和链接框一直在
+    expect($(asst, 'mm-asst-progress-range').exists()).toBe(true);
+    expect($(asst, 'mm-attach-links').exists()).toBe(true);
+    await $(asst, 'mm-asst-progress-percent').setValue('100');
+    expect($(asst, 'mm-asst-progress-accept').text()).toContain('由任务负责人 刘洋 验收');
+    expect(runBtn(asst).attributes('disabled')).toBeDefined();
+    expect($(asst, 'mm-assistant-action-need').text()).toContain('附件和链接至少填写一项');
+    await $(asst, 'mm-attach-links').setValue('不是链接');
+    expect(runBtn(asst).attributes('disabled')).toBeDefined();
+    await $(asst, 'mm-attach-links').setValue('https://pan.example.com/s/abc');
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    expect(h.sent('task.complete')).toEqual([{ id: 't1', note: '做完了', links: ['https://pan.example.com/s/abc'] }]);
+    expect(h.sent('task.progress')).toEqual([]);
+    expect($(asst, 'mm-assistant-state').text()).toBe('已标记完成，等任务负责人验收');
+  });
+
+  it('附件（2.16.0）：选的文件随这一问发给后台、显示在我的话下面；进度卡默认带上，提交时一起交；可以在卡上删', async () => {
+    bootAs('u1', '李娜');
+    const xlsx = { path: '/Users/x/成果.xlsx', name: '成果.xlsx', size: 2048, image: false };
+    const png = { path: '/Users/x/签字.png', name: '签字.png', size: 4096, image: true };
+    const big = { path: '/Users/x/录像.mp4', name: '录像.mp4', size: 60 * 1024 * 1024, image: false };
+    const h = setup({
+      'task.pickAttachments': () => [xlsx, png, big],
+      'assist.chat': () => ({ kind: 'action', action: { type: 'update_progress', taskId: 't1', taskTitle: '整理报表', kind: 'complete', canComplete: true, current: 40, percent: 100, note: '做完了', needsReview: false, hints: [] } }),
+      'task.complete': () => ({ id: 't1', status: 'done' }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await $(asst, 'mm-assistant-attach').trigger('click');
+    await flushPromises();
+    expect($(asst, 'mm-assistant-files').text()).toContain('成果.xlsx');
+    expect($(asst, 'mm-assistant-files').text()).toContain('签字.png');
+    expect($(asst, 'mm-assistant-files').text()).not.toContain('录像.mp4');
+    expect($(asst, 'mm-assistant-file-note').text()).toContain('超过 50MB 的没加上：录像.mp4');
+    await say(asst, '整理报表完成了，成果在附件里');
+    expect(h.sent('assist.chat').at(-1).files).toEqual([{ path: xlsx.path, name: '成果.xlsx' }, { path: png.path, name: '签字.png' }]);
+    expect(asst.find('[data-test="mm-assistant-files"]').exists()).toBe(false); // 发出去就清掉
+    expect($(asst, 'mm-assistant-q-0').text()).toContain('成果.xlsx');
+    // 卡片上默认带着这两个附件；删掉图片再交
+    const card = $(asst, 'mm-asst-obj-update_progress');
+    expect(card.find('[data-test="mm-attach-input"]').text()).toContain('成果.xlsx');
+    expect(runBtn(asst).attributes('disabled')).toBeUndefined();
+    const idx = card.findAll('[data-test="mm-attach-input"] li').findIndex((li) => li.text().includes('签字.png'));
+    await card.find(`[data-test="mm-attach-remove-${idx}"]`).trigger('click');
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    expect(h.sent('task.complete')).toEqual([{ id: 't1', note: '做完了', files: [xlsx.path] }]);
+    // 下一问还带着这段对话里发过的附件
+    await say(asst, '再看一下这个表');
+    expect(h.sent('assist.chat').at(-1).files).toEqual([{ path: xlsx.path, name: '成果.xlsx' }, { path: png.path, name: '签字.png' }]);
+  });
+
   it('申请变更：原因必填；按卡片提交异议', async () => {
     bootAs('u1', '李娜');
     const h = setup({

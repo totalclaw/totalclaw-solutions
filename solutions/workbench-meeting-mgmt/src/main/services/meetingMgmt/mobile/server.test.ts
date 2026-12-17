@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, basename, dirname } from 'node:path';
-import { MM_CLIENT_COMMON_JS, MM_TOKEN_KEY_JS } from './clientCommon';
+import { MM_CLIENT_COMMON_JS, MM_TOKEN_STORE_JS } from './clientCommon';
 
 vi.mock('../../../util/quitRegistry', () => ({ onAppWillQuit: () => {} }));
 
@@ -118,24 +118,43 @@ describe('页面路由与令牌', () => {
     const g = await fetch(`${base}/g`);
     expect(g.status).toBe(200);
     const html = await g.text();
-    expect(html).toContain(`localStorage.getItem(${MM_TOKEN_KEY_JS})`);
+    expect(html).toContain(MM_TOKEN_STORE_JS);
+    expect(html).toContain('var t=MM_TK.get()');
     expect(html).toContain("location.replace(p+'?t='+encodeURIComponent(t)+location.hash)");
     expect(html).toContain('这是发在群里的链接，需要先认出你是谁。');
+    expect(html).toContain('外网地址打开的群链接认不出你是谁。');
     expect((await fetch(`${base}/g?p=v`)).status).toBe(200);
     const bad = await fetch(`${base}/m?t=bad`);
-    expect(await bad.text()).toContain(`localStorage.removeItem(${MM_TOKEN_KEY_JS})`);
+    expect(await bad.text()).toContain('MM_TK.drop(t)');
+    // 没带令牌：没有令牌可忘，失效页不动本机记着的（审查：原来照样清）
+    const none = await fetch(`${base}/m`);
+    expect(none.status).toBe(401);
+    expect(await none.text()).not.toContain('MM_TK');
   });
 
-  it('2.15.1：记令牌的键按地址分开（泰途转发地址都在 mm.taituai.com 下，几台电脑不能共用一个键）；局域网根路径还是原来的 mm.token', () => {
-    const key = (pathname: string): string => new Function('location', `return ${MM_TOKEN_KEY_JS}`)({ pathname });
-    expect(key('/g')).toBe('mm.token');
-    expect(key('/m')).toBe('mm.token');
-    expect(key('/')).toBe('mm.token');
-    expect(key('/7tui0e18aakk63qe/g')).toBe('mm.token/7tui0e18aakk63qe/');
-    expect(key('/7tui0e18aakk63qe/m')).toBe(key('/7tui0e18aakk63qe/v'));
-    expect(key('/7tui0e18aakk63qe/m')).not.toBe(key('/k3m9x2q7w1z8p4r6/m'));
-    // 手机页本身写入用的是同一个键
-    expect(MM_CLIENT_COMMON_JS).toContain(`var TOKEN_KEY = ${MM_TOKEN_KEY_JS};`);
+  it('审查：只在根路径（局域网 / 本机自己的地址）记令牌；泰途转发地址（各公司共用 mm.taituai.com）一律不记，并清掉以前记下的', () => {
+    const ls = (init: Record<string, string>) => {
+      const m = new Map(Object.entries(init));
+      return { m, get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, String(v)); }, removeItem: (k: string) => { m.delete(k); } };
+    };
+    const tk = (pathname: string, store: ReturnType<typeof ls>) => new Function('location', 'localStorage', `${MM_TOKEN_STORE_JS}return MM_TK;`)({ pathname }, store);
+    const lan = ls({});
+    const a = tk('/m', lan);
+    a.set('A');
+    expect(lan.m.get('mm.token')).toBe('A');
+    expect(tk('/g', lan).get()).toBe('A');
+    a.drop('B');
+    expect(lan.m.get('mm.token')).toBe('A');
+    a.drop('A');
+    expect(lan.m.has('mm.token')).toBe(false);
+    const pub = ls({ 'mm.token': 'old', 'mm.token/7tui0e18aakk63qe/': 'x', 'mm.token/k3m9x2q7w1z8p4r6/': 'y', other: 'keep' });
+    const b = tk('/7tui0e18aakk63qe/m', pub);
+    expect([...pub.m.keys()]).toEqual(['other']);
+    b.set('C');
+    expect(b.get()).toBe('');
+    expect([...pub.m.keys()]).toEqual(['other']);
+    // 手机页本身用的是同一段
+    expect(MM_CLIENT_COMMON_JS).toContain(MM_TOKEN_STORE_JS);
   });
 
   it('/ 直接给手机页（令牌由页面自己带上去校验）；ETag 命中回 304', async () => {

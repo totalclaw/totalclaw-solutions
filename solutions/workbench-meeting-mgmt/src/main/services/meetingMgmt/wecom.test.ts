@@ -507,6 +507,17 @@ describe('企业可信 IP：直连被拒时改从转发服务器出去', () => {
     expect(c.route()).toBe('relay');
   });
 
+  it('直连被拒（60020）、改走转发发卡片时通道中途断了：仍报「可能已经发出」并标出来，不并进 60020 长句叫人重试', async () => {
+    const d = stub({ ...baseRoutes(), 'message/send': untrusted(LOCAL_IP) });
+    const r = relayStub(baseRoutes());
+    r.state.down = { phase: 'transfer', message: '连接中断' };
+    const res = await new WecomClient(cfg, d.fetch, { relay: r.relay }).sendCard(['lin'], { title: 't', description: 'd', url: 'https://x.example/m' });
+    expect(res).toMatchObject({ ok: false, maybeSent: true, errcode: -2 });
+    expect(res.error).toContain('可能已经发出');
+    expect(res.error).not.toContain('60020');
+    expect(r.count('message/send')).toBe(1);
+  });
+
   it('走转发读接口时通道中途断了：读接口重发没有副作用，改走直连', async () => {
     const d = stub({ ...baseRoutes(), 'agent/get': untrusted(LOCAL_IP) });
     const r = relayStub(baseRoutes());

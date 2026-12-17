@@ -69,6 +69,22 @@ describe('organizeMinutes：模型可用', () => {
     //（「三百」的 3 算：单位前的系数允许写成「3 百」，和「25 万」「2 千」同一条规则）
     for (const n of ['1', '400', '9', '5', '2']) expect(allowed.has(n), n).toBe(false);
   });
+
+  it('会议记录里找不到出处的决议不要；议题标题里原文没有的数字同摘要一样去掉', async () => {
+    const llm = async () => JSON.stringify({
+      topics: [{ title: '上线计划', segments: [1, 2, 3] }, { title: '预算 50 万', segments: [4, 5] }],
+      decisions: [
+        { text: '研发部负责 11 月 30 日上线发布', segments: [3] },
+        { text: '张伟牵头对接外部供应商采购服务器' }, // 没给段号、字面也对不上任何一段：编的
+      ],
+      summary: ['确定 11 月 30 日上线。'],
+    });
+    const r = await organizeMinutes({ segments: segs, speakerNames: names, attendeeNames: [], llm });
+    expect(r.decisions.map(d => d.text)).toEqual(['研发部负责 11 月 30 日上线发布']);
+    expect(r.decisions.every(d => d.segmentIds.length > 0)).toBe(true);
+    expect(r.topics.map(t => t.title)).toEqual(['上线计划']);
+    expect(r.topics[0]!.segmentIds).toEqual(['seg_1', 'seg_2', 'seg_3', 'seg_4', 'seg_5']);
+  });
 });
 
 describe('organizeMinutes：文字记录超长', () => {

@@ -24,17 +24,26 @@
     <template v-else-if="action.type === 'update_progress'">
       <div v-if="editable" class="mm-aoc__seg" role="radiogroup">
         <button type="button" role="radio" :aria-checked="form.kind !== 'complete'" :class="{ on: form.kind !== 'complete' }" :disabled="busy" data-test="mm-asst-progress-kind-progress" @click="form.kind = 'progress'">{{ $t('更新进度') }}</button>
-        <button type="button" role="radio" :aria-checked="form.kind === 'complete'" :class="{ on: form.kind === 'complete' }" :disabled="busy || !action.canComplete" :title="action.canComplete ? '' : $t('任务还没开始，要先提交一次进度，之后才能标记完成')" data-test="mm-asst-progress-kind-complete" @click="form.kind = 'complete'">{{ $t('标记完成') }}</button>
+        <button type="button" role="radio" :aria-checked="form.kind === 'complete'" :class="{ on: form.kind === 'complete' }" :disabled="busy || !action.canComplete" :title="action.canComplete ? '' : $t('现在不能标记完成')" data-test="mm-asst-progress-kind-complete" @click="form.kind = 'complete'">{{ $t('标记完成') }}</button>
       </div>
-      <label v-if="editable && form.kind !== 'complete'" class="mm-aoc__row">
-        <span>{{ $t('进度 {a}% →', { a: action.current }) }}</span>
-        <input v-model.number="form.percent" type="number" min="0" max="100" step="1" class="mm-aoc__pct" :disabled="busy" :aria-label="$t('进度')" data-test="mm-asst-progress-percent" />
-        <span>%</span>
-      </label>
+      <div v-if="editable && form.kind !== 'complete'" class="mm-aoc__range">
+        <span class="mm-aoc__from">{{ $t('进度 {a}% →', { a: action.current }) }}</span>
+        <input v-model.number="form.percent" type="range" min="0" max="100" step="5" :style="{ '--p': `${Math.max(0, Math.min(100, Number(form.percent) || 0))}%` }" :disabled="busy" :aria-label="$t('进度')" data-test="mm-asst-progress-range" />
+        <label class="mm-aoc__pct"><input v-model.number="form.percent" type="number" min="0" max="100" step="1" :disabled="busy" :aria-label="$t('进度')" data-test="mm-asst-progress-percent" /><em>%</em></label>
+      </div>
       <p v-else-if="!editable" class="mm-aoc__meta">{{ form.kind === 'complete' ? $t('标记完成') : $t('进度 {a}% → {b}%', { a: action.current, b: form.percent ?? 0 }) }}</p>
       <textarea v-if="editable" v-model="form.note" rows="2" maxlength="2000" class="mm-aoc__in" :placeholder="$t('进展说明')" :disabled="busy" data-test="mm-asst-progress-note"></textarea>
       <p v-else-if="form.note" class="mm-aoc__quote">{{ form.note }}</p>
-      <p v-if="action.needsReview" class="mm-aoc__meta">{{ $t('交了以后要部门负责人审批，通过后才生效。') }}</p>
+      <!-- 附件和链接（2.16.0）：对话里发过的文件默认带上，可以删、可以再选 -->
+      <ProgressAttachInput v-if="editable" :disabled="busy" :seed="attachSeed" @change="onAttach" />
+      <ul v-else-if="form.files?.length || form.linkText?.trim()" class="mm-aoc__list" data-test="mm-asst-progress-files">
+        <li v-for="x in form.files ?? []" :key="x.path">{{ x.name }}</li>
+        <li v-for="l in (form.linkText || '').split(/\n+/).filter((s) => s.trim())" :key="l">{{ l.trim() }}</li>
+      </ul>
+      <template v-if="form.kind === 'complete' || form.percent === 100">
+        <p class="mm-aoc__meta" data-test="mm-asst-progress-accept">{{ action.acceptorNames?.length ? $t('交了以后任务进入「验收中」，由任务负责人 {names} 验收，通过才算完成。', { names: action.acceptorNames.join($t('、')) }) : $t('你就是任务负责人，交了直接完成。') }}</p>
+      </template>
+      <p v-else-if="action.needsReview" class="mm-aoc__meta">{{ $t('交了以后要部门负责人审批，通过后才生效。') }}</p>
     </template>
 
     <template v-else-if="action.type === 'set_task_start'">
@@ -94,6 +103,65 @@
     </template>
 
     <p v-else-if="action.type === 'generate_report'" class="mm-aoc__meta">{{ $t('按项目现在的会议和任务生成一份进度汇总报告，要一两分钟。') }}</p>
+
+    <!-- 2.16.0：发言人和流程里的几个按钮（点了走页面上同一个动作） -->
+    <template v-else-if="action.type === 'change_speaker'">
+      <ul class="mm-aoc__list" data-test="mm-asst-speaker-changes">
+        <li v-for="c in action.changes" :key="c.kind === 'speaker' ? `s:${c.label}` : `g:${c.segmentId}`">{{ c.kind === 'speaker'
+          ? $t('{from}（{label}，{n} 段）→ {to}', { from: c.fromName, label: c.label, n: c.segments, to: c.toName })
+          : $t('{time}「{text}」（{from}）→ {to}', { time: fmtClock(c.start), text: c.text, from: c.fromName, to: c.toName }) }}</li>
+      </ul>
+      <p class="mm-aoc__meta">{{ $t('和页面上「指认 / 改发言人」一样：改到谁名下，谁要确认这些发言；只改上面列出的。') }}</p>
+    </template>
+
+    <p v-else-if="action.type === 'play_speaker_clip'" class="mm-aoc__meta">{{ $t('{name}（{label}）共 {n} 段发言，点「试听」截一段原声播放。', { name: action.speakerName, label: action.label, n: action.segments }) }}</p>
+
+    <template v-else-if="action.type === 'mark_speaker'">
+      <ul class="mm-aoc__list" data-test="mm-asst-mark-speakers">
+        <li v-for="x in action.speakers" :key="x.label">{{ $t('{name}（{label}，{n} 段）', { name: x.speakerName, label: x.label, n: x.segments }) }}</li>
+      </ul>
+      <input v-if="action.kind === 'external' && editable" v-model="form.name" type="text" maxlength="40" class="mm-aoc__in" :placeholder="$t('称呼，例如「客户 王总」')" :aria-label="$t('外部人员的称呼')" :disabled="busy" data-test="mm-asst-mark-name" />
+      <p class="mm-aoc__meta">{{ action.kind === 'ignored' ? $t('标为无效 / 杂音：不进纪要正文、不用确认。') : $t('标为外部人员（客户 / 嘉宾）：不用确认，同名的并到一起。') }}</p>
+    </template>
+
+    <template v-else-if="action.type === 'dispute_segment' || action.type === 'keep_disputed'">
+      <ul class="mm-aoc__list" data-test="mm-asst-segs">
+        <li v-for="g in action.segments" :key="g.segmentId">{{ g.note ? $t('{time}「{text}」（{name}；说明：{note}）', { time: fmtClock(g.start), text: g.text, name: g.speakerName, note: g.note }) : $t('{time}「{text}」（{name}）', { time: fmtClock(g.start), text: g.text, name: g.speakerName }) }}</li>
+      </ul>
+      <template v-if="action.type === 'dispute_segment'">
+        <input v-if="editable" v-model="form.note" type="text" maxlength="200" class="mm-aoc__in" :placeholder="$t('说明（可不填）')" :aria-label="$t('说明')" :disabled="busy" data-test="mm-asst-dispute-note" />
+        <p class="mm-aoc__meta">{{ $t('退回给主持人改发言人，处理前不算进你的确认。') }}</p>
+      </template>
+      <p v-else class="mm-aoc__meta">{{ $t('核实过了，这些段就是记在名下的人说的：「不是我」的标记作废，他需要重新确认本人发言。') }}</p>
+    </template>
+
+    <template v-else-if="action.type === 'proxy_confirm'">
+      <div v-if="editable" class="mm-aoc__seg" role="radiogroup">
+        <button type="button" role="radio" :aria-checked="form.mode !== 'skip'" :class="{ on: form.mode !== 'skip' }" :disabled="busy" data-test="mm-asst-proxy-confirm" @click="form.mode = 'confirm'">{{ $t('代为确认') }}</button>
+        <button type="button" role="radio" :aria-checked="form.mode === 'skip'" :class="{ on: form.mode === 'skip' }" :disabled="busy" data-test="mm-asst-proxy-skip" @click="form.mode = 'skip'">{{ $t('跳过') }}</button>
+      </div>
+      <p class="mm-aoc__meta">{{ form.mode === 'skip'
+        ? $t('跳过 {name} 的确认（已离职），不再等他；记下是你操作的。', { name: action.personName })
+        : $t('代 {name}（已离职）确认发言，请先核对过他的发言；记下是你操作的。', { name: action.personName }) }}</p>
+      <input v-if="editable" v-model="form.note" type="text" maxlength="200" class="mm-aoc__in" :placeholder="$t('说明（可不填）')" :aria-label="$t('说明')" :disabled="busy" data-test="mm-asst-proxy-note" />
+    </template>
+
+    <template v-else-if="action.type === 'return_speech'">
+      <p class="mm-aoc__meta">{{ $t('把 {name} 的发言退回重新确认：只有 {name} 需要重新确认，其他人的确认保留。', { name: action.personName }) }}</p>
+      <input v-if="editable" v-model="form.note" type="text" maxlength="500" class="mm-aoc__in" :placeholder="$t('退回说明（可不填）')" :aria-label="$t('退回说明')" :disabled="busy" data-test="mm-asst-return-note" />
+      <p v-else-if="form.note" class="mm-aoc__quote">{{ form.note }}</p>
+    </template>
+
+    <template v-else-if="action.type === 'reorganize_minutes'">
+      <p class="mm-aoc__meta">{{ $t('按现在的发言人和改过的文字，让 AI 重新整理议题、决议和摘要，要一两分钟。') }}</p>
+      <p v-if="action.handEdited" class="mm-aoc__meta warn">{{ $t('纪要手动改过，重新整理会覆盖这些修改。') }}</p>
+    </template>
+
+    <p v-else-if="action.type === 'cancel_processing'" class="mm-aoc__meta">{{ $t('取消这场会议的处理？重新转写的会保留原来的结果；第一次处理的可以之后重试或换文件。') }}</p>
+
+    <p v-else-if="action.type === 'approve_summary'" class="mm-aoc__meta warn">{{ $t('归档后项目全部只读、不能重新激活，并通知全部项目成员。') }}</p>
+
+    <p v-else-if="action.type === 'regenerate_summary'" class="mm-aoc__meta" :class="{ warn: action.edited }">{{ action.edited ? $t('重新生成会覆盖你在线修改过的内容。') : $t('按当前项目数据重新生成一份总结报告，要一两分钟。') }}</p>
   </div>
 </template>
 
@@ -106,8 +174,10 @@ import { computed, onMounted, ref } from 'vue';
 import type { MmPeople } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import PersonSearchSelect from './PersonSearchSelect.vue';
+import ProgressAttachInput, { type ProgressAttachSnapshot } from './ProgressAttachInput.vue';
 import DateInput from './DateInput.vue';
 import { loadPeople } from './meetingUi';
+import { fmtClock } from './shared';
 import { matchByPinyin, type AssistForm, type ObjectAction } from './assistActions';
 
 const props = defineProps<{ action: ObjectAction; form: AssistForm; /** 还能改（待确认） */ editable?: boolean; busy?: boolean }>();
@@ -128,6 +198,12 @@ function nameOf(id: string | undefined): string {
   const a = props.action as { names?: Record<string, string>; toId?: string; toName?: string };
   if (a.toId === id && a.toName) return a.toName;
   return a.names?.[id] || people.value.people.find((p) => p.id === id)?.name || '';
+}
+/** 附件框只在出来时读一次（之后由它自己管，变了通过 change 写回 form） */
+const attachSeed: ProgressAttachSnapshot = { files: props.form.files ?? [], linkText: props.form.linkText ?? '' };
+function onAttach(s: ProgressAttachSnapshot): void {
+  props.form.files = s.files;
+  props.form.linkText = s.linkText;
 }
 const toModel = computed({ get: () => props.form.toId || '', set: (v: string) => { props.form.toId = v; } });
 const startModel = computed({ get: () => props.form.start || '', set: (v: string) => { props.form.start = v; } });
@@ -166,8 +242,31 @@ onMounted(async () => {
 .mm-aoc__row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
 .mm-aoc__row > :last-child { min-width: 0; }
 .mm-aoc__from { color: var(--color-text-secondary); white-space: nowrap; }
-.mm-aoc__pct { width: 72px; }
-.mm-aoc__in { width: 100%; box-sizing: border-box; font: inherit; font-size: 12.5px; }
+.mm-aoc__range { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.mm-aoc__range input[type='range'] {
+  flex: 1; min-width: 80px; height: 6px; margin: 0; border-radius: 3px; cursor: pointer; -webkit-appearance: none; appearance: none;
+  background: linear-gradient(to right, var(--color-brand) var(--p, 0%), var(--color-border) var(--p, 0%));
+}
+.mm-aoc__range input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--color-bg-card, #fff);
+  border: 2px solid var(--color-brand); box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+.mm-aoc__range input[type='range']:disabled { opacity: .5; cursor: not-allowed; }
+.mm-aoc__pct {
+  display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 8px; flex: none; box-sizing: border-box;
+  border: 1px solid var(--color-border); border-radius: var(--radius-4); background: var(--color-bg-card);
+}
+.mm-aoc__pct:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 14%, transparent); }
+.mm-aoc__pct input { width: 34px; padding: 0; border: 0; outline: none; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.mm-aoc__pct input::-webkit-inner-spin-button, .mm-aoc__pct input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.mm-aoc__pct em { font-style: normal; color: var(--color-text-secondary); }
+.mm-aoc__in {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-4); border: 1px solid var(--color-border);
+  background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.55;
+}
+textarea.mm-aoc__in { resize: vertical; min-height: 60px; }
+.mm-aoc__in:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 14%, transparent); }
+.mm-aoc__in:disabled { opacity: .6; }
 .mm-aoc__seg { display: inline-flex; gap: 0; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-3, 6px); overflow: hidden; width: fit-content; }
 .mm-aoc__seg button { border: 0; background: transparent; padding: 4px 10px; font-size: 12.5px; cursor: pointer; color: var(--color-text-secondary); }
 .mm-aoc__seg button.on { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); font-weight: 600; }

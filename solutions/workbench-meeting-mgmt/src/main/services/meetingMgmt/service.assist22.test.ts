@@ -84,7 +84,7 @@ describe('assist.*：权限和对应的原动作一样', () => {
   const t = make('perm');
   beforeAll(async () => { await t.call('linxiao', 'boot'); });
 
-  it('进展草稿：执行人能用（手机页也能）；任务负责人 / 管理员不是执行人不能用；未开始的任务不能直接标记完成', async () => {
+  it('进展草稿：执行人能用（手机页也能）；任务负责人 / 管理员不是执行人不能用；未开始的任务也能直接标记完成（2.16.0）', async () => {
     const d = await t.call<any>('zhaolei', 'assist.progress.draft', { taskId: K2, text: '检测车间需求确认了七成' });
     expect(d).toMatchObject({ percent: 70, complete: false });
     // 话里明说的数盖过 AI 估的（假模型恒回 70）
@@ -94,7 +94,7 @@ describe('assist.*：权限和对应的原动作一样', () => {
       await expect(t.call(who, 'assist.progress.draft', { taskId: K2, text: '做完了' })).rejects.toThrow('你现在不能更新这个任务的进度');
     }
     await expect(t.call('qiancheng', 'assist.progress.draft', { taskId: K2, text: '做完了' })).rejects.toThrow('你没有参与这个任务');
-    await expect(t.call('wugang', 'assist.progress.draft', { taskId: A2K3, text: '做完了', kind: 'complete' })).rejects.toThrow('之后才能标记完成');
+    expect(await t.call<any>('wugang', 'assist.progress.draft', { taskId: A2K3, text: '做完了', kind: 'complete' })).toMatchObject({ percent: 100, complete: true });
     expect((await t.call<any>('wugang', 'assist.progress.draft', { taskId: A2K3, text: '排产计划出了初稿' })).complete).toBe(false);
     await expect(t.call('zhaolei', 'assist.progress.draft', { taskId: K2, text: '   ' })).rejects.toThrow('请先说一句进展');
   });

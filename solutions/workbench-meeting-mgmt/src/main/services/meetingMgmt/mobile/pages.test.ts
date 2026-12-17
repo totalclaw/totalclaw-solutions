@@ -65,8 +65,8 @@ describe('静态护栏', () => {
 
 // ─── 在 happy-dom 里真跑页面 ─────────────────────────────────────────
 
-type Responder = (action: string, payload: any) => { status?: number; body: unknown } | unknown;
-interface Mounted { calls: Array<{ action: string; payload: any }> }
+type Responder = (action: string, payload: any, auth?: string) => { status?: number; body: unknown } | unknown;
+interface Mounted { calls: Array<{ action: string; payload: any; auth?: string }> }
 
 const ME = { id: 'p1', name: '赵磊', deptId: 'd1' };
 const BOOT = { me: { person: ME, isAdmin: false, canCreateProject: false }, badges: { home: 2, meetings: 1, tasks: 1 } };
@@ -92,8 +92,9 @@ function mount(pageJs: string, url: string, responder: Responder): Mounted {
     if (/^api\/meta/.test(String(u))) return { status: 200, ok: true, json: async () => ({ maxUploadBytes: 10_000_000, httpsBase: (globalThis as any).__mmHttpsBase || '' }) };
     if (String(u).startsWith('/')) throw new Error(`absolute url ${u}`);
     const body = JSON.parse(init?.body || '{}');
-    calls.push({ action: body.action, payload: body.payload });
-    let r: any = responder(body.action, body.payload);
+    const auth = init?.headers?.Authorization;
+    calls.push({ action: body.action, payload: body.payload, auth });
+    let r: any = responder(body.action, body.payload, auth);
     if (!r || typeof r !== 'object' || !('body' in r)) r = { status: 200, body: { ok: true, data: r ?? null } };
     const status = r.status ?? 200;
     return { status, ok: status >= 200 && status < 300, json: async () => r.body };
@@ -313,7 +314,7 @@ describe('手机页（H5）', () => {
       { id: 'i1', deptId: 'd1', title: '设备到货', standard: '验收单', due: '2026-12-01', actions: '1. 催供应商\n2. 安排验收' },
       { id: 'i2', deptId: 'd1', title: '安装调试', standard: '', due: '2026-12-05' },
     ], ownerId: 'p1', ownerIds: ['p1'] };
-    const detail = { meeting: { ...base, status: 'plan_confirm', plan }, projectName: 'A2', projectStatus: 'active', names: {}, my: { isHost: false, isSpeaker: false, isPlanOwner: true, myLabels: [] }, confirm: { done: 0, total: 0 }, tasks: [] };
+    const detail = { meeting: { ...base, status: 'plan_confirm', plan }, projectName: 'A2', projectStatus: 'active', names: {}, my: { isHost: false, isSpeaker: false, isPlanOwner: true, myLabels: [] }, confirm: { done: 0, total: 0 }, tasks: [], can: { editPlan: true, confirmPlan: true } };
     const m = mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? detail : null));
     const acts = await waitFor(() => { const l = document.querySelectorAll('textarea.pi-act'); return l.length === 2 ? [...l] as HTMLTextAreaElement[] : null; });
     expect(acts[0]!.value).toBe('1. 催供应商\n2. 安排验收');
@@ -329,7 +330,7 @@ describe('手机页（H5）', () => {
     await waitFor(() => !acts[1]!.isConnected && document.querySelectorAll('textarea.pi-act').length === 2);
 
     // 只读（不是任务负责人）：方案卡片里显示执行建议
-    mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? { ...detail, my: { ...detail.my, isPlanOwner: false } } : null));
+    mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? { ...detail, my: { ...detail.my, isPlanOwner: false }, can: {} } : null));
     await waitFor(() => document.body.textContent?.includes('2. 安排验收'));
     expect(document.querySelectorAll('textarea.pi-act').length).toBe(0);
 
@@ -342,6 +343,93 @@ describe('手机页（H5）', () => {
     const box = await waitFor(() => $('#task-actions'));
     expect(box.textContent).toContain('执行建议');
     expect(box.textContent).toContain('1. 催供应商\n2. 安排验收');
+  });
+
+  it('审查：方案（手机）按 can.editPlan —— 待指定负责人时主持人能改；保存带上开始日期和所属项目；没改过不留草稿，方案被别人改了就放弃旧草稿', async () => {
+    const base = {
+      id: 'm1', projectId: 'pr1', title: '周例会', time: Date.now(), source: 'offline', hostId: 'p1', attendeeIds: ['p1', 'p2'],
+      files: [], taskIds: [], topics: [], decisions: [], summaryLines: [], speakers: [], segments: [], confirmations: [],
+    };
+    let plan: any = { generatedAt: 1, summary: 's', ownerIds: [], items: [
+      { id: 'i1', deptId: 'd1', title: '设备到货', standard: '', due: '2026-12-01', start: '2026-11-20', projectId: '' },
+      { id: 'i2', deptId: 'd1', title: '安装调试', standard: '', due: '2026-12-05', projectId: 'pr1' },
+    ] };
+    const detail = () => ({ meeting: { ...base, status: 'pending_owner', plan }, projectName: 'A2', projectStatus: 'active', names: {}, my: { isHost: true, isSpeaker: false, isPlanOwner: false, myLabels: [] }, confirm: { done: 0, total: 0 }, tasks: [], can: { editPlan: true, setOwner: true } });
+    const m = mount(MM_APP_JS, '/m?t=tok#/plan/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'meeting.get' ? detail() : null));
+    await waitFor(() => document.querySelectorAll('.plan-item').length === 2);
+    expect($('[data-act="planSave"]')).not.toBeNull();
+    expect($('[data-act="planConfirm"]')).toBeNull();
+    expect($('[data-act="planOwner"]')).not.toBeNull();
+    const route = (window as any).__mmApp.route as (soft: boolean) => Promise<void>;
+    const titles = () => [...document.querySelectorAll('textarea.pi-title')].map((x) => (x as HTMLTextAreaElement).value);
+    // 只是看过、没改：别人改了方案，重新载入显示新的（原来第一次打开就存了草稿，之后一直显示旧的）
+    plan = { ...plan, items: [{ ...plan.items[0], title: '设备到货（改）' }, plan.items[1]] };
+    await route(true);
+    expect(titles()).toEqual(['设备到货（改）', '安装调试']);
+    // 改过（加一项）：重新载入草稿还在
+    ($('[data-act="planAdd"]') as HTMLElement).click();
+    await route(true);
+    expect(document.querySelectorAll('.plan-item').length).toBe(3);
+    // 方案又被别人改了：放弃旧草稿并提示
+    plan = { ...plan, items: [{ ...plan.items[0], title: '设备到货（再改）' }, plan.items[1]] };
+    await route(true);
+    expect(titles()).toEqual(['设备到货（再改）', '安装调试']);
+    expect(document.body.textContent).toContain('方案已被别人更新');
+    // 保存：手机上没有编辑框的开始日期、所属项目原样带上（服务端整份替换）
+    ($('[data-act="planSave"]') as HTMLElement).click();
+    const sent = await waitFor(() => m.calls.find((c) => c.action === 'meeting.plan.save'));
+    expect(sent.payload.items.map((x: any) => [x.start, x.projectId])).toEqual([['2026-11-20', ''], [undefined, 'pr1']]);
+    await waitFor(() => document.querySelectorAll('.plan-item').length === 2);
+  });
+
+  it('审查：处理失败的会议（手机）按 can —— 能重新上传就给上传；能重新处理才给「重新处理」', async () => {
+    const meeting = {
+      id: 'm1', projectId: 'pr1', title: '周例会', time: Date.now(), source: 'offline', hostId: 'p1', attendeeIds: ['p1'], status: 'failed',
+      process: { error: '转写组件没装好' }, files: [], taskIds: [], topics: [], decisions: [], summaryLines: [], speakers: [], segments: [], confirmations: [],
+    };
+    const open = (can: Record<string, boolean>) => mount(MM_APP_JS, '/m?t=tok#/meeting/m1', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE
+      : a === 'meeting.get' ? { meeting, projectName: 'A2', projectStatus: 'active', names: {}, my: { isHost: true, isSpeaker: false, isPlanOwner: false, myLabels: [] }, confirm: { done: 0, total: 0 }, tasks: [], can } : null));
+    open({ upload: true, retry: false });
+    await waitFor(() => $('#upf'));
+    expect($('#up-start')).not.toBeNull();
+    expect($('[data-act="retry"]')).toBeNull();
+    open({ upload: true, retry: true });
+    await waitFor(() => $('[data-act="retry"]'));
+    expect($('#upf')).not.toBeNull();
+    open({});
+    await waitFor(() => $('.banner.bad'));
+    expect($('[data-act="retry"]')).toBeNull();
+    expect($('#upf')).toBeNull();
+  });
+
+  it('审查：组织里按企业管理给的页面显示页签（首页、我的恒有）；不在组织里照旧五个', async () => {
+    const tabs = () => [...document.querySelectorAll('.tabs a')].map((x) => x.getAttribute('href'));
+    mount(MM_APP_JS, '/m?t=tok#/me', (a) => (a === 'boot' ? { ...BOOT, me: { ...BOOT.me, orgPages: ['home', 'tasks'] } } : a === 'people.list' ? PEOPLE : a === 'voiceprint.list' ? [] : null));
+    await waitFor(() => $('.tabs a[href="#/me"]'));
+    expect(tabs()).toEqual(['#/home', '#/tasks', '#/me']);
+    mount(MM_APP_JS, '/m?t=tok#/me', (a) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'voiceprint.list' ? [] : null));
+    await waitFor(() => $('.tabs a[href="#/me"]'));
+    expect(tabs()).toEqual(['#/home', '#/meetings', '#/tasks', '#/projects', '#/me']);
+  });
+
+  it('审查：本机记着的人不被别人的专属链接顶掉（记着的令牌还能用就不换，失效了才换）；泰途转发地址上不记、清掉以前记的', async () => {
+    const keys = () => { const out: string[] = []; for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)!); return out.filter((k) => k.startsWith('mm.token')); };
+    const ok = (a: string) => (a === 'boot' ? BOOT : a === 'people.list' ? PEOPLE : a === 'voiceprint.list' ? [] : null);
+    localStorage.clear();
+    localStorage.setItem('mm.token', 'mine');
+    const m1 = mount(MM_APP_JS, '/m?t=other#/me', (a) => ok(a));
+    await waitFor(() => m1.calls.find((c) => c.action === 'boot' && c.auth === 'Bearer mine'));
+    await waitFor(() => $('.tabs a[href="#/me"]'));
+    expect(localStorage.getItem('mm.token')).toBe('mine');
+    mount(MM_APP_JS, '/m?t=other#/me', (a, _p, auth) => (auth === 'Bearer mine' ? { status: 401, body: { ok: false, error: 'UNAUTHORIZED' } } : ok(a)));
+    await waitFor(() => localStorage.getItem('mm.token') === 'other');
+    // 转发地址（/<电脑编号>/m）：不记这次的令牌，以前记下的（旧键、2.15.1 按编号分开的键）都清掉
+    localStorage.setItem('mm.token/7tui0e18aakk63qe/', 'x');
+    mount(MM_APP_JS, '/7tui0e18aakk63qe/m?t=third#/me', (a) => ok(a));
+    await waitFor(() => $('.tabs a[href="#/me"]'));
+    expect(keys()).toEqual([]);
+    history.replaceState(null, '', '/m');
+    localStorage.clear();
   });
 
   it('令牌失效（接口 401）→ 整页显示「链接已失效，请在企微里重新打开」', async () => {

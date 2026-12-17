@@ -477,7 +477,7 @@ describe('智能体助手：权限与原来的表单 / 动作一致，打开不�
 });
 
 describe('智能体助手：只出草稿，填进原来的表单，不替人提交', () => {
-  it('「AI 帮我整理」→ 填进表单（百分比 + 说明）；「改为标记完成」带着说明和附件换表单；全程不发 task.progress / task.complete', async () => {
+  it('「AI 帮我整理」→ 填进表单（百分比 + 说明）；填的是 100% 就换成标记完成的表单（2.16.0：100% 等于标记完成），带着说明和附件；全程不发 task.progress / task.complete', async () => {
     const w = detail('u5', { progress: true, complete: true }, {}, {
       'assist.progress.draft': () => ({ percent: 100, note: '两批来料都核完，记录已上传共享盘', complete: true, hints: ['没写记录放在哪个文件夹'] }),
       'task.pickAttachments': () => [{ path: '/tmp/记录.xlsx', name: '记录.xlsx', size: 10, image: false }],
@@ -496,11 +496,8 @@ describe('智能体助手：只出草稿，填进原来的表单，不替人提�
     expect(card.find('[data-test="mm-assist-progress-percent"]').text()).toBe('100%');
     expect(card.find('[data-test="mm-assist-progress-hints"]').text()).toContain('没写记录放在哪个文件夹');
     await card.find('[data-test="mm-assist-progress-fill"]').trigger('click');
-    expect((w.find('[data-test="mm-progress-percent"]').element as HTMLInputElement).value).toBe('100');
-    expect((w.find('[data-test="mm-progress-note"]').element as HTMLTextAreaElement).value).toBe('两批来料都核完，记录已上传共享盘');
-    expect(w.find('[data-test="mm-form-progress"]').exists()).toBe(true);
-    await card.find('[data-test="mm-assist-progress-to-complete"]').trigger('click');
     await flushPromises();
+    expect(w.find('[data-test="mm-form-progress"]').exists()).toBe(false);
     expect(w.find('[data-test="mm-form-complete"]').exists()).toBe(true);
     expect((w.find('[data-test="mm-complete-note"]').element as HTMLTextAreaElement).value).toBe('两批来料都核完，记录已上传共享盘');
     expect(w.find('[data-test="mm-form-complete"] [data-test="mm-attach-input"]').text()).toContain('记录.xlsx');

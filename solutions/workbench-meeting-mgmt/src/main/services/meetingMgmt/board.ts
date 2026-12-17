@@ -81,7 +81,8 @@ function countTasks(tasks: MmTask[], now: number, pending: Set<string>): MmBoard
     c.total += 1;
     if (t.status === 'to_accept') c.toAccept += 1;
     else if (t.status === 'not_started') c.notStarted += 1;
-    else if (t.status === 'in_progress') c.inProgress += 1;
+    // 验收中（2.16.0）还没完成，算进行中
+    else if (t.status === 'in_progress' || t.status === 'accepting') c.inProgress += 1;
     else if (t.status === 'done') c.done += 1;
     if (pending.has(t.id)) c.pendingApproval += 1;
     if (isTaskOverdue(t, now)) c.overdue += 1;

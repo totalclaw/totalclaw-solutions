@@ -11,7 +11,8 @@
  *
  * 只在本机处理：音频不上传、不发给任何外部服务；模型（llm）只收到转写文字（由调用方注入，用户在 App 里选的那个）。
  */
-import { existsSync, mkdirSync, renameSync, rmSync } from 'fs';
+import { createHash } from 'crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { Converter } from 'opencc-js/t2cn';
 import { t as i18nT } from '@totalclaw/i18n';
@@ -290,41 +291,46 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   const tmp = join(workDir, '_audio');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  // 先估一下要多少磁盘（16k 单声道 wav + 拼接副本），不够就直接说，别跑到一半才报「文件可能已损坏」
-  if (rt.ffprobe) {
-    let total = 0;
-    for (const f of files) {
-      const pr = await probeAudioStreams(rt.ffprobe, f.path, signal).catch(() => null);
-      total += pr?.duration || 0;
-    }
-    if (total > 0) ensureFreeSpace(workDir, meetingDecodeBytesNeeded(total, files.length));
-  }
-  const parts: string[] = [];
-  for (let k = 0; k < files.length; k++) {
-    checkAbort(signal);
-    report('extract', 1 + Math.round((k / files.length) * 4), i18nT('正在提取音轨（{p0}/{p1}）', { p0: k + 1, p1: files.length }));
-    const p = join(tmp, `part-${k}.wav`);
-    const cv = await convertToWav16k(rt.ffmpeg, files[k]!.path, p, files[k]!.name, signal, { ffprobe: rt.ffprobe || undefined });
-    if (cv && cv.tracks > 1) report('extract', 1 + Math.round(((k + 1) / files.length) * 4), i18nT('{p0} 里有 {p1} 条音轨，已合在一起转写', { p0: files[k]!.name, p1: cv.tracks }));
-    if (cv && cv.gainDb > 0) {
-      // 「很小」= 放大前的说话电平离正常音量差 15dB 以上；只是偏低（-26 ~ -35dBFS）的说「偏小」。
-      // 看电平、不看放大了多少：一直有很响的低频声时放大会受限，只放大了 10dB 的录音原来可能是 -45dBFS
-      const args = { p0: files[k]!.name, p1: Math.round(cv.gainDb) };
-      const veryQuiet = cv.speechDb != null ? cv.speechDb <= QUIET_TARGET_DB - 15 : cv.gainDb >= 15;
-      report('extract', 1 + Math.round(((k + 1) / files.length) * 4), veryQuiet
-        ? i18nT('{p0} 录音音量很小，已自动放大 {p1} dB', args)
-        : i18nT('{p0} 录音音量偏小，已自动放大 {p1} dB', args));
-    }
-    parts.push(p);
-  }
   const wav = join(workDir, AUDIO_FILE);
-  // 每份文件在转写时间轴上的起点与长度（按发言导出时回到原文件截取用）：按解出来的音轨实际长度算，不信文件头时长
-  const partSec = parts.map((p) => { try { return readWavInfo(p).duration; } catch { return 0; } });
   let offsets: number[] = [0];
-  if (parts.length === 1) renameSync(parts[0]!, wav);
-  else offsets = await concatWav16k(parts, wav);
+  let partSec: number[] = [];
+  // 中间文件（每份文件解出来的 part-k.wav）失败 / 取消时也删掉，不在会议目录里留一份完整录音的副本
+  try {
+    // 先估一下要多少磁盘（16k 单声道 wav + 拼接副本），不够就直接说，别跑到一半才报「文件可能已损坏」
+    if (rt.ffprobe) {
+      let total = 0;
+      for (const f of files) {
+        const pr = await probeAudioStreams(rt.ffprobe, f.path, signal).catch(() => null);
+        total += pr?.duration || 0;
+      }
+      if (total > 0) ensureFreeSpace(workDir, meetingDecodeBytesNeeded(total, files.length));
+    }
+    const parts: string[] = [];
+    for (let k = 0; k < files.length; k++) {
+      checkAbort(signal);
+      report('extract', 1 + Math.round((k / files.length) * 4), i18nT('正在提取音轨（{p0}/{p1}）', { p0: k + 1, p1: files.length }));
+      const p = join(tmp, `part-${k}.wav`);
+      const cv = await convertToWav16k(rt.ffmpeg, files[k]!.path, p, files[k]!.name, signal, { ffprobe: rt.ffprobe || undefined });
+      if (cv && cv.tracks > 1) report('extract', 1 + Math.round(((k + 1) / files.length) * 4), i18nT('{p0} 里有 {p1} 条音轨，已合在一起转写', { p0: files[k]!.name, p1: cv.tracks }));
+      if (cv && cv.gainDb > 0) {
+        // 「很小」= 放大前的说话电平离正常音量差 15dB 以上；只是偏低（-26 ~ -35dBFS）的说「偏小」。
+        // 看电平、不看放大了多少：一直有很响的低频声时放大会受限，只放大了 10dB 的录音原来可能是 -45dBFS
+        const args = { p0: files[k]!.name, p1: Math.round(cv.gainDb) };
+        const veryQuiet = cv.speechDb != null ? cv.speechDb <= QUIET_TARGET_DB - 15 : cv.gainDb >= 15;
+        report('extract', 1 + Math.round(((k + 1) / files.length) * 4), veryQuiet
+          ? i18nT('{p0} 录音音量很小，已自动放大 {p1} dB', args)
+          : i18nT('{p0} 录音音量偏小，已自动放大 {p1} dB', args));
+      }
+      parts.push(p);
+    }
+    // 每份文件在转写时间轴上的起点与长度（按发言导出时回到原文件截取用）：按解出来的音轨实际长度算，不信文件头时长
+    partSec = parts.map((p) => { try { return readWavInfo(p).duration; } catch { return 0; } });
+    if (parts.length === 1) renameSync(parts[0]!, wav);
+    else offsets = await concatWav16k(parts, wav);
+  } finally {
+    try { rmSync(tmp, { recursive: true, force: true }); } catch { /* 删不掉不影响处理结果 */ }
+  }
   const audioTimeline = files.map((f, k) => ({ fileId: f.id, offsetSec: Math.round((offsets[k] ?? 0) * 1000) / 1000, durationSec: Math.round((partSec[k] ?? 0) * 1000) / 1000 }));
-  rmSync(tmp, { recursive: true, force: true });
   const info = readWavInfo(wav);
   const durationSec = Math.round(info.duration);
   if (info.duration < 0.5) throw new Error(i18nT('录音太短，没有可转写的内容'));
@@ -339,7 +345,17 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
   // 3. 转写 + 声纹
   // 远程转写：App 自带的 AI 服务（agent），或用户自己填的在线语音识别接口（cloud）；声纹一直在本机算
   const useCloud = input.asr === 'cloud' && !!input.cloudAsr;
-  const useAgent = useCloud || (input.asr === 'agent' && !!cfg.agentTranscribe);
+  let useAgent = useCloud || (input.asr === 'agent' && !!cfg.agentTranscribe);
+  // AI 服务转写（agent）没装 / 没起来（unavailable）：同没接入时一样回落本机转写。先送一片探一下，不让整场每段都失败一遍再报错
+  if (useAgent && !useCloud) {
+    const first = slices.find((s) => s.end - s.start >= 0.3);
+    const r = first ? await cfg.agentTranscribe!(sliceWavBase64(wav, first)).catch(() => null) : null;
+    checkAbort(signal);
+    if (r && !r.ok && r.unavailable) {
+      useAgent = false;
+      report('transcribe', 6, i18nT('AI 服务转写暂不可用，改用本机转写') + (r.error ? `（${String(r.error).slice(0, 120)}）` : ''));
+    }
+  }
   // 本机 Python 只在本机转写和声纹要用：在线转写时缺了它只是不区分发言人，不挡转写（不然报错叫用户「改用在线识别」，改了还是报错）
   if (!rt.python && !useAgent) throw new Error(i18nT('找不到本地语音识别运行时，无法转写录音'));
   if (input.asr === 'agent' && !cfg.agentTranscribe) report('transcribe', 6, i18nT('未接入 AI 服务转写，改用本机转写'));
@@ -500,7 +516,8 @@ async function runAudio(input: PipelineInput, files: MmMeetingFile[], rt: Meetin
     if (speakerScanFailed) {
       report('transcribe', 8, i18nT('本机声纹识别暂不可用，本次跳过发言人区分（全部归为 S1，可由主持人分配）'));
     }
-    outs = await agentTranscribeAll(wav, asrSlices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2, preEmbs, preEmb2s, speakerScanFailed);
+    const resume = { file: join(workDir, REMOTE_ASR_RESUME_FILE), scope: useCloud && cloud ? `cloud:${cloud.provider}:${cloud.baseUrl}:${cloud.model}` : 'agent' };
+    outs = await agentTranscribeAll(wav, asrSlices, rt, par, signal, onProgress, report, fn, useCloud ? 3 : 2, preEmbs, preEmb2s, speakerScanFailed, resume);
   } else {
     const needEmbInAsr = hasSpeakerModel && !preEmbs;
     let svWarned = false;
@@ -748,6 +765,20 @@ function fmtClock(sec: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
+/**
+ * 在线转写有段没转成（中途 Key 失效 / 额度用完 / 个别段出错）时，已转好的段按「转写方式 + 这段音频的摘要」记在会议目录里：
+ * 重试时这些段不再发、接着转（3 小时会议中途停下，原来重试要从头全部再发一遍）。全部转成后删掉。
+ */
+export const REMOTE_ASR_RESUME_FILE = '_remote-asr-done.json';
+
+function loadRemoteResume(file: string, scope: string): Map<string, string> {
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'));
+    if (j?.scope === scope && j.texts && typeof j.texts === 'object') return new Map(Object.entries(j.texts).filter((e): e is [string, string] => typeof e[1] === 'string'));
+  } catch { /* 没有 / 坏了就从头转 */ }
+  return new Map();
+}
+
 /** agent 转写：逐片发 wav（并发 2），声纹仍在本机提（声纹异常时降级跳过，不阻断在线转写兜底） */
 async function agentTranscribeAll(
   wav: string, slices: PlannedSlice[], rt: MeetingRuntime, par: { workers: number; threads: number }, signal: AbortSignal | undefined,
@@ -757,6 +788,7 @@ async function agentTranscribeAll(
   preEmbs: Array<number[] | null> | null = null,
   preEmb2s: Array<number[] | null> | null = null,
   skipEmb = false,
+  resume: { file: string; scope: string } | null = null,
 ): Promise<SliceOutput[]> {
   const cfg = pipelineConfig();
   let embs: SliceOutput[] = slices.map((_, i) => ({
@@ -779,6 +811,7 @@ async function agentTranscribeAll(
   let tried = 0;
   /** 停下来的原因：Key 错 / 无权限 / 模型不存在（再发多少段都一样），或开头一连 N 段全失败（网络不通 / 服务挂了） */
   let stop: string | null = null;
+  const saved = resume ? loadRemoteResume(resume.file, resume.scope) : new Map<string, string>();
   const loop = async () => {
     while (next < slices.length && !stop) {
       checkAbort(signal);
@@ -787,6 +820,9 @@ async function agentTranscribeAll(
       if (s.end - s.start < 0.3) { done++; continue; }
       try {
         const b64 = sliceWavBase64(wav, s);
+        const key = createHash('sha256').update(b64).digest('hex');
+        const hit = saved.get(key);
+        if (hit !== undefined) { out[i]!.text = hit; ok++; done++; onProgress(done, slices.length); continue; }
         let r = (await transcribe(b64)) as RemoteAsrResult;
         // 限流 / 服务端一时出错：等一会儿再试一次（在线接口本身已按 Retry-After 退避过的，这里只兜底一次）
         if (!r.ok && !r.fatal && typeof r.attempts !== 'number' && isRetryableAsr(r)) {
@@ -795,7 +831,7 @@ async function agentTranscribeAll(
           r = (await transcribe(b64)) as RemoteAsrResult;
         }
         tried++;
-        if (r.ok) { out[i]!.text = r.text || ''; ok++; }
+        if (r.ok) { out[i]!.text = r.text || ''; ok++; saved.set(key, out[i]!.text!); }
         else {
           out[i]!.asrError = r.error || 'failed';
           if (r.fatal) stop = r.error || 'failed';
@@ -812,10 +848,16 @@ async function agentTranscribeAll(
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, () => loop()));
+  if (resume) {
+    try {
+      if (saved.size && (stop || out.some((o) => o.asrError))) writeFileSync(resume.file, JSON.stringify({ scope: resume.scope, texts: Object.fromEntries(saved) }));
+      else rmSync(resume.file, { force: true });
+    } catch { /* 记不下来只是重试时要从头转 */ }
+  }
   if (stop) {
     throw new Error(ok === 0
       ? i18nT('在线语音识别不可用，已停止转写：{p0}', { p0: String(stop).slice(0, 200) })
-      : i18nT('在线语音识别中途不可用（已转写 {p0} 段），已停止：{p1}', { p0: ok, p1: String(stop).slice(0, 200) }));
+      : i18nT('在线语音识别中途不可用（已转写 {p0} 段），已停止：{p1}', { p0: ok, p1: String(stop).slice(0, 200) }) + (resume ? i18nT('。已转好的段已保存，重试时接着转') : ''));
   }
   return out;
 }

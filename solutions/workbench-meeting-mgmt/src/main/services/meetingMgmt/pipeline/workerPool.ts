@@ -11,10 +11,9 @@
  * - 取消：杀掉全部进程，抛「处理已取消」。
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
-import { createHash } from 'crypto';
-import { existsSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import { createChunkDecoder } from '@totalclaw/node-runtime';
 import { t as i18nT } from '@totalclaw/i18n';
 import { MEETING_WORKER_PY } from './worker.py';
@@ -23,28 +22,19 @@ import { abortError } from './audio';
 let cachedWorkerScript: string | null = null;
 /**
  * 把 worker 脚本落到临时 .py 文件再传给 Python：避免在 Windows 上通过 `-c <18KB 多行脚本>` 触发命令行转义 / 长度 / 安全软件拦截问题。
- * 写临时目录失败时返回 null，回落 `-c`。
+ * 放在本进程自己建的私有目录里（mkdtemp，只有本用户能写）：原来是共享临时目录里的固定文件名、大小对上就用，别人可以抢先放一份同样大小的脚本。
+ * 每次起进程前核对内容，不一样就重写；退出时删掉目录。写失败时返回 null，回落 `-c`。
  */
-function ensureWorkerScriptFile(): string | null {
+export function ensureWorkerScriptFile(): string | null {
   try {
-    const expected = Buffer.byteLength(MEETING_WORKER_PY, 'utf8');
-    if (cachedWorkerScript && existsSync(cachedWorkerScript) && statSync(cachedWorkerScript).size === expected) {
-      return cachedWorkerScript;
+    if (cachedWorkerScript && existsSync(cachedWorkerScript) && readFileSync(cachedWorkerScript, 'utf8') === MEETING_WORKER_PY) return cachedWorkerScript;
+    if (!cachedWorkerScript || !existsSync(dirname(cachedWorkerScript))) {
+      const dir = mkdtempSync(join(tmpdir(), 'tc-mm-worker-'));
+      process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ } });
+      cachedWorkerScript = join(dir, 'worker.py');
     }
-    const hash = createHash('sha256').update(MEETING_WORKER_PY).digest('hex').slice(0, 12);
-    const file = join(tmpdir(), `tc-mm-worker-${hash}.py`);
-    if (!existsSync(file) || statSync(file).size !== expected) {
-      const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
-      writeFileSync(tmp, MEETING_WORKER_PY, 'utf8');
-      try {
-        renameSync(tmp, file);
-      } catch {
-        try { unlinkSync(tmp); } catch { /* ignore */ }
-        if (!existsSync(file) || statSync(file).size !== expected) writeFileSync(file, MEETING_WORKER_PY, 'utf8');
-      }
-    }
-    cachedWorkerScript = file;
-    return file;
+    writeFileSync(cachedWorkerScript, MEETING_WORKER_PY, { encoding: 'utf8', mode: 0o600 });
+    return cachedWorkerScript;
   } catch {
     return null;
   }

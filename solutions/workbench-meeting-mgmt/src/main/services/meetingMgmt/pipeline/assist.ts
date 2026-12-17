@@ -34,7 +34,7 @@ const LONG_TIMEOUT_MS = 90_000;
 const TIME_MIN = Date.UTC(2000, 0, 1);
 const TIME_AHEAD_MS = 3660 * DAY;
 /** 给模型看的任务状态 */
-const STATUS_EN: Record<MmTaskStatus, string> = { to_accept: 'waiting to be accepted', not_started: 'not started', in_progress: 'in progress', done: 'done', cancelled: 'cancelled' };
+const STATUS_EN: Record<MmTaskStatus, string> = { to_accept: 'waiting to be accepted', not_started: 'not started', in_progress: 'in progress', accepting: 'marked complete, waiting for the task owner to accept it', done: 'done', cancelled: 'cancelled' };
 
 export function aiUnavailableError(): Error {
   return new Error(i18nT('AI 暂时不可用，请稍后再试'));
@@ -284,7 +284,7 @@ export async function draftProgress(i: {
   } else percent = Math.min(100, Math.max(0, Math.round(Number(i.task.percent) || 0)));
   if (complete && !i.canComplete && i.mode !== 'complete') {
     complete = false;
-    hints.push(i18nT('任务还没开始，要先提交一次进度，之后才能标记完成'));
+    hints.push(i18nT('现在不能标记完成'));
   }
   if (i.mode === 'complete' && remaining) hints.push(i18nT('你的话里提到还有没做完的部分，确认要标记完成吗？'));
 
@@ -1301,7 +1301,7 @@ export function matchPersonExact(said: string, people: Array<{ id: string; name:
 
 // i18n-ignore：名字后面紧跟着的这些字 / 说法说明名字到此为止（「刘洋明天去」「刘洋整理报表」）；别的汉字说明说的是更长的名字（「刘洋明」「刘洋洋」）
 const NAME_END_WORD = /^(?:\s|[，,。.;；:：!！?？、"'“”「」『』()（）\[\]【】<>《》/\\|·~～-]|$|大后天|后天|明天|今天|今晚|明晚|上午|下午|中午|晚上|早上|傍晚|本周|这周|下周|下下周|上周|周[一二三四五六日天1-7]|星期|礼拜|月底|月末|年底|\d|老师|总监|总经理|经理|主管|主任|部长|处长|科长|组长|工程师|同学|老板|总|尽快|尽早|马上|立刻|立即|立马|赶紧|赶快|抓紧|务必|重新|继续|全权|全力|独立|独自|亲自|自己|自行|今年|明年|这个月|下个月|本月|月内|周内)/;
-const NAME_END_CHAR = /^[和与跟及同去来做负责处理跟进完成主持参加出席整理写准备检查核对确认联系调研统计提交出安排建派加拉移踢退也都一的吧了呢啊吗进入到在从把将给让叫是说看查改修测评审汇分设采对沟拜跑接领交发送通打约开组召牵协配帮带盯催问回签填录读算画拍剪买订办管推等这那每个项条位盘复招维优培报上下搬清收寄取拿搞弄讲演讨谈拟起草制编翻校验批续付支运装拆换补删减提升关停搭排列选挑请邀陪见访落执试找核搜归整再先还就要得必]/;
+const NAME_END_CHAR = /^[和与跟及同去来做为当担作负责处理跟进完成主持参加出席整理写准备检查核对确认联系调研统计提交出安排建派加拉移踢退也都一的吧了呢啊吗进入到在从把将给让叫是说看查改修测评审汇分设采对沟拜跑接领交发送通打约开组召牵协配帮带盯催问回签填录读算画拍剪买订办管推等这那每个项条位盘复招维优培报上下搬清收寄取拿搞弄讲演讨谈拟起草制编翻校验批续付支运装拆换补删减提升关停搭排列选挑请邀陪见访落执试找核搜归整再先还就要得必]/;
 
 /** 名字在 text 的 at 处结束后，后面是不是名字的边界；不是的话说的其实是更长的名字（返回那几个多出来的字，最多补到 4 个字） */
 export function nameTail(text: string, at: number, name: string): string {

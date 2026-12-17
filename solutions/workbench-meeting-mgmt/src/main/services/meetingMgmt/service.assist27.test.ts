@@ -181,3 +181,23 @@ describe('懂流程：说的那一步现在做不了，按流程说清楚', () =
     expect(t.store.read().meetings.find((m) => m.id === EQUIP)!.status).toBe('finalized');
   });
 });
+
+describe('审查修正', () => {
+  it('改清单里的某一项、话里带「上传」：是改方案，不回「这一步已经过了」', async () => {
+    const t = await make('fix-plan-item', fakeLlm().llm);
+    const r = await t.call<any>('wugang', 'assist.chat', { message: '第3项改为上传测试报告', focus: { meetingId: BUILD }, targets: ['plan'], pageOps: OWNER_OPS });
+    expect(r.kind).toBe('plan');
+  });
+  it('说了两个人、有一个没对上：不出悄悄少了人的卡，说清楚是谁没对上', async () => {
+    const t = await make('fix-owner-missing', fakeLlm().llm);
+    const r = await t.call<any>('wugang', 'assist.chat', { message: '指定刘延泽和罗军军为任务负责人', focus: { meetingId: BUILD }, pageOps: OWNER_OPS });
+    expect(r.kind).toBe('text');
+    expect(r.text).toContain('「罗军军」（是「罗军」吗？）');
+  });
+  it('「先别生成任务」：不出卡、不说「该你做」，说现在在哪一步', async () => {
+    const t = await make('fix-hold', fakeLlm().llm);
+    const r = await t.call<any>('wugang', 'assist.chat', { message: '先别生成任务', focus: { meetingId: EQUIP }, pageOps: DECIDE_OPS });
+    expect(r.kind).toBe('text');
+    expect(r.text).toMatch(/^这场会议现在在「决定是否生成任务」这一步/);
+  });
+});

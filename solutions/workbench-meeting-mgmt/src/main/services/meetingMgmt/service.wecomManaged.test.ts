@@ -143,6 +143,24 @@ describe('2.12.0：企业管理里配了自建应用 → 下发到本机，会�
     expect(t.store.readWebhook()).toBe('');
     expect(s.org.people.map((p) => p.id).sort()).toEqual(['LiSi', 'ZhangSan']);
   });
+
+  it('换了组织（版本号碰巧一样）也重取；被移出组织后没人打开会议，定时器那一轮也清掉下发的 Secret', async () => {
+    const t = make('managed-move');
+    await t.pc('boot');
+    await t.settle();
+    expect(t.calls.config).toBe(1);
+    // 另一个组织：同样从 1 数起的版本号，登录账号在那边是另一个成员
+    t.state.mine = mine({ userId: 'u-other-org' });
+    await t.pc('boot');
+    await t.settle();
+    expect(t.calls.config).toBe(2);
+    // 移出组织：只有定时器在跑（不经 dispatch）
+    t.state.mine = null as unknown as MmOrgAccessMine;
+    await t.svc.tick();
+    await t.settle();
+    expect(t.store.read().settings.wecom.managed).toBeUndefined();
+    expect(t.store.readSecret()).toBe('');
+  });
 });
 
 describe('2.12.0：企业管理里没有自建应用、只导入了通讯录 → 会议取企业管理里的名单', () => {
@@ -296,6 +314,32 @@ describe('2.12.2：手机页自动外网地址 × 企业管理下发的卡片地
     st = { state: 'signed-out', url: null, active: 0 };
     notify(st);
     expect(await t.pc('mobile.status')).toMatchObject({ publicBase: 'https://mm.taituai.com/a1b2', auto: { state: 'signed-out', manual: true } });
+    await t.svc.stop();
+  });
+
+  it('声纹页「用 https 打开」只给这台电脑自己的地址（会带上本人令牌）：企业下发的卡片地址可能是别的电脑的，不给', async () => {
+    let st: { state: 'connecting' | 'online' | 'signed-out'; url: string | null; active: number } = { state: 'connecting', url: null, active: 0 };
+    let notify: (s: typeof st) => void = () => {};
+    let opts: { publicBase?: () => string | undefined } = {};
+    const t = make('managed-own-base', {
+      mine: mine({ pc: whole(OWNER), mobile: whole(OWNER) }),
+      ext: {
+        startMobileServer: vi.fn(async (o: any) => { opts = o; return { url: 'http://192.168.1.5:8280', port: 8280, stop: vi.fn(async () => {}) }; }),
+        serveTunnel: {
+          create: (o) => { notify = o.onChange as typeof notify; return { status: () => st, kick: () => {}, stop: () => {} }; },
+          account: () => 'acct-0409',
+        },
+      },
+    });
+    await t.pc('boot');
+    await t.settle();
+    await t.pc('mobile.start');
+    // 卡片 / 专属链接照旧用下发的地址；声纹页的 https 跳转不用
+    expect((await t.pc('mobile.status')).publicBase).toBe('https://mm.taituai.com/a1b2');
+    expect(opts.publicBase?.()).toBeUndefined();
+    st = { state: 'online', url: 'https://mm.taituai.com/k3m9x2q7w1z8p4r6', active: 0 };
+    notify(st);
+    expect(opts.publicBase?.()).toBe('https://mm.taituai.com/k3m9x2q7w1z8p4r6');
     await t.svc.stop();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adaptiveThreshold, planSlices, smoothDb, speechMask, type PlannedSlice } from './slice';
-import { applyCutsTrimmed, findIslandCandidates, findLocalSpeakerCuts, isInterjectionIsland, splitAtOverlaps, findViterbiSpeakerCuts, refineSlicesBySpeaker, snapToAcousticValley, type WindowEmbedding } from './segment';
+import { applyCutsTrimmed, findIslandCandidates, findLocalSpeakerCuts, isInterjectionIsland, splitAtOverlaps, splitIslands, findViterbiSpeakerCuts, refineSlicesBySpeaker, snapToAcousticValley, type WindowEmbedding } from './segment';
 import { fakeWorkerFactory, speakerVector } from './testHelpers';
 
 const ROOM = speakerVector(99);
@@ -181,5 +181,21 @@ describe('重叠切分 / 插话孤岛', () => {
     expect(isInterjectionIsland(voice(1, 4, 0.1, 0), a1, a2)).toBe(false);
     expect(isInterjectionIsland(b, a1, voice(3, 5, 0.1, 0))).toBe(false);
     expect(isInterjectionIsland(null, a1, a2)).toBe(false);
+  });
+
+  it('两个插话挨着（中间不到 0.3 秒）：中间的零头并进后一个插话，切完首尾相接、一点音频都不丢', async () => {
+    // A 0.4~2.4 | 插话 2.6~3.0 | 插话 3.2~3.6 | A 3.8~6.6（间隙都是 0.2 秒）
+    const mask = new Uint8Array(700);
+    for (const [a, b] of [[40, 240], [260, 300], [320, 360], [380, 660]] as const) mask.fill(1, a, b);
+    const sl: PlannedSlice = { start: 0.4, end: 6.6, speech: 5.6 };
+    // 短的（插话本身）是 B，长的两翼是 A
+    const emb = (s: number, e: number, k: number) => voice(e - s < 1 ? 2 : 1, k, 0.05, 0);
+    const r = await splitIslands({ slices: [sl], embs: [voice(1, 0, 0.05, 0)], emb2s: [null] }, mask,
+      { python: 'py', pluginsDir: '', model: '', modelsDir: '', campp: '/fake.onnx', threads: 1, env: {} }, '/fake.wav',
+      { workers: 1, createWorker: fakeWorkerFactory({ emb }) }, 1, 0);
+    expect(r.islands).toEqual([false, true, true, false]);
+    expect(r.slices[0]!.start).toBe(0.4);
+    expect(r.slices[r.slices.length - 1]!.end).toBe(6.6);
+    for (let k = 1; k < r.slices.length; k++) expect(r.slices[k]!.start).toBe(r.slices[k - 1]!.end);
   });
 });

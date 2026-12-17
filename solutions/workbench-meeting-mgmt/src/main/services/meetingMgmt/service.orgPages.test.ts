@@ -249,6 +249,23 @@ describe('在组织里不能切身份（2.10.0 去掉代办）与手机端', () 
     expect((await t.call('lina', 'boot', {}, 'mobile')).me).toMatchObject({ isAdmin: false, orgPages: ['home'] });
   });
 
+  it('手机页的签核（审查）：电脑上由统一权限判「审批」，手机页没有那一层 —— 服务端按手机端的角色判；异议里删任务还要「删除」；电脑端不变', async () => {
+    const t = make('mobile-signoff', { mine: mine(whole(OWNER)), table: table([member('zhaolei', whole(OWNER)), member('lina', whole([...USER, 'approve']))]) });
+    await t.boot();
+    const err = (p: Promise<unknown>): Promise<string> => p.then(() => 'ok', (e) => String(e?.message));
+    for (const [a, pl] of [
+      ['meeting.review.approve', { id: 'mt_df_weekly' }], ['meeting.review.return', { id: 'mt_df_weekly' }], ['task.progress.review', { id: 'x' }],
+      ['task.objection.review', { id: 'x' }], ['task.objection.arbitrate', { id: 'x' }], ['project.summary.approve', { id: 'x' }],
+    ] as const) expect(await err(t.call('zhaolei', a, pl, 'mobile')), a).toContain('会议签核');
+    // 对不上公司成员（周婷不在成员表里）：没有角色
+    expect(await err(t.call('zhouting', 'meeting.review.approve', { id: 'mt_df_weekly' }, 'mobile'))).toContain('会议签核');
+    // 有「审批」：过了这一关，由会议自己的规则判
+    expect(await err(t.call('lina', 'meeting.review.approve', { id: 'mt_df_weekly' }, 'mobile'))).not.toContain('会议签核');
+    expect(await err(t.call('lina', 'task.objection.review', { id: 'x', decision: 'adopt', changes: { cancel: true } }, 'mobile'))).toContain('删除任务');
+    // 电脑端不变（统一权限在界面上判）
+    expect(await err(t.call('zhaolei', 'meeting.review.approve', { id: 'mt_df_weekly' }))).not.toContain('会议签核');
+  });
+
   it('登录账号超过 7 天没核对：只有首页、不是管理员', async () => {
     const t = make('expired', { mine: mine(whole(OWNER), { expired: true }), table: table([], { expired: true }) });
     await t.boot();

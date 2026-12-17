@@ -183,7 +183,8 @@ export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmT
   const claimed = new Set<string>();
   const topics: MmTopic[] = [];
   for (const t of Array.isArray(raw.topics) ? raw.topics : []) {
-    const title = typeof t?.title === 'string' ? truncate(t.title.replace(/\s+/g, ' '), 30) : '';
+    // 议题标题里的数字同摘要：会议记录里没有的整句去掉（同「AI 改纪要」的议题标题）
+    const title = typeof t?.title === 'string' ? guardNumbers(truncate(t.title.replace(/\s+/g, ' '), 30), allowed).text : '';
     const ids = segRefs(t?.segments, segments).filter(id => !claimed.has(id));
     if (!title || !ids.length) { dropped++; continue; }
     ids.forEach(id => claimed.add(id));
@@ -195,9 +196,12 @@ export function validateOrganize(raw: any, segments: MmSegment[]): { topics: MmT
     const text = typeof d === 'string' ? d.trim() : typeof d?.text === 'string' ? d.text.trim() : '';
     if (text.length < 4 || text.length > 300 || seen.has(text)) { dropped++; continue; }
     if (numberTokens(text).some(n => !numberAllowed(n, allowed))) { dropped++; unbackedDecisions++; continue; }
+    const given = segRefs(d?.segments, segments);
+    const ids = given.length ? given : bestSegmentFor(text, segments);
+    // 会议记录里找不到出处的决议不要（没有出处就核对不了人名、期限，拆任务时会按编出来的人派活）
+    if (!ids.length) { dropped++; continue; }
     seen.add(text);
-    const ids = segRefs(d?.segments, segments);
-    decisions.push({ id: '', text, segmentIds: ids.length ? ids : bestSegmentFor(text, segments) });
+    decisions.push({ id: '', text, segmentIds: ids });
     if (decisions.length >= 30) break;
   }
   const summary: string[] = [];

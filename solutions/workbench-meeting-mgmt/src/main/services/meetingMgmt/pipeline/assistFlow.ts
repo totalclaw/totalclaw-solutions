@@ -130,6 +130,24 @@ export function flowStepSaid(message: string): FlowStep | null {
   return null;
 }
 
+// i18n-ignore：说法前面紧挨着「别 / 先不 / 暂时不…」，或后面跟着「之前先等等 / 先缓缓 / 再说」：是先不要做（「先别生成任务」「生成任务之前先等等」）
+const NEG_BEFORE = /(别|不要|不用|先不|暂不|暂时不|不急着?|甭|\bdon'?t\b|\bnot\b)\s*(急着|着急|去|点|做)?\s*$/i;
+const HOLD_AFTER = /^\s*(之前|以前|前)?\s*[，,]?\s*(先|请)?\s*(等等|等一下|等一等|等会儿?|缓一缓|缓缓|别急|再说)/;
+function negatedAt(t: string, at: number, len: number): boolean {
+  return NEG_BEFORE.test(t.slice(Math.max(0, at - 8), at)) || HOLD_AFTER.test(t.slice(at + len));
+}
+
+/** 说到流程里的那一步，却是叫先别做（「先别生成任务」「生成任务之前先等等」） */
+export function flowStepHeld(message: string): boolean {
+  const t = toHalfWidth(String(message || '')).trim();
+  if (!t || NOT_A_STEP.test(t)) return false;
+  for (const [, rx] of STEP_WORDS) {
+    const m = rx.exec(t);
+    if (m) return negatedAt(t, m.index, m[0].length);
+  }
+  return false;
+}
+
 // i18n-ignore：问这场会走到哪了 / 在等谁 / 接下来该干什么（问流程，不是问会上说了什么）
 const ASKS_FLOW = /(到哪一?步|哪一步了|哪个环节|什么环节|卡在哪|卡住了|在等谁|等谁|该谁(处理|操作|做)|轮到谁|轮到我|流程(走到|到)?哪|处理到哪|进行到哪|走到哪|接下来(该|要)?(做|干)什么|下一步(该|要)?(做|干)什么|我(现在)?(该|要|能|可以)(做|干)什么|\bwhat('s| is) next\b|\bwhich step\b|\bwho is it waiting\b|\bwhat should i do\b)/i;
 export function asksFlow(message: string): boolean {
@@ -186,17 +204,18 @@ export function pageOpsFrom(v: unknown): MmAssistPageOp[] {
   return out;
 }
 
-/** 一句话说的是哪个按钮：说法（按钮名 + say）在话里出现，最长的那个；没有返回 null */
+/** 一句话说的是哪个按钮：说法（按钮名 + say）在话里出现，最长的那个；没有、或是叫先别点（「先别生成任务」）返回 null */
 export function pageOpSaid<T extends Pick<MmAssistPageOp, 'label' | 'say' | 'button'>>(message: string, ops: readonly T[]): T | null {
   const t = toHalfWidth(String(message || '')).trim().toLowerCase();
   if (!t) return null;
   let best: T | null = null;
   let len = 0;
+  let at = -1;
   for (const op of ops) {
     for (const w of [op.label, ...(op.say ?? [])]) {
       const k = toHalfWidth(String(w || '')).trim().toLowerCase();
-      if (k.length >= 2 && k.length > len && t.includes(k)) { best = op; len = k.length; }
+      if (k.length >= 2 && k.length > len && t.includes(k)) { best = op; len = k.length; at = t.indexOf(k); }
     }
   }
-  return best;
+  return best && negatedAt(t, at, len) ? null : best;
 }

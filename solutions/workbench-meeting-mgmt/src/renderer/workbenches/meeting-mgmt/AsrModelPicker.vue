@@ -230,8 +230,14 @@ function edited(prev: AsrStatus): boolean {
     || cloud.provider !== f.cloud.provider || cloud.baseUrl !== f.cloud.baseUrl || cloud.model !== f.cloud.model || cloud.apiKey !== '';
 }
 
+/**
+ * 最近看到正在下的是不是转写模型：下载队列整个工作台共用，失败后主进程把 activeId 清掉、只留错误，
+ * 别的模型（声纹等）下失败的错误不能显示在这里
+ */
+let asrWasActive = false;
 function applyDownload(dl: MmModelDownloadState | undefined): void {
   if (!dl) return;
+  if (dl.activeId) asrWasActive = ASR_IDS.has(dl.activeId);
   const active = dl.activeId && ASR_IDS.has(dl.activeId) ? dl.activeId : (dl.queue || []).find((x) => ASR_IDS.has(x)) || '';
   const wasActive = !!installing.value;
   installing.value = active;
@@ -242,7 +248,7 @@ function applyDownload(dl: MmModelDownloadState | undefined): void {
   } else {
     installPct.value = null;
     if (dl.error) {
-      error.value = errorText(dl.error, i18nT('下载失败'));
+      if (asrWasActive) error.value = errorText(dl.error, i18nT('下载失败'));
       installLine.value = '';
     } else if (wasActive) {
       installLine.value = dl.line || i18nT('下载完成');

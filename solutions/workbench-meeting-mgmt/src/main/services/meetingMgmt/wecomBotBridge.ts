@@ -33,6 +33,8 @@ export interface WecomBotBridgeDeps {
   secret: string;
   /** 企微 userid → 在职人员 id；认不出返回 null */
   personByWecomUserId(userid: string): string | null;
+  /** 在组织里（企业微信由企业管理统一配置）：会议里填不了企微账号，认不出的人要找企业管理员 */
+  orgManaged?(): boolean;
   /** 以某人的身份执行动作（service 里 origin='mobile'） */
   dispatch(personId: string, action: string, payload: unknown): Promise<unknown>;
   /** 目前不直接用（进展整理走 assist.progress.draft）；留着给以后规则认不出时的意图分类 */
@@ -76,6 +78,8 @@ interface PendingProgress {
   note: string;
   /** 要审批时审批人的名字（顿号连起来）；不用审批是空串 */
   reviewers: string;
+  /** 标记完成的成果链接（2.16.0，从这句话里取；完成必须有） */
+  link: string;
   at: number;
 }
 type Pending = PendingAccept | PendingProgress;
@@ -92,7 +96,7 @@ interface Session {
 interface TaskDetail {
   task?: MmTaskView;
   names?: Record<string, { name?: string }>;
-  review?: { needed?: boolean; reviewerIds?: string[] };
+  review?: { needed?: boolean; reviewerIds?: string[]; acceptorIds?: string[] };
   can?: Record<string, boolean>;
 }
 
@@ -314,7 +318,11 @@ export class WecomBotBridge {
     if (!personId) {
       if (now - (this.unknownAt.get(m.userId) ?? -Infinity) < BOT_UNKNOWN_NOTE_MS) return null;
       this.unknownAt.set(m.userId, now);
-      return i18nT('你的企业微信账号还没和会议管理系统里的人对上，暂时不能在这里办事。请联系管理员在「通讯录」里给你填上企业微信账号。');
+      let org = false;
+      try { org = !!this.deps.orgManaged?.(); } catch { /* 判断不了按不在组织里说 */ }
+      return org
+        ? i18nT('你的企业微信账号还没和会议管理系统里的人对上，暂时不能在这里办事。请联系企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁。')
+        : i18nT('你的企业微信账号还没和会议管理系统里的人对上，暂时不能在这里办事。请联系管理员在「通讯录」里给你填上企业微信账号。');
     }
     const text = normalizeBotText(m.text);
     if (!text) return `${i18nT('暂时只能看懂文字消息。')}\n\n${this.helpText()}`;
@@ -430,7 +438,7 @@ export class WecomBotBridge {
     ];
     if (t.overdue && t.overdueDays) parts.push(i18nT('逾期 {n} 天', { n: t.overdueDays }));
     if (hasObjection(t)) parts.push(i18nT('异议处理中'));
-    if (t.pendingReview) parts.push(i18nT('进展待审批'));
+    if (t.pendingReview && t.status !== 'accepting') parts.push(i18nT('进展待审批'));
     return `「${oneLine(t.title)}」 · ${parts.join(' · ')}`;
   }
 
@@ -555,6 +563,11 @@ export class WecomBotBridge {
     const complete = wantComplete && !!can.complete;
     const raw = Math.round(Number(draft?.percent));
     const percent = complete ? 100 : Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : Number(t.percent) || 0;
+    // 进度 100% 就是标记完成（2.16.0）：要附上成果，消息里只能带链接，附件到手机页任务里上传
+    const link = (text.match(/https?:\/\/[^\s，。、；）)]+/) || [''])[0];
+    if ((complete || percent === 100) && !link) {
+      return i18nT('「{p0}」标记完成要附上成果：附件和链接至少一项。请把成果链接和进展一起发我，或在手机页的任务里上传附件。', { p0: title });
+    }
     const note = String(draft?.note ?? '').trim();
     const hints = (Array.isArray(draft?.hints) ? draft.hints : []).map((h) => oneLine(h, 120)).filter(Boolean).slice(0, HINTS_MAX);
     const names = d?.names ?? {};
@@ -563,16 +576,20 @@ export class WecomBotBridge {
     const reviewers = needReview
       ? (review?.reviewerIds ?? []).map((id) => names[id]?.name || '').filter(Boolean).join(i18nT('、')) || i18nT('部门负责人')
       : '';
-    const pending: PendingProgress = { kind: 'progress', taskId: t.id, stamp: taskStamp(d?.task ?? t), title, complete, percent, note, reviewers, at: this.now() };
+    const done = complete || percent === 100;
+    const acceptors = done ? (review?.acceptorIds ?? []).map((id) => names[id]?.name || '').filter(Boolean).join(i18nT('、')) : '';
+    const pending: PendingProgress = { kind: 'progress', taskId: t.id, stamp: taskStamp(d?.task ?? t), title, complete: done, percent, note, reviewers: done ? acceptors : reviewers, link, at: this.now() };
     s.pending = pending;
     const lines = [
       i18nT('「{p0}」的进展（AI 整理，提交前请核对）：', { p0: title }),
-      complete ? i18nT('- 提交为：标记完成') : i18nT('- 进度：{n}%', { n: percent }),
+      done ? i18nT('- 提交为：标记完成') : i18nT('- 进度：{n}%', { n: percent }),
       i18nT('- 说明：{p0}', { p0: oneLine(note, 500) || i18nT('（无）') }),
+      ...(done ? [i18nT('- 成果链接：{p0}', { p0: link })] : []),
     ];
-    if (wantComplete && !complete) lines.push(i18nT('（任务还没记过进度，要先交一次进度才能标记完成；这次按进度 {n}% 提交）', { n: percent }));
+    if (wantComplete && !complete) lines.push(i18nT('（现在不能标记完成；这次按进度 {n}% 提交）', { n: percent }));
     if (hints.length) lines.push('', i18nT('还可以补充：'), ...hints.map((h) => `- ${h}`));
-    if (needReview) lines.push('', i18nT('提交后要 {p0} 审批，通过后才生效。', { p0: reviewers }));
+    if (done) lines.push('', acceptors ? i18nT('提交后任务进入「验收中」，由任务负责人 {p0} 验收，通过才算完成。', { p0: acceptors }) : i18nT('你就是任务负责人，提交后直接完成。'));
+    else if (needReview) lines.push('', i18nT('提交后要 {p0} 审批，通过后才生效。', { p0: reviewers }));
     lines.push('', i18nT('回复「确认」提交，回复其它内容作废（想改就直接重说一遍进展）'));
     return lines.join('\n');
   }
@@ -589,8 +606,9 @@ export class WecomBotBridge {
       return i18nT('已接收「{p0}」。有进展直接回复我，例如「进度 30%，样品已到」。', { p0: p.title });
     }
     const r = p.complete
-      ? await this.call<MmTaskView | null>(personId, 'task.complete', { id: p.taskId, note: p.note })
+      ? await this.call<MmTaskView | null>(personId, 'task.complete', { id: p.taskId, note: p.note, links: [p.link] })
       : await this.call<MmTaskView | null>(personId, 'task.progress', { id: p.taskId, percent: p.percent, note: p.note });
+    if (r?.pendingReview && p.complete) return i18nT('已把「{p0}」标记完成，等任务负责人 {p1} 验收，通过才算完成。', { p0: p.title, p1: p.reviewers || i18nT('任务负责人') });
     if (r?.pendingReview) return i18nT('已提交「{p0}」的进展，等 {p1} 审批，通过后才生效。', { p0: p.title, p1: p.reviewers || i18nT('部门负责人') });
     return p.complete
       ? i18nT('已把「{p0}」标记完成。', { p0: p.title })

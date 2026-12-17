@@ -123,16 +123,17 @@ describe('建任务：人、部门、日期、项目', () => {
       f.set({ route: routeTo('create_task', args) });
       return (await t.call<any>('linxiao', 'assist.chat', { message, focus: {} })).action;
     };
-    const a1 = await ask({ title: '整理报表', assignee: '小刘' });
+    // 模型给的人名要在原话里（审查修正）：原话里说了这些名字
+    const a1 = await ask({ title: '整理报表', assignee: '小刘' }, '建个任务给小刘');
     expect(a1.draft.assigneeId).toBe('');
     expect(a1.unresolved.person).toBe('小刘');
     expect(a1.hints.join('\n')).toContain('不止一位');
-    const a2 = await ask({ title: '整理报表', assignee: '王五' });
+    const a2 = await ask({ title: '整理报表', assignee: '王五' }, '建个任务给王五');
     expect(a2.unresolved.person).toBe('王五');
     expect(a2.hints.join('\n')).toContain('没找到「王五」');
-    const a3 = await ask({ title: '整理报表', assignee: 'xiaoliu' });
+    const a3 = await ask({ title: '整理报表', assignee: 'xiaoliu' }, '建个任务给xiaoliu');
     expect(a3.draft.assigneeId).toBe('XiaoLiu');
-    const a4 = await ask({ title: '整理报表', assignee: '我', due: '周五前' });
+    const a4 = await ask({ title: '整理报表', assignee: '我', due: '周五前' }, '给我建个任务，周五前');
     expect(a4.draft).toMatchObject({ assigneeId: 'linxiao', deptId: 'd_ops', due: '2026-11-20' });
     expect(a4.hints.join('\n')).not.toContain('一周后');
     // 只说部门：部门对上、下发给留空（由部门默认负责人接，卡上写出是谁）
@@ -178,7 +179,7 @@ describe('建会议 / 建项目', () => {
     expect(t.file()).toBe(before);
     expect(r.action).toMatchObject({ type: 'create_project', draft: { name: '华南仓储升级', ownerId: 'linxiao', memberIds: ['zhaolei', 'zhouting'] } });
     f.set({ route: routeTo('create_project', { name: '华南仓储升级', owner: '', members: ['赵磊', '王五'] }) });
-    const r2 = await t.call<any>('linxiao', 'assist.chat', { message: '新建项目华南仓储升级', focus: {} });
+    const r2 = await t.call<any>('linxiao', 'assist.chat', { message: '新建项目华南仓储升级，成员有赵磊和王五', focus: {} });
     expect(r2.action.draft.memberIds).toEqual(['zhaolei']);
     expect(r2.action.unresolved.people).toEqual(['王五']);
     const p = await t.call<any>('linxiao', 'project.create', r2.action.draft);
@@ -720,5 +721,26 @@ describe('2.13.0 复查：只有命令 +「，」后面接着问的仍是问题�
     const t = await make('rc-other', down);
     const r = await t.call<any>('chenlifeng', 'assist.chat', { message: '删除量产导入周会', focus: { meetingId: 'mt_a2_review' } });
     expect(r.action?.meetingId).not.toBe('mt_a2_review');
+  });
+});
+
+describe('审查修正：模型给的人名要是原话里说到的；任务名里的数字不算进度', () => {
+  it('模型把「刘洋洋」写成「刘洋」→ 不对成刘洋、提示是不是刘洋；原话里没有的名字 → 留空让人选', async () => {
+    const f = fakeLlm({ route: routeTo('create_task', { title: '整理报表', assignee: '刘洋', due: '' }) });
+    const t = await make('fix-name-model', f.llm);
+    const r = await t.call<any>('linxiao', 'assist.chat', { message: '建个任务给刘洋洋整理报表', focus: { tab: 'tasks' } });
+    expect([r.action.draft.assigneeId, r.action.unresolved]).toEqual(['', { person: '刘洋洋' }]);
+    expect(r.action.hints.join('|')).toContain('是「刘洋」吗');
+    const r2 = await t.call<any>('linxiao', 'assist.chat', { message: '建个任务给小刘整理报表', focus: { tab: 'tasks' } });
+    expect([r2.action.draft.assigneeId, r2.action.unresolved]).toEqual(['', { person: '刘洋' }]);
+  });
+  it('「『达到80%产能』进度更新为60%」→ 60%', async () => {
+    const f = fakeLlm();
+    const t = await make('fix-progress-title', f.llm);
+    const id = (await t.call<any>('liuyang', 'task.create', { title: '达到80%产能', due: '2026-12-10', deptId: 'd_pur' })).id as string;
+    await t.call('zhouting', 'task.accept', { id });
+    f.set({ route: routeTo('update_progress') });
+    const r = await t.call<any>('zhouting', 'assist.chat', { message: '『达到80%产能』进度更新为60%', focus: { tab: 'home' } });
+    expect(r.action).toMatchObject({ type: 'update_progress', taskId: id, percent: 60 });
   });
 });

@@ -20,7 +20,7 @@
 
       <!-- 指标卡（2.3.0）：一眼看到手上有多少事、多少今天到期 / 已逾期、派出去的等着几件、项目整体进度；点了去对应的地方 -->
       <div class="mm-kpis" role="list" :aria-label="$t('概览')" data-test="mm-home-kpis">
-        <button v-for="k in kpis" :key="k.key" type="button" role="listitem" class="mm-kpi" :class="k.tone" :data-test="`mm-kpi-${k.key}`" @click="k.go()">
+        <button v-for="k in kpis" :key="k.key" type="button" role="listitem" class="mm-kpi" :class="k.tone" :disabled="!k.go" :data-test="`mm-kpi-${k.key}`" @click="k.go?.()">
           <span class="mm-kpi__ico" aria-hidden="true"><i :class="k.icon"></i></span>
           <span class="mm-kpi__body">
             <small>{{ k.label }}</small>
@@ -53,7 +53,7 @@
             <small v-if="!allTodos.length">{{ $t('轮到你处理的事会出现在这里：确认发言、接收任务、审批进展、终审纪要…') }}</small>
           </div>
           <button v-if="allTodos.length" type="button" class="mm-btn sm soft" data-test="mm-todo-empty-action" @click="todoScope = { projectId: '', meetingId: '' }">{{ $t('清除筛选') }}</button>
-          <button v-else type="button" class="mm-btn sm soft" data-test="mm-todo-empty-action" @click="goTab('tasks')">{{ $t('看全部任务') }}</button>
+          <button v-else-if="canGo('tasks')" type="button" class="mm-btn sm soft" data-test="mm-todo-empty-action" @click="goTab('tasks')">{{ $t('看全部任务') }}</button>
         </div>
         <div v-else class="mm-cats mm-home__scroll">
           <section v-for="g in todoGroups" :key="g.key" class="mm-cat" :class="{ urgent: g.urgent }" :data-test="`mm-todo-cat-${g.key}`">
@@ -162,7 +162,7 @@
             <li><i class="warn"></i>{{ $t('等人处理') }}</li>
             <li><i class="bad"></i>{{ $t('逾期 / 失败') }}</li>
           </ul>
-          <button type="button" class="ss-link" data-test="mm-home-projects-all" @click="goTab('projects')">{{ $t('全部项目') }}<i class="ri-arrow-right-s-line"></i></button>
+          <button v-if="canGo('projects')" type="button" class="ss-link" data-test="mm-home-projects-all" @click="goTab('projects')">{{ $t('全部项目') }}<i class="ri-arrow-right-s-line"></i></button>
         </header>
         <div v-if="!tree.length" class="mm-empty" data-test="mm-home-projects-empty">
           <i class="ri-folder-open-line" aria-hidden="true"></i>
@@ -171,7 +171,7 @@
             <small>{{ $t('项目把相关的会议和任务归在一起，方便看整体进度。可以自己建一个，或者等别人把你加进来。') }}</small>
           </div>
           <button v-if="canCreateProject" type="button" class="mm-btn sm soft" data-test="mm-home-projects-empty-action" @click="projectOpen = true">{{ $t('新建项目') }}</button>
-          <button v-else type="button" class="mm-btn sm soft" data-test="mm-home-projects-empty-action" @click="goTab('projects')">{{ $t('全部项目') }}</button>
+          <button v-else-if="canGo('projects')" type="button" class="mm-btn sm soft" data-test="mm-home-projects-empty-action" @click="goTab('projects')">{{ $t('全部项目') }}</button>
         </div>
         <ul v-else class="mm-hps">
           <li v-for="p in tree" :key="p.id" class="mm-hp" :class="{ open: !!projectsOpen[p.id], late: p.overdue > 0 }" :data-test="`mm-home-project-${p.id}`">
@@ -278,6 +278,8 @@ const me = computed(() => mmBoot.value?.me ?? null);
 // 2.10.0：在组织里不给演示（会议只用企业微信组织架构）
 const canDemo = computed(() => !mmBoot.value?.account && (!!me.value?.isAdmin || (mmBoot.value?.settings.adminIds.length ?? 0) === 0));
 const canCreateProject = computed(() => !!me.value?.canCreateProject);
+/** 在组织里没授权的页签不给入口（和外壳 pageAllowed 同一规则；点了会被弹回首页） */
+const canGo = (k: 'tasks' | 'projects') => { const pages = me.value?.orgPages; return !pages || pages.includes(k); };
 
 // ── 指标卡 ──────────────────────────────────────────
 const todoEl = ref<HTMLElement | null>(null);
@@ -306,11 +308,11 @@ const kpis = computed(() => {
     },
     {
       key: 'due', icon: 'ri-calendar-todo-line', label: i18nT('今天到期'), value: c?.dueToday ?? 0,
-      sub: i18nT('我执行的任务'), tone: (c?.dueToday ?? 0) ? 'warn' : '', go: goMyTasks,
+      sub: i18nT('我执行的任务'), tone: (c?.dueToday ?? 0) ? 'warn' : '', go: canGo('tasks') ? goMyTasks : undefined,
     },
     {
       key: 'overdue', icon: 'ri-alarm-warning-line', label: i18nT('已逾期'), value: c?.overdue ?? 0,
-      sub: i18nT('我执行的任务'), tone: (c?.overdue ?? 0) ? 'bad' : '', go: goMyTasks,
+      sub: i18nT('我执行的任务'), tone: (c?.overdue ?? 0) ? 'bad' : '', go: canGo('tasks') ? goMyTasks : undefined,
     },
     {
       key: 'follow', icon: 'ri-send-plane-line', label: i18nT('待跟进'), value: allFollowups.value.length,
@@ -319,7 +321,7 @@ const kpis = computed(() => {
     {
       key: 'projects', icon: 'ri-folder-3-line', label: i18nT('进行中的项目'), value: activeProjects.value.length,
       sub: projectTotal.value ? i18nT('任务完成 {a}/{b}（{p}%）', { a: projectDone.value, b: projectTotal.value, p: ratio(projectDone.value, projectTotal.value) }) : i18nT('还没有任务'),
-      tone: '', go: () => goTab('projects'),
+      tone: '', go: canGo('projects') ? () => goTab('projects') : undefined,
     },
   ];
 });
@@ -440,8 +442,9 @@ defineExpose({ refresh });
   font: inherit; color: inherit; cursor: pointer;
   transition: border-color var(--mm-t-fast, .15s) ease, box-shadow var(--mm-t-fast, .15s) ease, transform var(--mm-t-fast, .15s) var(--mm-ease-out, ease);
 }
-.mm-kpi:hover { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); box-shadow: var(--mm-shadow-card, 0 4px 14px color-mix(in srgb, var(--color-text-primary) 6%, transparent)); }
-.mm-kpi:active { transform: scale(.98); }
+.mm-kpi:disabled { cursor: default; }
+.mm-kpi:not(:disabled):hover { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border)); box-shadow: var(--mm-shadow-card, 0 4px 14px color-mix(in srgb, var(--color-text-primary) 6%, transparent)); }
+.mm-kpi:not(:disabled):active { transform: scale(.98); }
 .mm-kpi:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .mm-kpi__ico { width: 34px; height: 34px; flex: none; border-radius: var(--radius-4); display: grid; place-items: center; font-size: 18px; background: var(--color-bg-hover); color: var(--color-text-secondary); }
 .mm-kpi.brand .mm-kpi__ico { background: color-mix(in srgb, var(--color-brand) 12%, transparent); color: var(--color-brand); }

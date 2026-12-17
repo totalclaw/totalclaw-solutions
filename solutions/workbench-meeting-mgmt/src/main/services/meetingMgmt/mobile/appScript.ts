@@ -154,7 +154,11 @@ function topBar(title, o) {
 }
 function tabBar(active) {
   var b = (BOOT && BOOT.badges) || {};
-  var tabs = [['home', b.home], ['meetings', b.meetings], ['tasks', b.tasks], ['projects', 0], ['me', 0]];
+  // In an org the person's pages come from the org (boot me.orgPages, 2.9.0); home and me are always there
+  var allowed = BOOT && BOOT.me && BOOT.me.orgPages;
+  var tabs = [['home', b.home], ['meetings', b.meetings], ['tasks', b.tasks], ['projects', 0], ['me', 0]].filter(function (t) {
+    return !allowed || t[0] === 'home' || t[0] === 'me' || allowed.indexOf(t[0]) >= 0;
+  });
   return '<nav class="tabs"><div class="tabs-in">' + tabs.map(function (t) {
     var n = Number(t[1]) || 0;
     return '<a href="#/' + t[0] + '" class="' + (active === t[0] ? 'on' : '') + '">' + icon(t[0]) + '<span>' + esc(tx('nav.' + t[0])) + '</span>' +
@@ -507,12 +511,15 @@ PAGES.meeting = async function (r, seq, soft) {
 
   // ----- status panel -----
   var st = m.status;
+  // Upload / retry follow the server's can flags: after a failure the host may also upload new files (can.upload)
+  var can = d.can || {};
+  var uploadCard = can.upload ? '<div class="card"><h2>' + esc(tx('meeting.uploadTitle')) + '</h2><div class="muted small">' + esc(tx('meeting.uploadDesc')) + '</div>' +
+    '<div class="banner warn small" style="margin:10px 0">' + esc(tx('meeting.uploadWifi')) + '</div>' +
+    '<div class="upl"><label class="btn block"><input type="file" multiple class="hidden-input" id="upf">' + esc(tx('meeting.uploadPick')) + '</label><div id="upl-list"></div></div>' +
+    '<div id="upl-msg" class="muted small" style="margin-top:8px"></div></div>' : '';
   if (st === 'pending_upload') {
-    if (my.isHost && active) {
-      panel = '<div class="card"><h2>' + esc(tx('meeting.uploadTitle')) + '</h2><div class="muted small">' + esc(tx('meeting.uploadDesc')) + '</div>' +
-        '<div class="banner warn small" style="margin:10px 0">' + esc(tx('meeting.uploadWifi')) + '</div>' +
-        '<div class="upl"><label class="btn block"><input type="file" multiple class="hidden-input" id="upf">' + esc(tx('meeting.uploadPick')) + '</label><div id="upl-list"></div></div>' +
-        '<div id="upl-msg" class="muted small" style="margin-top:8px"></div></div>';
+    if (can.upload) {
+      panel = uploadCard;
       bar = btn('upStart', tx('meeting.uploadStart'), 'pri', ' id="up-start" disabled');
     } else {
       panel = '<div class="banner">' + esc(tx('meeting.waitUpload')) + '</div>';
@@ -533,8 +540,9 @@ PAGES.meeting = async function (r, seq, soft) {
     later(reload, 4000);
   } else if (st === 'failed') {
     var errMsg = m.process && m.process.cancelled ? tx('meeting.cancelledDesc') : m.process && m.process.error ? m.process.error : '';
-    panel = '<div class="banner bad"><b>' + esc(tx('meeting.failed')) + '</b>' + esc(errMsg) + (my.isHost ? '' : '<div class="small muted">' + esc(tx('meeting.failedWait')) + '</div>') + '</div>';
-    if (my.isHost && active) bar = btn('retry', tx('meeting.retryBtn'), 'pri');
+    panel = '<div class="banner bad"><b>' + esc(tx('meeting.failed')) + '</b>' + esc(errMsg) + (my.isHost ? '' : '<div class="small muted">' + esc(tx('meeting.failedWait')) + '</div>') + '</div>' + uploadCard;
+    if (can.retry) bar = btn('retry', tx('meeting.retryBtn'), 'pri');
+    if (can.upload) bar += btn('upStart', tx('meeting.uploadStart'), can.retry ? 'ghost' : 'pri', ' id="up-start" disabled');
   } else if (st === 'pending_assign') {
     if (my.isHost) {
       var unknown = (m.speakers || []).filter(function (s) { return !s.personId && !s.kind; });
@@ -963,7 +971,7 @@ PAGES.meeting = async function (r, seq, soft) {
     });
   };
   bindSpeakerActs(m, names);
-  if (st === 'pending_upload' && my.isHost && active) bindUpload(m);
+  if (can.upload && (st === 'pending_upload' || st === 'failed')) bindUpload(m);
 
   // ----- anchor -----
   if (!soft) {
@@ -1127,7 +1135,10 @@ PAGES.plan = async function (r, seq) {
   var my = d.my || {};
   var names = d.names || {};
   var plan = m.plan || null;
-  var editable = m.status === 'plan_confirm' && !!my.isPlanOwner && !!plan;
+  // Same flags as the desktop: the host can edit too (while waiting for an owner, 2.6.0; while pending confirmation, 2.10.0)
+  var can = d.can || {};
+  var editable = !!can.editPlan && !!plan;
+  var canConfirm = editable && !!can.confirmPlan;
   var canOwner = m.status === 'pending_owner' && !!my.isHost;
   var deptName = function (did) { return deptNameOf(did) || did || '-'; };
   var html = topBar(tx('plan.title'), { back: true }) + '<div class="page' + (editable || canOwner ? ' with-bar' : '') + '">';
@@ -1145,12 +1156,14 @@ PAGES.plan = async function (r, seq) {
   if (editable) html += btn('planAdd', tx('plan.addItem'), 'block ghost');
   html += '</div>';
   var bar = '';
-  if (editable) bar = btn('planSave', tx('plan.save'), 'ghost') + btn('planConfirm', tx('plan.confirm'), 'pri');
-  else if (canOwner) bar = btn('planOwner', tx('meeting.ownerBtn'), 'pri');
+  if (editable) bar = btn('planSave', tx('plan.save'), canConfirm || canOwner ? 'ghost' : 'pri');
+  if (canConfirm) bar += btn('planConfirm', tx('plan.confirm'), 'pri');
+  if (canOwner) bar += btn('planOwner', tx('meeting.ownerBtn'), 'pri');
   html += bottomBar(bar);
   render(html);
 
-  var fresh = (plan.items || []).map(function (x) { return { id: x.id, deptId: x.deptId, title: x.title, standard: x.standard, due: x.due, decisionId: x.decisionId, assigneeId: x.assigneeId || '', actions: x.actions || '' }; });
+  // start / projectId have no phone UI but must survive a save (the server replaces the whole list)
+  var fresh = (plan.items || []).map(function (x) { return { id: x.id, deptId: x.deptId, title: x.title, standard: x.standard, due: x.due, start: x.start, projectId: x.projectId, decisionId: x.decisionId, assigneeId: x.assigneeId || '', actions: x.actions || '' }; });
   // Default assignee of the department: the main process resolves it (first listed head, else the person last picked for
   // this department) in d.deptLeaders; older main processes don't send it, then fall back to the first listed head
   var leaderOf = function (did) {
@@ -1165,8 +1178,19 @@ PAGES.plan = async function (r, seq) {
     var l = leaderOf(it.deptId);
     return l ? tx(l.remembered ? 'plan.toRemembered' : 'plan.toDefault', { name: l.name }) : '';
   };
-  var draft = editable ? (DRAFT.plan[m.id] || fresh) : fresh;
-  if (editable) DRAFT.plan[m.id] = draft; else delete DRAFT.plan[m.id];
+  // Unsaved phone edits survive re-renders only while the server plan is still the one they were based on
+  var base = JSON.stringify(fresh);
+  var kept = DRAFT.plan[m.id];
+  var draft = editable && kept && kept.base === base ? kept.items : fresh;
+  if (kept && draft !== kept.items) {
+    delete DRAFT.plan[m.id];
+    if (editable) toast(tx('plan.draftStale'));
+  }
+  // keep a draft only once it differs from the server plan
+  var keep = function () {
+    if (!editable) return;
+    if (JSON.stringify(draft) === base) delete DRAFT.plan[m.id]; else DRAFT.plan[m.id] = { base: base, items: draft };
+  };
   var box = document.getElementById('plan-items');
   var deptOpts = function (cur) {
     return '<option value="">' + esc(tx('plan.chooseDept')) + '</option>' + org.depts.map(function (dp) {
@@ -1189,6 +1213,7 @@ PAGES.plan = async function (r, seq) {
     return draft;
   };
   var draw = function () {
+    keep();
     document.getElementById('plan-count').textContent = tx('plan.items', { n: draft.length });
     box.innerHTML = draft.map(function (it, i) {
       if (!editable) {
@@ -1205,7 +1230,7 @@ PAGES.plan = async function (r, seq) {
         '<label class="f">' + esc(tx('plan.itemTitle')) + '</label><textarea class="pi-title" rows="2">' + esc(it.title) + '</textarea>' +
         '<label class="f">' + esc(tx('plan.standard')) + '</label><textarea class="pi-std" rows="2">' + esc(it.standard) + '</textarea>' +
         '<label class="f">' + esc(tx('plan.actions')) + ' <span class="muted small">' + esc(tx('plan.actionsHint')) + '</span></label><textarea class="pi-act" rows="3">' + esc(it.actions || '') + '</textarea>' +
-        '<label class="f">' + esc(tx('plan.due')) + '</label><input type="date" class="pi-due" value="' + esc(it.due || '') + '">' +
+        '<label class="f">' + esc(tx('plan.due')) + '</label><input type="date" class="pi-due" value="' + esc(it.due || '') + '"' + (it.start ? ' min="' + esc(it.start) + '"' : '') + '>' +
         '<label class="f">' + esc(tx('plan.to')) + '</label><div class="row">' +
         '<button class="btn ghost grow" data-act="planTo" data-i="' + i + '">' + esc(toText(it) || tx('plan.toPick')) + '</button>' +
         (it.assigneeId && dflt && dflt.id !== it.assigneeId ? '<button class="linkbtn" style="margin-left:8px" data-act="planToReset" data-i="' + i + '">' + esc(dflt.remembered ? tx('plan.toResetRemembered', { name: dflt.name }) : tx('plan.toReset')) + '</button>' : '') + '</div>' +
@@ -1227,6 +1252,8 @@ PAGES.plan = async function (r, seq) {
       if (it.decisionId) o.decisionId = it.decisionId;
       if (it.assigneeId) o.assigneeId = it.assigneeId;
       if (it.actions) o.actions = it.actions;
+      if (it.start) o.start = it.start;
+      if (typeof it.projectId === 'string') o.projectId = it.projectId;
       return o;
     });
   };
@@ -1301,7 +1328,7 @@ PAGES.tasks = async function (r, seq, soft) {
   var schip = function (v, text) { return '<button class="chip' + (UI.taskStatus === v ? ' on' : '') + '" data-act="taskStatus" data-v="' + v + '">' + esc(text) + '</button>'; };
   render(topBar(tx('tasks.title')) + '<div class="page"><div class="chips">' + vchip('received', 'tasks.viewReceived') + vchip('assigned', 'tasks.viewAssigned') + vchip('all', 'tasks.viewAll') + '</div>' +
     '<input type="search" class="search" id="tq" value="' + esc(UI.taskQ) + '" placeholder="' + esc(tx('common.searchPlaceholder')) + '">' +
-    '<div class="chips">' + schip('', tx('tasks.filterAll')) + ['to_accept', 'not_started', 'in_progress', 'done'].map(function (s) { return schip(s, lbl('taskStatus', s)); }).join('') +
+    '<div class="chips">' + schip('', tx('tasks.filterAll')) + ['to_accept', 'not_started', 'in_progress', 'accepting', 'done'].map(function (s) { return schip(s, lbl('taskStatus', s)); }).join('') +
     schip('overdue', tx('tasks.filterOverdue')) + '</div>' +
     '<div class="card">' + (list.length ? list.map(taskRow).join('') : emptyBlock(tx('tasks.empty'))) + '</div></div>' + tabBar('tasks'));
   ACTS.taskView = function (el) { UI.taskView = el.getAttribute('data-v'); reload(); };
@@ -1519,7 +1546,9 @@ PAGES.task = async function (r, seq) {
   if (can.complete) b.push(btn('complete', tx('task.complete'), 'pri'));
   // department head hands the task to staff; task owner reassigns to another department head (staff can't pass it on)
   if (can.assign) b.push(btn('taskAssign', roles.deptLeadId === me ? tx('task.assignToStaff') : tx('task.reassign'), 'ghost'));
-  if (can.approveProgress && pending) b.push(btn('progReject', tx('task.rejectProgress'), 'danger'), btn('progApprove', tx('task.approve'), 'pri'));
+  var accepting = !!(pending && pending.kind === 'complete');
+  var acceptNames = namesOf(names, (d.review && d.review.acceptorIds) || []);
+  if (can.approveProgress && pending) b.push(btn('progReject', tx(accepting ? 'task.verifyReject' : 'task.rejectProgress'), 'danger'), btn('progApprove', tx(accepting ? 'task.verifyApprove' : 'task.approve'), 'pri'));
   if (can.review) b.push(btn('reviewReject', tx('task.reject'), 'danger'), btn('reviewAdopt', tx('task.adopt'), 'pri'));
   if (can.reply) b.push(btn('replyAccept', tx('task.replyAccept'), 'ghost'));
   if (can.escalate) b.push(btn('escalate', tx('task.escalate'), 'pri'));
@@ -1539,8 +1568,10 @@ PAGES.task = async function (r, seq) {
   if (t.actions) html += '<div class="card" id="task-actions"><h2>' + esc(tx('task.actions')) + '</h2><div class="ink2" style="white-space:pre-wrap">' + esc(t.actions) + '</div></div>';
   if (can.reply) html += '<div class="banner warn">' + esc(can.escalate ? tx('task.replyAsk') : tx('task.replyAskNoProject')) + '</div>';
   if (pending) {
-    html += '<div class="card" id="task-pending"><h2>' + esc(tx('task.pendingTitle')) + tag(tx('task.submittedForReview'), 'warn') + '</h2>' +
-      '<div class="muted small" style="margin-bottom:6px">' + esc(can.approveProgress ? tx('task.pendingAsk', { name: nm(names, pending.by) }) : tx('task.pendingWait', { names: reviewNames })) + '</div>' +
+    html += '<div class="card" id="task-pending"><h2>' + esc(tx(accepting ? 'task.verifyTitle' : 'task.pendingTitle')) + tag(accepting ? lbl('taskStatus', 'accepting') : tx('task.submittedForReview'), 'warn') + '</h2>' +
+      '<div class="muted small" style="margin-bottom:6px">' + esc(accepting
+        ? (can.approveProgress ? tx('task.verifyAsk', { name: nm(names, pending.by) }) : tx('task.verifyWait', { names: acceptNames }))
+        : (can.approveProgress ? tx('task.pendingAsk', { name: nm(names, pending.by) }) : tx('task.pendingWait', { names: reviewNames }))) + '</div>' +
       submissionHtml(t.id, pending, names) + '</div>';
   }
   if (rejected.length) {
@@ -1587,24 +1618,28 @@ PAGES.task = async function (r, seq) {
   // staff's progress waits for the department head's review (2.1.0)
   var needReview = !!(d.review && d.review.needed);
   var reviewHint = function () { return needReview ? '<div class="banner warn" style="margin-top:10px">' + esc(tx('task.reviewNeeded', { names: reviewNames })) + '</div>' : ''; };
+  // 2.16.0: completion is accepted by the task owner; needs at least one attachment or link
+  var acceptHint = function () { return '<div class="banner warn" style="margin-top:10px" data-role="accept-hint">' + esc(acceptNames ? tx('task.verifyHint', { names: acceptNames }) : tx('task.verifySelf')) + '</div>'; };
+  var needDeliverable = function (extras) { if (!extras.files && !extras.links) throw new Error(tx('task.needDeliverable')); };
+  var completeToast = function () { return acceptNames ? tx('task.submittedForVerify') : tx('task.completedToast'); };
   ACTS.progApprove = async function (el) {
-    if (!(await confirmBox(tx('task.approveAsk'), tx('task.approve')))) return;
-    run(el, async function () { await api('task.progress.review', { id: t.id, decision: 'approve' }); done(tx('task.approvedToast')); });
+    if (!(await confirmBox(tx(accepting ? 'task.verifyApproveAsk' : 'task.approveAsk'), tx(accepting ? 'task.verifyApprove' : 'task.approve')))) return;
+    run(el, async function () { await api('task.progress.review', { id: t.id, decision: 'approve' }); done(tx(accepting ? 'task.verifyApprovedToast' : 'task.approvedToast')); });
   };
   ACTS.progReject = function () {
     formSheet({
-      title: tx('task.rejectTitle'),
-      okText: tx('task.rejectProgress'),
+      title: tx(accepting ? 'task.verifyReject' : 'task.rejectTitle'),
+      okText: tx(accepting ? 'task.verifyReject' : 'task.rejectProgress'),
       danger: true,
-      body: '<label class="f">' + esc(tx('task.rejectReason')) + '</label><textarea id="rj-reason" placeholder="' + esc(tx('task.rejectReasonPh')) + '"></textarea>',
+      body: '<label class="f">' + esc(tx(accepting ? 'task.verifyRejectReason' : 'task.rejectReason')) + '</label><textarea id="rj-reason" placeholder="' + esc(tx('task.rejectReasonPh')) + '"></textarea>',
       submit: async function (sh) {
-        var reason = need(val(sh, '#rj-reason'), tx('task.rejectReason'));
+        var reason = need(val(sh, '#rj-reason'), tx(accepting ? 'task.verifyRejectReason' : 'task.rejectReason'));
         await api('task.progress.review', { id: t.id, decision: 'reject', reason: reason });
       },
-    }).then(function (ok) { if (ok) done(tx('task.rejectedToast')); });
+    }).then(function (ok) { if (ok) done(tx(accepting ? 'task.verifyRejectedToast' : 'task.rejectedToast')); });
   };
   ACTS.accept = async function (el) {
-    if (!(await confirmBox(tx('task.acceptAsk'), tx('task.accept')))) return;
+    if (!(await confirmBox(tx('task.verifyAsk'), tx('task.accept')))) return;
     run(el, async function () { await api('task.accept', { id: t.id }); done(tx('task.acceptedToast')); });
   };
   var raise = function (kind) {
@@ -1648,17 +1683,23 @@ PAGES.task = async function (r, seq) {
           return '<button type="button" data-v="' + k + '" class="' + (k === status ? 'on' : '') + '">' + esc(lbl('taskStatus', k)) + '</button>';
         }).join('') + '</div>' +
         '<label class="f" id="pp-l">' + esc(tx('task.percentLabel', { n: t.percent || 0 })) + '</label><input type="range" id="pp" min="0" max="100" step="5" value="' + (t.percent || 0) + '">' +
-        '<label class="f">' + esc(tx('task.noteLabel')) + '</label><textarea id="pn" placeholder="' + esc(tx('task.notePh')) + '"></textarea>' + extrasForm() + reviewHint(),
+        '<label class="f">' + esc(tx('task.noteLabel')) + '</label><textarea id="pn" placeholder="' + esc(tx('task.notePh')) + '"></textarea>' + extrasForm() + '<div id="ps-hint">' + (status === 'done' ? acceptHint() : reviewHint()) + '</div>',
       onMount: function (sh) {
         bindExtras(sh);
         var pp = sh.querySelector('#pp');
         var pl = sh.querySelector('#pp-l');
         pp.addEventListener('input', function () {
           pl.textContent = tx('task.percentLabel', { n: pp.value });
+          // 2.16.0: 100% means "mark complete"
+          if (Number(pp.value) >= 100 && can.complete) { status = 'done'; sync(); return; }
+          if (status === 'done' && Number(pp.value) < 100) { status = 'in_progress'; sync(); }
           if (Number(pp.value) > 0 && status === 'not_started') { status = 'in_progress'; sync(); }
         });
         var ps = sh.querySelector('#ps');
-        var sync = function () { Array.prototype.forEach.call(ps.querySelectorAll('button'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === status); }); };
+        var sync = function () {
+          Array.prototype.forEach.call(ps.querySelectorAll('button'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === status); });
+          sh.querySelector('#ps-hint').innerHTML = status === 'done' ? acceptHint() : reviewHint();
+        };
         ps.addEventListener('click', function (ev) {
           var bt = ev.target.closest('button');
           if (!bt) return;
@@ -1692,18 +1733,19 @@ PAGES.task = async function (r, seq) {
       },
       submit: async function (sh) {
         var note = val(sh, '#pn').trim();
+        if (Number(val(sh, '#pp')) >= 100 && can.complete) status = 'done';
         var extras = await collectExtras(sh);
-        if (status === 'done') await api('task.complete', withExtras({ id: t.id, note: note }, extras));
+        if (status === 'done') { needDeliverable(extras); await api('task.complete', withExtras({ id: t.id, note: note }, extras)); }
         else await api('task.progress', withExtras({ id: t.id, percent: Number(val(sh, '#pp')) || 0, note: note, status: status }, extras));
       },
-    }).then(function (ok) { if (ok) done(needReview ? tx('task.submittedForReview') : tx('task.progressSaved')); });
+    }).then(function (ok) { if (ok) done(status === 'done' ? completeToast() : needReview ? tx('task.submittedForReview') : tx('task.progressSaved')); });
   };
   ACTS.complete = function () {
     formSheet({
       title: tx('task.complete'),
       okText: tx('task.complete'),
       body: '<div class="sheet-msg">' + esc(tx('task.completeAsk')) + '</div>' + aiSayForm() +
-        '<label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>' + extrasForm() + reviewHint(),
+        '<label class="f">' + esc(tx('task.completeNote')) + '</label><textarea id="cn"></textarea>' + extrasForm() + acceptHint(),
       onMount: function (sh) {
         bindExtras(sh);
         // AI writes the completion note; if it thinks the work isn't finished, say so (the user still decides)
@@ -1715,9 +1757,10 @@ PAGES.task = async function (r, seq) {
       },
       submit: async function (sh) {
         var extras = await collectExtras(sh);
+        needDeliverable(extras);
         await api('task.complete', withExtras({ id: t.id, note: val(sh, '#cn').trim() }, extras));
       },
-    }).then(function (ok) { if (ok) done(needReview ? tx('task.submittedForReview') : tx('task.completedToast')); });
+    }).then(function (ok) { if (ok) done(completeToast()); });
   };
   // hand the task to someone else: pick a person (current assignee not listed), then confirm with an optional note
   ACTS.taskAssign = async function () {

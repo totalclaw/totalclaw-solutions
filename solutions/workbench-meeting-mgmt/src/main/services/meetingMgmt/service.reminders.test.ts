@@ -110,7 +110,7 @@ describe('定时提醒：三周模拟（每 10 分钟一轮）', () => {
       }
       // 第 5 天 11:00：一个逾期任务完成（之后不再发逾期）
       if (el === 4 * DAY + 3 * HOUR) {
-        await t.call(asAssignee(picks.doneTask), 'task.complete', { id: picks.doneTask, note: '已完成' });
+        await t.call(asAssignee(picks.doneTask), 'task.complete', { id: picks.doneTask, note: '已完成', links: ['https://doc.example.com/done'] }); // 2.16.0：完成要附成果，进验收中后也不再发逾期
         actions.push({ at: t.clock.now, what: `完成任务 ${picks.doneTask}` });
       }
       await t.svc.tick();

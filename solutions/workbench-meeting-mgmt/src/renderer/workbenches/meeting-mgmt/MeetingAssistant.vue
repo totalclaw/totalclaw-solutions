@@ -21,7 +21,10 @@
       </div>
 
       <template v-for="(msg, i) in msgs" :key="msg.id">
-        <div v-if="msg.role === 'user'" class="mm-mchat__msg me" :data-test="`mm-assistant-q-${i}`"><p>{{ msg.text }}</p></div>
+        <div v-if="msg.role === 'user'" class="mm-mchat__msg me" :data-test="`mm-assistant-q-${i}`">
+          <p>{{ msg.text }}</p>
+          <ul v-if="msg.files?.length" class="mm-asst__qfiles"><li v-for="f in msg.files" :key="f.path"><i :class="fileIcon(f)" aria-hidden="true"></i>{{ f.name }}</li></ul>
+        </div>
         <p v-else-if="msg.role === 'note'" class="mm-asst__note" :data-test="`mm-assistant-note-${i}`"><i class="ri-information-line" aria-hidden="true"></i>{{ msg.text }}</p>
         <div v-else class="mm-mchat__msg ai" :class="{ err: !!msg.errorText, wide: isCard(msg) }" :data-test="`mm-assistant-a-${i}`" :data-kind="msg.reply?.kind">
           <p v-if="msg.errorText" class="mm-mchat__err" role="alert"><i class="ri-error-warning-line" aria-hidden="true"></i>{{ msg.errorText }}</p>
@@ -212,10 +215,12 @@
               <div v-if="msg.status === 'proposed' || msg.status === 'running'" class="mm-asst__ops">
                 <button type="button" class="ss-btn sm" :disabled="msg.status === 'running'" data-test="mm-assistant-action-cancel" @click="cancelAction(msg)">{{ $t('取消') }}</button>
                 <button type="button" class="ss-btn sm primary" :class="{ danger: isDanger(msg.reply.action) }" :disabled="msg.status === 'running' || (msg.reply.action.type === 'nudge' && !msg.note?.trim()) || (msg.reply.action.type === 'review_progress' && msg.reply.action.decision === 'reject' && !msg.note?.trim()) || !!formHint(msg)" data-test="mm-assistant-action-run" @click="runAction(msg)">
-                  <i :class="msg.status === 'running' ? 'ri-loader-4-line spin' : ACTION_ICON[msg.reply.action.type]" aria-hidden="true"></i>{{ actionButton(msg.reply.action) }}
+                  <i :class="msg.status === 'running' ? 'ri-loader-4-line spin' : ACTION_ICON[msg.reply.action.type]" aria-hidden="true"></i>{{ actionButton(msg.reply.action, msg.form) }}
                 </button>
               </div>
               <span v-else class="mm-mchat__state" :class="msg.status === 'done' ? (msg.notDone ? 'pending' : 'applied') : 'discarded'" data-test="mm-assistant-state">{{ msg.status === 'done' ? (msg.result || $t('已执行')) : $t('取消了') }}</span>
+              <!-- 2.16.0 试听：和指认面板的「试听」一样自动播放，同时只放一个 -->
+              <audio v-if="msg.audio" :src="msg.audio" controls autoplay preload="auto" class="mm-asst__audio" data-test="mm-assistant-audio" @play="pauseOtherAudio($event.target)"></audio>
               <ul v-if="msg.status === 'done' && msg.notDone?.length" class="mm-asst__notdone" data-test="mm-assistant-not-done">
                 <li v-for="(x, k) in msg.notDone" :key="k">{{ x }}</li>
               </ul>
@@ -256,7 +261,26 @@
           </button>
         </div>
       </div>
+      <!-- 2.16.0 附件：图片、表格、文档、PPT；AI 读里面的文字，更新进度 / 标记完成时一起挂到任务上 -->
+      <ul v-if="attached.length" class="mm-asst__files" data-test="mm-assistant-files">
+        <li v-for="(f, k) in attached" :key="f.path">
+          <i :class="fileIcon(f)" aria-hidden="true"></i>
+          <span :title="f.name">{{ f.name }}</span>
+          <small>{{ fmtSize(f.size) }}</small>
+          <button type="button" :aria-label="$t('移除')" :data-test="`mm-assistant-file-remove-${k}`" @click="attached.splice(k, 1)"><i class="ri-close-line" aria-hidden="true"></i></button>
+        </li>
+      </ul>
+      <p v-if="attachNote" class="mm-asst__filenote" data-test="mm-assistant-file-note"><i class="ri-information-line" aria-hidden="true"></i>{{ attachNote }}</p>
       <div class="mm-mchat__input">
+        <button
+          type="button"
+          class="mm-mchat__attach"
+          :disabled="attached.length >= ASSIST_MAX_FILES"
+          :title="$t('添加附件（图片、表格、文档、PPT）')"
+          :aria-label="$t('添加附件')"
+          data-test="mm-assistant-attach"
+          @click="pickFiles"
+        ><i class="ri-attachment-2" aria-hidden="true"></i></button>
         <textarea
           ref="inputEl"
           v-model="text"
@@ -298,7 +322,7 @@ import { errorMessage, fmtClock, mm, openLink } from './shared';
 import { gateDelete, gateSignOff, mmObject } from './orgGate';
 import AssistCreateCard from './AssistCreateCard.vue';
 import AssistObjectCard from './AssistObjectCard.vue';
-import { formProblem, initialForm, isCreateAction, isObjectAction, notDoneItems, resultLink, resultText, runSpec } from './assistActions';
+import { ASSIST_MAX_FILE_BYTES, ASSIST_MAX_FILES, formProblem, initialForm, isCreateAction, isObjectAction, notDoneItems, resultLink, resultText, runSteps, type AssistFile, type AssistForm } from './assistActions';
 import { loadPeople } from './meetingUi';
 import { revisionChangeNotes, type MinutesPreview } from './pagesLogic';
 import { planKey } from './planDraft';
@@ -317,6 +341,9 @@ const ACTION_ICON: Record<MmAssistAction['type'], string> = {
   accept_task: 'ri-checkbox-circle-line', update_progress: 'ri-progress-5-line', set_task_start: 'ri-calendar-2-line', request_change: 'ri-question-answer-line',
   delete_meeting: 'ri-delete-bin-6-line', retry_meeting: 'ri-refresh-line', edit_project_members: 'ri-team-line', close_project: 'ri-flag-2-line', generate_report: 'ri-file-chart-line',
   page_action: 'ri-cursor-line',
+  change_speaker: 'ri-user-shared-line', play_speaker_clip: 'ri-play-circle-line', mark_speaker: 'ri-user-unfollow-line', dispute_segment: 'ri-user-unfollow-line',
+  keep_disputed: 'ri-user-follow-line', proxy_confirm: 'ri-user-follow-line', return_speech: 'ri-arrow-go-back-line', reorganize_minutes: 'ri-magic-line',
+  cancel_processing: 'ri-close-circle-line', approve_summary: 'ri-shield-check-line', regenerate_summary: 'ri-refresh-line',
 };
 
 const msgs = ref<AssistMsg[]>([]);
@@ -396,7 +423,7 @@ const examples = computed(() => {
 });
 /** 输入框里的提示：改方案 / 会议照旧；其它用这一页的第一条说法 */
 /** 输入框占位：都是短句、一行放得下（2.6.0：原来拿第一条建议当例子，项目页上太长折成两行；建议本来就列在输入框上方） */
-const placeholder = computed(() => (msgs.value.length ? i18nT('接着说…')
+const placeholder = computed(() => (attached.value.length ? i18nT('说说要拿这些附件做什么') : msgs.value.length ? i18nT('接着说…')
   : bus.plan ? i18nT('说一句怎么改方案')
     : assistFocus.value.taskId ? i18nT('问这个任务，或说要做什么')
       : bus.meeting && assistFocus.value.meetingId ? i18nT('问这场会，或说一句怎么改')
@@ -526,7 +553,7 @@ function liveCount(a: MmAssistAction): number {
   if (a.type !== 'dispatch_plan') return 0;
   return bus.plan?.meetingId === a.meetingId ? bus.plan.draft().items.length : a.count;
 }
-function actionButton(a: MmAssistAction): string {
+function actionButton(a: MmAssistAction, f?: AssistForm): string {
   switch (a.type) {
     case 'nudge': return i18nT('催一下');
     case 'dispatch_plan': return i18nT('确认并下发');
@@ -548,6 +575,17 @@ function actionButton(a: MmAssistAction): string {
     case 'generate_report': return i18nT('生成');
     // 和页面上那个按钮同一个字
     case 'page_action': return a.button;
+    case 'change_speaker': return i18nT('改发言人');
+    case 'play_speaker_clip': return i18nT('试听');
+    case 'mark_speaker': return i18nT('标记');
+    case 'dispute_segment': return i18nT('退回主持人');
+    case 'keep_disputed': return i18nT('确认就是本人');
+    case 'proxy_confirm': return (f?.mode ?? a.mode) === 'skip' ? i18nT('跳过') : i18nT('代为确认');
+    case 'return_speech': return i18nT('退回');
+    case 'reorganize_minutes': return i18nT('重新整理');
+    case 'cancel_processing': return i18nT('取消处理');
+    case 'approve_summary': return i18nT('通过并归档');
+    case 'regenerate_summary': return i18nT('重新生成');
     default: return i18nT('确认修改');
   }
 }
@@ -574,6 +612,10 @@ function todayYmd(): string {
 /** 还差什么才能执行（'' = 可以点） */
 function formHint(msg: AssistMsg): string {
   return msg.reply?.kind === 'action' ? formProblem(msg.reply.action, msg.form, todayYmd()) : '';
+}
+/** 试听：同时只放一个（和指认面板一样） */
+function pauseOtherAudio(except?: EventTarget | null): void {
+  document.querySelectorAll('audio').forEach((x) => { if (x !== except) x.pause(); });
 }
 function isDanger(a: MmAssistAction): boolean {
   return a.type === 'delete_meeting' || (a.type === 'handle_objection' && a.decision === 'cancel');
@@ -623,6 +665,49 @@ function minutesKeyOf(h: { savedMinutes(): { summaryLines: string[]; topics: Arr
   const s = h.savedMinutes();
   return minutesKey(s.summaryLines, s.topics);
 }
+// ── 附件（2.16.0）──
+const attached = ref<AssistFile[]>([]);
+const pickNote = ref('');
+const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || navigator.userAgent || '');
+const attachNote = computed(() => [pickNote.value, !isMac && attached.value.some((f) => f.image) ? i18nT('这台电脑读不了图片里的文字：图片可以当附件交，AI 看不到内容') : ''].filter(Boolean).join(' '));
+async function pickFiles(): Promise<void> {
+  pickNote.value = '';
+  try {
+    const got = (await mm<AssistFile[]>('task.pickAttachments')) ?? [];
+    const big = got.filter((f) => f.size > ASSIST_MAX_FILE_BYTES);
+    const next = [...attached.value];
+    for (const f of got) if (f.size <= ASSIST_MAX_FILE_BYTES && !next.some((x) => x.path === f.path)) next.push(f);
+    pickNote.value = [
+      big.length ? i18nT('超过 50MB 的没加上：{list}', { list: big.map((f) => f.name).join(i18nT('、')) }) : '',
+      next.length > ASSIST_MAX_FILES ? i18nT('一次最多 {n} 个附件，多出来的没加上', { n: ASSIST_MAX_FILES }) : '',
+    ].filter(Boolean).join(' ');
+    attached.value = next.slice(0, ASSIST_MAX_FILES);
+  } catch (e) {
+    pickNote.value = errorMessage(e);
+  }
+}
+/** 这段对话（同一个对象）里发过的附件，新的在前，最多 10 个：每一问都带给后台读，进度卡默认带上 */
+function convFiles(ctx: string): AssistFile[] {
+  const out: AssistFile[] = [];
+  for (const m of [...msgs.value].reverse()) {
+    if (m.role !== 'user' || m.ctx !== ctx) continue;
+    for (const f of m.files ?? []) if (!out.some((x) => x.path === f.path)) out.push(f);
+  }
+  return out.slice(0, ASSIST_MAX_FILES);
+}
+function fileIcon(f: AssistFile): string {
+  if (f.image) return 'ri-image-line';
+  const ext = (/\.([^.]+)$/.exec(f.name)?.[1] || '').toLowerCase();
+  return ['xls', 'xlsx', 'csv'].includes(ext) ? 'ri-file-excel-2-line'
+    : ['doc', 'docx'].includes(ext) ? 'ri-file-word-2-line'
+      : ['ppt', 'pptx'].includes(ext) ? 'ri-file-ppt-2-line'
+        : ext === 'pdf' ? 'ri-file-pdf-2-line' : 'ri-file-line';
+}
+function fmtSize(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
 async function send(raw?: string, tool?: MmAssistTool): Promise<void> {
   const q = String(raw ?? text.value).trim();
   if (!q || busy.value || applying.value) return;
@@ -651,7 +736,11 @@ async function send(raw?: string, tool?: MmAssistTool): Promise<void> {
   };
   inflightOn = [pendingMinutes.value?.id, pendingSummary.value?.id].filter((x): x is number => typeof x === 'number');
   const planSent = plan ? { id: plan.meetingId, key: planKey(drafts.plan!.items, drafts.plan!.summary) } : null;
-  push({ role: 'user', text: q, ctx });
+  const withFiles = attached.value;
+  push({ role: 'user', text: q, ctx, ...(withFiles.length ? { files: withFiles } : {}) });
+  attached.value = [];
+  pickNote.value = '';
+  const files = convFiles(ctx).map((f) => ({ path: f.path, name: f.name }));
   if (raw === undefined) text.value = '';
   void nextTick(autosize);
   busy.value = true;
@@ -660,7 +749,7 @@ async function send(raw?: string, tool?: MmAssistTool): Promise<void> {
   try {
     // 2.14.0：页面上现在能替人点的按钮（只带说明，点的时候再按 id 找页面上的那个按钮）
     const pageOps = assistPageOps.value.map(({ id, label, button, desc, say, people }) => ({ id, label, button, desc, say, people }));
-    const r = await mm<MmAssistChatReply>('assist.chat', { message: q, focus, history, targets: assistTargets.value, drafts, pageOps, ...(tool ? { tool } : {}) });
+    const r = await mm<MmAssistChatReply>('assist.chat', { message: q, focus, history, targets: assistTargets.value, drafts, pageOps, ...(files.length ? { files } : {}), ...(tool ? { tool } : {}) });
     if (my !== seq) return;
     receive(r, planSent, sent, ctx);
   } catch (e) {
@@ -740,6 +829,8 @@ function receive(r: MmAssistChatReply, planSent: { id: string; key: string } | n
     }
     case 'action': {
       const form = initialForm(r.action);
+      // 更新进度 / 标记完成：这段对话里发过的附件默认带上（卡片上可以删）
+      if (form && r.action.type === 'update_progress') form.files = convFiles(ctx);
       push({
         role: 'ai', reply: r, status: 'proposed', ...(form ? { form } : {}),
         ...(r.action.type === 'nudge' ? { note: r.action.message } : r.action.type === 'review_progress' ? { note: r.action.reason } : r.action.type === 'handle_objection' ? { note: r.action.note } : {}),
@@ -845,6 +936,9 @@ function signOffTitle(a: MmAssistAction): string | null {
   if (a.type === 'approve_minutes') return i18nT('纪要审核通过（定稿）');
   if (a.type === 'review_progress') return a.decision === 'approve' ? i18nT('任务进展审核：通过') : i18nT('任务进展审核：驳回');
   if (a.type === 'handle_objection' && a.stage !== 'dept_reply') return a.stage === 'review' ? i18nT('任务异议复核') : i18nT('任务异议裁决');
+  // 2.16.0：和页面上同一个签核（纪要页「退回给发言人」、总结页「通过并归档」）；代确认、维持原样页面上不过签核，这里也不过
+  if (a.type === 'return_speech') return i18nT('纪要审核：退回发言重新确认');
+  if (a.type === 'approve_summary') return i18nT('项目结项审核通过并归档');
   return null;
 }
 
@@ -860,13 +954,28 @@ async function runAction(msg: AssistMsg): Promise<void> {
   try {
     // 签核类动作（纪要定稿、进展审核、异议复核 / 裁决）：按钮是人点的，和页面上的签核按钮一样先过统一权限
     const signOff = signOffTitle(a);
-    if (signOff && !(await gateSignOff(signOff, undefined, 'taskId' in a ? mmObject('task', a.taskId) : 'meetingId' in a ? mmObject('meeting', a.meetingId) : undefined))) { msg.status = 'proposed'; return; }
+    if (signOff && !(await gateSignOff(signOff, undefined, 'taskId' in a ? mmObject('task', a.taskId) : 'meetingId' in a ? mmObject('meeting', a.meetingId) : 'projectId' in a ? mmObject('project', a.projectId) : undefined))) { msg.status = 'proposed'; return; }
     // 删除（会议 / 异议复核裁决时删任务）：卡片上勾了「我知道删除后不能恢复」就是工作台自己的确认，再过统一权限（和页面上的删除按钮同一个）
     if (a.type === 'delete_meeting' && !(await gateDelete(i18nT('删除会议'), async () => true, mmObject('meeting', a.meetingId)))) { msg.status = 'proposed'; return; }
     if (a.type === 'handle_objection' && a.decision === 'cancel' && !(await gateDelete(i18nT('删除任务'), async () => true, mmObject('task', a.taskId)))) { msg.status = 'proposed'; return; }
-    const spec = runSpec(a, msg.form);
-    if (spec) {
-      const res = await mm<unknown>(spec.channel, spec.payload);
+    const steps = runSteps(a, msg.form);
+    if (steps) {
+      // 一张卡几步（改几处发言人 / 维持几段）：一步一步走，出错停在那一步；已经做完的再点不重做
+      let res: unknown;
+      for (let k = msg.stepsDone ?? 0; k < steps.length; k++) {
+        try {
+          res = await mm<unknown>(steps[k]!.channel, steps[k]!.payload);
+        } catch (e) {
+          if (k > 0) throw new Error(i18nT('已做完 {a} / {b} 处，第 {c} 处没成：{err}', { a: k, b: steps.length, c: k + 1, err: errorMessage(e) }));
+          throw e;
+        }
+        msg.stepsDone = k + 1;
+      }
+      if (a.type === 'play_speaker_clip') {
+        const url = (res as { dataUrl?: string } | null)?.dataUrl;
+        if (!url) throw new Error(i18nT('这位发言人没有可试听的片段'));
+        msg.audio = url;
+      }
       const names: Record<string, string> = { ...(('names' in a ? a.names : {}) as Record<string, string>) };
       const r0 = (res && typeof res === 'object' ? res : {}) as { assigneeId?: string; assigneeName?: string };
       if (r0.assigneeId && r0.assigneeName) names[r0.assigneeId] = r0.assigneeName;
@@ -960,6 +1069,8 @@ function clearChat(): void {
   seq++;
   busy.value = false;
   msgs.value = [];
+  attached.value = [];
+  pickNote.value = '';
   applyError.value = '';
   inputEl.value?.focus();
 }
@@ -1042,7 +1153,27 @@ defineExpose({ send, focusInput: () => inputEl.value?.focus() });
 .mm-asst__meta.danger { color: var(--color-danger); }
 .mm-asst__ack { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .mm-asst__ops .ss-btn.primary.danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-on-accent, #fff); }
+.mm-asst__audio { width: 100%; height: 32px; margin-top: 4px; }
 .mm-asst__quote { padding: 6px 10px; border-inline-start: 3px solid color-mix(in srgb, var(--color-brand) 40%, transparent); background: var(--color-bg-card); font-size: 12.5px; }
+.mm-asst__files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mm-asst__files li {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 30px; padding: 0 4px 0 10px; box-sizing: border-box;
+  border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); font-size: 12px;
+}
+.mm-asst__files li > i { color: var(--color-brand); font-size: 14px; }
+.mm-asst__files li span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-asst__files li small { color: var(--color-text-muted); }
+.mm-asst__files button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-secondary); cursor: pointer; }
+.mm-asst__files button:hover { color: var(--color-danger); background: var(--color-bg-hover); }
+.mm-asst__filenote { display: flex; gap: 5px; margin: 0; font-size: 12px; color: var(--color-warning, #d97706); }
+.mm-mchat__attach {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none; padding: 0; border-radius: 50%; cursor: pointer; font-size: 17px;
+  border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-secondary);
+}
+.mm-mchat__attach:hover:not(:disabled) { color: var(--color-brand); border-color: var(--color-brand); }
+.mm-mchat__attach:disabled { opacity: .4; cursor: default; }
+.mm-asst__qfiles { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12px; opacity: .92; }
+.mm-asst__qfiles li { display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
 .mm-asst__notein {
   width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; padding: 8px 10px; border-radius: var(--radius-4);
   border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); font: inherit; font-size: 13px; line-height: 1.55;

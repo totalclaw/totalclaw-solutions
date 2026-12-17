@@ -5,7 +5,7 @@
  * 每块都带对抗用例：错的人、过期页面、并发、已离职的人、手机页、英文称呼。
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -113,6 +113,8 @@ function make(dirName: string, over: Partial<MmExternals> = {}) {
   const connectWecom = async () => {
     await call('linxiao', 'wecom.save', { corpId: 'ww1', agentId: '1000', secret: 'sec' });
     await call('linxiao', 'settings.save', { patch: { wecom: { cardBaseUrl: 'https://mm.example.com' } } });
+    // 演示组织里的企微账号是编的、不发卡片：当成管理员手动填过真实账号
+    store.update((s) => { for (const p of s.org.people) p.wecomIdManual = true; });
   };
   return { svc, store, clock, ext, wecom, call, meeting, notices, upload, connectWecom };
 }
@@ -329,6 +331,69 @@ describe('处理排队与取消', () => {
     await t.call(HOST, 'boot');
     for (const id of [MID, m2]) expect(t.meeting(id)).toMatchObject({ status: 'failed', process: { error: expect.stringContaining('处理被中断') } });
     expect(pipe).toHaveBeenCalledTimes(1); // 排队的那场没有偷偷开跑
+  });
+
+  it('工作台停掉后（方案重载换了新实例），旧实例还没退干净的后台活写不了盘，不会拿旧缓存盖掉新实例写的内容（2.16.0）', async () => {
+    let release!: () => void;
+    const pipe = vi.fn(async () => { await new Promise<void>((res) => { release = res; }); return {} as any; });
+    const t = make('stop-stale', { runMeetingPipeline: pipe as any });
+    t.svc.pcActorId();
+    const f = join(tmp, 'stale.m4a'); writeFileSync(f, 'a');
+    await t.call(HOST, 'meeting.upload', { id: MID, paths: [f] });
+    await vi.waitFor(() => expect(pipe).toHaveBeenCalledTimes(1));
+    await t.svc.stop();
+    // 新实例往磁盘写了东西
+    const root = t.store.root();
+    const fresh = new MeetingMgmtStore(() => root);
+    fresh.update((s) => { s.meetings.find((m) => m.id === MID)!.title = '新实例改的标题'; });
+    // 旧实例的流水线这时才回来
+    release();
+    await t.svc.idle();
+    expect(new MeetingMgmtStore(() => root).read().meetings.find((m) => m.id === MID)!.title).toBe('新实例改的标题');
+  });
+
+  it('处理中删会议：等流水线停下再删一遍（停下前还在往会议目录写的也删掉）；下次启动清掉会议 / 任务已经不在的目录', async () => {
+    const pipe = vi.fn(async (i: PipelineInputLike) => {
+      await new Promise<void>((res) => i.signal?.addEventListener('abort', () => res()));
+      // 进程收到中止后还没退干净：又往会议目录写了一个文件
+      await new Promise((r) => setTimeout(r, 30));
+      mkdirSync(i.workDir, { recursive: true });
+      writeFileSync(join(i.workDir, 'late.wav'), 'x');
+      throw new Error('aborted');
+    });
+    const t = make('del-running', { runMeetingPipeline: pipe as any });
+    t.svc.pcActorId();
+    const f = join(tmp, 'del-running.m4a');
+    writeFileSync(f, 'a');
+    await t.call(HOST, 'meeting.upload', { id: MID, paths: [f] });
+    await vi.waitFor(() => expect(pipe).toHaveBeenCalledTimes(1));
+    await t.call(HOST, 'meeting.delete', { id: MID });
+    await t.svc.idle();
+    const root = join(tmp, 'del-running');
+    expect(existsSync(join(root, 'files', MID))).toBe(false);
+    // 删不掉留下来的（模拟）：重开后会议 / 任务已经不在的目录清掉，还在的不动
+    const keepMeeting = t.store.read().meetings[0]!.id;
+    for (const d of [join(root, 'files', MID), join(root, 'files', keepMeeting), join(root, 'task-files', 'tk_gone')]) mkdirSync(d, { recursive: true });
+    const t2 = make('del-running');
+    t2.svc.pcActorId();
+    expect(existsSync(join(root, 'files', MID))).toBe(false);
+    expect(existsSync(join(root, 'task-files', 'tk_gone'))).toBe(false);
+    expect(existsSync(join(root, 'files', keepMeeting))).toBe(true);
+  });
+
+  it('换账号：上一个账号正在跑 / 排队的处理停掉，不会按新账号的数据接着跑', async () => {
+    const signals: AbortSignal[] = [];
+    const pipe = vi.fn(async (i: PipelineInputLike) => { signals.push(i.signal!); await new Promise<void>((res) => i.signal?.addEventListener('abort', () => res())); throw new Error('aborted'); });
+    const t = make('acct-a', { runMeetingPipeline: pipe as any });
+    t.svc.pcActorId();
+    const m2 = (await t.call<any>(HOST, 'meeting.create', { projectId: t.meeting().projectId, title: '第二场', hostId: HOST, attendeeIds: ['wugang'] })).id as string;
+    for (const id of [MID, m2]) { const f = join(tmp, `acct-${id}.m4a`); writeFileSync(f, 'a'); await t.call(HOST, 'meeting.upload', { id, paths: [f] }); }
+    await vi.waitFor(() => expect(pipe).toHaveBeenCalledTimes(1));
+    (t.store as any).dirOf = () => join(tmp, 'acct-b');
+    t.svc.pcActorId();
+    expect(signals[0]!.aborted).toBe(true);
+    await t.svc.idle();
+    expect(pipe).toHaveBeenCalledTimes(1); // 排队的那场没有在新账号下开跑
   });
 
   it('取消正在跑的重转：恢复成重转前的结果，迟到的结果不会覆盖；之后能再重转', async () => {
@@ -568,5 +633,43 @@ describe('确认版本与重新整理的竞态', () => {
     // 这次改人时纪要里的「郑凯」已自动换成「刘洋」，纪要里不再有原来的人，不标「需要重新整理」
     expect(t.meeting().decisions.map((d) => d.text).join('')).not.toContain('郑凯');
     expect(t.meeting().minutesStale).toBeUndefined();
+  });
+
+  it('整理期间主持人手改了纪要：这次结果作废，不覆盖刚改的内容', async () => {
+    let release: () => void = () => {};
+    const t = make('race-minutes', {
+      organizeMinutes: vi.fn(async ({ segments }) => {
+        await new Promise<void>((res) => { release = res; });
+        return { segments, topics: [], decisions: [{ id: 'x', text: '模型整理的决议', segmentIds: [] }], summaryLines: ['模型摘要'] };
+      }) as any,
+    });
+    await t.upload();
+    const p = t.call(HOST, 'meeting.minutes.reorganize', { id: MID });
+    await vi.waitFor(() => expect(t.ext.organizeMinutes).toHaveBeenCalled());
+    await t.call(HOST, 'meeting.minutes.save', { id: MID, decisions: [{ text: '主持人手写的决议' }], summaryLines: ['主持人手写的摘要'] });
+    release();
+    await expect(p).rejects.toThrow('整理期间纪要又被改过');
+    expect(t.meeting().decisions.map((d) => d.text)).toEqual(['主持人手写的决议']);
+    expect(t.meeting().summaryLines).toEqual(['主持人手写的摘要']);
+  });
+
+  it('截试听片段期间这位发言人的段被改走：这次截的是旧的段，不记回发言人（下次按新的段重截）', async () => {
+    let release: () => void = () => {};
+    const t = make('race-clip', {
+      exportSpeakerClip: vi.fn(async ({ workDir, label }) => {
+        await new Promise<void>((res) => { release = res; });
+        const out = join(workDir, `clip-${label}.wav`);
+        writeFileSync(out, 'RIFF');
+        return out;
+      }) as any,
+    });
+    await t.upload();
+    t.store.update((s) => { for (const sp of s.meetings.find((x) => x.id === MID)!.speakers) delete sp.clipPath; });
+    const p = t.call<any>(HOST, 'meeting.speaker.clip', { id: MID, label: 'S2' });
+    await vi.waitFor(() => expect(t.ext.exportSpeakerClip).toHaveBeenCalled());
+    await t.call(HOST, 'meeting.segment.speaker', { id: MID, segmentId: 'g7', personId: 'zhouting' });
+    release();
+    expect((await p).dataUrl).toMatch(/^data:audio\/wav;base64,/);
+    expect(t.meeting().speakers.find((x) => x.label === 'S2')!.clipPath).toBeUndefined();
   });
 });

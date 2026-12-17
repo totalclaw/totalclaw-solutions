@@ -149,9 +149,15 @@ describe('手机页 2.2.0 · 一句话说进展', () => {
     sw.click();
     expect((await inSheet('#ps .on')).getAttribute('data-v')).toBe('done');
     expect(document.querySelector('.mask.show #ai-done')).toBeNull();
+    expect((await inSheet('[data-role="accept-hint"]')).textContent).toContain('你就是任务负责人');
+    // 2.16.0：标记完成要附上成果，没填附件和链接不提交
+    (await sheetBtn(1)).click();
+    await waitFor(() => $('.mask.show .sheet-err')?.textContent?.includes('附件和链接至少填写一项'));
+    expect(m.calls.some((c) => c.action === 'task.complete')).toBe(false);
+    await type('#px-links', 'https://pan.example.com/s/abc');
     (await sheetBtn(1)).click();
     await waitFor(() => m.calls.find((c) => c.action === 'task.complete'));
-    expect(m.calls.find((c) => c.action === 'task.complete')!.payload).toEqual({ id: 't1', note: '200 套全部到货' });
+    expect(m.calls.find((c) => c.action === 'task.complete')!.payload).toEqual({ id: 't1', note: '200 套全部到货', links: ['https://pan.example.com/s/abc'] });
     expect(m.calls.some((c) => c.action === 'task.progress')).toBe(false);
   });
 
@@ -204,8 +210,36 @@ describe('手机页 2.2.0 · 一句话说进展', () => {
     expect(m.calls.find((c) => c.action === 'assist.progress.draft')!.payload).toEqual({ taskId: 't1', text: '差不多了，就差验收单', kind: 'complete' });
     expect((await inSheet('[data-role="ai-note"]')).textContent).toContain('还没做完（约 70%）');
     expect(m.calls.some((c) => c.action === 'task.complete')).toBe(false);
+    await type('#px-links', 'https://pan.example.com/s/abc');
     (await sheetBtn(1)).click();
     await waitFor(() => m.calls.find((c) => c.action === 'task.complete'));
-    expect(m.calls.find((c) => c.action === 'task.complete')!.payload).toEqual({ id: 't1', note: '主体完成，还差验收单' });
+    expect(m.calls.find((c) => c.action === 'task.complete')!.payload).toEqual({ id: 't1', note: '主体完成，还差验收单', links: ['https://pan.example.com/s/abc'] });
+  });
+});
+
+describe('手机页 2.16.0 · 标记完成与验收', () => {
+  it('进度拉到 100% 自动换成「已完成」，提示由任务负责人验收', async () => {
+    const t = task();
+    mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(STAFF) : a === 'people.list' ? PEOPLE
+      : a === 'task.get' ? { ...detail(t, { progress: true, complete: true }), review: { needed: true, reviewerIds: ['p1'], acceptorIds: ['p2'] } } : null));
+    (await waitFor(() => $('[data-act="progress"]'))).click();
+    const pp = (await inSheet('#pp')) as HTMLInputElement;
+    pp.value = '100';
+    pp.dispatchEvent(new Event('input'));
+    expect((await inSheet('#ps .on')).getAttribute('data-v')).toBe('done');
+    expect((await inSheet('[data-role="accept-hint"]')).textContent).toContain('由任务负责人 李娜 验收');
+  });
+
+  it('验收中：任务负责人看到「验收通过 / 验收不通过」，执行人看到等待验收', async () => {
+    const t = task({ status: 'accepting' });
+    const pendingProgress = { id: 'pp1', kind: 'complete', by: 'p3', at: 1, percent: 100, note: '全部到货', attachments: [], links: ['https://pan.example.com/s/abc'] };
+    const OWNER = { id: 'p2', name: '李娜', deptId: 'd1' };
+    const m = mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(OWNER) : a === 'people.list' ? PEOPLE
+      : a === 'task.get' ? { ...detail(t, { approveProgress: true }), review: { needed: true, reviewerIds: ['p2'], acceptorIds: ['p2'] }, pendingProgress }
+      : a === 'task.progress.review' ? t : null));
+    expect((await waitFor(() => $('[data-act="progApprove"]'))).textContent).toBe('验收通过');
+    expect($('[data-act="progReject"]')!.textContent).toBe('验收不通过');
+    expect($('#task-pending')!.textContent).toContain('周婷 已标记完成，请验收');
+    expect(m).toBeTruthy();
   });
 });

@@ -36,6 +36,7 @@ export function taskTone(t: Pick<MmTaskView, 'status' | 'objection'>): Tone {
   switch (t.status) {
     case 'to_accept': return 'warn';
     case 'in_progress': return 'brand';
+    case 'accepting': return 'warn';
     case 'done': return 'ok';
     case 'cancelled': return 'muted';
     default: return '';
@@ -122,7 +123,7 @@ export function taskStatusKey(t: Pick<MmTaskView, 'status' | 'objection'>): stri
   return hasOpenObjection(t) ? `objection_${t.objection!.stage}` : t.status;
 }
 /** 状态下拉的先后：按流程走（待接收 → 异议各阶段 → 未开始 → 进行中 → 已完成 → 已取消） */
-const STATUS_ORDER = ['to_accept', 'objection_review', 'objection_dept_reply', 'objection_arbitration', 'not_started', 'in_progress', 'done', 'cancelled'];
+const STATUS_ORDER = ['to_accept', 'objection_review', 'objection_dept_reply', 'objection_arbitration', 'not_started', 'in_progress', 'accepting', 'done', 'cancelled'];
 
 type FilterKey = 'project' | 'meeting' | 'name' | 'assignee' | 'lead' | 'owner' | 'due' | 'status';
 /** 项目筛选里「未挂项目」的取值（2.1.0 起任务可以不挂项目） */
@@ -268,6 +269,13 @@ export function eventText(ev: Pick<MmTaskEvent, 'action'>): string {
     case 'start_changed': return i18nT('改了开始日期');
     case 'nudged': return i18nT('催办');
     case 'assigned': return i18nT('指派给别人');
+    case 'progress_submitted': return i18nT('提交进展（待审批）');
+    case 'progress_resubmitted': return i18nT('重新提交进展（待审批）');
+    case 'progress_approved': return i18nT('审批通过');
+    case 'progress_rejected': return i18nT('审批驳回');
+    case 'complete_submitted': return i18nT('标记完成，等待验收');
+    case 'complete_accepted': return i18nT('验收通过');
+    case 'complete_rejected': return i18nT('验收不通过');
     default: return ev.action;
   }
 }
@@ -356,6 +364,8 @@ export interface TaskCan {
   link?: boolean;
   /** 改开始日期（2.6.2）：任务负责人，任务没完成 / 取消 */
   setStart?: boolean;
+  /** 删除还没接收的任务（2.16.0）：任务负责人或管理员 */
+  delete?: boolean;
 }
 
 /** 打开抽屉时默认落在哪个页签：轮到我处理异议 / 有处理中的异议 → 「异议与变更」 */

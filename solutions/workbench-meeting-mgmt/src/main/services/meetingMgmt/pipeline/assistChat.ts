@@ -13,7 +13,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import type { MmAssistOverallAnswer, MmAssistTool } from '../../../../shared/meetingMgmt/types';
 import { allowedNumbers, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, truncate } from './util';
 import { assistRoutePrompt, overallAskPrompt, transcriptRevisePrompt } from './prompts';
-import { CREATE_LEAD, heuristicActionTool, isQuestion, isWriteRequest, mentionsAction, saysCancelTask, unsupportedReason } from './assistActions';
+import { CREATE_LEAD, READ_LEAD, heuristicActionTool, isQuestion, isWriteRequest, mentionsAction, saysCancelTask, unsupportedReason } from './assistActions';
 import type { AssistSeg } from './assist';
 import { pageOpSaid } from './assistFlow';
 import type { MmLlm } from './types';
@@ -93,6 +93,18 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
     use: 'press one of the buttons on the page the user is looking at (listed under "Buttons on the page" in the context), exactly as if the user clicked it. Use it whenever the user asks to do what one of those buttons does, even in very few words (e.g. just the button name).',
     args: '{ "button": <button ref B1 …>, "people": [<the names exactly as the user said them; only for a button that needs people; [] if none were said>] }',
   },
+  // 2.16.0：发言人和流程里的几个按钮（只对正在看的会议 / 项目）。说的是谁、哪几段由代码按原话拆，模型只挑本事
+  change_speaker: { name: 'change_speaker', use: 'change WHO said something in the meeting being looked at: identify a detected speaker (说话人1 / S2 is someone), move one or more passages to another person, or move a speaker\'s / everyone\'s passages to someone (「全部的发言人都改成刘延泽」). Not for fixing the wording (that is revise_transcript).' },
+  play_speaker_clip: { name: 'play_speaker_clip', use: 'play a sample audio clip of one speaker of the meeting (试听).' },
+  mark_speaker: { name: 'mark_speaker', use: 'mark a whole speaker of the meeting as an outside person (客户 / 嘉宾, with a name to show) or as noise / invalid (杂音 / 无效).' },
+  dispute_segment: { name: 'dispute_segment', use: 'as a speaker, say that a passage put under the user\'s name was not said by the user (「这段不是我」), which sends it back to the host.' },
+  keep_disputed: { name: 'keep_disputed', use: 'as the host, keep a passage someone said "not me" about under that person (「维持原样」 / it really was them).' },
+  proxy_confirm: { name: 'proxy_confirm', use: 'as the host, confirm (or skip) the speech on behalf of a speaker who has left the company.' },
+  return_speech: { name: 'return_speech', use: 'during the final review, send one speaker\'s speech back to that speaker to check and confirm again (退回).' },
+  reorganize_minutes: { name: 'reorganize_minutes', use: 'let AI reorganize the minutes (topics, decisions, summary) from the current speakers and wording (重新整理纪要).' },
+  cancel_processing: { name: 'cancel_processing', use: 'cancel the processing (transcription) of the meeting that is running now.' },
+  approve_summary: { name: 'approve_summary', use: 'approve the project summary report and archive the project being looked at.' },
+  regenerate_summary: { name: 'regenerate_summary', use: 'generate the project summary report again from the current project data.' },
 };
 
 /** 不看「正在看什么」也能用的本事（建东西、按名字办事）：路由时不算进「这一页能用的」 */
@@ -129,16 +141,36 @@ const PLAN_SCOPE = /(任务|事项|清单|方案|这几项|这些|所有|全部|
 const PLAN_COLUMN = /(执行\s*建议|行动\s*(计划|建议|方案|步骤)|[一新]\s*列|这一列|那一列|最后一列|\baction (plan|steps)\b|\bcolumn\b)/i;
 // i18n-ignore：「确认方案并下发」「下发吧」「把方案下发出去」——整份方案发出去；「下发给某人」不是
 const DISPATCH_ALL = /(确认\s*(方案|并下发|下发)|^(请|那就|就|直接)?\s*(把)?\s*(方案|清单|任务)?\s*(都|全部)?\s*(下发|派发)\s*(吧|出去|下去|了吧)?\s*[。.!！]?$)/;
+// i18n-ignore：「确认方案并下发给各部门」「…下发给大家」：下发给的是所有人，还是整份方案发出去
+const DISPATCH_TO_ALL = /(下发给|交给|派给|分给|发给)\s*(各|大家|所有人|全体|相关|对应|每个|每位)/;
+/** 「确认方案并下发给各部门」「确认方案，下发给大家」：确认整份方案下发（不是改「下发给」那一列） */
+export function saysDispatchToAll(text: string): boolean {
+  const t = String(text || '').trim();
+  return !!t && !looksLikeQuestion(t) && !isQuestion(t) && DISPATCH_ALL.test(t) && DISPATCH_TO_ALL.test(t);
+}
 export function saysPlanEdit(text: string): boolean {
   const t = String(text || '').trim();
   if (!t || looksLikeQuestion(t) || isQuestion(t)) return false;
+  // 「解释一下第2项的执行建议」「列出所有任务的截止时间」：是要看，不是改
+  if (READ_LEAD.test(t)) return false;
   // 明说「新建 / 创建…」的是建一个单独的任务（「新建任务：把纪要改一下发给大家」），不是改清单
   if (CREATE_LEAD.test(t)) return false;
-  if (DISPATCH_ALL.test(t) && !/(下发给|交给|派给|分给)/.test(t)) return false;
+  if (DISPATCH_ALL.test(t) && (!/(下发给|交给|派给|分给)/.test(t) || DISPATCH_TO_ALL.test(t))) return false;
   // 「指定刘延泽为任务负责人」是方案负责人（页面按钮），「催一下」是催办
   if (/负责人/.test(t) && !/(下发给|交给|派给|分给)/.test(t)) return false;
   if (/(催|提醒一下|\bnudge\b|\bchase\b)/i.test(t)) return false;
   return PLAN_COLUMN.test(t) || (PLAN_FIELD.test(t) && PLAN_SCOPE.test(t));
+}
+
+/**
+ * 改的是内容（清单里的某一项、明说改发言 / 纪要 / 方案 / 报告）：话里带着流程里的词（「第3项改为上传测试报告」
+ * 「把发言里的『终审』改成『中审』」「新增一项：重新处理样品数据」）也不是流程里的那一步。只算现在能改的
+ */
+export function saysContentEdit(text: string, tools: readonly MmAssistTool[]): boolean {
+  const t = String(text || '').trim();
+  const has = (x: MmAssistTool): boolean => tools.includes(x);
+  if (has('revise_plan') && (PLAN_ITEM.test(t) || saysPlanEdit(t))) return true;
+  return !!explicitEditor(t, has);
 }
 
 /** 明确说了改哪样东西（发言 / 纪要 / 方案 / 报告）的修改：在「按名字办事」之前认（「纪要里把延期改成推迟」是改纪要，不是申请延期） */
@@ -209,6 +241,8 @@ export async function routeAssist(i: {
   message: string; history: string; context: string; tools: MmAssistTool[]; llm: MmLlm;
   /** 2.14.0：页面上的按钮（ref = 给模型看的编号 B1 …）；话里说了哪个按钮就点哪个，不问模型 */
   pageOps?: Array<{ ref: string; label: string; button?: string; say?: string[] }>;
+  /** 2.16.0：通讯录里在职同事的名字（认「改成 / 是」后面是不是一个人） */
+  people?: string[];
 }): Promise<{ tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean }> {
   const tools = uniq(i.tools);
   const msg = String(i.message || '');
@@ -229,8 +263,13 @@ export async function routeAssist(i: {
   const ask = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } =>
     ({ tool: heuristicTool(msg, tools.filter((x) => ASK_TOOLS.has(x))) ?? tools.find((x) => ASK_TOOLS.has(x)) ?? 'none', args: {}, viaModel: false });
   if (!tools.length) return { tool: 'none', args: {}, viaModel: false };
+  // 2.16.0：发言人 / 流程里的几个按钮（「全部的发言人都改成刘延泽」「说话人1是罗军」「取消处理」…）：说法明确就不问模型
+  const direct = pageToolSaid(msg, tools, i.people ?? []);
+  if (direct) return { tool: direct, args: {}, viaModel: false };
   // 2.14.0：方案能改时，说的是任务清单里的内容（下发给谁、时间、交付标准、执行建议、加一列…）→ 改方案，不问模型（和人在清单里改一样，不因模型挑错回「做不了」）
   if (tools.includes('revise_plan') && saysPlanEdit(msg)) return { tool: 'revise_plan', args: {}, viaModel: false };
+  // 「确认方案并下发给各部门」：整份方案下发，不问模型（模型会因为「下发给…」挑成改方案）
+  if (tools.includes('dispatch_plan') && saysDispatchToAll(msg)) return { tool: 'dispatch_plan', args: {}, viaModel: false };
   // 话里就是页面上某个按钮的说法：直接点（和人点一样，不必等模型；用户截图「生成任务」被当成问会议原话）
   const pressed = button();
   if (pressed) return pressed;
@@ -278,19 +317,207 @@ export async function routeAssist(i: {
   return { tool: picked, args, viaModel: true };
 }
 
+// ─── 发言人和流程里的几个按钮（2.16.0）────────────────────────────────────
+//
+// 用户 2026-12-17：「全部的发言人都改成刘延泽」回「这个我做不了」。助手只出确认卡，点了走页面上同一个动作；
+// 这里只认说法、拆出说的是哪位发言人 / 哪几段 / 改成谁的原话，对人由服务层按通讯录做（对不上、重名就问，不猜）。
+
+// i18n-ignore：和用户原话比对的说法
+const STRONG_SPEAKER = /(发言人|说话人|讲话人|指认|\bspeakers?\b|(?<![A-Za-z0-9])S\d+(?!\d))/i;
+const SEG_REF = /(发言|这段|那段|这句|那句|这一段|那一段|这几段|段话|说的|讲的|第\s*[\d一二三四五六七八九十]+\s*段|\d{1,2}\s*[:：]\s*\d{2}|[「『“"])/;
+const CHANGE_VERB = /(改成|改为|换成|改给|改到|归到|归给|算到|算在|算成|认成|指认为|指认给|指认成|应该是|其实是|都是|就是|是|(?<=\d\s*)为)/g;
+const CLIP_WORDS = /(试听|播放|放一下|放一段|放给我听|听一下|听听|听一听|\bplay\b|\blisten\b)/i;
+export const MARK_KIND = /(外部人员|外部|客户|嘉宾|访客|杂音|噪音|无效|\bexternal\b|\bguest\b|\bnoise\b)/i;
+const MARK_VERB = /(标|设为|设成|算作|算成|当作|当成|是|改成|改为|\bmark\b)/i;
+export const IGNORED_WORDS = /(杂音|噪音|无效|\bnoise\b)/i;
+const NOT_ME = /(不是我|不是本人|并非我|\bnot me\b|\bwasn'?t me\b)/i;
+const KEEP_WORDS = /(维持原样|保持原样|维持原判|保持不变|就是本人|确认就是本人|就是(他|她)(本人)?说的|\bkeep (it )?as is\b)/i;
+const PROXY_WORDS = /(代(?!表)[^，,。；;]{0,8}确认|(替|帮)(?!我)[^，,。；;]{1,8}确认|跳过(?!这)|\bon behalf\b)/i;
+export const SKIP_WORDS = /(跳过|不用等|不等了?|\bskip\b)/i;
+const RETURN_WORDS = /(退回|打回|驳回|\bsend (it )?back\b|\breturn\b)/i;
+const REORG_WORDS = /(重新整理|再整理一下|重新生成纪要|重新出纪要|重整纪要|\breorgani[sz]e\b)/i;
+const CANCEL_PROC = /((取消|停止|停掉|中止|终止|别再|不要再|不用再|\bcancel\b|\bstop\b)\s*[^，,。]{0,6}(转写|处理|识别|转录|\btranscri|\bprocess)|(转写|处理|识别|转录)\s*(先)?\s*(取消|停止|停掉|中止|停了|不要了|别做了))/i;
+const SUMMARY_REGEN = /((重新|再)(生成|出|写)[^，,。]{0,4}(总结|报告)|(总结|报告)[^，,。]{0,4}(重新|再)(生成|出|写)|\bregenerate\b)/i;
+const SUMMARY_APPROVE = /((审核|审批)?通过[^，,。]{0,4}归档|(总结|报告|结项)[^，,。]{0,6}(审核|审批)?通过|通过[^，,。]{0,4}(总结|报告|结项)|^(请|帮我|直接)?\s*归档|\barchive\b|\bapprove\b)/i;
+/** 说法前面紧挨着「别 / 先不 / 不要」：是叫先别做 */
+const NEG_LEAD = /(别|不要|不用|先不|暂不|暂时不|\bdon'?t\b)\s*$/i;
+const QUOTED = /[「『“"]([^」』”"]{1,80})[」』”"]/g;
+
+function said(rx: RegExp, t: string): boolean {
+  const m = new RegExp(rx.source, rx.flags.replace('g', '')).exec(t);
+  return !!m && !NEG_LEAD.test(t.slice(Math.max(0, m.index - 6), m.index));
+}
+/** 引号里的字换成占位（同样长），找「改成 / 是」时不算引号里的 */
+function maskQuotes(t: string): string {
+  return t.replace(QUOTED, (x) => '＿'.repeat(x.length));
+}
+const tailStart = (tail: string): string => tail.replace(/^\s*(了|给|为|成)?\s*/, '');
+
+/**
+ * 「改成 / 是」后面紧跟着的是不是一个人（names = 通讯录里的名字；「我」也算）。
+ * 「把发言里的『终审』改成『中审』」后面是引号里的词 → 不是改发言人（是改文字）。
+ */
+/** 人名后面只能是这些（「改成刘延泽」「是刘延泽说的」「改给刘延泽吧」）；「赵磊说的就是刘延泽的意思」不算 */
+const AFTER_TARGET = /^(\s*$|\s*[，,。；;！!]|\s*(说|讲)|\s*的(发言)?\s*$|\s*名下|\s*(吧|了|啊|呀)\s*$)/;
+function targetIsPerson(tail: string, names: readonly string[]): boolean {
+  const x = tailStart(tail);
+  if (/^我(?!们)/.test(x)) return AFTER_TARGET.test(x.slice(1));
+  return names.some((n) => Array.from(n).length >= 2 && x.startsWith(n) && AFTER_TARGET.test(x.slice(n.length)));
+}
+
+/** 一句话拆成几处「谁 / 哪几段 → 改成谁」（逗号、分号、句号分开；找不到「改成 / 是」的那句跳过；引号里的「是」不算） */
+export function speakerChangeClauses(text: string): Array<{ head: string; tail: string }> {
+  const out: Array<{ head: string; tail: string }> = [];
+  const src = String(text || '');
+  const masked = maskQuotes(src);
+  let from = 0;
+  for (const part of masked.split(/[，,；;。\n]/)) {
+    const at0 = from;
+    from += part.length + 1;
+    let hit: RegExpMatchArray | null = null;
+    for (const m of part.matchAll(CHANGE_VERB)) {
+      if (part[m.index! - 1] === '不') continue;
+      hit = m;
+      break;
+    }
+    if (!hit) continue;
+    const orig = src.slice(at0, at0 + part.length);
+    out.push({ head: orig.slice(0, hit.index!), tail: orig.slice(hit.index! + hit[0].length) });
+  }
+  return out;
+}
+
+/** 说的是改发言人：有「改成 / 是」，后面是一个人；或者明说了发言人 / 说话人 / 编号 */
+export function speakerChangeSaid(text: string, names: readonly string[] = []): boolean {
+  const t = String(text || '');
+  const clauses = speakerChangeClauses(t);
+  if (!clauses.length) return false;
+  if (clauses.some((c) => targetIsPerson(c.tail, names)) && (STRONG_SPEAKER.test(t) || SEG_REF.test(t))) return true;
+  // 明说了发言人：改成的不是引号里的词（那是改文字）
+  return STRONG_SPEAKER.test(t) && clauses.some((c) => !/^[「『“"]/.test(tailStart(c.tail)) && tailStart(c.tail).length > 0);
+}
+
+/**
+ * 这一句是不是在说页面上这几样操作里的一样（不问模型）：问句不算（交给问答 / 模型）。
+ * names = 通讯录里在职同事的名字（判断「改成 / 是」后面是不是一个人）。
+ */
+export function pageToolSaid(message: string, tools: readonly MmAssistTool[], names: readonly string[] = []): MmAssistTool | null {
+  const t = String(message || '').trim();
+  if (!t || looksLikeQuestion(t) || isQuestion(t)) return null;
+  const has = (x: MmAssistTool): boolean => tools.includes(x);
+  if (has('cancel_processing') && said(CANCEL_PROC, t)) return 'cancel_processing';
+  if (has('regenerate_summary') && said(SUMMARY_REGEN, t)) return 'regenerate_summary';
+  if (has('approve_summary') && said(SUMMARY_APPROVE, t)) return 'approve_summary';
+  if (has('reorganize_minutes') && said(REORG_WORDS, t)) return 'reorganize_minutes';
+  if (has('proxy_confirm') && said(PROXY_WORDS, t)) return 'proxy_confirm';
+  if (has('return_speech') && said(RETURN_WORDS, t)) return 'return_speech';
+  if (has('keep_disputed') && said(KEEP_WORDS, t)) return 'keep_disputed';
+  const change = has('change_speaker') && speakerChangeSaid(t, names);
+  // 「这段不是我，是刘延泽说的」：主持人能直接改就改发言人；发言人本人是标「不是我」
+  if (has('dispute_segment') && said(NOT_ME, t) && !change) return 'dispute_segment';
+  if (has('play_speaker_clip') && said(CLIP_WORDS, t)) return 'play_speaker_clip';
+  if (has('mark_speaker') && MARK_KIND.test(t) && MARK_VERB.test(t) && (STRONG_SPEAKER.test(t) || SEG_REF.test(t))) return 'mark_speaker';
+  if (change) return 'change_speaker';
+  return null;
+}
+
+/** 话里说到的发言人编号（「说话人1」「发言人 2」「未识别 S3」「S4」，或文字记录里的标签原样）→ 这场会议的标签（按出现顺序） */
+export function speakerLabelsSaid(text: string, labels: readonly string[]): string[] {
+  const t = String(text || '');
+  const found: Array<{ at: number; label: string }> = [];
+  for (const m of t.matchAll(/(?:说话人|发言人|讲话人|未识别|speaker)\s*S?\s*(\d+)|(?<![A-Za-z0-9])S(\d+)(?!\d)/gi)) {
+    const n = m[1] ?? m[2]!;
+    const raw = m[0].replace(/\s+/g, '');
+    const label = labels.includes(raw) ? raw : labels.includes(`S${n}`) ? `S${n}` : '';
+    if (label) found.push({ at: m.index!, label });
+  }
+  // 文字记录导入的标签（昵称）原样出现
+  for (const l of labels) {
+    if (/^S\d+$/.test(l) || Array.from(l).length < 2) continue;
+    const at = t.indexOf(l);
+    if (at >= 0) found.push({ at, label: l });
+  }
+  return uniq(found.sort((a, b) => a.at - b.at).map((x) => x.label));
+}
+
+const CN_NUM: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+/**
+ * 话里指的是哪几段：引号里的原话（段落文字里有，唯一）、时间（「12:30 那段」= 这段开始的时间）、「第 3 段」（按时间顺序）。
+ * ids：认出来的段；unclear：说了但对不上 / 对上不止一段的说法（要问）。什么都没说返回 null。
+ */
+export function segmentsSaid(
+  text: string, segs: ReadonlyArray<{ id: string; start: number; end: number; text: string }>,
+): { ids: string[]; unclear: string[] } | null {
+  const t = String(text || '');
+  const flat = (x: string): string => x.replace(/\s+/g, '');
+  const ids: string[] = [];
+  const unclear: string[] = [];
+  let any = false;
+  const take = (phrase: string, hits: Array<{ id: string }>): void => {
+    any = true;
+    if (hits.length === 1) ids.push(hits[0]!.id);
+    else unclear.push(phrase);
+  };
+  for (const m of t.matchAll(QUOTED)) {
+    const q = flat(m[1]!);
+    if (Array.from(q).length < 2) continue;
+    take(m[0], segs.filter((g) => flat(g.text).includes(q)));
+  }
+  for (const m of t.matchAll(/(\d{1,2})\s*[:：]\s*(\d{2})(?:\s*[:：]\s*(\d{2}))?/g)) {
+    const sec = m[3] !== undefined ? +m[1]! * 3600 + +m[2]! * 60 + +m[3] : +m[1]! * 60 + +m[2]!;
+    const exact = segs.filter((g) => Math.floor(g.start) === sec);
+    take(m[0], exact.length ? exact : segs.filter((g) => g.start <= sec && sec < g.end));
+  }
+  const ordered = [...segs].sort((a, b) => a.start - b.start);
+  for (const m of t.matchAll(/第\s*(\d+|[一二两三四五六七八九十])\s*段/g)) {
+    const n = /\d/.test(m[1]!) ? +m[1]! : CN_NUM[m[1]!] ?? 0;
+    take(m[0], n >= 1 && n <= ordered.length ? [ordered[n - 1]!] : []);
+  }
+  return any ? { ids: uniq(ids), unclear } : null;
+}
+
+/** 说的是「全部 / 所有发言人」 */
+export function saysAllSpeakers(text: string): boolean {
+  return /(全部|所有|全体|每个|每位|每一位|整场|\ball\b|\bevery)/i.test(String(text || ''));
+}
+
+/** 标外部人员时说的称呼（去掉编号、「标成 / 外部人员」这些词；「说话人2是客户王总」→「客户王总」）；没说返回 '' */
+export function markNameSaid(text: string): string {
+  let t = String(text || '');
+  const q = /[「『“"]([^」』”"]{1,40})[」』”"]/.exec(t);
+  if (q) return q[1]!.trim();
+  const parts = t.split(/(外部人员|外部的人|外部|标成|标为|标记为|标记成|设为|设成|算作|算成|当作|当成|改成|改为|是)/);
+  t = parts.length > 1 ? parts[parts.length - 1]! : '';
+  return t.replace(/^[\s:：，,、的人员]+/, '').replace(/[，,。；;！!].*$/, '').replace(/(吧|了|啊|呀)$/, '').trim().slice(0, 40);
+}
+
+/** 原因 / 说明（「原因是…」「因为…」后面的话；「这段不是我，是…」的后半句）；没说返回 '' */
+export function reasonSaid(text: string): string {
+  const m = /(原因是|原因[:：]|因为|理由是|理由[:：]|说明[:：]|备注[:：])\s*(.+)$/.exec(String(text || ''));
+  return m ? m[2]!.trim().slice(0, 200) : '';
+}
+
 // ─── 审核进度 / 处理异议：通过还是驳回（2.6.0）────────────────────────────
 
-const REJECT_WORDS = /(驳回|退回|不通过|不同意|不批|打回|\breject|\bdecline|\bdeny)/i;
+const REJECT_WORDS = /(驳回|退回|不通过|不同意|不采纳|不接受|不批|打回|\breject|\bdecline|\bdeny)/i;
 const APPROVE_WORDS = /(通过|批准|同意|可以|没问题|\bapprove|\baccept\b|\bok\b)/i;
 
-/** 审核进度：模型给的 decision 优先，没给按话里的词；分不出来 null（让人说清楚） */
+/**
+ * 两种处理里用户原话明说了哪一种：只说了一边的照原话（模型看得到对方写的说明 / 理由，可能被带偏）；
+ * 两边都说了（「通过吧，不用退回」）或都没说 → 模型给的；模型也没给 → 原来的顺序（先认 first）。
+ * second 先去掉 first 的说法再认（「不同意」不算同意，「不调整」不算调整）
+ */
+function decisionSaid<T>(t: string, first: [T, RegExp], second: [T, RegExp], model: T | null): T | null {
+  const a = first[1].test(t);
+  const b = second[1].test(t.replace(new RegExp(first[1].source, 'gi'), ' '));
+  if (a !== b) return a ? first[0] : second[0];
+  return model ?? (a ? first[0] : null);
+}
+
+/** 审核进度：原话明说了通过 / 驳回的照原话，否则模型给的；分不出来 null（让人说清楚） */
 export function progressDecision(message: string, args: Record<string, unknown>): 'approve' | 'reject' | null {
   const d = String(args.decision ?? '').trim().toLowerCase();
-  if (d === 'approve' || d === 'reject') return d;
-  const t = String(message || '');
-  if (REJECT_WORDS.test(t)) return 'reject';
-  if (APPROVE_WORDS.test(t)) return 'approve';
-  return null;
+  return decisionSaid(String(message || ''), ['reject', REJECT_WORDS], ['approve', APPROVE_WORDS], d === 'approve' || d === 'reject' ? d : null);
 }
 
 export type ObjectionStage = 'review' | 'dept_reply' | 'arbitration';
@@ -300,7 +527,7 @@ export const OBJECTION_DECISIONS: Record<ObjectionStage, readonly [ObjectionDeci
   review: ['adopt', 'reject'], dept_reply: ['accept', 'escalate'], arbitration: ['keep', 'adjust'],
 };
 
-/** 处理异议：只认这个环节能选的；模型给的优先，没给按话里的词；分不出来 null */
+/** 处理异议：只认这个环节能选的；原话明说了哪种照原话，否则模型给的；分不出来 null */
 export function objectionDecision(message: string, stage: ObjectionStage, args: Record<string, unknown>): ObjectionDecision | null {
   const allowed = OBJECTION_DECISIONS[stage];
   const d = String(args.decision ?? '').trim().toLowerCase() as ObjectionDecision;
@@ -309,18 +536,10 @@ export function objectionDecision(message: string, stage: ObjectionStage, args: 
   // 模型说 cancel 也要原话这么说才算；回应驳回的执行人不能删
   const cancel = stage !== 'dept_reply' && saysCancelTask(t);
   if (cancel) return 'cancel';
-  if (allowed.includes(d)) return d;
-  if (stage === 'review') {
-    if (REJECT_WORDS.test(t)) return 'reject';
-    if (/(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i.test(t)) return 'adopt';
-  } else if (stage === 'dept_reply') {
-    if (/(裁决|上报|升级|不接受|不同意|\bescalate|\barbitrat)/i.test(t)) return 'escalate';
-    if (/(接受|认可|同意|算了|\baccept)/i.test(t)) return 'accept';
-  } else {
-    if (/(维持|按原|原方案|不调整|不改|\bkeep)/i.test(t)) return 'keep';
-    if (/(调整|按异议|采纳|同意|\badjust|\badopt)/i.test(t)) return 'adjust';
-  }
-  return null;
+  const model = allowed.includes(d) ? d : null;
+  if (stage === 'review') return decisionSaid(t, ['reject', REJECT_WORDS], ['adopt', /(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i], model);
+  if (stage === 'dept_reply') return decisionSaid(t, ['escalate', /(裁决|上报|升级|不接受|不同意|\bescalate|\barbitrat)/i], ['accept', /(接受|认可|同意|算了|\baccept)/i], model);
+  return decisionSaid(t, ['keep', /(维持|按原|原方案|不调整|不改|\bkeep)/i], ['adjust', /(调整|按异议|采纳|同意|\badjust|\badopt)/i], model);
 }
 
 /** 模型给的编号（"F2"、"f2"、2）→ 对回 map 里的值；对不上 null */

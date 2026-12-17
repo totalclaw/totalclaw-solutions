@@ -262,6 +262,8 @@ function matchStatus(t: MmTaskView, key: StatusKey): boolean {
   if (key === 'all') return true;
   if (key === 'overdue') return t.overdue;
   if (key === 'pending') return pendingIds.value.has(t.id);
+  // 验收中（2.16.0）算在「进行中」里，和上面的计数一致
+  if (key === 'in_progress') return t.status === 'in_progress' || t.status === 'accepting';
   return t.status === key;
 }
 function statusCount(key: StatusKey): number {

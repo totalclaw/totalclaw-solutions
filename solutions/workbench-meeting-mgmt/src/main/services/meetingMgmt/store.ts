@@ -9,7 +9,7 @@
  *   demo/                 演示用文字记录样例
  * 设计见 docs/meeting-mgmt-workbench.md 第二章第 4 条。
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { join, relative, resolve, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { accountPath } from '../accountScope';
@@ -190,6 +190,13 @@ const safeSeg = (s: string): string => String(s || '').replace(/[^A-Za-z0-9_-]/g
 
 export class MeetingMgmtStore {
   private cache: MmStoredState | null = null;
+  /**
+   * 工作台停掉后（应用退出、方案重载 / 升级换了新实例）不再落盘：旧实例还没退干净的后台活（模型调用回来、上传收尾）
+   * 拿着自己的旧缓存整份写回，会把新实例写的内容盖掉（2.16.0）。重新用（reopen）时丢掉缓存、从磁盘重读。
+   */
+  private closed = false;
+  close(): void { this.closed = true; this.cache = null; }
+  reopen(): void { if (this.closed) { this.closed = false; this.cache = null; } }
   private cacheDir = '';
 
   constructor(
@@ -225,9 +232,29 @@ export class MeetingMgmtStore {
   uploadsDir(): string { return this.sub('uploads'); }
   demoDir(): string { return this.sub('demo'); }
 
-  removeMeetingFiles(meetingId: string): void {
-    const d = join(this.root(), 'files', safeSeg(meetingId));
+  removeTaskFiles(taskId: string): void {
+    try { rmSync(join(this.root(), 'task-files', safeSeg(taskId)), { recursive: true, force: true }); } catch { /* 删不掉不影响数据 */ }
+  }
+
+  /** 返回删干净了没有（Windows 上文件还被进程占着时删不掉）；root = 删哪个账号的（等流水线停下再删时换了账号也删对地方） */
+  removeMeetingFiles(meetingId: string, root = this.root()): boolean {
+    const d = join(root, 'files', safeSeg(meetingId));
     try { rmSync(d, { recursive: true, force: true }); } catch { /* 删不掉不影响数据 */ }
+    return !existsSync(d);
+  }
+
+  /**
+   * 清掉会议 / 任务已经不在了的 files/<id>、task-files/<id>（删会议时录音还被占着没删掉、删到一半应用退出）。
+   * 只在确实读到过会议或任务时清：state.json 坏了读成空的时候不能把全部录音当孤儿删掉。
+   */
+  sweepOrphanFiles(meetingIds: string[], taskIds: string[]): void {
+    if (!meetingIds.length && !taskIds.length) return;
+    for (const [sub, ids] of [['files', meetingIds], ['task-files', taskIds]] as const) {
+      const keep = new Set(ids.map(safeSeg));
+      let names: string[] = [];
+      try { names = readdirSync(join(this.root(), sub)); } catch { continue; }
+      for (const n of names) if (!keep.has(n)) { try { rmSync(join(this.root(), sub, n), { recursive: true, force: true }); } catch { /* 下次再清 */ } }
+    }
   }
 
   /** p 是否在 dir 之内（防止载荷里带来任意本机路径） */
@@ -250,6 +277,7 @@ export class MeetingMgmtStore {
    * 磁盘上就是上一次提交的完整状态（每次提交都整份写），等于回滚了 fn 改到一半的内容。
    */
   update<T>(fn: (s: MmStoredState) => T): T {
+    if (this.closed) throw new Error('meeting-mgmt store closed: workbench stopped');
     const cur = this.read();
     try {
       const out = fn(cur);
@@ -264,6 +292,7 @@ export class MeetingMgmtStore {
 
   /** 整份替换（演示数据载入 / 清空） */
   replace(next: MmStoredState): void {
+    if (this.closed) throw new Error('meeting-mgmt store closed: workbench stopped');
     this.root();
     const normalized = normalizeState(next);
     writeJsonAtomic(this.statePath(), normalized);

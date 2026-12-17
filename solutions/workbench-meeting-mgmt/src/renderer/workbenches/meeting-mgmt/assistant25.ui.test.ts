@@ -12,12 +12,14 @@ import { reactive } from 'vue';
 import { createPinia } from 'pinia';
 import type { MmMeeting, MmProject } from '../../../shared/meetingMgmt/types';
 
-vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: vi.fn(async () => true), prompt: vi.fn(async () => '') }) }));
+// 页面确认框：默认点「确定」；个别用例改成取消
+const dlg = vi.hoisted(() => ({ ok: true }));
+vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: vi.fn(async () => dlg.ok), prompt: vi.fn(async () => '') }) }));
 
 import MeetingAssistant from './MeetingAssistant.vue';
 import MeetingDetail from './MeetingDetail.vue';
 import ProjectSummary from './ProjectSummary.vue';
-import { assistBus, resetAssistBus, useAssistFocus, type AssistMeetingHost, type AssistPlanHost } from './assistBus';
+import { assistBus, findPageOp, resetAssistBus, useAssistFocus, type AssistMeetingHost, type AssistPlanHost } from './assistBus';
 import { mmBoot, mmNav, resetMmSession } from './shared';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 
@@ -67,6 +69,7 @@ afterEach(() => {
   resetAssistBus();
   document.body.innerHTML = '';
   vi.useRealTimers();
+  dlg.ok = true;
 });
 
 function meeting(over: Partial<MmMeeting> = {}): MmMeeting {
@@ -776,5 +779,17 @@ describe('面板本身', () => {
     await say(asst, '问一下');
     expect(asst.find('.mm-mchat__err').text()).toContain('AI 服务没配置');
     expect(($(asst, 'mm-assistant-input').element as HTMLTextAreaElement).value).toBe('');
+  });
+});
+
+describe('审查修正：助手点页面按钮', () => {
+  it('上一次「生成任务」失败后，再点「无需生成任务」、在页面确认框里取消 → 只是没做，不把上次的错误再抛一遍', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'meeting.get': () => detailOf(meeting({ status: 'finalized' })), 'meeting.decide': () => { throw new Error('生成失败'); } });
+    mountIt(MeetingDetail, { meetingId: 'm1' });
+    await flushPromises();
+    await expect(findPageOp('meeting:m1:generate')!.run({ personIds: [] })).rejects.toThrow('生成失败');
+    dlg.ok = false;
+    await expect(findPageOp('meeting:m1:none')!.run({ personIds: [] })).resolves.toBe(false);
   });
 });

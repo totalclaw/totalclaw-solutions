@@ -58,6 +58,7 @@ export function noticeTypeLabel(type: MmNoticeType): string {
     case 'meeting_upload': return i18nT('会议待上传');
     case 'summary_failed': return i18nT('总结报告未生成');
     case 'progress_review': return i18nT('进展待审批');
+    case 'host_changed': return i18nT('你成了会议主持人');
     case 'progress_result': return i18nT('进展审批结果');
     default: return i18nT('通知');
   }

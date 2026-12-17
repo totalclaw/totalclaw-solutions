@@ -528,6 +528,25 @@ describe('任务页签 · 筛选与详情弹窗（2026-12-02）', () => {
     expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false);
   });
 
+  it('「⋯」菜单：能取消的待接收任务有「取消任务」，确认后发 task.delete，不开详情（2.16.0）', async () => {
+    install({
+      ...handlers(),
+      'task.get': ({ id }) => ({ task: many.find((t) => t.id === id), names: {}, roles: { ownerIds: ['u9'], deptLeadId: 'u1', executorId: '' }, can: id === 'd' ? { assign: true, delete: true } : { progress: true } }),
+      'task.delete': () => ({}),
+    });
+    const w = mountIt(TasksTab);
+    await flushPromises();
+    await openMenu(w, 'a');
+    expect(menuLabels(w, 'a')).not.toContain('取消任务');
+    await openMenu(w, 'a');
+    await openMenu(w, 'd');
+    expect(menuLabels(w, 'd')).toEqual(['查看详情', '改派', '取消任务']);
+    await w.find('[data-test="mm-task-menu-delete"]').trigger('click');
+    await flushPromises();
+    expect(sent('task.delete')).toEqual([{ id: 'd' }]);
+    expect(w.find('[data-test="mm-task-dialog"]').exists()).toBe(false);
+  });
+
   it('「⋯」菜单：查看详情 + 详情底部同样的动作（按 task.get 的权限，只读）；接收任务直接办，其余打开详情并展开表单', async () => {
     const can: Record<string, Record<string, boolean>> = {
       a: { progress: true, complete: true, change: true },

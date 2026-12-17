@@ -198,7 +198,7 @@
             <span class="mm-frow__side">
               <span class="mm-frow__pct">{{ Math.round(t.percent || 0) }}%</span>
               <span class="mm-frow__tag" :class="t.overdue ? 'bad' : 'warn'">
-                {{ t.overdue ? $t('逾期 {n} 天', { n: Math.max(1, t.overdueDays || 1) }) : (t.daysLeft <= 0 ? $t('今日到期') : $t('{n} 天后到期', { n: t.daysLeft })) }}
+                {{ t.overdue ? $t('逾期 {n} 天', { n: Math.max(1, t.overdueDays || 1) }) : (t.daysLeft < 0 ? $t('已过截止日 {n} 天', { n: -t.daysLeft }) : t.daysLeft === 0 ? $t('今日到期') : $t('{n} 天后到期', { n: t.daysLeft })) }}
               </span>
             </span>
           </button>

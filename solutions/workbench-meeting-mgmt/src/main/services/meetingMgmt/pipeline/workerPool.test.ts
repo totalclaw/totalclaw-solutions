@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
-import { detectLanguage, diagnoseWorkerStartFailure, makeBatches, MeetingWorker, runSlices, scanSlices, type WorkerSpec } from './workerPool';
+import { dirname, join } from 'path';
+import { detectLanguage, diagnoseWorkerStartFailure, ensureWorkerScriptFile, makeBatches, MeetingWorker, runSlices, scanSlices, type WorkerSpec } from './workerPool';
+import { MEETING_WORKER_PY } from './worker.py';
 import { writeWav16k } from './audio';
 import { fakeWorkerFactory } from './testHelpers';
 
@@ -13,6 +14,19 @@ describe('分批', () => {
     const slices = [[0, 5], [6, 12], [13, 20], [21, 41], [42, 44], [45, 52], [53, 80]].map(([s, e]) => ({ start: s!, end: e! }));
     expect(makeBatches(slices, 30, 8)).toEqual([[0, 1, 2], [3, 4, 5], [6]]);
     expect(makeBatches(slices, 1000, 2)).toEqual([[0, 1], [2, 3], [4, 5], [6]]);
+  });
+});
+
+describe('worker 脚本文件', () => {
+  it('放在本进程自己建的私有目录里，不是共享临时目录里的固定名字；被改过（哪怕大小一样）就重写', () => {
+    const f = ensureWorkerScriptFile()!;
+    expect(dirname(f)).not.toBe(tmpdir());
+    expect(readFileSync(f, 'utf8')).toBe(MEETING_WORKER_PY);
+    if (process.platform !== 'win32') expect(statSync(dirname(f)).mode & 0o077).toBe(0);
+    const tampered = `#${MEETING_WORKER_PY.slice(1)}`;
+    writeFileSync(f, tampered, 'utf8');
+    expect(ensureWorkerScriptFile()).toBe(f);
+    expect(readFileSync(f, 'utf8')).toBe(MEETING_WORKER_PY);
   });
 });
 

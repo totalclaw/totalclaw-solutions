@@ -180,6 +180,8 @@ export function dueReminders(
       }
     }
 
+    // 交了进展在等审批：不催进度（和待办的 needsProgressUpdate 一致，2.15.2）
+    if (t.pendingProgress) continue;
     // 进度：从接收 / 最近一次更新进度 / 最近一次提醒（含到期提醒）算起，每 trackCycleDays 天一次
     const trackStart = t.acceptedAt
       || maxOf(...(t.events ?? []).filter((e) => TRACK_START_EVENTS.has(e.action)).map((e) => e.at))
