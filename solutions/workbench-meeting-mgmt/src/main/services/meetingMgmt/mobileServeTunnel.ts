@@ -234,6 +234,7 @@ export function createMobileServeTunnel(opts: MobileServeOptions): MobileServeTu
     try {
       up = await handshake(bearer, id);
     } catch (e) {
+      // user-error-ok：只写本机日志排障用，界面上不显示（手机端看到的是 replyOffline 的固定页面）
       log('mobile serve: data handshake failed', { status: e instanceof HandshakeError ? e.status : 0, error: String((e as Error)?.message || e) });
       return;
     }
