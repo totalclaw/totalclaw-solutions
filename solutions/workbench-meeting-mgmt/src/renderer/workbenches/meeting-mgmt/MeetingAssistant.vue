@@ -211,7 +211,10 @@
                   <i :class="msg.status === 'running' ? 'ri-loader-4-line spin' : ACTION_ICON[msg.reply.action.type]" aria-hidden="true"></i>{{ actionButton(msg.reply.action) }}
                 </button>
               </div>
-              <span v-else class="mm-mchat__state" :class="msg.status === 'done' ? 'applied' : 'discarded'" data-test="mm-assistant-state">{{ msg.status === 'done' ? (msg.result || $t('已执行')) : $t('取消了') }}</span>
+              <span v-else class="mm-mchat__state" :class="msg.status === 'done' ? (msg.notDone ? 'pending' : 'applied') : 'discarded'" data-test="mm-assistant-state">{{ msg.status === 'done' ? (msg.result || $t('已执行')) : $t('取消了') }}</span>
+              <ul v-if="msg.status === 'done' && msg.notDone?.length" class="mm-asst__notdone" data-test="mm-assistant-not-done">
+                <li v-for="(x, k) in msg.notDone" :key="k">{{ x }}</li>
+              </ul>
               <div v-if="msg.status === 'done' && msg.link" class="mm-asst__ops">
                 <button type="button" class="ss-link" data-test="mm-assistant-action-open" @click="openLink(msg.link)"><i :class="LINK_ICON[msg.link.kind] || 'ri-external-link-line'" aria-hidden="true"></i>{{ openText(msg.link) }}</button>
               </div>
@@ -291,7 +294,7 @@ import { errorMessage, fmtClock, mm, openLink } from './shared';
 import { gateDelete, gateSignOff } from './orgGate';
 import AssistCreateCard from './AssistCreateCard.vue';
 import AssistObjectCard from './AssistObjectCard.vue';
-import { formProblem, initialForm, isCreateAction, isObjectAction, resultLink, resultText, runSpec } from './assistActions';
+import { formProblem, initialForm, isCreateAction, isObjectAction, notDoneItems, resultLink, resultText, runSpec } from './assistActions';
 import { loadPeople } from './meetingUi';
 import { revisionChangeNotes, type MinutesPreview } from './pagesLogic';
 import { planKey } from './planDraft';
@@ -840,17 +843,18 @@ async function runAction(msg: AssistMsg): Promise<void> {
   const r = msg.reply;
   if (r?.kind !== 'action' || msg.status !== 'proposed') return;
   const a = r.action;
-  // 签核类动作（纪要定稿、进展审核、异议复核 / 裁决）：按钮是人点的，和页面上的签核按钮一样先过统一权限
-  const signOff = signOffTitle(a);
-  if (signOff && !(await gateSignOff(signOff))) return;
-  // 删除（会议 / 异议复核裁决时删任务）：卡片上勾了「我知道删除后不能恢复」就是工作台自己的确认，再过统一权限（和页面上的删除按钮同一个）
   const problem = formProblem(a, msg.form, todayYmd());
   if (problem) { msg.actionError = problem; return; }
-  if (a.type === 'delete_meeting' && !(await gateDelete(i18nT('删除会议'), async () => true))) return;
-  if (a.type === 'handle_objection' && a.decision === 'cancel' && !(await gateDelete(i18nT('删除任务'), async () => true))) return;
+  // 先标成「执行中」再等权限确认：确认框弹出来之前连点两下也只办一次；取消 / 没权限时退回去
   msg.status = 'running';
   msg.actionError = '';
   try {
+    // 签核类动作（纪要定稿、进展审核、异议复核 / 裁决）：按钮是人点的，和页面上的签核按钮一样先过统一权限
+    const signOff = signOffTitle(a);
+    if (signOff && !(await gateSignOff(signOff))) { msg.status = 'proposed'; return; }
+    // 删除（会议 / 异议复核裁决时删任务）：卡片上勾了「我知道删除后不能恢复」就是工作台自己的确认，再过统一权限（和页面上的删除按钮同一个）
+    if (a.type === 'delete_meeting' && !(await gateDelete(i18nT('删除会议'), async () => true))) { msg.status = 'proposed'; return; }
+    if (a.type === 'handle_objection' && a.decision === 'cancel' && !(await gateDelete(i18nT('删除任务'), async () => true))) { msg.status = 'proposed'; return; }
     const spec = runSpec(a, msg.form);
     if (spec) {
       const res = await mm<unknown>(spec.channel, spec.payload);
@@ -860,6 +864,7 @@ async function runAction(msg: AssistMsg): Promise<void> {
       if (a.type === 'assign_task' && a.toId && a.toName) names[a.toId] = a.toName;
       const ppl = await loadPeople().catch(() => null);
       msg.result = resultText(a, msg.form ?? {}, res, (id) => names[id] || ppl?.people.find((p) => p.id === id)?.name || '');
+      msg.notDone = notDoneItems(a, res) ?? undefined;
       msg.link = resultLink(a, res) ?? undefined;
       msg.status = 'done';
       return;
@@ -1020,6 +1025,7 @@ defineExpose({ send, focusInput: () => inputEl.value?.focus() });
 .mm-asst__ops { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .mm-asst__ops .ss-btn, .mm-asst__ops .ss-link { display: inline-flex; align-items: center; gap: 4px; }
 .mm-asst__result { font-size: 12px; color: var(--color-text-secondary); }
+.mm-asst__notdone { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--color-text-secondary); display: grid; gap: 2px; }
 .mm-asst__act { display: grid; gap: 6px; }
 .mm-asst__act > b { font-size: 13px; }
 .mm-asst__meta { font-size: 12.5px; color: var(--color-text-secondary); }

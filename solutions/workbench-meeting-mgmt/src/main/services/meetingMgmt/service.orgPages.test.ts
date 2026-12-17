@@ -49,7 +49,7 @@ const member = (id: string, pc: MmOrgAccessSide, mobile: MmOrgAccessSide = pc): 
 const table = (members: MmOrgAccessMember[], o: Partial<MmOrgAccessMembers> = {}): MmOrgAccessMembers => ({ configured: true, expired: false, issuedAt: ISSUED, members, ...o });
 const mine = (pc: MmOrgAccessSide, o: Partial<MmOrgAccessMine> = {}): MmOrgAccessMine => ({ userId: 'u-linxiao', configured: true, expired: false, issuedAt: ISSUED, pc, mobile: pc, ...o });
 
-function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgAccessMembers | null; upload?: MmOrgAccessHost['uploadWecomDirectory']; company?: boolean } | null) {
+function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgAccessMembers | null; upload?: MmOrgAccessHost['uploadWecomDirectory']; company?: boolean; llm?: (prompt: string) => Promise<string | null> } | null) {
   const state: { mine: MmOrgAccessMine | null; table: MmOrgAccessMembers | null; dir: MmOrgWecomDirectory | null } = { mine: init?.mine ?? null, table: init?.table ?? null, dir: null };
   // 2.12.1：company = 宿主有企业微信统一配置（App 2.0.38 起），通讯录由企业管理导入后下发（state.dir），会议里不能自己导入
   const company: Partial<MmOrgAccessHost> = init?.company ? {
@@ -66,7 +66,7 @@ function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgA
     seal: { can: () => true, seal: (s: string) => `S:${s}`, unseal: (s: string) => s.slice(2) },
     ...(init ? { orgAccess: host } : {}),
   };
-  const svc = new MeetingMgmtService({ store, llm: async () => null, emit: () => {}, now: () => NOW, ext, logger: { warn: vi.fn(), info: vi.fn() } });
+  const svc = new MeetingMgmtService({ store, llm: init?.llm ?? (async () => null), emit: () => {}, now: () => NOW, ext, logger: { warn: vi.fn(), info: vi.fn() } });
   const call = <R = any>(actor: string, action: string, payload: unknown = {}, origin: 'pc' | 'mobile' = 'pc'): Promise<R> => svc.dispatch(actor, action, payload, origin) as Promise<R>;
   /** 电脑端（界面走的就是这条：身份由服务自己定 —— 在组织里是登录账号对应的人） */
   const pc = <R = any>(action: string, payload: unknown = {}): Promise<R> => svc.dispatchPc(action, payload) as Promise<R>;
@@ -182,6 +182,47 @@ describe('按页面给：页签、管理员、看板都按企业管理的授权'
     await expect(t.call('linxiao', 'settings.save', { patch: { managerIds: ['zhaolei'] } })).rejects.toThrow('由「企业管理 → 工作台权限」决定');
     await t.call('linxiao', 'settings.save', { patch: { adminIds: [...cur.adminIds].reverse(), managerIds: cur.managerIds ?? [], trackCycleDays: 9 } });
     expect(t.store.read().settings).toMatchObject({ adminIds: cur.adminIds, trackCycleDays: 9 });
+  });
+});
+
+describe('会议助手办事（2.13.0 审查）：只给授了的页面上的按钮能办的事', () => {
+  /** 记下发给模型的路由提示词：里面列的就是这一句能用的本事 */
+  const routeLlm = () => {
+    const prompts: string[] = [];
+    const llm = async (prompt: string): Promise<string | null> => {
+      prompts.push(prompt);
+      if (prompt.startsWith('【会议助手:route】')) return JSON.stringify({ tool: 'ask_overall', args: {} });
+      if (prompt.startsWith('【会议助手:overall-ask】')) return JSON.stringify({ answer: '好的', refs: [], noAnswer: false });
+      return null;
+    };
+    const tools = (): string[] => {
+      const p = [...prompts].reverse().find((x) => x.startsWith('【会议助手:route】')) ?? '';
+      return [...p.matchAll(/^- ([a-z_]+): /gm)].map((m) => m[1]!);
+    };
+    return { llm, tools };
+  };
+  it('只授「会议」：能建会议、删会议，不能建任务 / 项目、办任务、改项目', async () => {
+    const r = routeLlm();
+    const t = make('assist-meetings-only', { mine: mine(side({ meetings: OWNER, board: OWNER })), table: table([]), llm: r.llm });
+    await t.boot();
+    await t.call('linxiao', 'assist.chat', { message: '帮我处理一下', focus: { tab: 'board' } });
+    expect(r.tools()).toEqual(expect.arrayContaining(['create_meeting']));
+    for (const x of ['create_task', 'create_project', 'assign_task', 'update_progress', 'request_change', 'edit_project_members', 'close_project', 'generate_report']) expect(r.tools()).not.toContain(x);
+  });
+  it('只授「任务」：能建任务，不能建会议 / 项目、删会议', async () => {
+    const r = routeLlm();
+    const t = make('assist-tasks-only', { mine: mine(side({ tasks: OWNER, board: OWNER })), table: table([]), llm: r.llm });
+    await t.boot();
+    await t.call('linxiao', 'assist.chat', { message: '帮我处理一下', focus: { tab: 'board' } });
+    expect(r.tools()).toContain('create_task');
+    for (const x of ['create_meeting', 'create_project', 'delete_meeting', 'retry_meeting', 'edit_project_members', 'close_project']) expect(r.tools()).not.toContain(x);
+  });
+  it('整个工作台：三样都能建（和原来一样）', async () => {
+    const r = routeLlm();
+    const t = make('assist-whole', { mine: mine(whole(OWNER)), table: table([]), llm: r.llm });
+    await t.boot();
+    await t.call('linxiao', 'assist.chat', { message: '帮我处理一下', focus: { tab: 'board' } });
+    expect(r.tools()).toEqual(expect.arrayContaining(['create_task', 'create_meeting', 'create_project']));
   });
 });
 

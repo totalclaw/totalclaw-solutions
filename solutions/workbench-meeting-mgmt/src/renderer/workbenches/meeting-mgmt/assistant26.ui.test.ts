@@ -10,17 +10,22 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 
 vi.mock('../../composables/useDialog', () => ({ useDialog: () => ({ confirm: vi.fn(async () => true), prompt: vi.fn(async () => '') }) }));
-const gates = vi.hoisted(() => ({ del: [] as string[], allow: true }));
+const gates = vi.hoisted(() => ({ del: [] as string[], allow: true, hold: null as Promise<void> | null }));
 vi.mock('./orgGate', async (orig) => ({
   ...(await orig<typeof import('./orgGate')>()),
-  gateDelete: vi.fn(async (title: string, own?: () => Promise<boolean>) => { gates.del.push(title); return gates.allow && (own ? own() : true); }),
+  gateDelete: vi.fn(async (title: string, own?: () => Promise<boolean>) => {
+    gates.del.push(title);
+    // 统一确认卡还没点（慢）：hold 放行前一直等着
+    if (gates.hold) await gates.hold;
+    return gates.allow && (own ? own() : true);
+  }),
 }));
 
 import MeetingAssistant from './MeetingAssistant.vue';
 import { resetAssistBus } from './assistBus';
 import { mmBoot, mmNav, resetMmSession } from './shared';
 import { clearPeopleCache } from './meetingUi';
-import { formProblem, initialForm, matchByPinyin, runSpec } from './assistActions';
+import { formProblem, initialForm, matchByPinyin, membersDiff, notDoneItems, runSpec } from './assistActions';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
 const PEOPLE = {
@@ -69,6 +74,7 @@ afterEach(() => {
   resetAssistBus();
   gates.del = [];
   gates.allow = true;
+  gates.hold = null;
   document.body.innerHTML = '';
 });
 const $ = (w: VueWrapper, t: string) => w.find(`[data-test="${t}"]`);
@@ -259,6 +265,105 @@ describe('按名字办事', () => {
     await flushPromises();
     expect(gates.del).toEqual(['删除任务']);
     expect(h.sent('task.objection.review')).toEqual([{ id: 't1', decision: 'adopt', note: '删除该任务', changes: { cancel: true } }]);
+  });
+});
+
+describe('2.13.0 审查', () => {
+  it('连点两下（统一确认卡还没点完）：只删一次；确认前按钮已是「执行中」', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({
+      'assist.chat': () => ({ kind: 'action', action: { type: 'delete_meeting', meetingId: 'm1', meetingTitle: '客户沟通会', date: '2026-11-15', taskCount: 2, fileCount: 1 } }),
+      'meeting.delete': () => ({ ok: true, id: 'm1', deletedTasks: 2 }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '删除客户沟通会');
+    await $(asst, 'mm-asst-delete-ack').setValue(true);
+    let release!: () => void;
+    gates.hold = new Promise<void>((r) => { release = r; });
+    const btn = runBtn(asst).element as HTMLButtonElement;
+    btn.click();
+    btn.click();
+    await flushPromises();
+    expect(runBtn(asst).attributes('disabled')).toBeDefined();
+    release();
+    await flushPromises();
+    expect(gates.del).toEqual(['删除会议']);
+    expect(h.sent('meeting.delete')).toEqual([{ id: 'm1' }]);
+  });
+
+  it('统一确认卡取消：卡片回到能点的状态，再点能删', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({
+      'assist.chat': () => ({ kind: 'action', action: { type: 'delete_meeting', meetingId: 'm1', meetingTitle: '客户沟通会', date: '2026-11-15', taskCount: 0, fileCount: 0 } }),
+      'meeting.delete': () => ({ ok: true, id: 'm1', deletedTasks: 0 }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '删除客户沟通会');
+    await $(asst, 'mm-asst-delete-ack').setValue(true);
+    gates.allow = false;
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    expect(runBtn(asst).attributes('disabled')).toBeUndefined();
+    gates.allow = true;
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    expect(h.sent('meeting.delete')).toEqual([{ id: 'm1' }]);
+  });
+
+  it('结项检查没过：不显示成绿色的「已执行」，列出没完成的事项和负责人', async () => {
+    bootAs('u1', '李娜');
+    const items = [
+      { kind: 'task', id: 't1', title: '整理报表', reason: '任务未完成', who: '赵磊' },
+      { kind: 'objection', id: 't2', title: '核对来料', reason: '有未处理的异议', who: '刘延泽' },
+    ];
+    setup({
+      'assist.chat': () => ({ kind: 'action', action: { type: 'close_project', projectId: 'p1', projectName: 'A2 量产导入', openItems: 2, items } }),
+      'project.close': () => ({ ok: false, items: [
+        { kind: 'task', id: 't1', title: '整理报表', reason: '任务未完成' },
+        { kind: 'task', id: 't2', title: '核对来料', reason: '任务未完成' },
+        { kind: 'objection', id: 't2', title: '核对来料', reason: '有未处理的异议' },
+      ] }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, 'A2 量产导入结项');
+    expect($(asst, 'mm-asst-close-items').text()).toContain('整理报表 · 任务未完成 · 负责人 赵磊');
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    const state = $(asst, 'mm-assistant-state');
+    expect(state.classes()).not.toContain('applied');
+    expect(state.text()).toContain('没有结项');
+    const list = $(asst, 'mm-assistant-not-done').findAll('li').map((x) => x.text());
+    expect(list).toEqual(['整理报表 · 任务未完成 · 负责人 赵磊', '核对来料 · 有未处理的异议 · 负责人 刘延泽']);
+  });
+
+  it('改项目成员：只发卡片上的加入 / 移出（出卡后页面上加的人不会被冲掉）', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({
+      'assist.chat': () => ({ kind: 'action', action: { type: 'edit_project_members', projectId: 'p1', projectName: 'A2 量产导入', ownerId: 'u1', beforeIds: ['u1', 'u2'], memberIds: ['u1', 'XiaoLiu'], names: { u1: '李娜', u2: '赵磊', XiaoLiu: '刘延泽' }, hints: [], unresolved: {} } }),
+      'project.members': () => ({ id: 'p1' }),
+    });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '把刘延泽加进 A2 量产导入，赵磊移出');
+    expect($(asst, 'mm-asst-members-added').text()).toContain('刘延泽');
+    expect($(asst, 'mm-asst-members-removed').text()).toContain('赵磊');
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    expect(h.sent('project.members')).toEqual([{ id: 'p1', add: ['XiaoLiu'], remove: ['u2'] }]);
+  });
+
+  it('纯逻辑：申请变更改成不是时间就不发建议截止日；说了人没对上要先选；成员差；没办成的事项', () => {
+    const rc = { type: 'request_change', taskId: 't1', taskTitle: '整理报表', kind: 'change', target: 'time', due: '2026-12-10', suggestedDue: '2026-12-17', reason: 'x', suggestion: '', hints: [] } as any;
+    expect(runSpec(rc, { ...initialForm(rc), target: 'content' })!.payload).not.toHaveProperty('suggestedDue');
+    expect(runSpec(rc, initialForm(rc))!.payload).toMatchObject({ suggestedDue: '2026-12-17' });
+    const ct = { ...taskCard({ assigneeId: '', deptId: 'd1' }).action, unresolved: { person: '刘洋洋' } } as any;
+    expect(formProblem(ct, initialForm(ct), '2026-01-01')).toBe('请选择下发给谁');
+    expect(formProblem(ct, { ...initialForm(ct), assigneeId: 'u2' }, '2026-01-01')).toBe('');
+    const two = { ...taskCard({ assigneeId: '', deptId: '' }).action, unresolved: { people: ['刘洋', '赵磊'] } } as any;
+    expect(formProblem(two, initialForm(two), '2026-01-01')).toBe('请选择下发给谁');
+    expect(membersDiff(['a', 'b'], ['a', 'c'])).toEqual({ add: ['c'], remove: ['b'] });
+    const cp = { type: 'close_project', projectId: 'p1', projectName: 'x', openItems: 0 } as any;
+    expect(notDoneItems(cp, { ok: true })).toBeNull();
+    expect(notDoneItems(cp, { ok: false, items: [{ kind: 'meeting', id: 'm1', title: '周会', reason: '纪要未定稿' }] })).toEqual(['周会 · 纪要未定稿']);
   });
 });
 

@@ -87,7 +87,10 @@
 
     <template v-else-if="action.type === 'close_project'">
       <p v-if="action.openItems" class="mm-aoc__meta warn">{{ $t('还有 {n} 项没完成（会议、任务或异议），检查不会通过，项目留在进行中，未完成事项会列在项目页。', { n: action.openItems }) }}</p>
-      <p v-else class="mm-aoc__meta">{{ $t('检查通过后项目进入结项中，自动生成总结报告，你审核通过后归档（只读）。') }}</p>
+      <ul v-if="action.openItems && action.items?.length" class="mm-aoc__list" data-test="mm-asst-close-items">
+        <li v-for="x in action.items" :key="`${x.kind}:${x.id}`">{{ x.who ? $t('{title} · {reason} · 负责人 {who}', { title: x.title, reason: x.reason, who: x.who }) : $t('{title} · {reason}', { title: x.title, reason: x.reason }) }}</li>
+      </ul>
+      <p v-else-if="!action.openItems" class="mm-aoc__meta">{{ $t('检查通过后项目进入结项中，自动生成总结报告，你审核通过后归档（只读）。') }}</p>
     </template>
 
     <p v-else-if="action.type === 'generate_report'" class="mm-aoc__meta">{{ $t('按项目现在的会议和任务生成一份进度汇总报告，要一两分钟。') }}</p>
@@ -172,4 +175,5 @@ onMounted(async () => {
 .mm-aoc__danger { margin: 0; display: flex; gap: 6px; font-size: 12.5px; color: var(--color-danger); }
 .mm-aoc__quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--color-border-subtle); font-size: 12.5px; white-space: pre-wrap; }
 .mm-aoc__ack { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.mm-aoc__list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--color-text-secondary); display: grid; gap: 2px; }
 </style>

@@ -1234,12 +1234,18 @@ export type MmAssistAction =
   | { type: 'delete_meeting'; meetingId: string; meetingTitle: string; date: string; taskCount: number; fileCount: number }
   /** 重新处理失败的会议（2.13.0）：走 meeting.retry */
   | { type: 'retry_meeting'; meetingId: string; meetingTitle: string; error: string }
-  /** 改项目成员（2.13.0）：走 project.members；memberIds 是改完后的整组（负责人总在里面） */
+  /** 改项目成员（2.13.0）：走 project.members；memberIds 是卡片上改完后的整组（负责人总在里面），点了只按它和 beforeIds 的差（加入 / 移出）改当时的成员 */
   | { type: 'edit_project_members'; projectId: string; projectName: string; ownerId: string; beforeIds: string[]; memberIds: string[]; names: Record<string, string>; hints: string[]; unresolved: MmAssistUnresolved }
-  /** 发起结项（2.13.0）：走 project.close；openItems = 现在还没完成的事项数（有就过不了检查） */
-  | { type: 'close_project'; projectId: string; projectName: string; openItems: number }
+  /** 发起结项（2.13.0）：走 project.close；openItems = 现在还没完成的事项数（有就过不了检查），items = 前 20 条和该谁处理 */
+  | { type: 'close_project'; projectId: string; projectName: string; openItems: number; items?: MmAssistCloseItem[] }
   /** 生成进度汇总报告（2.13.0）：走 project.report.generate */
   | { type: 'generate_report'; projectId: string; projectName: string };
+
+/** 结项检查没过的一项（和项目页「结项检查」一样，多一个该谁处理） */
+export interface MmAssistCloseItem extends MmCloseCheckItem {
+  /** 会议：主持人；任务 / 异议：执行人 */
+  who: string;
+}
 
 /** 建任务的草稿（字段和 task.create 一致） */
 export interface MmAssistTaskDraft {
@@ -1281,7 +1287,7 @@ export interface MmAssistOptions {
 export interface MmAssistUnresolved {
   /** 单选的人（下发给 / 主持人 / 负责人 / 指派给） */
   person?: string;
-  /** 多选的人（参会人 / 成员）里没对上的 */
+  /** 多选的人（参会人 / 成员）里没对上的；建任务时 = 说了几个人，只能下发给一个，要选 */
   people?: string[];
 }
 

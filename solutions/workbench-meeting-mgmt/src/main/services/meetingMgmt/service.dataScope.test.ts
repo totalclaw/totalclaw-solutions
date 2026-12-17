@@ -272,6 +272,27 @@ describe('列表以外的地方也只算看得到的', () => {
   });
 });
 
+describe('会议助手（2.13.0 审查）：删会议卡上的任务数只算看得到的', () => {
+  const org = fakeOrgAccess({ mine: mine(['self']) });
+  const t = make('assist-count', org.host);
+  beforeAll(() => t.boot());
+
+  it('和会议页删除确认框里的条数一样（范围外的任务不报数）', async () => {
+    // 林晓是管理员、按「自己的」：A2 试产问题复盘会看得到，会上别人的任务看不到；再挂一个别人的任务上去
+    t.store.update((s) => {
+      const base = s.tasks.find((x) => x.projectId === 'pj_a2' && x.assigneeId !== 'linxiao')!;
+      s.tasks.push({ ...JSON.parse(JSON.stringify(base)), id: 'tk_hidden', title: '别人的任务', meetingId: 'mt_a2_review', assigneeId: 'sunhao' });
+    });
+    const all = t.store.read().tasks.filter((x) => x.meetingId === 'mt_a2_review').length;
+    const card = (await t.call<any[]>('linxiao', 'meeting.list')).find((x) => x.id === 'mt_a2_review');
+    expect(card.canDelete).toBe(true);
+    const shown = card.taskCount ?? 0;
+    expect(shown).toBeLessThan(all);
+    const r = await t.call<any>('linxiao', 'assist.chat', { message: '删除A2 试产问题复盘会', focus: {} });
+    expect(r.action).toMatchObject({ type: 'delete_meeting', meetingId: 'mt_a2_review', taskCount: shown });
+  });
+});
+
 describe('电脑端：本机操作人按登录账号；代办按被代办的人', () => {
   const org = fakeOrgAccess({ mine: mine(['self']), table: table([member('u-lina', PHONES.lina, ['project'])]) });
   const t = make('pc', org.host);

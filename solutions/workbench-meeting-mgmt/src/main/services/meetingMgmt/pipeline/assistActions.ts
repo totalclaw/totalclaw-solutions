@@ -4,7 +4,7 @@
  *
  *   - isWriteRequest / heuristicActionTool：一句话是不是要办事、要办哪一件（模型不可用时的关键词兜底）；
  *   - unsupportedReason：确实做不了的事（看板统计、直接改截止日、删项目…）说清楚为什么、该怎么办；
- *   - taskSpans* / dueOf / matchDept / matchPerson：把原话里的任务名、人名、日期、部门对成 task.create 要的字段。
+ *   - taskSpans* / taskDates / matchDept / matchPerson：把原话里的任务名、人名、开始 / 截止日期、部门对成 task.create 要的字段。
  * 谁能办、办什么，一律由 service 按原来手动操作的同一套判断算（这里只认话）。
  *
  * 这里的中文正则（「新建」「派给」「删掉」「结项」…）是拿去和用户原话比对的模式，不是界面文案。
@@ -15,31 +15,78 @@ import { matchPeople, parseTimePhrase, toHalfWidth } from './assist';
 import { guardNumbers, allowedNumbers } from './util';
 
 // ─── 是不是要办事 ──────────────────────────────────────────────────────────
+//
+// 原则（2.13.0 审查）：问题永远不变成确认卡、也不回「做不了」。拿不准是问还是要办，就当问题答 ——
+// 照常回答是原来的行为，出错一张卡是新毛病。所以「要办事」只认毫不含糊的祈使句：有动作、没有任何问句标记。
 
-const Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |should |will )/i;
+const Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
 const Q_END = /[?？]\s*$|(吗|呢|没有|么)[。.]?\s*$/;
-/** 客气的请求（「能不能帮我…吗」「可以…吗」「帮我…」）不算提问 */
-const POLITE = /^(请|麻烦|帮我|帮忙|你帮我|给我|能不能|能否|可以|可不可以|你能|你可以|please\b|can you\b|could you\b|would you\b)/i;
+// i18n-ignore：问句标记（句中任何位置出现就当提问）
+const Q_MARK = /(请问|能不能|能否|可不可以|可否|告诉我|我想知道|想知道|想了解|想问|怎么|怎样|如何|在哪|哪里|哪儿|哪些|哪个|哪场|哪位|哪天|哪一|什么|多少|几个|几项|几场|几次|几天|几位|几条|是否|有没有|有哪些|为什么|为啥|是不是|会不会|要不要|对不对|行不行|好不好|谁|吗|呢|[?？])/;
+const Q_MARK_EN = /\b(how|what|which|who|whom|whose|where|why|when|explain|tell me|show me|is there|are there)\b/i;
+const Q_LEAD_EN = /^(is|are|am|do|does|did|can|could|would|should|will|may|might|have|has|shall)\b/i;
+
+/** 这句话像不像在问（句首 / 句尾 / 句中任何问句标记）。拿不准的都算问 */
+export function isQuestion(text: string): boolean {
+  const t = toHalfWidth(String(text || '')).trim();
+  return Q_START.test(t) || Q_END.test(t) || Q_MARK.test(t) || Q_MARK_EN.test(t) || Q_LEAD_EN.test(t);
+}
+
 // i18n-ignore：要办事的动词（和用户原话比对）
 const ACTION_VERB = /(新建|创建|新增|建(一|个|立|场|任务|会议|项目)|新(的)?(任务|会议|项目)|开(一|个)(会|场)|约(个|一个|一场)?会|添加|加(一|个)|安排|派(给|个|一|了)|指派|分派|转给|交给|改派|转派|接收|接下|接了|领了|更新进度|进度(改|更新|报|填|到|是)|做完|完成了|已完成|标记完成|搞定|删|移出|移除|踢出|拉.{0,8}进|加.{0,8}(成员|进项目|到项目|进来)|结项|关闭项目|重试|重新处理|重跑|再处理|汇总报告|进度报告|周报|申请|延期|推迟|延后|提前|改|换成|调整|催|下发|确认|通过|驳回|关联|挂到|上传|发送|发给|通知|重新转写|重转|\bcreate\b|\bnew\b|\badd\b|\bassign\b|\bdelete\b|\bremove\b|\bclose\b|\bretry\b|\bchange\b|\bset\b|\bupdate\b|\bmark\b|\baccept\b|\bmove\b|\bpostpone\b|\bsend\b|\bupload\b)/i;
 
-/** 「告诉我 / 列出 / 看看 / 查一下…」开头的是要看东西，不是办事（话里带「确认」「完成」也一样） */
-const READ_LEAD = /^(请|麻烦)?\s*(帮我|给我)?\s*(告诉我|我想知道|想知道|我想看|想看看|列出|列一下|列个|看看|看一下|看下|查一下|查查|查下|查询|找一下|找找|统计一下|统计下|汇总一下|说说|讲讲|总结一下|show\b|list\b|tell me\b|find\b)/i;
-
-/** 句中的疑问词（「最近删除了哪些会议」不带问号也是在问） */
-const Q_ANY = /(哪些|哪个|哪场|哪位|哪天|哪儿|几个|几场|几项|多少|是否|有没有|为什么|怎么样|\bwhich\b|\bhow many\b)/i;
-
-/** 话像不像在提问（和 assistChat.looksLikeQuestion 同一口径，但「可以 / 能不能」开头的客气请求不算） */
-function questionShaped(t: string): boolean {
-  return Q_START.test(t) || Q_END.test(t) || Q_ANY.test(t);
+/** 话里有没有「要办事」的动词（不管是不是问句） */
+export function mentionsAction(text: string): boolean {
+  return ACTION_VERB.test(String(text || ''));
 }
 
-/** 这句话是要办事 / 要改东西（不是问问题）。「能不能帮我建个任务？」算办事；「哪些任务完成了？」不算 */
+/** 「告诉我 / 列出 / 看看 / 查一下…」开头的是要看东西，不是办事（话里带「确认」「完成」也一样） */
+const READ_LEAD = /^(请|麻烦)?\s*(帮我|给我)?\s*(告诉我|我想知道|想知道|我想看|想看看|列出|列一下|列个|看看|看一下|看下|查一下|查查|查下|查询|找一下|找找|统计一下|统计下|汇总一下|说说|讲讲|总结一下|解释|show\b|list\b|tell me\b|find\b|explain\b)/i;
+/** 客气的开头：后面要紧跟着动作（或「把 / 将」）才算要办事 */
+const POLITE_LEAD = /^(请你?|麻烦你?|劳驾|帮我|帮忙|你帮我|给我|please\b|kindly\b)\s*/i;
+// i18n-ignore：紧跟在客气开头后面的动作（和用户原话比对）
+const ACTION_START = /^(把|将|给.{1,10}?(建|派|安排|布置)|新建|创建|新增|建|添加|加|安排|派|指派|分派|转给|交给|改派|转派|接收|接下|更新|标记|删|移出|移除|结项|关闭|重试|重新处理|重跑|生成|申请|延期|推迟|提前|改|调整|催|下发|确认|通过|驳回|关联|开|约|create\b|add\b|assign\b|delete\b|remove\b|close\b|retry\b|change\b|set\b|update\b|mark\b|accept\b|move\b|postpone\b|generate\b|make\b|schedule\b)/i;
+
+/**
+ * 这句话是毫不含糊的「要办事 / 要改东西」：有动作、不是「告诉我 / 看看」开头、句中没有任何问句标记；
+ * 「请 / 帮我 / 麻烦」开头的，后面要紧跟着动作。「请问怎么新建任务？」「能不能帮我看看哪些任务要删除」都不算。
+ */
 export function isWriteRequest(text: string): boolean {
-  const t = String(text || '').trim();
-  if (!t || !ACTION_VERB.test(t) || READ_LEAD.test(t)) return false;
-  if (!questionShaped(t)) return true;
-  return POLITE.test(t) || /(帮我|帮忙)/.test(t);
+  const t = toHalfWidth(String(text || '')).trim();
+  if (!t || READ_LEAD.test(t) || isQuestion(t)) return false;
+  let rest = t;
+  let polite = false;
+  for (let k = 0; k < 3; k++) {
+    const m = POLITE_LEAD.exec(rest);
+    if (!m || !m[0]) break;
+    polite = true;
+    rest = rest.slice(m[0].length);
+  }
+  // 「让刘洋明天去拜访客户」「叫赵磊去整理报表」：开头就是派活
+  if (SEND_SOMEONE.test(rest)) return true;
+  if (!ACTION_VERB.test(t)) return false;
+  return !polite || ACTION_START.test(rest);
+}
+// i18n-ignore：开头就派人去做（「让某某去…」「叫某某去…」）
+const SEND_SOMEONE = /^(让|叫)[\u4e00-\u9fa5A-Za-z]{1,6}?\s*(明天|今天|后天|下周.?|本周.?|周.|马上|尽快)?\s*去/;
+
+// ─── 异议复核 / 裁决时「删除该任务」──────────────────────────────────────
+
+// i18n-ignore：否定（「不要删除」「不用作废」）
+const NEG_CANCEL = /(不要|不用|别|无需|不必|不需要|没必要|先不|暂不|不)\s*(要)?\s*(把[^，,。；;]{0,12})?\s*(删除|删掉|删了|删去|删|作废|取消)/;
+// i18n-ignore：删的是任务本身
+const CANCEL_OBJ = /((删除|删掉|删了|删去|作废|取消)\s*(掉)?\s*(这个|该|此|整个|这条|本)?\s*任务|(这个|该|此|整个|这条|本)\s*任务\s*(本身)?\s*(直接)?\s*(删除|删掉|删了|删去|作废|取消)|任务本身\s*(直接)?\s*(删除|删掉|删了|作废|取消)|\b(delete|cancel|drop)\s+(the|this)\s+task\b)/i;
+// i18n-ignore：整句就是「删除 / 作废」
+const CANCEL_BARE = /^(那就|就|直接|请)?\s*(删除|删掉|删了|作废|delete( it)?|cancel( it)?)\s*(吧|它|掉|掉吧|它吧)?\s*[。.!！]?$/i;
+
+/**
+ * 处理异议时这句话是不是要「删除该任务」：删 / 作废的对象是任务本身（这个任务、该任务、任务本身），或者整句就是「删除」「作废」。
+ * 「不要删除这个任务」「不用作废」是不删；「把原来的交付标准删掉」删的是内容；「删除产能测算讨论会」说的是别的东西。
+ */
+export function saysCancelTask(text: string): boolean {
+  const t = toHalfWidth(String(text || '')).trim();
+  if (!t || NEG_CANCEL.test(t)) return false;
+  return CANCEL_BARE.test(t) || CANCEL_OBJ.test(t);
 }
 
 // ─── 关键词兜底：要办哪一件 ────────────────────────────────────────────────
@@ -101,7 +148,7 @@ function unsupportedText(message: string, o: { onObject?: boolean }): [Unsupport
   if (PROJECT_WORD.test(t) && /(删除|删掉|删了|\bdelete\b)/i.test(t) && !MEETING_WORD.test(t) && !TASK_WORD.test(t)) return ['project_delete', i18nT('项目不能删除；做完了可以发起结项，结项审核通过后归档（只读）。')];
   if (PROJECT_WORD.test(t) && /(改名|重命名|名称|名字|说明|描述|简介)/.test(t) && /(改|换|修改|重命名)/.test(t)) return ['project_edit', i18nT('项目建好后名称和说明不能改。')];
   if (PROJECT_WORD.test(t) && /(重新打开|重开|恢复|激活|取消结项)/.test(t)) return ['project_reopen', i18nT('结项中 / 已归档的项目不能重新打开。')];
-  if (TASK_WORD.test(t) && /(删除|删掉|删了|取消|作废|\bdelete\b|\bcancel\b)/i.test(t)) return ['task_delete', i18nT('任务不能直接删除：执行人对任务提异议后，任务负责人复核（或项目负责人裁决）时可以删除该任务。')];
+  if (TASK_WORD.test(t) && /(删除|删掉|删了|取消|作废|\bdelete\b|\bcancel\b)/i.test(t) && !NEG_CANCEL.test(t)) return ['task_delete', i18nT('任务不能直接删除：执行人对任务提异议后，任务负责人复核（或项目负责人裁决）时可以删除该任务。')];
   if (/(截止|期限|到期日|deadline|\bdue\b)/i.test(t) && /(改|延|推迟|提前|调整|换)/.test(t)) return ['task_due', i18nT('任务的截止日期不能直接改：由执行人在任务页提异议（申请变更），任务负责人复核同意后才改。')];
   if (TASK_WORD.test(t) && /(名称|名字|标题|交付标准|标准|内容|要求)/.test(t) && /(改|换|修改|调整)/.test(t)) return ['task_edit', i18nT('任务下发后名称和交付标准不能直接改：由执行人提异议，任务负责人复核采纳时一起改。')];
   if (MEETING_WORD.test(t) && /(主题|标题|名字|时间|日期|参会|与会|主持人)/.test(t) && /(改|换|修改|调整|加|删|去掉)/.test(t)) return ['meeting_edit', i18nT('会议建好后主题、时间、主持人和参会人不能改；会议关联的项目可以改。')];
@@ -115,10 +162,12 @@ function unsupportedText(message: string, o: { onObject?: boolean }): [Unsupport
 
 export interface TaskSpans {
   title: string;
-  /** 下发给谁（原话里的名字） */
+  /** 下发给谁（原话里的名字；说了几个人时用「、」连起来） */
   assignee: string;
   /** 截止日期的原话（「周五前」「12月20日」） */
   due: string;
+  /** 开始日期的原话（「下周一」，「从下周一开始」里的） */
+  start: string;
   dept: string;
   project: string;
   standard: string;
@@ -128,29 +177,104 @@ const s = (v: unknown, max: number): string => (typeof v === 'string' ? v.replac
 
 /** 路由模型给的 args（只认原话里的词，见 TOOL_SPECS.create_task） */
 export function taskSpansFromArgs(args: Record<string, unknown>): TaskSpans {
-  return { title: s(args.title, 80), assignee: s(args.assignee, 40), due: s(args.due, 40), dept: s(args.dept, 40), project: s(args.project, 60), standard: s(args.standard, 500) };
+  return {
+    title: stripDatePhrases(s(args.title, 80)), assignee: s(args.assignee, 40), due: s(args.due, 40), start: s(args.start, 40),
+    dept: s(args.dept, 40), project: s(args.project, 60), standard: s(args.standard, 500),
+  };
 }
 
-// i18n-ignore：日期说法（从任务名里去掉）
-const DUE_WORDS = /(在|于|到)?\s*(\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*[日号]?|\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|[一二三四五六七八九十]{1,2}月[一二三四五六七八九十]{1,3}[日号]?|大后天|后天|明天|今天|今晚|明晚|下下?(个)?\s*(周|星期|礼拜)\s*[一二三四五六日天1-7]|(本|这)(个)?\s*(周|星期|礼拜)\s*[一二三四五六日天1-7]|(周|星期|礼拜)\s*[一二三四五六日天1-7]|月底|周末|下周|本周|这周)\s*(之前|以前|前|为止)?\s*(完成|做完|交|搞定|弄好)?/g;
+// i18n-ignore：一个日期说法（不带「前 / 开始」）
+const DATE_SRC = String.raw`(?:\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}\s*[日号]?|\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|[一二三四五六七八九十]{1,2}月[一二三四五六七八九十]{1,3}[日号]?|\d{1,2}\s*[日号]|大后天|后天|明天|今天|今晚|明晚|(?:下下?个?|上个?|本|这个?)?\s*(?:周|星期|礼拜)\s*[一二三四五六日天1-7]|(?:本|这个?|下个?)?月底|(?:下个?)?月末|年底|年末|(?:本|这个?|下个?)?周末|下周|本周|这周|(?:next\s+|this\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|tomorrow|today|end of (?:the |this |next )?month)`;
+// i18n-ignore：截止的标记（日期后面跟「前 / 之前 / 为止」，或前面是「截止 / 到期 / by」）
+const DUE_AFTER = String.raw`(?:之前|以前|前|为止|截止|到期)`;
+const DUE_DONE = String.raw`(?:完成|做完|搞定|弄好)`;
+// i18n-ignore：开始的标记
+const START_RE = new RegExp(String.raw`(?:从|自)?\s*(${DATE_SRC})\s*(?:开始|起)`, 'i');
+const DUE_RE = new RegExp(String.raw`(?:(?:截止(?:到|日期是?|于)?|到期(?:日是?)?|\bdue\b|\bby\b|\bbefore\b|\bdeadline\b)\s*(${DATE_SRC}))|(?:(${DATE_SRC})\s*(?:${DUE_AFTER}|(?:要|得|必须)?\s*(?:完成|交|提交|做完|搞定|弄好|到期)))`, 'i');
+const LEAD_START = new RegExp(String.raw`^(?:从|自)?\s*${DATE_SRC}\s*(?:开始|起)\s*(?:做|干|弄|搞)?\s*[，,、;；\s]*`, 'i');
+const LEAD_DUE = new RegExp(String.raw`^(?:(?:截止(?:到|于)?|\bby\b|\bbefore\b)\s*${DATE_SRC}|(?:在|于|到)?\s*${DATE_SRC}\s*${DUE_AFTER}\s*${DUE_DONE}?)\s*[，,、;；:：\s]*`, 'i');
+const TAIL_DUE = new RegExp(String.raw`[，,、;；\s]*(?:(?:在|于|到|截止(?:到)?)?\s*${DATE_SRC}\s*(?:${DUE_AFTER}\s*(?:${DUE_DONE}|交|提交)?|${DUE_DONE}|交|提交)|(?:\bby\b|\bbefore\b)\s*${DATE_SRC})\s*[。.!！]?$`, 'i');
+/** 开头就是「新建 / 创建」（「新建任务：把纪要改一下」是建任务，不是改纪要） */
+export const CREATE_LEAD = /^(请|麻烦|帮我|帮忙|你帮我|给我)?\s*(新建|创建|建立|建一个|建个|\bcreate\b)/i;
 const LEAD_CMD = /^(请|麻烦|帮我|帮忙|你帮我|给我)?\s*(新建|创建|新增|建立|建|添加|加|安排|布置|派)?\s*(一个|一条|一项|个|条|项)?\s*(新的?)?\s*(任务|待办)?\s*[:：，,]?\s*/;
 
-/** 模型不可用时：按原话拆。人名只认组织里在职的人（名字原样出现在话里），任务名 = 去掉命令、人名、日期后剩下的 */
+/** 任务名两头的截止 / 开始说法去掉（「周五前整理本周报表」→「整理本周报表」）；中间的日期是任务内容，不动（「整理今天的会议纪要」） */
+export function stripDatePhrases(title: string): string {
+  let t = String(title || '').trim();
+  for (let k = 0; k < 3; k++) {
+    const before = t;
+    t = t.replace(LEAD_START, '').replace(LEAD_DUE, '').trim();
+    if (t === before) break;
+  }
+  t = t.replace(TAIL_DUE, '').trim();
+  t = t.replace(/^[\s:：，,。.、]+|[\s:：，,。.、！!]+$/g, '').trim();
+  // 只剩「交 / 完成」之类：没有任务内容
+  return /^(交|提交|完成|做完|搞定|弄好|开始|做)$/.test(t) ? '' : t;
+}
+
+const escRe = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// i18n-ignore：「给 / 让 / 交给…」后面跟的人；几个人之间的「和 / 、」
+const ASSIGN_MARK = /(派给|交给|分给|转给|给|让|叫|安排|由)\s*/g;
+const JOIN = /^\s*(和|与|及|以及|跟|、|,|，|&)\s*/;
+
+/**
+ * 「给 / 让 / 交给 某某」后面说的人（几个人用「和 / 、」连着的都算上）：返回每个人原话里的名字和整段在原话里的位置。
+ * 名字后面紧跟同一个字的（「刘洋洋」里的「刘洋」+「洋」）当成说的是另一个名字，原样留着（不悄悄对成刘洋）。
+ */
+function assigneeGroup(raw: string, people: Array<{ id: string; name: string }>): { names: string[]; from: number; to: number } | null {
+  const named = people.map((p) => p.name.replace(/\s+/g, '')).filter((n) => Array.from(n).length >= 2).sort((a, b) => b.length - a.length);
+  ASSIGN_MARK.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = ASSIGN_MARK.exec(raw))) {
+    let pos = m.index + m[0].length;
+    const names: string[] = [];
+    for (;;) {
+      const rest = raw.slice(pos);
+      const n = named.find((x) => rest.startsWith(x));
+      if (!n) break;
+      let said = n;
+      const last = n[n.length - 1]!;
+      if (rest[n.length] === last) said = n + last;
+      names.push(said);
+      pos += said.length;
+      const j = JOIN.exec(raw.slice(pos));
+      if (!j || !named.some((x) => raw.slice(pos + j[0].length).startsWith(x))) break;
+      pos += j[0].length;
+    }
+    if (names.length) return { names, from: m.index, to: pos };
+  }
+  return null;
+}
+
+/** 模型不可用时：按原话拆。人名只认组织里在职的人（名字原样出现在话里），任务名 = 去掉命令、人名、两头的日期后剩下的 */
 export function taskSpansFallback(message: string, people: Array<{ id: string; name: string }>): TaskSpans {
   const raw = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 500);
-  const said = peopleSaid(raw, people);
-  // 话里有几个人：优先「给 / 让 / 派给 / 交给 / 叫」后面紧跟的那位
-  const lead = said.filter((p) => new RegExp(`(给|让|派给|交给|叫|安排)\\s*${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(raw));
-  const who = (lead.length ? lead : said).sort((a, b) => b.name.length - a.name.length)[0];
   let title = raw;
-  if (who) {
-    const n = who.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    title = title.replace(new RegExp(`(派给|交给|给|让|叫|安排)?\\s*${n}\\s*(去|来|做|负责|处理|跟进|完成)?`, 'g'), ' ');
+  let assignee = '';
+  const g = assigneeGroup(raw, people);
+  if (g) {
+    assignee = g.names.join('、');
+    title = `${raw.slice(0, g.from)} ${raw.slice(g.to).replace(/^\s*(去|来|做|负责|处理|跟进|完成)/, '')}`;
+  } else {
+    // 没有「给 / 让」：话里只有一个同事时就是他
+    const said = peopleSaid(raw, people);
+    if (said.length === 1) {
+      assignee = said[0]!.name;
+      title = title.replace(new RegExp(`${escRe(said[0]!.name)}\\s*(去|来|做|负责|处理|跟进|完成)?`), ' ');
+    }
   }
-  const dueHit = raw.match(DUE_WORDS)?.[0] ?? '';
-  title = title.replace(DUE_WORDS, ' ').replace(LEAD_CMD, '').replace(/^(去|来|做|负责)/, '')
-    .replace(/^[\s:：，,。.、]+|[\s:：，,。.、！!]+$/g, '').replace(/\s{2,}/g, ' ').trim();
-  return { title: title.slice(0, 80), assignee: who?.name ?? '', due: dueHit.trim(), dept: '', project: '', standard: '' };
+  const dueHit = DUE_RE.exec(raw);
+  const startHit = START_RE.exec(raw);
+  title = title.replace(/\s{2,}/g, ' ').trim().replace(LEAD_CMD, '').replace(/^(去|来|做|负责)/, '');
+  return {
+    title: stripDatePhrases(title).slice(0, 80), assignee, due: dueHit ? (dueHit[1] || dueHit[2] || '').trim() : '', start: startHit ? startHit[1]!.trim() : '',
+    dept: '', project: '', standard: '',
+  };
+}
+
+/** 说的几个人（「刘洋和赵磊」「刘洋、赵磊」）拆开 */
+export function splitNames(said: string): string[] {
+  return String(said || '').split(/\s*(?:和|与|以及|及|跟|、|,|，|&|\band\b)\s*/i).map((x) => x.trim()).filter(Boolean);
 }
 
 /** 任务名：数字要在原话里出现过（模型编的数字去掉），太长截断；空了用兜底拆出来的 */
@@ -166,27 +290,61 @@ export function ymdAfter(now: number, days: number): string {
   const d = new Date(now);
   return ymdOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime());
 }
+const addDays = (ymd: string, n: number): string => { const [y, m, d] = ymd.split('-').map(Number) as [number, number, number]; return ymdOf(new Date(y, m - 1, d + n).getTime()); };
 /** 建任务没说截止日期时：一周后（和「新建任务」对话框的默认一样） */
 export const DEFAULT_DUE_DAYS = 7;
 
-/**
- * 截止日期：先认模型摘出来的那几个字，认不出再从整句里认；只认说了哪天的（只说几点不算）。
- * 没说 / 认不出 / 早于今天 → 一周后，并写一句提示。
- */
-export function dueOf(words: string, message: string, now: number): { due: string; hint: string } {
-  const today = ymdAfter(now, 0);
-  const fallback = ymdAfter(now, DEFAULT_DUE_DAYS);
-  const p = (words ? parseTimePhrase(words, now) : null) ?? parseTimePhrase(message, now);
-  if (!p || !p.dayGiven) return { due: fallback, hint: i18nT('没说截止日期，先按一周后（{d}）填的，请核对', { d: fallback }) };
-  const d = ymdOf(p.time);
-  if (d < today) return { due: fallback, hint: i18nT('说的截止日期 {a} 已经过了，先按一周后（{d}）填的，请核对', { a: d, d: fallback }) };
-  return { due: d, hint: '' };
+/** 一个日期说法 → YYYY-MM-DD（只认说了哪天的；月底 / 下月底 / 年底 / 周末也认）；认不出 '' */
+export function dayOf(words: string, now: number): string {
+  const w = toHalfWidth(String(words || '')).trim().toLowerCase();
+  if (!w) return '';
+  const base = new Date(now);
+  const y = base.getFullYear();
+  const mo = base.getMonth();
+  const idx = (base.getDay() + 6) % 7;
+  // i18n-ignore：月底 / 年底 / 周末（parseTimePhrase 不认）
+  if (/下个?月(底|末)|end of next month/.test(w)) return ymdOf(new Date(y, mo + 2, 0).getTime());
+  if (/月(底|末)|end of (the |this )?month/.test(w)) return ymdOf(new Date(y, mo + 1, 0).getTime());
+  if (/年(底|末)/.test(w)) return ymdOf(new Date(y, 11, 31).getTime());
+  if (/下个?周末/.test(w)) return ymdOf(new Date(y, mo, base.getDate() + (6 - idx) + 7).getTime());
+  if (/周末|this weekend/.test(w)) return ymdOf(new Date(y, mo, base.getDate() + (6 - idx)).getTime());
+  const p = parseTimePhrase(w, now);
+  return p?.dayGiven ? ymdOf(p.time) : '';
 }
 
-/** 一个日期说法 → YYYY-MM-DD（只认说了哪天的）；认不出 '' */
-export function dayOf(words: string, now: number): string {
-  const p = words ? parseTimePhrase(words, now) : null;
-  return p?.dayGiven ? ymdOf(p.time) : '';
+/**
+ * 建任务的开始 / 截止日期。截止日期只认模型摘出来的截止说法，或原话里明确带截止标记的（「周五前」「12月20日前完成」「截止 12 月 20 日」「by Friday」）；
+ * 任务内容里的日期（「整理今天的会议纪要」）不算，「从下周一开始」是开始日期。
+ * 没说截止 → 一周后（开始日期晚于一周后时按开始后一周），写一句提示；说的日子已过 → 同样按默认并提示。
+ */
+export function taskDates(i: { due: string; start: string; message: string; now: number }): { due: string; start: string; hint: string } {
+  const today = ymdAfter(i.now, 0);
+  const msg = toHalfWidth(String(i.message || ''));
+  const startHit = START_RE.exec(msg);
+  const startWords = i.start || (startHit ? startHit[1]! : '');
+  const start = dayOf(startWords, i.now);
+  const dueHit = DUE_RE.exec(msg);
+  const dueWords = i.due || (dueHit ? (dueHit[1] || dueHit[2] || '') : '');
+  let due = dayOf(dueWords, i.now);
+  // 模型把开始那天当成了截止：原话里那天后面是「开始」不是「前」
+  if (due && start && due === start && !dueHit) due = '';
+  // 「下周一开始做，周五前交」：周五指开始以后的那个周五
+  if (due && start && due < start && /^(周|星期|礼拜)\s*[一二三四五六日天1-7]$/.test(dueWords.trim())) {
+    while (due < start) due = addDays(due, 7);
+  }
+  // 默认截止：一周后；说了开始日期（晚于今天）就按开始后一周
+  const later = !!start && start > today;
+  const fallback = later ? addDays(start, DEFAULT_DUE_DAYS) : ymdAfter(i.now, DEFAULT_DUE_DAYS);
+  const startNote = start ? i18nT('「{w}」当作开始日期（{d}）；', { w: startWords.trim(), d: start }) : '';
+  if (!due) {
+    return {
+      due: fallback, start,
+      hint: startNote + (later ? i18nT('没说截止日期，先按开始后一周（{d}）填的，请核对', { d: fallback }) : i18nT('没说截止日期，先按一周后（{d}）填的，请核对', { d: fallback })),
+    };
+  }
+  if (due < today) return { due: fallback, start, hint: startNote + i18nT('说的截止日期 {a} 已经过了，先按一周后（{d}）填的，请核对', { a: due, d: fallback }) };
+  if (start && due < start) return { due, start, hint: i18nT('截止日期 {a} 早于开始日期 {b}，请核对', { a: due, b: start }) };
+  return { due, start, hint: '' };
 }
 
 /** 说的部门名 → 部门：完全一致 → 去掉「部 / 部门 / 中心」后一致 → 唯一的互相包含（至少两个字） */
@@ -206,9 +364,15 @@ export function matchDept(said: string, depts: Array<{ id: string; name: string 
  */
 export function matchPerson(
   said: string, people: Array<{ id: string; name: string; wecomUserId?: string }>, meId: string,
-): { id: string | null; ambiguous: boolean } {
+): { id: string | null; ambiguous: boolean; suggest?: string } {
   const x = String(said || '').trim();
   if (!x) return { id: null, ambiguous: false };
+  // 说的名字比某位同事的长、只是包含了他（「刘洋洋」⊃「刘洋」）：不悄悄对上，问是不是他
+  if (/^[\u4e00-\u9fff]{3,4}$/.test(x) && !people.some((p) => p.name === x)) {
+    const inner = people.filter((p) => Array.from(p.name).length >= 2 && p.name.length < x.length && x.includes(p.name))
+      .sort((a, b) => b.name.length - a.name.length);
+    if (inner.length) return { id: null, ambiguous: false, suggest: inner[0]!.name };
+  }
   const r = matchPeople([x], people, meId);
   if (r.ids.length === 1) return { id: r.ids[0]!, ambiguous: false };
   if (r.ambiguous.length) return { id: null, ambiguous: true };
@@ -246,6 +410,28 @@ export function pickByName<T>(
     return top.length === 1 ? { hit: top[0]!, many: [] } : { hit: null, many: top };
   }
   return { hit: null, many: [] };
+}
+
+/** 话里引号括起来的说法（「…」“…”"…"），至少两个字 */
+export function quotedNames(message: string): string[] {
+  return [...String(message || '').matchAll(/[「“"『]([^」”"』]{2,60})[」”"』]/g)].map((m) => m[1]!.trim()).filter(Boolean);
+}
+
+/**
+ * 话里点名说到的对象（名字原样出现、至少两个字；互相包含时只留长的）。
+ * 话里有「这个 / 这场 / 当前」且说到的名字只是正在看的那个的一部分（看着「A2 量产导入周会」说「这个周会」）→ 不算点名。
+ */
+export function namedInMessage<T>(message: string, list: readonly T[], nameOf: (x: T) => string, focusedName = ''): T[] {
+  const t = String(message || '').replace(/\s+/g, '');
+  const pointing = /(这个|这场|这次|这项|这条|该|此|当前|本场|\bthis\b|\bcurrent\b)/i.test(String(message || ''));
+  const f = focusedName.replace(/\s+/g, '');
+  const hit = list.filter((x) => {
+    const n = nameOf(x).replace(/\s+/g, '');
+    if (Array.from(n).length < 2 || !t.includes(n)) return false;
+    return !(pointing && f && n !== f && f.includes(n));
+  });
+  const len = (x: T): number => nameOf(x).replace(/\s+/g, '').length;
+  return hit.filter((x) => !hit.some((y) => y !== x && len(y) > len(x) && nameOf(y).replace(/\s+/g, '').includes(nameOf(x).replace(/\s+/g, ''))));
 }
 
 // i18n-ignore：中文数字（和用户原话比对）

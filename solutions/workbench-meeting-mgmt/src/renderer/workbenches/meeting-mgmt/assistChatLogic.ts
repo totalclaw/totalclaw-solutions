@@ -38,6 +38,8 @@ export interface AssistMsg {
   form?: AssistForm;
   /** 执行完能点开的对象（新建的任务 / 会议 / 项目，办的那个任务…） */
   link?: MmLink;
+  /** 点了但没办成（结项检查没过）：不显示成绿色的「已执行」，下面列出没完成的事项 */
+  notDone?: string[];
 }
 
 /** 带给后台的对话记录：用户原话 + 助手回复的要点（最近 8 条） */

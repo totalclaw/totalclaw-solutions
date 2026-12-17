@@ -90,6 +90,8 @@ export function formProblem(a: MmAssistAction, f: AssistForm | undefined, today:
   switch (a.type) {
     case 'create_task':
       if (!f.title?.trim()) return i18nT('请填写任务名称');
+      // 说了人但没对上（「刘洋洋」/ 说了两个人）：要人自己选，不按部门默认负责人悄悄下发
+      if (!f.assigneeId && (a.unresolved.person || a.unresolved.people?.length)) return i18nT('请选择下发给谁');
       if (!isYmd(f.due)) return i18nT('请选择截止日期');
       if (f.due < today) return i18nT('截止日期不能早于今天');
       if (f.start && f.due < f.start) return i18nT('截止日期不能早于起始日期');
@@ -148,15 +150,39 @@ export function runSpec(a: MmAssistAction, f: AssistForm = {}): { channel: strin
     case 'set_task_start': return { channel: 'task.start.set', payload: { id: a.taskId, start: f.start || '' } };
     case 'request_change': return {
       channel: 'task.objection.raise',
-      payload: { id: a.taskId, target: f.target, reason: (f.reason || '').trim(), suggestion: (f.suggestion || '').trim(), ...(f.suggestedDue ? { suggestedDue: f.suggestedDue } : {}) },
+      // 建议的截止日只对「时间节点」有用（卡片上改成内容 / 要求就不发，和异议面板一样）
+      payload: { id: a.taskId, target: f.target, reason: (f.reason || '').trim(), suggestion: (f.suggestion || '').trim(), ...(f.target === 'time' && f.suggestedDue ? { suggestedDue: f.suggestedDue } : {}) },
     };
     case 'delete_meeting': return { channel: 'meeting.delete', payload: { id: a.meetingId } };
     case 'retry_meeting': return { channel: 'meeting.retry', payload: { id: a.meetingId } };
-    case 'edit_project_members': return { channel: 'project.members', payload: { id: a.projectId, memberIds: f.memberIds ?? [] } };
+    // 只发卡片上的「加入 / 移出」：后台按项目当时的成员改（出卡以后页面上加的人不会被移掉）
+    case 'edit_project_members': return { channel: 'project.members', payload: { id: a.projectId, ...membersDiff(a.beforeIds, f.memberIds ?? []) } };
     case 'close_project': return { channel: 'project.close', payload: { id: a.projectId } };
     case 'generate_report': return { channel: 'project.report.generate', payload: { id: a.projectId } };
     default: return null;
   }
+}
+
+/** 卡片上改成员：比出卡时多了谁（加入）、少了谁（移出） */
+export function membersDiff(before: readonly string[], after: readonly string[]): { add: string[]; remove: string[] } {
+  return { add: after.filter((id) => !before.includes(id)), remove: before.filter((id) => !after.includes(id)) };
+}
+
+/**
+ * 点了但没办成的（结项检查没过）：返回没完成的事项（每条「标题 · 原因 · 负责人」）；办成了返回 null。
+ * 同一任务既未完成又有异议只列异议那条（和项目页一样）；负责人取出卡时的名单。
+ */
+export function notDoneItems(a: MmAssistAction, res: unknown): string[] | null {
+  if (a.type !== 'close_project') return null;
+  const r = (res && typeof res === 'object' ? res : {}) as { ok?: boolean; items?: Array<{ kind: string; id: string; title: string; reason: string }> };
+  if (r.ok !== false) return null;
+  const items = Array.isArray(r.items) ? r.items : [];
+  const objection = new Set(items.filter((i) => i.kind === 'objection').map((i) => i.id));
+  const who = new Map((a.items ?? []).map((i) => [`${i.kind}:${i.id}`, i.who]));
+  return items.filter((i) => !(i.kind === 'task' && objection.has(i.id))).slice(0, 20).map((i) => {
+    const w = who.get(`${i.kind}:${i.id}`);
+    return w ? i18nT('{title} · {reason} · 负责人 {who}', { title: i.title, reason: i.reason, who: w }) : i18nT('{title} · {reason}', { title: i.title, reason: i.reason });
+  });
 }
 
 /** 执行完的一句话；name(id) 取人名 */
@@ -179,7 +205,7 @@ export function resultText(a: MmAssistAction, f: AssistForm, res: unknown, name:
     case 'retry_meeting': return i18nT('已重新开始处理');
     case 'edit_project_members': return i18nT('项目成员已更新');
     case 'close_project': return r.ok ? i18nT('结项检查通过，项目进入结项中，正在生成总结报告')
-      : i18nT('还有 {n} 项没完成，项目仍在进行中；未完成事项已列在项目页', { n: Array.isArray(r.items) ? r.items.length : 0 });
+      : i18nT('没有结项：还有 {n} 项没完成，项目仍在进行中', { n: notDoneItems(a, res)?.length ?? 0 });
     case 'generate_report': return i18nT('进度汇总报告已生成');
     default: return '';
   }

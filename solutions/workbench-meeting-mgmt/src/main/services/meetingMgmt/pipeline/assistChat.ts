@@ -13,7 +13,7 @@ import { t as i18nT } from '@totalclaw/i18n';
 import type { MmAssistOverallAnswer, MmAssistTool } from '../../../../shared/meetingMgmt/types';
 import { allowedNumbers, fmtClock, guardNumbers, numberAllowed, numberTokens, parseLlmJson, truncate } from './util';
 import { assistRoutePrompt, overallAskPrompt, transcriptRevisePrompt } from './prompts';
-import { heuristicActionTool, isWriteRequest } from './assistActions';
+import { CREATE_LEAD, heuristicActionTool, isQuestion, isWriteRequest, mentionsAction, saysCancelTask, unsupportedReason } from './assistActions';
 import type { AssistSeg } from './assist';
 import type { MmLlm } from './types';
 
@@ -64,8 +64,8 @@ export const TOOL_SPECS: Record<MmAssistTool, ToolSpec> = {
   // 2.13.0：建任务 / 会议 / 项目（哪个页签都能用）；按名字办这个人能处理的任务 / 会议 / 项目。参数只要原话里的词，换算和对人由代码做
   create_task: {
     name: 'create_task',
-    use: 'create a new task and send it to someone (any page; the user does not need to be looking at anything).',
-    args: '{ "title": <what to do, in the user\'s own words, without the person and the date>, "assignee": <who should do it, the name exactly as the user said it; "" if not said>, "due": <the due-date words exactly as said, e.g. "by Friday"; "" if not said>, "dept": <department name as said; "" if not said>, "project": <project name as said; "" if not said>, "standard": <deliverable / acceptance criteria as said; "" if not said> }',
+    use: 'create a new task and send it to someone (any page; the user does not need to be looking at anything). Not for questions about how to create tasks, and not for adding an item to an execution plan the user is editing (that is revise_plan).',
+    args: '{ "title": <what to do, in the user\'s own words, without the person and the deadline>, "assignee": <who should do it, the name(s) exactly as the user said them; "" if not said>, "due": <the deadline words exactly as said, e.g. "by Friday"; "" if no deadline was said - a date that is part of the work itself ("today\'s minutes") or when the work starts is not a deadline>, "start": <the start-date words as said, e.g. "from next Monday"; "" if not said>, "dept": <department name as said; "" if not said>, "project": <project name as said; "" if not said>, "standard": <deliverable / acceptance criteria as said; "" if not said> }',
   },
   create_meeting: { name: 'create_meeting', use: 'create (schedule) a new meeting.' },
   create_project: {
@@ -105,40 +105,59 @@ export function looksLikeQuestion(text: string): boolean {
 
 const EDIT_VERB = /(改|换成|替换|合并|拆成|拆分|删|去掉|加上|加一|补上|补充|调整|重写|缩短|精简|写短|写长|移到|挪到|\bchange\b|\breplace\b|\bmerge\b|\bsplit\b|\bremove\b|\bdelete\b|\badd\b|\brewrite\b|\bshorten\b|\bmove\b|\brename\b)/i;
 
+/** 执行方案里的某一项（「第二项」「新增一项」「加一项」）：方案页上这类话是改方案，不是按名字办已有的任务 */
+// i18n-ignore：和用户原话比对
+const PLAN_ITEM = /(第\s*[\d一二三四五六七八九十两]+\s*(项|条)|(新增|添加|增加|再加|加|补|添)\s*(一|1)\s*(项|条)|(方案|清单|计划)里)/;
+
+/** 明确说了改哪样东西（发言 / 纪要 / 方案 / 报告）的修改：在「按名字办事」之前认（「纪要里把延期改成推迟」是改纪要，不是申请延期） */
+function explicitEditor(t: string, has: (x: MmAssistTool) => boolean): MmAssistTool | null {
+  if (!EDIT_VERB.test(t)) return null;
+  if (has('revise_transcript') && /(发言|原话|原文|转写|识别|错字|听错|\btranscript\b|\bwording\b|\btypo)/i.test(t)) return 'revise_transcript';
+  if (has('revise_minutes') && /(摘要|议题|纪要|\bsummary\b|\btopics?\b|\bminutes\b)/i.test(t)) return 'revise_minutes';
+  if (has('revise_plan') && /(任务|方案|部门|截止|完成时间|交付|下发给|\btasks?\b|\bplan\b|\bdue\b)/i.test(t)) return 'revise_plan';
+  if (has('revise_summary') && /(报告|总结|章节|\breport\b|\bsection\b)/i.test(t)) return 'revise_summary';
+  return null;
+}
+
 /**
  * 关键词兜底（模型不可用、或挑了不能用的本事时）：只在 available 里挑，挑不出返回 null。
  * 顺序：动作（催办 / 下发 / 分析建议）→ 明确对象的修改（发言 / 摘要议题 / 方案 / 报告）→ 只有一个能改的就是它 → 问答。
+ * 2.13.0：只有毫不含糊的祈使句（isWriteRequest）才看建任务 / 按名字办事的关键词；其余的话和原来（2.12）分得一模一样。
  */
 export function heuristicTool(message: string, available: readonly MmAssistTool[]): MmAssistTool | null {
   const t = String(message || '').trim();
   const has = (x: MmAssistTool): boolean => available.includes(x);
-  // 「能不能帮我建个任务？」这种客气的请求不算提问（2.13.0）
-  const question = looksLikeQuestion(t) && !isWriteRequest(t);
+  const question = looksLikeQuestion(t);
+  const request = isWriteRequest(t);
   if (!question) {
     if (has('nudge') && /(催|提醒一下|\bnudge\b|\bchase\b|\bremind\b)/i.test(t)) return 'nudge';
     if (has('dispatch_plan') && /(下发|派发|确认方案|\bdispatch\b|send (the )?tasks)/i.test(t)) return 'dispatch_plan';
     if (has('confirm_speech') && /(确认|没问题|无误|\bconfirm)/i.test(t) && /(发言|我说的|我的话|\bspeech|\bwhat i said)/i.test(t)) return 'confirm_speech';
     if (has('approve_minutes') && /(终审|定稿|审核通过|审批通过|通过纪要|纪要.*通过|\bapprove|\bfinali[sz]e)/i.test(t)) return 'approve_minutes';
-    if (has('handle_objection') && /(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|删除|删掉|删了|作废|\bobjection|\badopt|\barbitrat|\bescalate|\bdelete\b)/i.test(t)) return 'handle_objection';
+    if (has('handle_objection') && (/(异议|采纳|驳回|接受驳回|提交裁决|裁决|维持原|按异议|\bobjection|\badopt|\barbitrat|\bescalate)/i.test(t) || (request && saysCancelTask(t)))) return 'handle_objection';
     if (has('review_progress') && /(通过|批准|同意|驳回|退回|不通过|\bapprove|\breject)/i.test(t)) return 'review_progress';
     if (has('plan_support') && /(分析建议|支持建议|\bsuggestions?\b)/i.test(t)) return 'plan_support';
     if (has('link_meeting_projects') && /(关联|挂到|挂在|归到|\blink\b)/.test(t) && /项目|\bproject/i.test(t)) return 'link_meeting_projects';
     if (has('link_task') && /(关联|挂到|挂在|归到|\blink\b)/i.test(t)) return 'link_task';
-    // 2.13.0：建任务 / 会议 / 项目、按名字办事
-    const act = heuristicActionTool(t, available);
-    if (act) return act;
+    // 2.13.0：要办事的祈使句 —— 方案里的某一项、明确说了改哪样东西的修改先认，再看建任务 / 会议 / 项目、按名字办事
+    if (request) {
+      if (has('revise_plan') && PLAN_ITEM.test(t)) return 'revise_plan';
+      const act = heuristicActionTool(t, available);
+      if (act?.startsWith('create_') && CREATE_LEAD.test(t)) return act;
+      const ed = explicitEditor(t, has);
+      if (ed) return ed;
+      if (act) return act;
+    }
     if (EDIT_VERB.test(t)) {
-      if (has('revise_transcript') && /(发言|原话|原文|转写|识别|错字|听错|\btranscript\b|\bwording\b|\btypo)/i.test(t)) return 'revise_transcript';
-      if (has('revise_minutes') && /(摘要|议题|纪要|\bsummary\b|\btopics?\b|\bminutes\b)/i.test(t)) return 'revise_minutes';
-      if (has('revise_plan') && /(任务|方案|部门|截止|完成时间|交付|下发给|\btasks?\b|\bplan\b|\bdue\b)/i.test(t)) return 'revise_plan';
-      if (has('revise_summary') && /(报告|总结|章节|\breport\b|\bsection\b)/i.test(t)) return 'revise_summary';
+      const ed = explicitEditor(t, has);
+      if (ed) return ed;
       const editors = (['revise_transcript', 'revise_minutes', 'revise_plan', 'revise_summary'] as const).filter(has);
       if (editors.length === 1) return editors[0]!;
       if (has('revise_transcript') && literalReplacePair(t)) return 'revise_transcript';
     }
   }
-  // 2.13.0：要办事、但没有能办这件事的本事 → 不交给问答（原来交给「问全部」，模型照着事实写一句「我无法创建任务」）
-  if (isWriteRequest(t)) return null;
+  // 2.13.0：明明是要办事、但没有能办这件事的本事 → 不交给问答（原来交给「问全部」，模型照着事实写一句「我无法创建任务」）
+  if (request) return null;
   // 问会议还是问全部：说到任务进度、逾期、我的待办、项目、部门，且没指明这场会议 → 问全部（审查发现：会议页上问「哪些任务逾期了」只按这场会的原话答）
   if (has('ask_overall') && OVERALL_WORDS.test(t) && !THIS_MEETING_WORDS.test(t)) return 'ask_overall';
   if (has('ask_meeting')) return 'ask_meeting';
@@ -150,39 +169,61 @@ const THIS_MEETING_WORDS = /(会上|这场|本场|这次会|本次会|会议上|
 
 /**
  * 这一句交给哪个本事。tools 只有一个问答类时不问模型（省一次调用）。
- * 返回 tool='none'：模型明确说哪个都做不了。viaModel=false：用的是关键词兜底。
+ * 返回 tool='none'：要办的事哪个本事都办不了（只对毫不含糊的祈使句）。viaModel=false：用的是关键词兜底。
+ * 2.13.0 原则：问题永远交给问答 —— 不变成确认卡，也不回「做不了」；拿不准是问还是要办，按问题答。
  */
 export async function routeAssist(i: {
   message: string; history: string; context: string; tools: MmAssistTool[]; llm: MmLlm;
 }): Promise<{ tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean }> {
   const tools = uniq(i.tools);
+  const msg = String(i.message || '');
+  const request = isWriteRequest(msg);
   const fallback = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } =>
-    ({ tool: heuristicTool(i.message, tools) ?? 'none', args: {}, viaModel: false });
+    ({ tool: heuristicTool(msg, tools) ?? 'none', args: {}, viaModel: false });
+  /** 交给问答（问会议还是问全部按关键词分） */
+  const ask = (): { tool: MmAssistTool | 'none'; args: Record<string, unknown>; viaModel: boolean } =>
+    ({ tool: heuristicTool(msg, tools.filter((x) => ASK_TOOLS.has(x))) ?? tools.find((x) => ASK_TOOLS.has(x)) ?? 'none', args: {}, viaModel: false });
   if (!tools.length) return { tool: 'none', args: {}, viaModel: false };
   // 只有一样能用时不问模型；能问这场会议也能问全部时交给模型分（一句话说不清是问哪个；模型不可用时关键词兜底也会分）
   // 2.13.0：要办事、但兜底挑不出能办的 → none（原来一律落到唯一的问答，模型写一句「我做不到」）
   if (tools.length === 1) {
-    return { tool: heuristicTool(i.message, tools) ?? (isWriteRequest(i.message) ? 'none' : tools[0]!), args: {}, viaModel: false };
+    return { tool: heuristicTool(msg, tools) ?? (request ? 'none' : tools[0]!), args: {}, viaModel: false };
   }
-  // 2.13.0：这一页只能问一种（建东西 / 按名字办事的本事到处都在，不算），话是在提问、不是要办事 → 不问模型，直接问
+  // 2.13.0：这一页只能问一种（建东西 / 按名字办事的本事到处都在，不算），话是在提问、也没提任何动作 → 不问模型，直接问
   const here = tools.filter((x) => !ANYWHERE_TOOLS.has(x));
-  if (here.length === 1 && ASK_TOOLS.has(here[0]!) && !isWriteRequest(i.message) && looksLikeQuestion(i.message)) {
+  if (here.length === 1 && ASK_TOOLS.has(here[0]!) && isQuestion(msg) && !mentionsAction(msg)) {
     return { tool: here[0]!, args: {}, viaModel: false };
   }
   const j = await askJson(i.llm, assistRoutePrompt({
-    tools: tools.map((x) => TOOL_SPECS[x]), context: i.context, history: i.history, message: String(i.message || '').slice(0, 500),
+    tools: tools.map((x) => TOOL_SPECS[x]), context: i.context, history: i.history, message: msg.slice(0, 500),
   }), ROUTE_TIMEOUT_MS);
   if (!j) return fallback();
   const tool = String(j.tool ?? '').trim();
   const args = j.args && typeof j.args === 'object' && !Array.isArray(j.args) ? j.args as Record<string, unknown> : {};
-  if (tool === 'none') return { tool: 'none', args: {}, viaModel: true };
-  // 2.13.0：明明是「建一个任务 / 会议 / 项目」，模型却挑了问答（回一句「我做不到」就是这么来的）→ 按关键词改成建东西（参数按原话拆）
-  if (ASK_TOOLS.has(tool as MmAssistTool) && isWriteRequest(i.message)) {
-    const act = heuristicActionTool(i.message, tools);
-    if (act?.startsWith('create_')) return { tool: act, args: {}, viaModel: false };
+  if (tool === 'none') return request ? { tool: 'none', args: {}, viaModel: true } : ask();
+  if (!(tools as string[]).includes(tool)) return fallback();
+  const picked = tool as MmAssistTool;
+  if (ASK_TOOLS.has(picked)) {
+    // 模型挑了问答：只有毫不含糊的祈使句才改 —— 建任务 / 会议 / 项目改成建东西（「我无法创建任务」就是这么来的），
+    // 系统里本来就没有的操作（改看板数字…）改成 none（说为什么）；其余照模型的问
+    if (request) {
+      if (tools.includes('revise_plan') && PLAN_ITEM.test(msg)) return { tool: 'revise_plan', args: {}, viaModel: false };
+      const act = heuristicActionTool(msg, tools);
+      if (act?.startsWith('create_')) return { tool: act, args: {}, viaModel: false };
+      if (!act && unsupportedReason(msg)) return { tool: 'none', args: {}, viaModel: false };
+    }
+    return { tool: picked, args, viaModel: true };
   }
-  if ((tools as string[]).includes(tool)) return { tool: tool as MmAssistTool, args, viaModel: true };
-  return fallback();
+  // 模型挑了建东西 / 按名字办事，话却是在问（「最近删除了哪些会议」「可以新建会议吗？」）→ 交给问答，不出卡
+  if (ANYWHERE_TOOLS.has(picked) && !request && isQuestion(msg)) return ask();
+  // 方案页上说「第二项…」「新增一项…」：是改方案，不是建任务 / 指派已有的任务
+  if (ANYWHERE_TOOLS.has(picked) && tools.includes('revise_plan') && PLAN_ITEM.test(msg)) return { tool: 'revise_plan', args: {}, viaModel: false };
+  // 明说了改纪要 / 发言 / 报告（「纪要里把延期改成推迟」），模型却挑了按名字办事（申请延期…）：改那样东西
+  if (ANYWHERE_TOOLS.has(picked) && !picked.startsWith('create_') && request) {
+    const ed = explicitEditor(msg, (x) => tools.includes(x));
+    if (ed && ed !== 'revise_plan') return { tool: ed, args: {}, viaModel: false };
+  }
+  return { tool: picked, args, viaModel: true };
 }
 
 // ─── 审核进度 / 处理异议：通过还是驳回（2.6.0）────────────────────────────
@@ -202,8 +243,6 @@ export function progressDecision(message: string, args: Record<string, unknown>)
 
 export type ObjectionStage = 'review' | 'dept_reply' | 'arbitration';
 export type ObjectionDecision = 'adopt' | 'reject' | 'accept' | 'escalate' | 'keep' | 'adjust' | 'cancel';
-/** 复核 / 裁决时「删除该任务」（2.13.0）：任务变成「已取消」，和异议面板的同一个动作；回应驳回的执行人不能删 */
-const CANCEL_TASK = /(删除|删掉|删了|作废|取消(该|这个|此)?任务|\bdelete\b|\bcancel (the |this )?task)/i;
 /** 每个环节能选的两种处理 */
 export const OBJECTION_DECISIONS: Record<ObjectionStage, readonly [ObjectionDecision, ObjectionDecision]> = {
   review: ['adopt', 'reject'], dept_reply: ['accept', 'escalate'], arbitration: ['keep', 'adjust'],
@@ -213,10 +252,12 @@ export const OBJECTION_DECISIONS: Record<ObjectionStage, readonly [ObjectionDeci
 export function objectionDecision(message: string, stage: ObjectionStage, args: Record<string, unknown>): ObjectionDecision | null {
   const allowed = OBJECTION_DECISIONS[stage];
   const d = String(args.decision ?? '').trim().toLowerCase() as ObjectionDecision;
-  if (allowed.includes(d)) return d;
-  if (d === 'cancel' && stage !== 'dept_reply') return 'cancel';
   const t = String(message || '');
-  if (stage !== 'dept_reply' && CANCEL_TASK.test(t)) return 'cancel';
+  // 复核 / 裁决时「删除该任务」（2.13.0）：删的得是任务本身（「不要删除这个任务」「把交付标准删掉」「删除某某会议」都不是）；
+  // 模型说 cancel 也要原话这么说才算；回应驳回的执行人不能删
+  const cancel = stage !== 'dept_reply' && saysCancelTask(t);
+  if (cancel) return 'cancel';
+  if (allowed.includes(d)) return d;
   if (stage === 'review') {
     if (REJECT_WORDS.test(t)) return 'reject';
     if (/(采纳|同意|接受|按.*(建议|异议)|\badopt|\baccept)/i.test(t)) return 'adopt';

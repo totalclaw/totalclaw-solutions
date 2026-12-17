@@ -22,6 +22,7 @@ import type {
   MmAssistAnswer, MmAssistBoardAnswer, MmAssistMeetingDraft, MmAssistMinutesRevision, MmAssistObjectionBrief, MmAssistPrecheck, MmAssistProgressDraft,
   MmAssistNudgeDraft, MmAssistRisk, MmAssistSpeakerBrief, MmAssistSubmissionCheck, MmAssistSummaryRevision, MmWecomBotState,
   MmAssistAction, MmAssistChatReply, MmAssistPlanRevision, MmAssistTool, MmAssistNames, MmAssistOptions, MmAssistUnresolved,
+  MmAssistCloseItem, MmCloseCheckItem,
 } from '../../../shared/meetingMgmt/types';
 import { MM_NUDGE_COOLDOWN_MS, MM_VOICEPRINT_MAX_EXTRA, type MmVoiceprintQuality, type MmVoiceprintSample } from '../../../shared/meetingMgmt/types';
 import { MeetingMgmtStore, newId, type MmStoredState } from './store';
@@ -408,7 +409,7 @@ interface AssistActionScope {
   context: string[];
   tasks: Map<string, { t: MmTask; can: AssistTaskCan }>;
   meetings: Map<string, { m: MmMeeting; del: boolean; retry: boolean }>;
-  projects: Map<string, { p: MmProject; own: boolean; report: boolean }>;
+  projects: Map<string, { p: MmProject; members: boolean; close: boolean; report: boolean }>;
 }
 /** 给模型看的会议状态 */
 const MEETING_STATUS_EN: Record<string, string> = {
@@ -690,6 +691,12 @@ export class MeetingMgmtService {
     const op = this.orgPages(id);
     if (op.governed) return op.wholeBoard;
     return (this.s().settings.managerIds ?? []).includes(id);
+  }
+
+  /** 这个人能不能进某个页签（和界面上页签的判断一样：在组织里看授了哪些页面，不在组织里会议 / 任务 / 项目都能进） */
+  private pageAllowed(pid: string, page: OP.MmOrgPage): boolean {
+    const op = this.orgPages(pid);
+    return !op.governed || op.pages.includes(page);
   }
 
   // ─── 组织页面权限（2.9.0，口径见 orgPages.ts）──────────────────────────
@@ -2260,13 +2267,17 @@ export class MeetingMgmtService {
     'project.members': (c, p) => {
       const me = this.me(c);
       const s = this.s();
-      const ids = strArr(p.memberIds);
-      for (const id of ids) {
+      // 两种传法：memberIds = 改完后的整组（项目页）；add / remove = 在当时的成员上加几个、移几个（会议助手的卡片，2.13.0：出卡以后页面上改过成员也不会被冲掉）
+      const delta = !Array.isArray(p.memberIds) && (Array.isArray(p.add) || Array.isArray(p.remove));
+      const add = strArr(p.add);
+      const remove = strArr(p.remove);
+      for (const id of delta ? add : strArr(p.memberIds)) {
         const person = s.org.people.find((x) => x.id === id);
         if (!person) throw new Error(i18nT('有成员不在组织里'));
       }
       const project = this.store.update((st) => {
         const pj = this.findProject(st, p.id);
+        const ids = delta ? [...new Set([...pj.memberIds, ...add])].filter((id) => !remove.includes(id)) : strArr(p.memberIds);
         // 已离职的老成员可以留着（历史数据），新加的人必须在职
         const fresh = ids.filter((id) => !pj.memberIds.includes(id));
         for (const id of fresh) R.requireActivePerson(st.org, id, i18nT('项目成员'));
@@ -3670,9 +3681,8 @@ export class MeetingMgmtService {
       const text = (t: string): MmAssistChatReply => ({ kind: 'text', text: t });
       const act = (action: MmAssistAction): MmAssistChatReply => ({ kind: 'action', action });
 
+      // none 只对毫不含糊的祈使句（routeAssist 把问题一律交给问答）：问题不回「做不了」
       if (tool === 'none') return cannot();
-      // 模型把「要改 / 要做」的话交给了问答，而这件事系统里本来就没有（看板统计、直接改截止日…）：说为什么，不让模型自己写一句「我无法…」
-      if ((tool === 'ask_overall' || tool === 'ask_meeting') && AA.isWriteRequest(message) && AA.unsupportedReason(message, { onObject: !!(meeting || task || project) })) return cannot();
       const done = await this.assistActionReply(c, me, tool, args, route.viaModel, message, ax, { meeting, task, project });
       if (done) return done;
       switch (tool) {
@@ -4535,29 +4545,46 @@ export class MeetingMgmtService {
     );
     const projects = top(
       s.projects.filter((p) => this.canSeeProject(meId, p)).map((p) => ({
-        p, own: p.ownerId === meId && p.status === 'active',
+        p,
+        // 和项目页「编辑成员」同一个判断：项目负责人，没归档（结项中也能改）
+        members: p.ownerId === meId && p.status !== 'archived',
+        close: p.ownerId === meId && p.status === 'active',
         // 和 project.report.generate 同一个判断：项目负责人，或组织数据范围看得全这个项目的管理员
         report: p.status !== 'archived' && (p.ownerId === meId || (this.isAdmin(meId) && this.projectFullyVisible(meId, p))),
-      })).filter((x) => x.own || x.report),
+      })).filter((x) => x.members || x.close || x.report),
       (x) => x.p.name, (x) => x.p.id === focus.project?.id, (x) => x.p.createdAt,
     );
     const tk = new Map<string, { t: MmTask; can: AssistTaskCan }>();
     tasks.forEach((x, k) => tk.set(`TK${k + 1}`, x));
     const mg = new Map<string, { m: MmMeeting; del: boolean; retry: boolean }>();
     meetings.forEach((x, k) => mg.set(`MG${k + 1}`, x));
-    const pj = new Map<string, { p: MmProject; own: boolean; report: boolean }>();
+    const pj = new Map<string, { p: MmProject; members: boolean; close: boolean; report: boolean }>();
     projects.forEach((x, k) => pj.set(`PJ${k + 1}`, x));
 
-    const tools: MmAssistTool[] = ['create_task', 'create_meeting', 'create_project'];
-    if (tasks.some((x) => x.can.assign)) tools.push('assign_task');
-    if (tasks.some((x) => x.can.accept)) tools.push('accept_task');
-    if (tasks.some((x) => x.can.progress || x.can.complete)) tools.push('update_progress');
-    if (tasks.some((x) => x.can.setStart)) tools.push('set_task_start');
-    if (tasks.some((x) => x.can.change || x.can.object)) tools.push('request_change');
-    if (meetings.some((x) => x.del)) tools.push('delete_meeting');
-    if (meetings.some((x) => x.retry)) tools.push('retry_meeting');
-    if (projects.some((x) => x.own)) tools.push('edit_project_members', 'close_project');
-    if (projects.some((x) => x.report)) tools.push('generate_report');
+    // 在组织里没授的页面：那个页面上的按钮能办的事不给（和页签同一个判断）
+    const onTasks = this.pageAllowed(meId, 'tasks');
+    const onMeetings = this.pageAllowed(meId, 'meetings');
+    const onProjects = this.pageAllowed(meId, 'projects');
+    const tools: MmAssistTool[] = [];
+    if (onTasks) tools.push('create_task');
+    if (onMeetings) tools.push('create_meeting');
+    if (onProjects) tools.push('create_project');
+    if (onTasks) {
+      if (tasks.some((x) => x.can.assign)) tools.push('assign_task');
+      if (tasks.some((x) => x.can.accept)) tools.push('accept_task');
+      if (tasks.some((x) => x.can.progress || x.can.complete)) tools.push('update_progress');
+      if (tasks.some((x) => x.can.setStart)) tools.push('set_task_start');
+      if (tasks.some((x) => x.can.change || x.can.object)) tools.push('request_change');
+    }
+    if (onMeetings) {
+      if (meetings.some((x) => x.del)) tools.push('delete_meeting');
+      if (meetings.some((x) => x.retry)) tools.push('retry_meeting');
+    }
+    if (onProjects) {
+      if (projects.some((x) => x.members)) tools.push('edit_project_members');
+      if (projects.some((x) => x.close)) tools.push('close_project');
+      if (projects.some((x) => x.report)) tools.push('generate_report');
+    }
 
     const taskCanEn = (c: AssistTaskCan): string => [
       c.accept && 'accept', (c.progress || c.complete) && 'report progress', c.assign && 'reassign', c.setStart && 'change start date', (c.change || c.object) && 'request a change',
@@ -4569,7 +4596,7 @@ export class MeetingMgmtService {
       ...(mg.size ? ['Meetings the user can delete or process again (ref | title | date | status | the user can):',
         ...[...mg].map(([r, x]) => `${r} | ${x.m.title} | ${R.ymd(x.m.time)} | ${MEETING_STATUS_EN[x.m.status] || x.m.status} | ${[x.del && 'delete', x.retry && 'process again'].filter(Boolean).join(', ')}`)] : []),
       ...(pj.size ? ['Projects the user can manage (ref | name | status | the user can):',
-        ...[...pj].map(([r, x]) => `${r} | ${x.p.name} | ${PROJECT_STATUS_EN[x.p.status] || x.p.status} | ${[x.own && 'edit members, close', x.report && 'generate report'].filter(Boolean).join(', ')}`)] : []),
+        ...[...pj].map(([r, x]) => `${r} | ${x.p.name} | ${PROJECT_STATUS_EN[x.p.status] || x.p.status} | ${[x.members && 'edit members', x.close && 'close', x.report && 'generate report'].filter(Boolean).join(', ')}`)] : []),
     ];
     return { tools, context, tasks: tk, meetings: mg, projects: pj };
   }
@@ -4603,37 +4630,135 @@ export class MeetingMgmtService {
         meetings: [...(extra ? [extra] : []), ...ms].map((m) => ({ id: m.id, title: m.title })),
       };
     };
-    /** 说的人名 → 在职的人；对不上时写一句提示、记下原话（卡片上让人选） */
+    /** 说的人名 → 在职的人；对不上时写一句提示、记下原话（卡片上让人选）。「刘洋洋」只包含了「刘洋」的不悄悄对上 */
     const person = (said: string, hints: string[], unresolved: MmAssistUnresolved, where: string): string => {
       if (!said) return '';
       const r = AA.matchPerson(said, people, me.id);
       if (r.id) return r.id;
       unresolved.person = said;
-      hints.push(r.ambiguous ? i18nT('有不止一位同事叫「{n}」，请在「{where}」里选', { n: said, where }) : i18nT('组织里没找到「{n}」，请在「{where}」里选', { n: said, where }));
+      hints.push(r.suggest ? i18nT('通讯录里没有「{n}」，是「{m}」吗？请在卡片上选', { n: said, m: r.suggest })
+        : r.ambiguous ? i18nT('有不止一位同事叫「{n}」，请在「{where}」里选', { n: said, where }) : i18nT('组织里没找到「{n}」，请在「{where}」里选', { n: said, where }));
       return '';
     };
+    /** 说的几个人 → 在职的人；对不上的（含「刘洋洋」这种只包含了某人名字的）记下来、写提示 */
+    const peopleOf = (said: string[], pool: MmPerson[], hints: string[], where: string): { ids: string[]; missing: string[] } => {
+      const ids: string[] = [];
+      const missing: string[] = [];
+      for (const n of said) {
+        const r = AA.matchPerson(n, pool, me.id);
+        if (r.id) ids.push(r.id);
+        else {
+          missing.push(n);
+          if (r.suggest) hints.push(i18nT('通讯录里没有「{n}」，是「{m}」吗？请在卡片上选', { n, m: r.suggest }));
+        }
+      }
+      const plain = missing.filter((n) => !AA.matchPerson(n, pool, me.id).suggest);
+      if (plain.length) hints.push(i18nT('这几位没对上通讯录里的人：{list}，请在「{where}」里选', { list: plain.join(i18nT('、')), where }));
+      return { ids: [...new Set(ids)], missing };
+    };
+    const fmtTime = (ms: number): string => { const d = new Date(ms); return `${R.ymd(ms).slice(5)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    /** 列出候选；同名的带上时间 / 主持人、截止 / 执行人、负责人，分得清是哪一个 */
+    const listOf = <T>(xs: T[], name: (x: T) => string, extra: (x: T) => string): string =>
+      xs.slice(0, 8).map((x) => (xs.filter((y) => name(y) === name(x)).length > 1 ? i18nT('「{n}」（{extra}）', { n: name(x), extra: extra(x) }) : `「${name(x)}」`)).join(i18nT('、'));
+    const meetingExtra = (m: MmMeeting): string => i18nT('{time} · 主持人 {host}', { time: fmtTime(m.time), host: this.nameOf(m.hostId) || '-' });
+    const taskExtra = (t: MmTask): string => i18nT('截止 {due} · {name}在做', { due: t.due, name: this.nameOf(t.assigneeId) || '-' });
+    const projectExtra = (p: MmProject): string => i18nT('负责人 {name}', { name: this.nameOf(p.ownerId) || '-' });
     /**
-     * 要办的是哪一个：模型给的编号 → 名字出现在话里的 → 正在看的 → 只有一个、话里也说了是任务 / 会议 / 项目。
-     * 对不上返回 null 和可选的那几个（让人说清楚）。
+     * 要办的是哪一个（2.13.0 审查：不能办错对象）：
+     *   - 话里点名说到了某个对象（名字原样出现，或引号里的说法）：只在点名的里面挑；点名的这个人不能办 → 说「「X」你不能…」，
+     *     看不到 / 没有这个 → 「没找到你能…的「X」」。绝不退回正在看的那个或唯一的候选。
+     *   - 没点名（「这个」「这场」或什么都没说）：正在看的那个（不能办就说不能办）→ 模型给的编号 → 只有一个候选且话里说了是任务 / 会议 / 项目。
+     * 返回 hit，或直接回一句话（reply），或让人从 list 里说清楚。
      */
-    const pick = <T>(raw: unknown, prefix: string, map: Map<string, T>, ok: (x: T) => boolean, focused: (x: T) => boolean, name: (x: T) => string, generic: RegExp): { hit: T | null; list: T[] } => {
-      const list = [...map.values()].filter(ok);
-      const byRef = AC.refOf(raw, prefix, map);
-      if (byRef && ok(byRef)) return { hit: byRef, list };
-      const r = AA.pickByName(message, list, name);
-      if (r.hit) return { hit: r.hit, list };
-      if (r.many.length) return { hit: null, list: r.many };
-      const f = list.find(focused);
-      if (f) return { hit: f, list };
-      if (list.length === 1 && generic.test(message)) return { hit: list[0]!, list };
-      return { hit: null, list };
+    const escRx = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    type Pick<T> = { hit: T } | { reply: MmAssistChatReply } | { list: T[] };
+    const target = <T>(o: {
+      raw: unknown; prefix: string; map: Map<string, T>; ok: (x: T) => boolean; id: (x: T) => string; name: (x: T) => string;
+      focus: { id: string; name: string } | null; all: Array<{ id: string; name: string; visible: boolean }>;
+      generic: RegExp; verb: string; why: (id: string) => string;
+    }): Pick<T> => {
+      const okList = [...o.map.values()].filter(o.ok);
+      const byRef = AC.refOf(o.raw, o.prefix, o.map);
+      const byRefOk = byRef && o.ok(byRef) ? byRef : null;
+      const named = AA.namedInMessage(message, o.all, (x) => x.name, o.focus?.name ?? '');
+      // 引号里的说法：对上某个对象的算点名；对不上的（又不是人名、不是「改成「…」」的新内容）也算点名了一个没有的东西
+      const quotes = AA.quotedNames(message).filter((q) => !people.some((x) => x.name === q) && !new RegExp(`(改成|改为|换成|叫做?|名为|命名为)\\s*[「“"『]${escRx(q)}`).test(message));
+      for (const q of quotes) for (const x of o.all) if ((x.name.includes(q) || q.includes(x.name)) && !named.includes(x)) named.push(x);
+      const loose = quotes.filter((q) => !o.all.some((x) => x.name.includes(q) || q.includes(x.name)));
+      const cant = (id: string, nm: string): MmAssistChatReply => {
+        const why = o.why(id);
+        return text(why ? i18nT('「{n}」你不能{verb}：{why}', { n: nm, verb: o.verb, why }) : i18nT('「{n}」你不能{verb}', { n: nm, verb: o.verb }));
+      };
+      if (named.length || loose.length) {
+        const ids = new Set(named.map((x) => x.id));
+        if (byRefOk && ids.has(o.id(byRefOk))) return { hit: byRefOk };
+        const hits = okList.filter((x) => ids.has(o.id(x)));
+        if (hits.length === 1) return { hit: hits[0]! };
+        if (hits.length > 1) return { list: hits };
+        const seen = named.find((x) => x.visible);
+        if (seen) return { reply: cant(seen.id, seen.name) };
+        return { reply: text(i18nT('没找到你能{verb}的「{n}」', { verb: o.verb, n: loose[0] ?? named[0]!.name })) };
+      }
+      if (o.focus) {
+        const f = okList.find((x) => o.id(x) === o.focus!.id);
+        return f ? { hit: f } : { reply: cant(o.focus.id, o.focus.name) };
+      }
+      if (byRefOk) return { hit: byRefOk };
+      if (okList.length === 1 && o.generic.test(message)) return { hit: okList[0]! };
+      return { list: okList };
     };
     const TASK_GENERIC = /(任务|这个|它|\btask\b)/i;
     const MEETING_GENERIC = /(会议|这场|这个会|\bmeeting\b)/i;
     const PROJECT_GENERIC = /(项目|\bproject\b)/i;
-    const whichTask = (list: Array<{ t: MmTask }>, ask: (list: string) => string, none: string): MmAssistChatReply =>
-      text(list.length ? ask(quoteList(list.map((x) => x.t.title))) : (AA.unsupportedReason(message)?.text ?? none));
-    const pickTask = (ok: (c: AssistTaskCan) => boolean) => pick(args.task, 'TK', sc.tasks, (x) => ok(x.can), (x) => x.t.id === focus.task?.id, (x) => x.t.title, TASK_GENERIC);
+    const allTasks = (): Array<{ id: string; name: string; visible: boolean }> => s.tasks.map((t) => ({ id: t.id, name: t.title, visible: this.canSeeTask(me.id, t) }));
+    const allMeetings = (): Array<{ id: string; name: string; visible: boolean }> => s.meetings.map((m) => ({ id: m.id, name: m.title, visible: this.canSeeMeeting(me.id, m) }));
+    const allProjects = (): Array<{ id: string; name: string; visible: boolean }> => s.projects.map((p) => ({ id: p.id, name: p.name, visible: this.canSeeProject(me.id, p) }));
+    const focusOf = (x: { id: string; title?: string; name?: string } | null | undefined): { id: string; name: string } | null => (x ? { id: x.id, name: x.title ?? x.name ?? '' } : null);
+    /** 这个任务为什么不能办（只说看得到的） */
+    const taskWhy = (id: string, kind: 'assign' | 'accept' | 'progress' | 'setStart' | 'change'): string => {
+      const t = s.tasks.find((x) => x.id === id);
+      if (!t || !this.canSeeTask(me.id, t)) return '';
+      if (R.isTaskClosed(t)) return i18nT('任务已经结束了');
+      if (R.hasOpenObjection(t)) return i18nT('任务有处理中的异议');
+      return ({
+        assign: i18nT('只有任务负责人或这个任务的部门负责人可以指派'),
+        accept: t.assigneeId !== me.id ? i18nT('只有下发给你的任务才能接收') : i18nT('任务不在待接收状态'),
+        progress: t.assigneeId !== me.id ? i18nT('只有执行人能更新进度') : i18nT('要先接收任务才能更新进度'),
+        setStart: i18nT('只有任务负责人可以改开始日期'),
+        change: t.assigneeId !== me.id ? i18nT('只有执行人能提异议或申请变更') : i18nT('要先接收任务'),
+      } as const)[kind];
+    };
+    const pickTask = (ok: (c: AssistTaskCan) => boolean, verb: string, kind: Parameters<typeof taskWhy>[1]): Pick<{ t: MmTask; can: AssistTaskCan }> => target({
+      raw: args.task, prefix: 'TK', map: sc.tasks, ok: (x) => ok(x.can), id: (x) => x.t.id, name: (x) => x.t.title,
+      focus: focusOf(focus.task), all: allTasks(), generic: TASK_GENERIC, verb, why: (id) => taskWhy(id, kind),
+    });
+    const whichTask = (r: { list: Array<{ t: MmTask }> }, ask: (list: string) => string, none: string): MmAssistChatReply =>
+      text(r.list.length ? ask(listOf(r.list.map((x) => x.t), (t) => t.title, taskExtra)) : (AA.unsupportedReason(message)?.text ?? none));
+    const meetingWhy = (id: string, kind: 'delete' | 'retry'): string => {
+      const m = s.meetings.find((x) => x.id === id);
+      if (!m || !this.canSeeMeeting(me.id, m)) return '';
+      const ps = this.meetingProjects(m, s);
+      if (ps.some((p) => p.status !== 'active')) return i18nT('会议关联的项目已经结项或归档');
+      if (kind === 'delete') return i18nT('只有主持人、创建人、项目负责人或管理员可以删除会议');
+      if (m.status !== 'failed') return i18nT('这场会议没有处理失败');
+      if (m.hostId !== me.id) return i18nT('只有主持人可以重新处理');
+      return m.files.length ? '' : i18nT('这场会议没有上传文件');
+    };
+    const pickMeeting = (ok: (x: { del: boolean; retry: boolean }) => boolean, verb: string, kind: 'delete' | 'retry'): Pick<{ m: MmMeeting; del: boolean; retry: boolean }> => target({
+      raw: args.meeting, prefix: 'MG', map: sc.meetings, ok, id: (x) => x.m.id, name: (x) => x.m.title,
+      focus: focusOf(focus.meeting), all: allMeetings(), generic: MEETING_GENERIC, verb, why: (id) => meetingWhy(id, kind),
+    });
+    const projectWhy = (id: string, kind: 'members' | 'close' | 'report'): string => {
+      const p = s.projects.find((x) => x.id === id);
+      if (!p || !this.canSeeProject(me.id, p)) return '';
+      if (p.status === 'archived') return i18nT('项目已归档（只读）');
+      if (kind === 'close' && p.status !== 'active') return i18nT('项目已经在结项中');
+      return ({ members: i18nT('只有项目负责人可以修改项目成员'), close: i18nT('只有项目负责人可以发起结项'), report: i18nT('只有项目负责人可以生成进度汇总报告') } as const)[kind];
+    };
+    const pickProject = (ok: (x: { members: boolean; close: boolean; report: boolean }) => boolean, verb: string, kind: 'members' | 'close' | 'report'): Pick<{ p: MmProject; members: boolean; close: boolean; report: boolean }> => target({
+      raw: args.project, prefix: 'PJ', map: sc.projects, ok, id: (x) => x.p.id, name: (x) => x.p.name,
+      focus: focusOf(focus.project), all: allProjects(), generic: PROJECT_GENERIC, verb, why: (id) => projectWhy(id, kind),
+    });
 
     switch (tool) {
       case 'create_task': {
@@ -4643,16 +4768,26 @@ export class MeetingMgmtService {
         const sp = viaModel ? AA.taskSpansFromArgs(args) : fb;
         const title = AA.cleanTitle(sp.title, message, fb.title);
         if (!title) hints.push(i18nT('没听出要做什么，请填上任务名称'));
-        const assigneeId = person(sp.assignee, hints, unresolved, i18nT('下发给'));
+        // 说了几个人（「给刘洋和赵磊」）：任务只能下发给一个人，一个都不悄悄挑
+        const group = [AA.splitNames(sp.assignee), AA.splitNames(fb.assignee)].find((x) => x.length > 1);
+        let assigneeId = '';
+        if (group) {
+          unresolved.people = group;
+          hints.push(group.length === 2
+            ? i18nT('说了两个人：{a}、{b}，任务只能下发给一个人，请选；另一位可以加为负责人', { a: group[0]!, b: group[1]! })
+            : i18nT('说了 {n} 个人：{list}，任务只能下发给一个人，请选；其他人可以加为负责人', { n: group.length, list: group.join(i18nT('、')) }));
+        } else {
+          assigneeId = person(sp.assignee, hints, unresolved, i18nT('下发给'));
+        }
         let deptId = '';
         if (sp.dept) {
           deptId = AA.matchDept(sp.dept, s.org.depts) || '';
           if (!deptId) hints.push(i18nT('没找到「{n}」这个部门，请选择责任部门', { n: sp.dept }));
         }
         if (!deptId && assigneeId) deptId = R.deptOf(s.org, people.find((x) => x.id === assigneeId)?.deptId || '')?.id || '';
-        if (!deptId && !assigneeId && !unresolved.person && !sp.dept) hints.push(i18nT('没说交给谁，请选「下发给」或责任部门'));
-        const due = AA.dueOf(sp.due, message, c.now);
-        if (due.hint) hints.push(due.hint);
+        if (!deptId && !assigneeId && !unresolved.person && !unresolved.people && !sp.dept) hints.push(i18nT('没说交给谁，请选「下发给」或责任部门'));
+        const dates = AA.taskDates({ due: sp.due, start: sp.start, message, now: c.now });
+        if (dates.hint) hints.push(dates.hint);
         let projectId = '';
         if (sp.project) {
           const r = A.matchProjects([sp.project], linkableProjects.map((x) => ({ id: x.id, name: x.name })));
@@ -4666,7 +4801,7 @@ export class MeetingMgmtService {
         [assigneeId, me.id, lead?.id || ''].forEach(nm);
         return act({
           type: 'create_task',
-          draft: { title, standard: sp.standard, start: AA.ymdAfter(c.now, 0), due: due.due, deptId, assigneeId, ownerIds: [me.id], projectId, meetingId },
+          draft: { title, standard: sp.standard, start: dates.start || AA.ymdAfter(c.now, 0), due: dates.due, deptId, assigneeId, ownerIds: [me.id], projectId, meetingId },
           names, options: options(meetingId), hints, unresolved,
         });
       }
@@ -4690,22 +4825,21 @@ export class MeetingMgmtService {
         const unresolved: MmAssistUnresolved = {};
         const name = AA.cleanTitle(str(args.name, 100), message, AA.projectNameFallback(message)).slice(0, 100);
         if (!name) hints.push(i18nT('没听出项目名称，请填写'));
-        const ownerId = person(str(args.owner, 40), hints, unresolved, i18nT('项目负责人')) || me.id;
+        // 说了负责人但没对上：留空让人选（不悄悄换成自己）
+        const ownerSaid = str(args.owner, 40);
+        const ownerId = ownerSaid ? person(ownerSaid, hints, unresolved, i18nT('项目负责人')) : me.id;
         const said = viaModel ? words(args.members) : AA.peopleSaid(message, people).map((x) => x.name);
-        const mp = A.matchPeople(said, people, me.id);
-        const missing = [...mp.unmatched, ...mp.ambiguous];
-        if (missing.length) {
-          unresolved.people = missing;
-          hints.push(i18nT('这几位没对上通讯录里的人：{list}，请在「项目成员」里选', { list: missing.join(i18nT('、')) }));
-        }
+        const mp = peopleOf(said, people, hints, i18nT('项目成员'));
+        if (mp.missing.length) unresolved.people = mp.missing;
         const memberIds = mp.ids.filter((x) => x !== ownerId);
         [ownerId, ...memberIds].forEach(nm);
         return act({ type: 'create_project', draft: { name, desc: str(args.desc, 2000), ownerId, memberIds }, names, hints, unresolved });
       }
 
       case 'assign_task': {
-        const r = pickTask((x) => x.assign);
-        if (!r.hit) return whichTask(r.list, (list) => i18nT('要指派哪个任务？可以指派的有：{list}', { list }), i18nT('现在没有你能指派的任务'));
+        const r = pickTask((x) => x.assign, i18nT('指派'), 'assign');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) return whichTask(r, (list) => i18nT('要指派哪个任务？可以指派的有：{list}', { list }), i18nT('现在没有你能指派的任务'));
         const t = r.hit.t;
         const hints: string[] = [];
         const unresolved: MmAssistUnresolved = {};
@@ -4721,15 +4855,17 @@ export class MeetingMgmtService {
       }
 
       case 'accept_task': {
-        const r = pickTask((x) => x.accept);
-        if (!r.hit) return whichTask(r.list, (list) => i18nT('要接收哪个任务？在等你接收的有：{list}', { list }), i18nT('现在没有等你接收的任务'));
+        const r = pickTask((x) => x.accept, i18nT('接收'), 'accept');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) return whichTask(r, (list) => i18nT('要接收哪个任务？在等你接收的有：{list}', { list }), i18nT('现在没有等你接收的任务'));
         const t = r.hit.t;
         return act({ type: 'accept_task', taskId: t.id, taskTitle: t.title, due: t.due, ownerNames: R.taskOwners(t).map((x) => this.nameOf(x)) });
       }
 
       case 'update_progress': {
-        const r = pickTask((x) => x.progress || x.complete);
-        if (!r.hit) return whichTask(r.list, (list) => i18nT('要更新哪个任务的进度？你在做的有：{list}', { list }), i18nT('现在没有你在做的任务（要先接收任务才能更新进度）'));
+        const r = pickTask((x) => x.progress || x.complete, i18nT('更新进度'), 'progress');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) return whichTask(r, (list) => i18nT('要更新哪个任务的进度？你在做的有：{list}', { list }), i18nT('现在没有你在做的任务（要先接收任务才能更新进度）'));
         const { t, can } = r.hit;
         const d = await A.draftProgress({
           text: message, mode: 'progress', task: { title: t.title, standard: t.standard, status: t.status, percent: t.percent }, canComplete: can.complete, llm: this.llm,
@@ -4741,8 +4877,9 @@ export class MeetingMgmtService {
       }
 
       case 'set_task_start': {
-        const r = pickTask((x) => x.setStart);
-        if (!r.hit) return whichTask(r.list, (list) => i18nT('要改哪个任务的开始日期？可以改的有：{list}', { list }), i18nT('现在没有你能改开始日期的任务'));
+        const r = pickTask((x) => x.setStart, i18nT('改开始日期'), 'setStart');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) return whichTask(r, (list) => i18nT('要改哪个任务的开始日期？可以改的有：{list}', { list }), i18nT('现在没有你能改开始日期的任务'));
         const t = r.hit.t;
         const said = str(args.start, 40);
         const clear = !said && /(清掉|清空|去掉|删掉|不要|取消|不设)/.test(message);
@@ -4754,15 +4891,17 @@ export class MeetingMgmtService {
       }
 
       case 'request_change': {
-        const r = pickTask((x) => x.change || x.object);
-        if (!r.hit) return whichTask(r.list, (list) => i18nT('要对哪个任务提异议 / 申请变更？你手上的有：{list}', { list }), i18nT('只有任务的执行人能提异议或申请变更'));
+        const r = pickTask((x) => x.change || x.object, i18nT('提异议或申请变更'), 'change');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) return whichTask(r, (list) => i18nT('要对哪个任务提异议 / 申请变更？你手上的有：{list}', { list }), i18nT('只有任务的执行人能提异议或申请变更'));
         const t = r.hit.t;
         const hints: string[] = [];
         const rest = message.split(t.title).join(' ');
         const target = AA.changeTarget(rest);
+        // 建议的截止日只对「时间节点」有用（卡片上改成别的就不发）
         const suggestedDue = AA.dayOf(str(args.due, 40), c.now) || AA.shiftedDue(rest, t.due) || (target === 'time' ? AA.dayOf(rest, c.now) : '');
         if (target === 'time' && !suggestedDue) hints.push(i18nT('没说改到哪天，请选建议的截止日'));
-        if (suggestedDue && suggestedDue < today) hints.push(i18nT('建议的截止日 {d} 已经过了，请核对', { d: suggestedDue }));
+        if (target === 'time' && suggestedDue && suggestedDue < today) hints.push(i18nT('建议的截止日 {d} 已经过了，请核对', { d: suggestedDue }));
         const reason = str(args.reason, 2000) || AA.reasonOf(message);
         if (!reason) hints.push(i18nT('请写明原因（必填，任务负责人会看到）'));
         return act({
@@ -4772,20 +4911,23 @@ export class MeetingMgmtService {
       }
 
       case 'delete_meeting': {
-        const r = pick(args.meeting, 'MG', sc.meetings, (x) => x.del, (x) => x.m.id === focus.meeting?.id, (x) => x.m.title, MEETING_GENERIC);
-        if (!r.hit) {
-          return text(r.list.length ? i18nT('要删除哪场会议？你能删除的有：{list}', { list: quoteList(r.list.map((x) => x.m.title)) })
+        const r = pickMeeting((x) => x.del, i18nT('删除'), 'delete');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) {
+          return text(r.list.length ? i18nT('要删除哪场会议？你能删除的有：{list}', { list: listOf(r.list.map((x) => x.m), (m) => m.title, meetingExtra) })
             : i18nT('只有主持人、创建人、项目负责人或管理员可以删除会议'));
         }
         const m = r.hit.m;
-        const taskCount = s.tasks.filter((t) => t.meetingId === m.id || m.taskIds.includes(t.id)).length;
+        // 和会议页删除确认框里的条数一样（按这个人的数据范围算，看不到的任务不报数）
+        const taskCount = this.meetingTasks(me.id, m, s).length;
         return act({ type: 'delete_meeting', meetingId: m.id, meetingTitle: m.title, date: R.ymd(m.time), taskCount, fileCount: m.files.length });
       }
 
       case 'retry_meeting': {
-        const r = pick(args.meeting, 'MG', sc.meetings, (x) => x.retry, (x) => x.m.id === focus.meeting?.id, (x) => x.m.title, MEETING_GENERIC);
-        if (!r.hit) {
-          return text(r.list.length ? i18nT('要重新处理哪场会议？处理失败的有：{list}', { list: quoteList(r.list.map((x) => x.m.title)) })
+        const r = pickMeeting((x) => x.retry, i18nT('重新处理'), 'retry');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) {
+          return text(r.list.length ? i18nT('要重新处理哪场会议？处理失败的有：{list}', { list: listOf(r.list.map((x) => x.m), (m) => m.title, meetingExtra) })
             : i18nT('只有主持人可以重新处理处理失败的会议'));
         }
         const m = r.hit.m;
@@ -4793,9 +4935,10 @@ export class MeetingMgmtService {
       }
 
       case 'edit_project_members': {
-        const r = pick(args.project, 'PJ', sc.projects, (x) => x.own, (x) => x.p.id === focus.project?.id, (x) => x.p.name, PROJECT_GENERIC);
-        if (!r.hit) {
-          return text(r.list.length ? i18nT('要改哪个项目的成员？你负责的有：{list}', { list: quoteList(r.list.map((x) => x.p.name)) })
+        const r = pickProject((x) => x.members, i18nT('修改成员'), 'members');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) {
+          return text(r.list.length ? i18nT('要改哪个项目的成员？你负责的有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
             : i18nT('只有项目负责人可以修改项目成员'));
         }
         const p = r.hit.p;
@@ -4807,13 +4950,10 @@ export class MeetingMgmtService {
           const said = AA.peopleSaid(message, s.org.people, p.name).map((x) => x.name);
           if (/(移出|移除|踢出|去掉|删掉|拿掉|退出|\bremove\b)/i.test(message)) remove = said; else add = said;
         }
-        const a = A.matchPeople(add, people, me.id);
-        const d = A.matchPeople(remove, s.org.people, me.id);
-        const missing = [...a.unmatched, ...a.ambiguous, ...d.unmatched, ...d.ambiguous];
-        if (missing.length) {
-          unresolved.people = missing;
-          hints.push(i18nT('这几位没对上通讯录里的人：{list}，请在下面选', { list: missing.join(i18nT('、')) }));
-        }
+        const a = peopleOf(add, people, hints, i18nT('项目成员'));
+        const d = peopleOf(remove, s.org.people, hints, i18nT('项目成员'));
+        const missing = [...a.missing, ...d.missing];
+        if (missing.length) unresolved.people = missing;
         let next = [...new Set([...p.memberIds, ...a.ids])];
         for (const id of d.ids) {
           if (!p.memberIds.includes(id)) continue;
@@ -4824,29 +4964,44 @@ export class MeetingMgmtService {
         const same = next.length === p.memberIds.length && next.every((x) => p.memberIds.includes(x));
         if (same && !missing.length && !hints.length) return text(i18nT('项目「{name}」的成员没有变化', { name: p.name }));
         [...p.memberIds, ...next].forEach(nm);
+        // 点了只按卡片上的「加入 / 移出」改（执行时按项目当时的成员算），出卡以后页面上加的人不会被移掉
         return act({ type: 'edit_project_members', projectId: p.id, projectName: p.name, ownerId: p.ownerId, beforeIds: [...p.memberIds], memberIds: next, names, hints, unresolved });
       }
 
       case 'close_project': {
-        const r = pick(args.project, 'PJ', sc.projects, (x) => x.own, (x) => x.p.id === focus.project?.id, (x) => x.p.name, PROJECT_GENERIC);
-        if (!r.hit) {
-          return text(r.list.length ? i18nT('要结项哪个项目？你负责的进行中项目有：{list}', { list: quoteList(r.list.map((x) => x.p.name)) })
+        const r = pickProject((x) => x.close, i18nT('发起结项'), 'close');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) {
+          return text(r.list.length ? i18nT('要结项哪个项目？你负责的进行中项目有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
             : i18nT('只有项目负责人可以发起结项'));
         }
         const p = r.hit.p;
-        return act({ type: 'close_project', projectId: p.id, projectName: p.name, openItems: R.closeCheckItems(p, s.meetings, s.tasks).length });
+        // 和项目页一样：看得全这个项目才列未完成事项（同一任务既未完成又有异议只列异议那条）
+        const items = this.projectFullyVisible(me.id, p) ? this.closeItemsView(R.closeCheckItems(p, s.meetings, s.tasks)) : [];
+        return act({ type: 'close_project', projectId: p.id, projectName: p.name, openItems: items.length, items: items.slice(0, 20) });
       }
 
       case 'generate_report': {
-        const r = pick(args.project, 'PJ', sc.projects, (x) => x.report, (x) => x.p.id === focus.project?.id, (x) => x.p.name, PROJECT_GENERIC);
-        if (!r.hit) {
-          return text(r.list.length ? i18nT('要给哪个项目生成进度汇总报告？可以生成的有：{list}', { list: quoteList(r.list.map((x) => x.p.name)) })
+        const r = pickProject((x) => x.report, i18nT('生成进度汇总报告'), 'report');
+        if ('reply' in r) return r.reply;
+        if (!('hit' in r)) {
+          return text(r.list.length ? i18nT('要给哪个项目生成进度汇总报告？可以生成的有：{list}', { list: listOf(r.list.map((x) => x.p), (p) => p.name, projectExtra) })
             : i18nT('只有项目负责人可以生成进度汇总报告'));
         }
         return act({ type: 'generate_report', projectId: r.hit.p.id, projectName: r.hit.p.name });
       }
     }
     return null;
+  }
+
+  /** 结项检查没过的事项 + 该谁处理（会议：主持人；任务 / 异议：执行人）；同一任务既未完成又有异议只留异议那条（和项目页一样） */
+  private closeItemsView(items: MmCloseCheckItem[]): MmAssistCloseItem[] {
+    const s = this.s();
+    const objection = new Set(items.filter((i) => i.kind === 'objection').map((i) => i.id));
+    return items.filter((i) => !(i.kind === 'task' && objection.has(i.id))).map((i) => {
+      const who = i.kind === 'meeting' ? s.meetings.find((m) => m.id === i.id)?.hostId : s.tasks.find((t) => t.id === i.id)?.assigneeId;
+      return { kind: i.kind, id: i.id, title: i.title, reason: i.reason, who: who ? this.nameOf(who) : '' };
+    });
   }
 
   /** 问全部的材料：这个人能看到的会议、任务、项目（有看板权限的再加上看板范围里的任务） */
