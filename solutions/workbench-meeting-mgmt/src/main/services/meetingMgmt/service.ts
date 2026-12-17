@@ -4666,7 +4666,7 @@ export class MeetingMgmtService {
         [assigneeId, me.id, lead?.id || ''].forEach(nm);
         return act({
           type: 'create_task',
-          draft: { title, standard: sp.standard, start: '', due: due.due, deptId, assigneeId, ownerIds: [me.id], projectId, meetingId },
+          draft: { title, standard: sp.standard, start: AA.ymdAfter(c.now, 0), due: due.due, deptId, assigneeId, ownerIds: [me.id], projectId, meetingId },
           names, options: options(meetingId), hints, unresolved,
         });
       }

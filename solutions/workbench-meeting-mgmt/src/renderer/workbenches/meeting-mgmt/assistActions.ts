@@ -92,6 +92,7 @@ export function formProblem(a: MmAssistAction, f: AssistForm | undefined, today:
       if (!f.title?.trim()) return i18nT('请填写任务名称');
       if (!isYmd(f.due)) return i18nT('请选择截止日期');
       if (f.due < today) return i18nT('截止日期不能早于今天');
+      if (f.start && f.due < f.start) return i18nT('截止日期不能早于起始日期');
       if (!f.deptId) return i18nT('请选择责任部门');
       return '';
     case 'create_meeting':

@@ -73,7 +73,7 @@ describe('用户原话：看板页上「创建一个新任务给刘延泽去吃�
     const r = await t.call<any>('XiaoLiu', 'assist.chat', { message: '创建一个新任务给刘延泽去吃饭', focus: { tab: 'board' } });
     expect(routedTools(f.prompts)).toEqual(expect.arrayContaining(['ask_overall', 'create_task', 'create_meeting', 'create_project']));
     expect(t.file()).toBe(before);
-    expect(r).toMatchObject({ kind: 'action', action: { type: 'create_task', draft: { title: '去吃饭', assigneeId: 'XiaoLiu', deptId: 'd_ops', due: IN_A_WEEK, ownerIds: ['XiaoLiu'], projectId: '', meetingId: '' } } });
+    expect(r).toMatchObject({ kind: 'action', action: { type: 'create_task', draft: { title: '去吃饭', assigneeId: 'XiaoLiu', deptId: 'd_ops', start: '2026-11-16', due: IN_A_WEEK, ownerIds: ['XiaoLiu'], projectId: '', meetingId: '' } } });
     expect(r.action.names.XiaoLiu).toBe('刘延泽');
     expect(r.action.hints.join('\n')).toContain('一周后');
     // 点了：照卡片上的走原来的建任务

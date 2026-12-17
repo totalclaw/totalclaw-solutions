@@ -22,7 +22,9 @@
               data-test="mm-asst-ct-assignee"
             />
           </div>
-          <div class="ss-field"><span>{{ $t('截止日期') }}</span><DateInput v-model="dueModel" required :min="today" :disabled="busy" :aria-label="$t('截止日期')" data-test="mm-asst-ct-due" /></div>
+          <!-- 起始 + 截止：和「新建任务」对话框一样，起始默认今天、能改；截止最早从起始那天起 -->
+          <div class="ss-field"><span>{{ $t('起始日期') }}</span><DateInput v-model="startModel" :disabled="busy" :aria-label="$t('起始日期')" data-test="mm-asst-ct-start" /></div>
+          <div class="ss-field"><span>{{ $t('截止日期') }}</span><DateInput v-model="dueModel" required :min="dueMin" :invalid="!!form.start && !!form.due && form.due < form.start" :disabled="busy" :aria-label="$t('截止日期')" data-test="mm-asst-ct-due" /></div>
         </div>
         <div class="mm-acc__cols">
           <div class="ss-field"><span>{{ $t('责任部门') }}</span>
@@ -99,6 +101,7 @@ import PersonSearchSelect from './PersonSearchSelect.vue';
 import DateInput from './DateInput.vue';
 import OptionSelect, { type OptionSelectItem } from './OptionSelect.vue';
 import { loadPeople } from './meetingUi';
+import { addDaysYmd, taskDays } from './pagesLogic';
 import { matchByPinyin, type AssistForm, type CreateAction } from './assistActions';
 
 const props = defineProps<{ action: CreateAction; form: AssistForm; /** 已执行 / 取消：只显示摘要 */ readonly?: boolean; /** 正在执行 */ busy?: boolean }>();
@@ -134,6 +137,19 @@ const defaultLeadText = computed(() => (defaultLeadName.value ? i18nT('默认：
 const dueModel = computed({
   get: () => props.form.due || '',
   set: (v: string) => { props.form.due = v; },
+});
+/** 截止日期最早能选：今天，起始日期在今天之后就从起始日期起（同新建任务对话框） */
+const dueMin = computed(() => (props.form.start && props.form.start > today ? props.form.start : today));
+// 起始日期挪到截止日期后面：截止日期跟着挪，保持原来的天数（同新建任务对话框）
+const startModel = computed({
+  get: () => props.form.start || '',
+  set: (v: string) => {
+    const old = props.form.start || '';
+    props.form.start = v;
+    if (!v || !props.form.due || props.form.due >= v) return;
+    const keep = taskDays(old, props.form.due) ?? 1;
+    props.form.due = addDaysYmd(v, keep - 1);
+  },
 });
 
 // ── 建会议 ──

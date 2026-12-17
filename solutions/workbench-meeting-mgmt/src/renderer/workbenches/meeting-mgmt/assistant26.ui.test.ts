@@ -30,6 +30,7 @@ const PEOPLE = {
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymdAfter = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const DUE = ymdAfter(7);
+const TODAY = ymdAfter(0);
 
 type Handlers = Record<string, (p: any) => unknown>;
 let wrappers: VueWrapper[] = [];
@@ -83,7 +84,7 @@ function taskCard(over: Record<string, unknown> = {}) {
     kind: 'action',
     action: {
       type: 'create_task',
-      draft: { title: '吃饭', standard: '', start: '', due: DUE, deptId: 'd1', assigneeId: 'XiaoLiu', ownerIds: ['u1'], projectId: '', meetingId: '', ...over },
+      draft: { title: '吃饭', standard: '', start: TODAY, due: DUE, deptId: 'd1', assigneeId: 'XiaoLiu', ownerIds: ['u1'], projectId: '', meetingId: '', ...over },
       names: { XiaoLiu: '刘延泽', u1: '李娜' },
       options: { projects: [{ id: 'p1', name: 'A2 量产导入' }], meetings: [{ id: 'm1', title: '客户沟通会' }] },
       hints: [`没说截止日期，先按一周后（${DUE}）填的，请核对`],
@@ -103,13 +104,16 @@ describe('建任务：用户原话「创建一个新任务给刘延泽去吃饭�
     await say(asst, '创建一个新任务给刘延泽去吃饭');
     expect($(asst, 'mm-assistant-action-create_task').exists()).toBe(true);
     expect(($(asst, 'mm-asst-ct-title').element as HTMLInputElement).value).toBe('吃饭');
+    // 起始日期和「新建任务」对话框一样默认今天、能改
+    expect(($(asst, 'mm-asst-ct-start').element as HTMLInputElement).value).toBe(TODAY);
+    expect(($(asst, 'mm-asst-ct-due').element as HTMLInputElement).value).toBe(DUE);
     expect($(asst, 'mm-asst-ct-assignee-value').text()).toContain('刘延泽');
     expect($(asst, 'mm-asst-hints').text()).toContain('一周后');
     expect(runBtn(asst).text()).toContain('建好并下发');
     expect(h.sent('task.create')).toHaveLength(0);
     await runBtn(asst).trigger('click');
     await flushPromises();
-    expect(h.sent('task.create')).toEqual([{ title: '吃饭', standard: '', due: DUE, deptId: 'd1', assigneeId: 'XiaoLiu', ownerIds: ['u1'], projectId: '', meetingId: '' }]);
+    expect(h.sent('task.create')).toEqual([{ title: '吃饭', standard: '', start: TODAY, due: DUE, deptId: 'd1', assigneeId: 'XiaoLiu', ownerIds: ['u1'], projectId: '', meetingId: '' }]);
     expect($(asst, 'mm-assistant-state').text()).toBe('任务「吃饭」已建好，下发给了刘延泽，等对方接收');
     await $(asst, 'mm-assistant-action-open').trigger('click');
     expect(mmNav.value.link).toEqual({ kind: 'task', id: 't9' });
@@ -132,6 +136,26 @@ describe('建任务：用户原话「创建一个新任务给刘延泽去吃饭�
     await runBtn(asst).trigger('click');
     await flushPromises();
     expect(h.sent('task.create')[0]).toMatchObject({ title: '午饭', projectId: '', meetingId: 'm1' });
+  });
+
+  it('起始日期：挪到截止后面，截止跟着挪、天数不变（同新建任务对话框）；清空起始就不传', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({ 'assist.chat': () => taskCard({ start: '2030-03-01', due: '2030-03-03' }), 'task.create': () => ({ id: 't1' }) });
+    const asst = mountIt(MeetingAssistant);
+    await say(asst, '建个任务给刘延泽去吃饭');
+    await $(asst, 'mm-asst-ct-start').setValue('2030-03-10');
+    await $(asst, 'mm-asst-ct-start').trigger('blur');
+    expect(($(asst, 'mm-asst-ct-due').element as HTMLInputElement).value).toBe('2030-03-12');
+    // 手动把截止改到起始之前：不让点
+    await $(asst, 'mm-asst-ct-due').setValue('2030-03-09');
+    await $(asst, 'mm-asst-ct-due').trigger('blur');
+    expect(runBtn(asst).attributes('disabled')).toBeDefined();
+    expect($(asst, 'mm-assistant-action-need').text()).toBe('截止日期不能早于起始日期');
+    await $(asst, 'mm-asst-ct-due').setValue('2030-03-15');
+    await $(asst, 'mm-asst-ct-due').trigger('blur');
+    await runBtn(asst).trigger('click');
+    await flushPromises();
+    expect(h.sent('task.create')[0]).toMatchObject({ start: '2030-03-10', due: '2030-03-15' });
   });
 
   it('后台建不成（权限、部门没负责人…）：原因写在卡上，还能再点', async () => {
@@ -245,7 +269,8 @@ describe('纯逻辑', () => {
     expect(formProblem(a, f, '2026-01-01')).toBe('');
     expect(formProblem(a, { ...f, deptId: '' }, '2026-01-01')).toBe('请选择责任部门');
     expect(formProblem(a, { ...f, due: '2025-01-01' }, '2026-01-01')).toBe('截止日期不能早于今天');
-    expect(runSpec(a, f)).toEqual({ channel: 'task.create', payload: { title: '吃饭', standard: '', due: DUE, deptId: 'd1', assigneeId: 'XiaoLiu', ownerIds: ['u1'], projectId: '', meetingId: '' } });
+    expect(formProblem(a, { ...f, start: '2026-03-10', due: '2026-03-09' }, '2026-01-01')).toBe('截止日期不能早于起始日期');
+    expect(runSpec(a, f)).toEqual({ channel: 'task.create', payload: { title: '吃饭', standard: '', start: TODAY, due: DUE, deptId: 'd1', assigneeId: 'XiaoLiu', ownerIds: ['u1'], projectId: '', meetingId: '' } });
     const m = { type: 'create_meeting', draft: { title: '周会', time: null, hostId: 'u1', attendeeIds: [], projectIds: [] }, names: {}, options: { projects: [], meetings: [] }, hints: [], unresolved: {} } as any;
     expect(formProblem(m, initialForm(m), '2026-01-01')).toBe('请选择会议时间');
   });
