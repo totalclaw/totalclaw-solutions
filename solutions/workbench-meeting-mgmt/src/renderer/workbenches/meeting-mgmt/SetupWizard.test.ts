@@ -33,8 +33,8 @@ function status(over: Record<string, any> = {}) {
   };
 }
 
-function setup(bootOver: Record<string, any> = {}) {
-  let st: any = status();
+function setup(bootOver: Record<string, any> = {}, statusOver: Record<string, any> = {}) {
+  let st: any = status(statusOver);
   const calls: Array<[string, any]> = [];
   const invoke = vi.fn(async (action: string, payload: any) => {
     calls.push([action, payload]);
@@ -597,22 +597,22 @@ describe('配置引导', () => {
     expect(w.find('[data-test="mm-setup-next"]').exists()).toBe(true);
   });
 
-  it('2.12.0 企业微信由企业管理统一配置：组织 / 推送两步只显示说明（不能导入、不能填自建应用和群机器人）；「立即同步」调 org.sync；企业管理员有「去企业管理配置」', async () => {
+  it('2.12.0 企业微信由企业管理统一配置：组织 / 推送两步只显示说明（不能导入、不能填自建应用和群机器人）；2.12.1 也没有「立即同步」（自动跟上企业管理）；企业管理员有「去企业管理配置」', async () => {
     const managed = { managed: true, configured: true, hasWebhook: true, cardBaseUrl: 'https://mm.taituai.com/a1b2', dirSource: 'wecom', companyAdmin: true, following: false };
     const { w, names } = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: true, mode: 'cloud', wecomName: '李四' }, wecomOrg: managed });
     await flushPromises();
     await w.find('[data-test="mm-setup-step-org"]').trigger('click');
     expect(w.find('[data-test="mm-wecom-managed"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-wecom-managed-text"]').text()).toContain('自建应用已下发到这台电脑');
-    for (const sel of ['mm-setup-org-import', 'mm-setup-corp', 'mm-setup-secret', 'mm-setup-app-sync', 'mm-setup-org-demo']) expect(w.find(`[data-test="${sel}"]`).exists(), sel).toBe(false);
-    await w.find('[data-test="mm-setup-org-sync"]').trigger('click');
-    await flushPromises();
-    expect(names()).toContain('org.sync');
+    for (const sel of ['mm-setup-org-import', 'mm-setup-corp', 'mm-setup-secret', 'mm-setup-app-sync', 'mm-setup-org-demo', 'mm-setup-org-sync']) expect(w.find(`[data-test="${sel}"]`).exists(), sel).toBe(false);
+    expect(names()).not.toContain('org.sync');
     await w.find('[data-test="mm-wecom-managed-go"]').trigger('click');
     expect(window.location.hash).toBe('#/enterprise?section=wecom');
     await w.find('[data-test="mm-setup-step-push"]').trigger('click');
     expect(w.find('[data-test="mm-wecom-managed"]').exists()).toBe(true);
     expect(w.find('[data-test="mm-setup-hook"]').exists()).toBe(false);
+    // 2.12.1：企业管理配的是自建应用（直接发给个人），不再要人填手机号
+    expect(w.find('[data-test="mm-setup-mobile"]').exists()).toBe(false);
     // 普通成员：没有去企业管理的按钮，提示找企业管理员
     w.unmount();
     wrappers = [];
@@ -621,5 +621,80 @@ describe('配置引导', () => {
     await m.w.find('[data-test="mm-setup-step-org"]').trigger('click');
     expect(m.w.find('[data-test="mm-wecom-managed-go"]').exists()).toBe(false);
     expect(m.w.find('[data-test="mm-wecom-managed-text"]').text()).toContain('请企业管理员到「企业管理 → 企业微信」配置');
+  });
+
+  it('2.12.1 在组织里收不到企业管理的配置（App 太旧）：组织 / 推送两步也不给填自建应用、导入表格、群机器人，只说更新 App；没有去企业管理的按钮（老 App 的企业管理里没有这一项）', async () => {
+    const unavailable = { managed: true, configured: false, hasWebhook: false, cardBaseUrl: '', dirSource: null, companyAdmin: true, following: false, unavailable: 'old-app', localLeft: false };
+    const { w } = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: true, mode: 'cloud', wecomName: '李四' }, wecomOrg: unavailable });
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(w.find('[data-test="mm-wecom-managed-text"]').text()).toContain('泰途 App 版本太旧，收不到企业管理里的配置');
+    for (const sel of ['mm-setup-org-import', 'mm-setup-corp', 'mm-setup-agent', 'mm-setup-secret', 'mm-setup-app-sync', 'mm-setup-org-demo', 'mm-setup-app-guide', 'mm-wecom-managed-go', 'mm-setup-org-sync', 'mm-wecom-managed-local']) expect(w.find(`[data-test="${sel}"]`).exists(), sel).toBe(false);
+    expect(w.find('[data-test="mm-setup-step-org"]').text()).toContain('要更新 App');
+    await w.find('[data-test="mm-setup-step-push"]').trigger('click');
+    expect(w.find('[data-test="mm-wecom-managed"]').exists()).toBe(true);
+    expect(w.find('[data-test="mm-setup-hook"]').exists()).toBe(false);
+    expect(w.find('[data-test="mm-setup-step-push"]').classes()).not.toContain('ok');
+    // 本机以前在会议里配过：照用，说明「以前配的先照用」；会议里同样不能同步 / 填
+    w.unmount();
+    wrappers = [];
+    const m = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: true, mode: 'cloud', wecomName: '李四' }, wecomOrg: { ...unavailable, localLeft: true } });
+    await flushPromises();
+    await m.w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(m.w.find('[data-test="mm-wecom-managed-local"]').exists()).toBe(true);
+    expect(m.w.find('[data-test="mm-setup-org-sync"]').exists()).toBe(false);
+    expect(m.w.find('[data-test="mm-setup-corp"]').exists()).toBe(false);
+  });
+
+  it('2.12.1 企业管理里还没配企业微信、这台电脑 0 人：不说「已同步」，只说企业管理还没配；通讯录到了但没有对应的人才说对应的事', async () => {
+    const pending = { managed: true, configured: false, hasWebhook: false, cardBaseUrl: '', dirSource: null, companyAdmin: true, following: false, localLeft: false };
+    const { w } = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: { personId: null, orgReady: false, canConfigure: true, isAdmin: true, mode: 'cloud', wecomName: '刘延泽' }, wecomOrg: pending }, {
+      org: { source: 'none', people: 0, depts: 0, lastSync: null, mentionable: 0 },
+    });
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(w.find('[data-test="mm-setup-org-now"]').text()).toContain('0 人');
+    expect(w.find('[data-test="mm-wecom-managed-text"]').text()).toContain('企业管理里还没有配置企业微信');
+    for (const sel of ['mm-setup-prebind-synced', 'mm-setup-prebind', 'mm-setup-prebind-managed', 'mm-setup-org-sync']) expect(w.find(`[data-test="${sel}"]`).exists(), sel).toBe(false);
+    expect(w.text()).not.toContain('已同步');
+    // 企业管理配好了、通讯录到了这台电脑，但里面没有他对应的「刘延泽」
+    mmBoot.value = { ...mmBoot.value!, binding: { ...mmBoot.value!.binding!, orgReady: true }, wecomOrg: { ...pending, configured: true, dirSource: 'wecom' } } as any;
+    await flushPromises();
+    const note = w.find('[data-test="mm-setup-prebind-managed"]');
+    expect(note.text()).toContain('「刘延泽」');
+    expect(note.text()).toContain('「企业管理 → 企业微信」重新同步通讯录');
+  });
+
+  it('2.12.1 企业管理统一配置时，这台电脑按下发的配置同步通讯录失败：只读显示原因（改好后自动重试），不给按钮', async () => {
+    const managed = { managed: true, configured: true, hasWebhook: false, cardBaseUrl: '', dirSource: 'wecom', companyAdmin: true, following: false, localLeft: false };
+    const { w } = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: { personId: null, orgReady: false, canConfigure: true, isAdmin: true, mode: 'cloud', wecomName: '刘延泽' }, wecomOrg: managed }, {
+      org: { source: 'none', people: 0, depts: 0, lastSync: { at: 1, by: 'x', source: 'wecom', added: [], changed: [], left: [], error: '企业微信接口报错：not allow to access from your ip' }, mentionable: 0 },
+    });
+    await flushPromises();
+    await w.find('[data-test="mm-setup-step-org"]').trigger('click');
+    expect(w.find('[data-test="mm-setup-org-sync-error"]').text()).toContain('not allow to access from your ip');
+    expect(w.find('[data-test="mm-setup-org-sync"]').exists()).toBe(false);
+  });
+
+  it('2.12.1 企业微信由企业管理统一配置时，组织 / 推送两步打不打勾看企业管理下发的：本机以前自己配的通讯录和自建应用不算；企业管理配好、通讯录到了才算', async () => {
+    const pending = { managed: true, configured: false, hasWebhook: false, cardBaseUrl: '', dirSource: null, companyAdmin: true, following: false, localLeft: true };
+    const bind = { personId: 'LiSi', orgReady: true, canConfigure: false, isAdmin: true, mode: 'cloud', wecomName: '李四' };
+    // 本机有 7 人的企微通讯录、通知走自建应用（都是以前在会议里自己配的）
+    const { w } = setup({ account: { name: '小刘', companyRole: 'owner', roleNames: [] }, binding: bind, wecomOrg: pending }, {
+      org: { source: 'wecom', people: 7, depts: 6, lastSync: null, mentionable: 0 },
+      push: { channel: 'app', hasWebhook: false, webhookMasked: '', appConfigured: true },
+    });
+    await flushPromises();
+    const orgStep = () => w.find('[data-test="mm-setup-step-org"]');
+    const pushStep = () => w.find('[data-test="mm-setup-step-push"]');
+    expect(orgStep().text()).toContain('等企业管理配置');
+    expect(pushStep().text()).toContain('等企业管理配置');
+    expect(orgStep().classes()).not.toContain('ok');
+    expect(pushStep().classes()).not.toContain('ok');
+    // 企业管理里配好了、下发到这台电脑：打勾
+    mmBoot.value = { ...mmBoot.value!, wecomOrg: { ...pending, configured: true, dirSource: 'wecom', localLeft: false } } as any;
+    await flushPromises();
+    expect(orgStep().classes()).toContain('ok');
+    expect(pushStep().classes()).toContain('ok');
   });
 });

@@ -174,9 +174,10 @@
         </template>
         <span v-else-if="boot.binding?.orgReady">{{ $t('你登录的是 {name}：先对应你在企业微信组织架构里是哪一位，对应好之后才能操作。', { name: boot.account?.name || '-' }) }}</span>
         <!-- 2.12.0：企业微信由企业管理统一配置：通讯录在企业管理里配，配好后这台电脑自动取 -->
+        <span v-else-if="boot.wecomOrg?.unavailable" data-test="mm-bind-managed">{{ boot.wecomOrg.unavailable === 'old-app' ? $t('这台电脑上还没有企业微信组织架构。企业微信在「企业管理 → 企业微信」统一配置，这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版后重新打开会议。') : $t('这台电脑上还没有企业微信组织架构。企业微信在「企业管理 → 企业微信」统一配置，这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到，也可以把泰途 App 更新到最新版。') }}</span>
         <span v-else-if="boot.wecomOrg" data-test="mm-bind-managed">{{ boot.wecomOrg.following ? $t('正在取企业管理里的企业微信配置、同步通讯录…') : companyAdmin ? $t('这台电脑上还没有企业微信组织架构：到「企业管理 → 企业微信」配置自建应用（或导入通讯录表格），配好后全企业的电脑自动用上。') : $t('这台电脑上还没有企业微信组织架构：请企业管理员到「企业管理 → 企业微信」配置，配好后这台电脑自动用上。') }}</span>
         <span v-else>{{ $t('这台电脑上还没有企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再对应你的身份。') }}</span>
-        <button v-if="!boot.binding?.orgReady && boot.wecomOrg && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-wecom" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
+        <button v-if="!boot.binding?.orgReady && boot.wecomOrg && !boot.wecomOrg.unavailable && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-wecom" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
         <button v-else-if="(!boot.binding?.orgReady || (boot.binding?.mode === 'cloud' && boot.binding?.wecomName)) && boot.binding?.canConfigure && !(boot.wecomOrg && !boot.binding?.orgReady)" type="button" class="ss-btn sm primary" data-test="mm-bind-setup" @click="setupOpen = true">{{ $t('去配置') }}</button>
         <button v-if="boot.binding?.orgReady && boot.binding?.mode === 'cloud' && !boot.binding?.wecomName && companyAdmin" type="button" class="ss-btn sm primary" data-test="mm-bind-open-grants" @click="openWorkbenchGrants">{{ $t('去工作台权限') }}</button>
       </p>

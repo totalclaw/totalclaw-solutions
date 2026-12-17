@@ -23,8 +23,9 @@ vi.mock('../sealedSecret', () => ({ canSealSecret: () => true, sealSecret: (s: s
 
 import { MeetingMgmtStore } from './store';
 import { MeetingMgmtService, type MmExternals } from './service';
-import type { MmOrgAccessHost, MmOrgAccessMember, MmOrgAccessMembers, MmOrgAccessMine, MmOrgAccessSide } from './dataScope';
+import type { MmOrgAccessHost, MmOrgAccessMember, MmOrgAccessMembers, MmOrgAccessMine, MmOrgAccessSide, MmOrgWecomDirectory } from './dataScope';
 import type { MmOrgPage } from './orgPages';
+import type { MmDept } from '../../../shared/meetingMgmt/types';
 
 const NOW = new Date(2026, 11, 16, 10, 0, 0).getTime();
 const ISSUED = new Date(NOW - 60_000).toISOString();
@@ -48,9 +49,15 @@ const member = (id: string, pc: MmOrgAccessSide, mobile: MmOrgAccessSide = pc): 
 const table = (members: MmOrgAccessMember[], o: Partial<MmOrgAccessMembers> = {}): MmOrgAccessMembers => ({ configured: true, expired: false, issuedAt: ISSUED, members, ...o });
 const mine = (pc: MmOrgAccessSide, o: Partial<MmOrgAccessMine> = {}): MmOrgAccessMine => ({ userId: 'u-linxiao', configured: true, expired: false, issuedAt: ISSUED, pc, mobile: pc, ...o });
 
-function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgAccessMembers | null; upload?: MmOrgAccessHost['uploadWecomDirectory'] } | null) {
-  const state = { mine: init?.mine ?? null, table: init?.table ?? null };
-  const host: MmOrgAccessHost = { mine: () => state.mine, members: () => state.table, refresh: async () => {}, ...(init?.upload ? { uploadWecomDirectory: init.upload } : {}) };
+function make(dir: string, init: { mine?: MmOrgAccessMine | null; table?: MmOrgAccessMembers | null; upload?: MmOrgAccessHost['uploadWecomDirectory']; company?: boolean } | null) {
+  const state: { mine: MmOrgAccessMine | null; table: MmOrgAccessMembers | null; dir: MmOrgWecomDirectory | null } = { mine: init?.mine ?? null, table: init?.table ?? null, dir: null };
+  // 2.12.1：company = 宿主有企业微信统一配置（App 2.0.38 起），通讯录由企业管理导入后下发（state.dir），会议里不能自己导入
+  const company: Partial<MmOrgAccessHost> = init?.company ? {
+    wecomApp: () => ({ supported: true, configured: false, corpId: '', agentId: '', hasWebhook: false, webhookMasked: '', cardBaseUrl: '', ver: '', dir: state.dir?.meta ?? null }),
+    wecomConfig: async () => ({ ok: true as const, ver: '', corpId: '', agentId: '', secret: '', webhook: '', cardBaseUrl: '' }),
+    pullWecomDirectory: async () => (state.dir ? { ok: true as const, ...state.dir } : { ok: true as const, meta: null, depts: [], people: [] }),
+  } : {};
+  const host: MmOrgAccessHost = { mine: () => state.mine, members: () => state.table, refresh: async () => {}, ...(init?.upload ? { uploadWecomDirectory: init.upload } : {}), ...company };
   const store = new MeetingMgmtStore(() => join(tmp, dir));
   const ext: Partial<MmExternals> = {
     startScheduler: vi.fn(() => () => {}),
@@ -333,13 +340,34 @@ describe('2.11.0：对应在云端（企业管理员在「工作台权限」授�
     return { calls, fn };
   };
   const flush = () => new Promise((r) => setTimeout(r, 0));
+  /**
+   * 2.12.1：在组织里通讯录只在企业管理里导入 / 同步（会议里不能导入）。企业管理导入了这份名单（ver 每次导入都换），
+   * 下发到这台电脑：会议每次有动作时自动取下来换上（取到之后再等几拍，让后台的上传跑完）
+   */
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); };
+  const companyImport = async (t: ReturnType<typeof make>, ver: string, rows: string[]): Promise<void> => {
+    const depts: { id: string; name: string; parentId?: string; leaderIds: string[] }[] = [{ id: 'd_st', name: '速腾', leaderIds: [] }];
+    const people = rows.map((r) => {
+      const [name, id, path, title, , leader] = r.split(',');
+      const dept = path.split('/').pop()!;
+      let d = depts.find((x) => x.name === dept);
+      if (!d) { d = { id: `d_${depts.length}`, name: dept, parentId: 'd_st', leaderIds: [] }; depts.push(d); }
+      if (leader === '是') d.leaderIds.push(id);
+      return { id, name, dept, deptId: d.id, ...(title ? { title } : {}) };
+    });
+    t.state.dir = { meta: { ver, source: 'import', at: ISSUED, count: people.length }, depts, people };
+    await t.pc('boot');
+    await settle();
+  };
 
   it('没对应的人：没有企业微信组织架构时先配置；同步后传到组织、不弹选人（needIdentity=false）、什么都不能做、只提示找企业管理员；会议里不能自己对应', async () => {
     const up = uploader();
-    const t = make('cloud-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: null }), table: table([]), upload: up.fn });
+    const t = make('cloud-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: null }), table: table([]), upload: up.fn, company: true });
     expect(await t.pc('boot')).toMatchObject({ setupPending: true, binding: { personId: null, orgReady: false, canConfigure: true, mode: 'cloud', wecomName: '' } });
     await expect(t.pc('home.get')).rejects.toThrow('企业微信组织架构还没配置');
-    expect(await t.pc('org.import', { path: csv('c1.csv', [ZS, LS]) })).toMatchObject({ needIdentity: false });
+    // 2.12.1：会议里不能自己导入（企业管理统一导入）
+    await expect(t.pc('org.import', { path: csv('c1.csv', [ZS, LS]) })).rejects.toThrow('企业微信由企业管理统一配置');
+    await companyImport(t, 'c1', [ZS, LS]);
     await flush();
     expect(up.calls).toEqual([{ source: 'import', people: [{ userId: 'ZhangSan', name: '张三', dept: '研发部' }, { userId: 'LiSi', name: '李四', dept: '研发部' }] }]);
     expect(await t.pc('boot')).toMatchObject({ setupPending: false, binding: { personId: null, orgReady: true, canConfigure: false, mode: 'cloud', wecomName: '' } });
@@ -353,81 +381,94 @@ describe('2.11.0：对应在云端（企业管理员在「工作台权限」授�
     expect((await t.pc('home.get')).followups).toBeDefined();
     // 还是不能在会议里改对应
     await expect(t.pc('identity.bind', { personId: 'ZhangSan' })).rejects.toThrow('会议里不能选');
-    // 同一份通讯录再导入：名单没变，不重传
+    // 企业管理里同一份通讯录再导入一次：名单没变，不重传
     await t.pc('identity.bind', { personId: 'LiSi' }).catch(() => null);
     up.calls.length = 0;
     t.state.mine = mine(whole(OWNER), { name: '用户0409', companyRole: 'admin', wecom: { userId: 'LiSi', name: '李四' } });
-    await t.pc('org.import', { path: csv('c1.csv', [ZS, LS]) });
+    await companyImport(t, 'c1b', [ZS, LS]);
     await flush();
     expect(up.calls).toEqual([]);
   });
 
   it('2.11.1 所有者 / 企业管理员自己没对应：提示到「工作台权限」给自己授权（不叫他找企业管理员）；成员照旧找企业管理员', async () => {
     for (const [i, role] of (['owner', 'admin'] as const).entries()) {
-      const t = make(`cloud-self-${role}`, { mine: mine(whole(OWNER), { name: '小刘', companyRole: role, wecom: null }), table: table([]), upload: uploader().fn });
-      await t.pc('org.import', { path: csv(`s${i}.csv`, [ZS, LS]) });
+      const t = make(`cloud-self-${role}`, { mine: mine(whole(OWNER), { name: '小刘', companyRole: role, wecom: null }), table: table([]), upload: uploader().fn, company: true });
+      await companyImport(t, `s${i}`, [ZS, LS]);
       expect(await t.pc('boot')).toMatchObject({ account: { companyRole: role }, binding: { personId: null, orgReady: true, mode: 'cloud', wecomName: '' } });
       const err = await t.pc('home.get').then(() => '', (e: Error) => e.message);
       expect(err).toContain('你是企业管理员，还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」）');
       expect(err).not.toContain('请联系企业管理员');
       await expect(t.pc('identity.bind', { personId: 'LiSi' })).rejects.toThrow('会议里不能选');
     }
-    const m = make('cloud-self-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: null }), table: table([]), upload: uploader().fn });
-    await m.pc('org.import', { path: csv('s9.csv', [ZS, LS]) });
+    const m = make('cloud-self-member', { mine: mine(whole(USER), { name: '用户0409', companyRole: 'member', wecom: null }), table: table([]), upload: uploader().fn, company: true });
+    await companyImport(m, 's9', [ZS, LS]);
     const err = await m.pc('home.get').then(() => '', (e: Error) => e.message);
     expect(err).toContain('请联系企业管理员');
     expect(err).not.toContain('给自己授权');
   });
 
   it('云端对应的人不在这台电脑的通讯录里：提示先同步（带名字）；离职了也一样', async () => {
-    const t = make('cloud-missing', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: { userId: 'WangWu', name: '王五' } }), table: table([]), upload: uploader().fn });
-    await t.pc('org.import', { path: csv('c2.csv', [ZS, LS]) });
+    const t = make('cloud-missing', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: { userId: 'WangWu', name: '王五' } }), table: table([]), upload: uploader().fn, company: true });
+    await companyImport(t, 'c2', [ZS, LS]);
     expect(await t.pc('boot')).toMatchObject({ binding: { personId: null, orgReady: true, canConfigure: true, mode: 'cloud', wecomName: '王五' } });
     await expect(t.pc('home.get')).rejects.toThrow('你对应的是企业微信里的「王五」，这台电脑上的企业微信组织架构里没有这个人');
-    // 管理员（能进设置）没对应时也能再同步 / 导入
-    await t.pc('org.import', { path: csv('c3.csv', [ZS, LS, '王五,WangWu,速腾/市场部,,,否']) });
+    // 企业管理里重新导入了带他的名单：这台电脑自动跟上，对上了；名单里又没有他（离职）：又对不上
+    await companyImport(t, 'c3', [ZS, LS, '王五,WangWu,速腾/市场部,,,否']);
     expect((await t.pc('boot')).binding).toMatchObject({ personId: 'WangWu' });
-    await t.pc('org.import', { path: csv('c4.csv', [ZS, LS]) });
+    await companyImport(t, 'c4', [ZS, LS]);
     expect((await t.pc('boot')).binding).toMatchObject({ personId: null, wecomName: '王五' });
   });
 
   it('上传：服务端明确不收（没权限换名单）记下来不再问；断网 / 组织服务还不支持下次再传；升级前就同步过的，知道在组织里后补传一次', async () => {
+    // 2.12.1：云端组织里会议不能自己同步 / 导入；还会上传的只有升级前在会议里同步 / 导入过、留在这台电脑上的名单
+    //（App 还收不到企业管理的配置时照用）。每次打开（换账号 / 重启）核对完组织权限后补传一次，名单没变不重传
     let reply: any = { ok: false, code: 'FORBIDDEN', message: '只有企业管理员…' };
     const up = uploader(() => reply);
-    const t = make('cloud-upload', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: null }), table: table([]), upload: up.fn });
-    await t.pc('org.import', { path: csv('u1.csv', [ZS, LS]) });
-    await flush();
-    expect(up.calls).toHaveLength(1);
+    const reopen = async (rows: string[] | null): Promise<ReturnType<typeof make>> => {
+      const t = make('cloud-upload', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: null }), table: table([]), upload: up.fn });
+      if (rows) {
+        t.store.update((st) => {
+          const depts: MmDept[] = [{ id: 'd_st', name: '速腾', leaderIds: [] }];
+          st.org.people = rows.map((r) => {
+            const [name, id, path, title] = r.split(',');
+            const dept = path.split('/').pop()!;
+            let d = depts.find((x) => x.name === dept);
+            if (!d) { d = { id: `d_${depts.length}`, name: dept, parentId: 'd_st', leaderIds: [] }; depts.push(d); }
+            return { id, name, deptId: d.id, wecomUserId: id, ...(title ? { title } : {}) };
+          });
+          st.org.depts = depts;
+          st.org.source = 'import';
+        });
+      }
+      await t.pc('boot');
+      await flush();
+      return t;
+    };
+    let t = await reopen([ZS, LS]);
+    expect(up.calls).toEqual([{ source: 'import', people: [{ userId: 'ZhangSan', name: '张三', dept: '研发部' }, { userId: 'LiSi', name: '李四', dept: '研发部' }] }]);
     expect(t.store.read().wecomDirSent?.hash).toBeTruthy();
-    await t.pc('org.import', { path: csv('u1.csv', [ZS, LS]) });
-    await flush();
+    t = await reopen(null);
     expect(up.calls).toHaveLength(1);
     // 断网：不记，下次再传
     reply = { ok: false, code: 'OFFLINE', message: '连不上服务器' };
-    await t.pc('org.import', { path: csv('u2.csv', [ZS]) });
-    await flush();
+    t = await reopen([ZS]);
     expect(up.calls).toHaveLength(2);
     const sent = t.store.read().wecomDirSent?.hash;
     // 组织服务还不支持（官网没更新）/ 不认识这条命令：同样不记，官网更新后再传
     for (const code of ['UNSUPPORTED', 'UNKNOWN_COMMAND']) {
       reply = { ok: false, code, message: '…' };
-      await t.pc('org.import', { path: csv('u2.csv', [ZS]) });
-      await flush();
+      t = await reopen(null);
       expect(t.store.read().wecomDirSent?.hash).toBe(sent);
     }
     expect(up.calls).toHaveLength(4);
     reply = { ok: true, count: 1, changed: true };
-    await t.pc('org.import', { path: csv('u2.csv', [ZS]) });
-    await flush();
+    t = await reopen(null);
     expect(up.calls).toHaveLength(5);
     expect(t.store.read().wecomDirSent?.hash).not.toBe(sent);
-    // 升级前就同步过（没传过）：新开一个服务（换账号 / 重启），第一次核对完组织权限就补传
-    const up2 = uploader();
-    const t2 = make('cloud-upload', { mine: mine(whole(OWNER), { name: '小刘', companyRole: 'owner', wecom: null }), table: table([]), upload: up2.fn });
-    t2.store.update((s) => { delete s.wecomDirSent; });
-    await t2.pc('boot');
-    await flush();
-    expect(up2.calls).toHaveLength(1);
+    // 升级前就同步过（没传过）：再打开一次就补传
+    t.store.update((st) => { delete st.wecomDirSent; });
+    await reopen(null);
+    expect(up.calls).toHaveLength(6);
   });
 
   it('老 App（宿主没有 wecom 字段 / 没有上传能力）：照旧本机弹窗对应，不传名单', async () => {

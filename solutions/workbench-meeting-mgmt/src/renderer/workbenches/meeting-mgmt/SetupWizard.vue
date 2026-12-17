@@ -104,16 +104,21 @@
               <h3>{{ $t('组织架构') }}</h3>
               <p class="ss-muted">{{ $t('任务按部门派给部门负责人，发言人只在本场参会人里认，都要先有组织架构。') }}</p>
               <p class="ss-note info" data-test="mm-setup-org-now"><i class="ri-team-line"></i>{{ $t('现在：{src} · {n} 人 · {d} 个部门', { src: orgSourceText, n: st.org.people, d: st.org.depts }) }}</p>
-              <!-- 2.12.0：企业微信由企业管理统一配置：通讯录自动跟上，这里不导入、不填自建应用 -->
+              <!-- 2.12.0：企业微信由企业管理统一配置：通讯录自动跟上，这里不导入、不填自建应用。
+                   2.12.1：也不在会议里「立即同步」（用户 2026-12-17「里面的东西应该在企业管理统一配置」）：每次打开会议都会自动跟上企业管理，
+                   这里只显示状态；同步失败时说原因，改好后自动重试 -->
               <template v-if="wecomOrg">
                 <WecomManagedNote :org="wecomOrg" />
-                <div class="mm-sw2__row">
-                  <button type="button" class="ss-btn sm" :disabled="busy || wecomOrg.following" data-test="mm-setup-org-sync" @click="syncManaged"><i :class="acting === 'sync' ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('立即同步') }}</button>
-                </div>
+                <p v-if="managedSyncError" class="ss-note danger" data-test="mm-setup-org-sync-error"><i class="ri-error-warning-line"></i>{{ $t('这台电脑按企业管理的配置同步通讯录没成功：{e}。企业管理或企业微信后台改好后，这台电脑会自动重试。', { e: managedSyncError }) }}</p>
               </template>
-              <template v-if="preBind && cloudBind">
+              <!-- 2.12.1：企业微信由企业管理统一配置时，这台电脑上还没有通讯录 = 上面的说明已经讲了（企业管理还没配 / 正在取）；
+                   有通讯录了才说对应的事，不再说「已同步」却显示 0 人 -->
+              <template v-if="preBind && cloudBind && wecomOrg">
+                <p v-if="mmBoot?.binding?.orgReady" class="ss-note warn" data-test="mm-setup-prebind-managed">{{ mmBoot?.binding?.wecomName ? $t('企业管理的企业微信通讯录已经到了这台电脑，但里面没有你对应的「{p0}」：请企业管理员在「企业管理 → 企业微信」重新同步通讯录，或在「企业管理 → 工作台权限」重新选你在企业微信里是谁。', { p0: mmBoot.binding.wecomName }) : wecomOrg.companyAdmin ? $t('企业管理的企业微信通讯录已经到了这台电脑。你还没有对应企业微信里的人：到「企业管理 → 工作台权限」给自己授权会议（已经有授权的点「编辑」），授权时选出你在企业微信里是谁。') : $t('企业管理的企业微信通讯录已经到了这台电脑。请企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
+              </template>
+              <template v-else-if="preBind && cloudBind">
                 <!-- 2.11.0：对应由企业管理员在「工作台权限」授权时选，会议里不选人 -->
-                <p v-if="!mmBoot?.binding?.orgReady && !wecomOrg" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格）。同步后企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
+                <p v-if="!mmBoot?.binding?.orgReady" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格）。同步后企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
                 <p v-else class="ss-note ok" data-test="mm-setup-prebind-synced"><i class="ri-checkbox-circle-line"></i>{{ mmBoot?.binding?.wecomName ? $t('企业微信组织架构已同步，但里面没有你对应的「{p0}」：再同步一次企业微信通讯录，或请企业管理员确认对应。', { p0: mmBoot.binding.wecomName }) : $t('企业微信组织架构已同步。请企业管理员在「企业管理 → 工作台权限」给你授权会议时选出你在企业微信里是谁，然后就能用了。') }}</p>
               </template>
               <p v-else-if="preBind" class="ss-note warn" data-test="mm-setup-prebind"><i class="ri-user-shared-line"></i>{{ $t('在组织里会议只用企业微信组织架构：先同步企业微信通讯录（或导入企业微信导出的通讯录表格），再选出你自己完成对应。其他步骤对应好之后再配。') }}</p>
@@ -205,16 +210,18 @@
                 </div>
                 <p v-if="hookResult" class="ss-note" :class="hookResult.ok ? 'ok' : 'danger'" data-test="mm-setup-hook-result">{{ hookResult.ok ? $t('已发到群里，请到企微群里看一眼') : errorText(hookResult.error, $t('发送失败')) }}</p>
               </article>
-              <article class="mm-sw2__box">
+              <!-- 2.12.1：企业管理统一配置时，只有企业管理里配的是群机器人（没有自建应用）才需要按手机号提醒；自建应用直接发给个人 -->
+              <article v-if="!wecomOrg || (wecomOrg.hasWebhook && !wecomOrg.configured)" class="mm-sw2__box">
                 <strong>{{ $t('让群消息真正提醒到人') }}</strong>
-                <small>{{ $t('群机器人按手机号或企微账号提醒本人（对方企微里会有提醒）。导入的通讯录里带了就不用管；演示时可以把你自己的手机号填上，群里就会提醒到你。') }}</small>
+                <small v-if="wecomOrg">{{ $t('群机器人按手机号提醒本人（对方企微里会有提醒）。企业管理的通讯录不带手机号，可以在这里填你自己的。') }}</small>
+                <small v-else>{{ $t('群机器人按手机号或企微账号提醒本人（对方企微里会有提醒）。导入的通讯录里带了就不用管；演示时可以把你自己的手机号填上，群里就会提醒到你。') }}</small>
                 <p class="ss-muted" data-test="mm-setup-mentionable">{{ $t('现在能提醒到本人的：{a} / {b} 人', { a: st.org.mentionable, b: st.org.people }) }}</p>
                 <div class="mm-sw2__row">
                   <span class="mm-sw2__who">{{ st.me.name }}</span>
                   <input v-model="myMobile" type="tel" :placeholder="$t('你的手机号')" data-test="mm-setup-mobile" />
                   <button type="button" class="ss-btn sm" :disabled="busy || myMobile.trim() === (st.me.mobile || '')" data-test="mm-setup-mobile-save" @click="saveMobile">{{ $t('保存') }}</button>
                 </div>
-                <p class="ss-muted">{{ $t('其他人的手机号、企微账号在「系统设置 → 通讯录」里逐个填。') }}</p>
+                <p class="ss-muted">{{ wecomOrg ? $t('其他人的手机号在「系统设置 → 通讯录」里逐个填。') : $t('其他人的手机号、企微账号在「系统设置 → 通讯录」里逐个填。') }}</p>
               </article>
             </div>
 
@@ -487,8 +494,17 @@ function stepDone(k: StepKey): boolean {
   switch (k) {
     // 转写：推荐的本机模型下好了，或者已经改用在线接口（填了 Key）；认人的声纹模型和运行组件两种方式都要
     case 'models': return (s.models.asrReady || (s.asr?.mode === 'cloud' && !!s.asr.cloud?.hasKey)) && s.models.speaker && s.models.python && s.models.ffmpeg;
-    case 'org': return s.org.people > 0 && (s.org.source !== 'demo' || orgConfirmed.value);
-    case 'push': return !!s.push.channel;
+    // 2.12.1：企业微信由企业管理统一配置时，看企业管理下发的（企业管理配好了、通讯录已经到了这台电脑），不看本机以前自己配的
+    case 'org': {
+      const w = wecomOrg.value;
+      if (w) return !w.unavailable && (w.configured || !!w.dirSource) && s.org.people > 0 && (s.org.source === 'wecom' || s.org.source === 'import');
+      return s.org.people > 0 && (s.org.source !== 'demo' || orgConfirmed.value);
+    }
+    case 'push': {
+      const w = wecomOrg.value;
+      if (w) return !w.unavailable && (w.configured || w.hasWebhook) && !!s.push.channel;
+      return !!s.push.channel;
+    }
     case 'mobile': return s.mobile.running;
     case 'voice': return s.me.voiceprint;
     case 'ai': return !!llm.value?.ok;
@@ -508,14 +524,27 @@ function stepNote(k: StepKey): string {
       const m = s.asr?.mode === 'cloud' ? i18nT('在线接口') : s.recommend.engine === 'firered' ? 'FireRedASR2' : 'SenseVoice';
       return stepDone(k) ? i18nT('{m} 和声纹模型已就绪', { m }) : i18nT('推荐 {m}', { m });
     }
-    case 'org': return i18nT('{src} · {n} 人', { src: orgSourceText.value, n: s.org.people });
-    case 'push': return s.push.channel === 'app' ? i18nT('企微自建应用') : s.push.channel === 'webhook' ? i18nT('企微群机器人') : i18nT('只进消息中心');
+    case 'org':
+      if (wecomOrg.value && !stepDone(k)) return managedPendingNote.value;
+      return i18nT('{src} · {n} 人', { src: orgSourceText.value, n: s.org.people });
+    case 'push':
+      if (wecomOrg.value && !stepDone(k)) return managedPendingNote.value;
+      return s.push.channel === 'app' ? i18nT('企微自建应用') : s.push.channel === 'webhook' ? i18nT('企微群机器人') : i18nT('只进消息中心');
     case 'mobile': return s.mobile.running ? i18nT('运行中') : i18nT('未开启');
     case 'voice': return s.me.voiceprint ? i18nT('已采集') : i18nT('未采集');
     case 'ai': return llm.value ? (llm.value.ok ? i18nT('可用') : i18nT('没连上')) : i18nT('未测试');
   }
 }
 
+/** 2.12.1：企业管理统一配置时，这台电脑按下发的配置同步通讯录失败的原因（只读；改好后自动重试） */
+const managedSyncError = computed(() => {
+  const w = wecomOrg.value;
+  const last = st.value?.org.lastSync;
+  if (!w || w.unavailable || w.following || !last?.error || last.source !== 'wecom') return '';
+  return errorText(last.error, i18nT('同步出错'));
+});
+/** 2.12.1：企业微信由企业管理统一配置、这一步还没好时，左侧步骤下面的小字 */
+const managedPendingNote = computed(() => (wecomOrg.value?.unavailable === 'old-app' ? i18nT('要更新 App') : wecomOrg.value?.unavailable ? i18nT('还没收到企业管理的配置') : i18nT('等企业管理配置')));
 const orgSourceText = computed(() => {
   const src = st.value?.org.source;
   return src === 'wecom' ? i18nT('企微通讯录') : src === 'import' ? i18nT('导入的通讯录') : src === 'demo' ? i18nT('演示组织') : i18nT('还没有组织');
@@ -629,15 +658,6 @@ function importOrg(): Promise<void> {
     await refreshBoot().catch(() => null);
     if (r.needIdentity) await askIdentity();
     else await load();
-  });
-}
-/** 2.12.0：企业管理统一配置时马上同步一次（有自建应用从企业微信取，没有取企业管理里的名单） */
-function syncManaged(): Promise<void> {
-  return run('sync', async () => {
-    const r = await mm<MmOrgSyncResult & { needIdentity?: boolean }>('org.sync');
-    if (r?.error) throw new Error(r.error);
-    await refreshBoot().catch(() => null);
-    await load();
   });
 }
 function saveApp(): Promise<void> {

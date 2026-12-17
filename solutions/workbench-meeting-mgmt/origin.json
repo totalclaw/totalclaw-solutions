@@ -106,6 +106,14 @@
       "from": "main/services/meetingMgmt/mobile/voiceScript.ts"
     },
     {
+      "path": "src/main/services/meetingMgmt/mobileServeTunnel.test.ts",
+      "from": "main/services/meetingMgmt/mobileServeTunnel.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/mobileServeTunnel.ts",
+      "from": "main/services/meetingMgmt/mobileServeTunnel.ts"
+    },
+    {
       "path": "src/main/services/meetingMgmt/notifier.test.ts",
       "from": "main/services/meetingMgmt/notifier.test.ts"
     },
@@ -374,10 +382,6 @@
       "from": "main/services/meetingMgmt/service.orgPages.test.ts"
     },
     {
-      "path": "src/main/services/meetingMgmt/service.wecomManaged.test.ts",
-      "from": "main/services/meetingMgmt/service.wecomManaged.test.ts"
-    },
-    {
       "path": "src/main/services/meetingMgmt/service.reminders.test.ts",
       "from": "main/services/meetingMgmt/service.reminders.test.ts"
     },
@@ -396,6 +400,10 @@
     {
       "path": "src/main/services/meetingMgmt/service.v21.test.ts",
       "from": "main/services/meetingMgmt/service.v21.test.ts"
+    },
+    {
+      "path": "src/main/services/meetingMgmt/service.wecomManaged.test.ts",
+      "from": "main/services/meetingMgmt/service.wecomManaged.test.ts"
     },
     {
       "path": "src/main/services/meetingMgmt/service.workflow.test.ts",
@@ -486,16 +494,12 @@
       "from": "renderer/views/MeetingMgmtWorkbenchView.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/AsrModelPicker.vue",
-      "from": "renderer/workbenches/meeting-mgmt/AsrModelPicker.vue"
-    },
-    {
       "path": "src/renderer/workbenches/meeting-mgmt/AccountBindDialog.vue",
       "from": "renderer/workbenches/meeting-mgmt/AccountBindDialog.vue"
     },
     {
-      "path": "src/renderer/workbenches/meeting-mgmt/WecomManagedNote.vue",
-      "from": "renderer/workbenches/meeting-mgmt/WecomManagedNote.vue"
+      "path": "src/renderer/workbenches/meeting-mgmt/AsrModelPicker.vue",
+      "from": "renderer/workbenches/meeting-mgmt/AsrModelPicker.vue"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/AssistCard.vue",
@@ -826,6 +830,10 @@
       "from": "renderer/workbenches/meeting-mgmt/VoiceRecorder.vue"
     },
     {
+      "path": "src/renderer/workbenches/meeting-mgmt/WecomManagedNote.vue",
+      "from": "renderer/workbenches/meeting-mgmt/WecomManagedNote.vue"
+    },
+    {
       "path": "src/renderer/workbenches/meeting-mgmt/WorkbenchShell.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/WorkbenchShell.test.ts"
     },
@@ -840,6 +848,10 @@
     {
       "path": "src/renderer/workbenches/meeting-mgmt/assistant25.ui.test.ts",
       "from": "renderer/workbenches/meeting-mgmt/assistant25.ui.test.ts"
+    },
+    {
+      "path": "src/renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts",
+      "from": "renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts"
     },
     {
       "path": "src/renderer/workbenches/meeting-mgmt/dialogBackdrop.test.ts",
@@ -952,10 +964,6 @@
     {
       "path": "src/shared/meetingMgmt/types.ts",
       "from": "shared/meetingMgmt/types.ts"
-    },
-    {
-      "path": "src/renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts",
-      "from": "renderer/workbenches/meeting-mgmt/bindSelfGrant.ui.test.ts"
     }
   ],
   "sdkFiles": []

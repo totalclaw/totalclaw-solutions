@@ -97,10 +97,22 @@ export function openExternalUrl(url: string): void {
 
 // ── 全局状态（boot 的结果）──────────────────────────────
 
-/** 手机页服务状态：lanOnly = 发出去的链接只有公司内网能打开；publicBase = 设置里填的外网地址 */
-export interface MmMobileStatus { running: boolean; url?: string; lanOnly?: boolean; publicBase?: string }
+/**
+ * 手机页服务状态：lanOnly = 发出去的链接只有公司内网能打开；publicBase = 消息里用的外网地址（设置里填的或自动拿到的）；
+ * auto = 自动外网地址（2.12.2，这台电脑自己连泰途转发服务器拿到的；manual = 用的是另外填的地址，自动的没在用）
+ */
+export interface MmMobileStatus {
+  running: boolean; url?: string; lanOnly?: boolean; publicBase?: string;
+  auto?: { state: 'off' | 'connecting' | 'online' | 'retrying' | 'signed-out' | 'refused'; url?: string; manual: boolean };
+}
 
-export interface MmWecomOrg { managed: true; configured: boolean; hasWebhook: boolean; cardBaseUrl: string; dirSource: 'wecom' | 'import' | null; companyAdmin: boolean; following: boolean }
+export interface MmWecomOrg {
+  managed: true; configured: boolean; hasWebhook: boolean; cardBaseUrl: string; dirSource: 'wecom' | 'import' | null; companyAdmin: boolean; following: boolean;
+  /** 2.12.1：在组织里企业微信只在企业管理里配，但这台电脑还收不到（'old-app' App 太旧；'unsupported' 快照里还没有） */
+  unavailable?: 'old-app' | 'unsupported';
+  /** 2.12.1：这台电脑上还留着以前在会议里自己配的企业微信，企业管理配好之前照用 */
+  localLeft?: boolean;
+}
 
 /** 2.12.0：打开 App 的「企业管理 → 企业微信」（App 用 hash 路由） */
 export function openEnterpriseWecom(): void {

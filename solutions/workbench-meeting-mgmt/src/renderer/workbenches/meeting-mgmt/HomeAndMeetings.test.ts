@@ -148,6 +148,44 @@ describe('手机端卡片（右上角「手机端」弹出）', () => {
     await flushPromises();
     expect(document.body.querySelector('.mm-mob-modal')).toBeNull();
   });
+
+  it('2.12.2 自动外网地址：连上了 → 标明「自动获得」、二维码用外网链接、说明改成外网的；还在连 → 内网提示里说正在连，不再叫管理员去填地址；没有这项能力 → 照旧', async () => {
+    const AUTO = 'https://mm.taituai.com/k3m9x2q7w1z8p4r6';
+    bootAs('u1', '林晓', true);
+    mmBoot.value!.mobile = { running: true, url: 'http://192.168.1.10:8280' };
+    setup({
+      'mobile.status': () => ({ running: true, url: 'http://192.168.1.10:8280', lanOnly: false, publicBase: AUTO, auto: { state: 'online', url: AUTO, manual: false } }),
+      'mobile.link': () => ({ url: `${AUTO}/m?t=tok#/home` }),
+    });
+    const w = mountIt(MobileAccessCard, { compact: true });
+    await flushPromises();
+    await vi.waitFor(() => expect(w.find('[data-test="mm-mobile-qr"]').exists()).toBe(true));
+    expect(w.find('[data-test="mm-mobile-public"]').text()).toContain('（自动获得）');
+    expect(w.find('[data-test="mm-mobile-public"]').text()).toContain(AUTO);
+    expect(w.find('.mm-mob__note').text()).toContain('自动连上泰途转发服务器');
+    expect(w.find('[data-test="mm-mobile-lan"]').exists()).toBe(false);
+
+    for (const compact of [true, false]) {
+      setup({
+        'mobile.status': () => ({ running: true, url: 'http://192.168.1.10:8280', lanOnly: true, auto: { state: 'connecting', manual: false } }),
+        'mobile.link': () => ({ url: 'http://192.168.1.10:8280/m?t=tok#/home' }),
+      });
+      const w2 = mountIt(MobileAccessCard, { compact });
+      await flushPromises();
+      const lan = w2.find('[data-test="mm-mobile-lan"]').text();
+      expect(lan).toContain('正在自动连接外网地址');
+      expect(lan).not.toContain('卡片跳转地址前缀');
+      expect(w2.find('.mm-mob__note').text()).toContain('要在同一个网络');
+    }
+
+    setup({
+      'mobile.status': () => ({ running: true, url: 'http://192.168.1.10:8280', lanOnly: true }),
+      'mobile.link': () => ({ url: 'http://192.168.1.10:8280/m?t=tok#/home' }),
+    });
+    const w3 = mountIt(MobileAccessCard, { compact: true });
+    await flushPromises();
+    expect(w3.find('[data-test="mm-mobile-lan"]').text()).toContain('卡片跳转地址前缀');
+  });
 });
 
 describe('企微推送失败', () => {

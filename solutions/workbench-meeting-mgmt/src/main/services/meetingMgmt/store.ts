@@ -57,6 +57,11 @@ export interface MmStoredState {
    */
   accountLink?: { userId: string; personId: string; at: number };
   /**
+   * 2.12.2 手机页自动外网地址（mobileServeTunnel.ts）：这台电脑的编号（随机生成后不变，地址按「账号 + 编号」固定），
+   * 和最近一次拿到的地址（account = 登录账号的摘要；应用重启后、连上之前先用它，换了账号不用）。
+   */
+  serve?: { deviceId: string; url?: string; account?: string };
+  /**
    * 2.11.0：最近一次把企业微信组织架构传到组织（App 2.0.37 起企业管理员在「工作台权限」授权时从里面选人）。
    * hash = 传的名单的指纹；名单没变就不再传（服务端也会判同，这里省掉每次启动的请求）。
    */
@@ -162,6 +167,12 @@ export function normalizeState(raw: unknown): MmStoredState {
     ...(typeof obj(r.accountLink).userId === 'string' && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === 'string' && obj(r.accountLink).personId
       ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {}),
     ...(typeof r.cloudDirVer === 'string' && r.cloudDirVer ? { cloudDirVer: r.cloudDirVer.slice(0, 100) } : {}),
+    ...(typeof obj(r.serve).deviceId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(String(obj(r.serve).deviceId))
+      ? { serve: {
+        deviceId: String(obj(r.serve).deviceId),
+        ...(typeof obj(r.serve).url === 'string' && /^https:\/\/[^\s/]+\/[a-z0-9]{16}$/.test(String(obj(r.serve).url)) ? { url: String(obj(r.serve).url) } : {}),
+        ...(typeof obj(r.serve).account === 'string' && obj(r.serve).account ? { account: String(obj(r.serve).account).slice(0, 64) } : {}),
+      } } : {}),
     ...(typeof obj(r.wecomDirSent).hash === 'string' && obj(r.wecomDirSent).hash
       ? { wecomDirSent: { hash: String(obj(r.wecomDirSent).hash).slice(0, 100), at: num(obj(r.wecomDirSent).at, 0) } } : {}),
     ...(obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === 'string'

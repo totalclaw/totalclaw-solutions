@@ -29,7 +29,7 @@
 
             <span v-if="status.publicBase && !(status.running && status.lanOnly)" class="mm-mob__pill info" data-test="mm-mobile-public">
               <i class="ri-global-line"></i>
-              <span>{{ $t('消息里的链接用外网地址：{url}', { url: status.publicBase }) }}</span>
+              <span>{{ autoInUse ? $t('消息里的链接用外网地址（自动获得）：{url}', { url: status.publicBase }) : $t('消息里的链接用外网地址：{url}', { url: status.publicBase }) }}</span>
             </span>
           </div>
 
@@ -37,7 +37,7 @@
             <strong>{{ $t('用手机扫码打开') }}</strong>
             <span>{{ me ? $t('这是 {name} 的专属链接，扫开就是本人身份，不要转发给别人。', { name: me.name }) : $t('当前身份无效，无法生成专属链接') }}</span>
           </p>
-          <p class="mm-mob__note">{{ $t('手机和这台电脑要在同一个网络；第一次开启时系统可能询问是否允许接入网络，请选允许。服务会记住开关，电脑重启后自动开启。') }}</p>
+          <p class="mm-mob__note">{{ netNote }}</p>
         </div>
 
         <div class="mm-mob__ops">
@@ -57,7 +57,8 @@
         <i class="ri-wifi-line"></i>
         <span>
           {{ $t('这是公司内网地址：手机要连公司 Wi-Fi（和这台电脑同一个网络）才能打开，用 4G 或在公司外面打不开。发到企业微信的消息里也会注明这一点。') }}
-          <template v-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 消息推送 →「卡片跳转地址前缀」。') }}</template>
+          <template v-if="autoHint">{{ autoHint }}</template>
+          <template v-else-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 消息推送 →「卡片跳转地址前缀」。') }}</template>
         </span>
       </p>
     </template>
@@ -96,11 +97,12 @@
         <i class="ri-wifi-line"></i>
         <span>
           {{ $t('这是公司内网地址：手机要连公司 Wi-Fi（和这台电脑同一个网络）才能打开，用 4G 或在公司外面打不开。发到企业微信的消息里也会注明这一点。') }}
-          <template v-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 消息推送 →「卡片跳转地址前缀」。') }}</template>
+          <template v-if="autoHint">{{ autoHint }}</template>
+          <template v-else-if="isAdmin">{{ $t('要在外面也能打开，需要一个外网能访问到这台电脑的地址，填到 系统设置 → 消息推送 →「卡片跳转地址前缀」。') }}</template>
         </span>
       </p>
       <p v-else-if="status.publicBase" class="ss-note info" data-test="mm-mobile-public"><i class="ri-global-line"></i>{{ $t('消息里的链接用外网地址：{url}', { url: status.publicBase }) }}</p>
-      <p class="mm-mob__note">{{ $t('手机和这台电脑要在同一个网络；第一次开启时系统可能询问是否允许接入网络，请选允许。服务会记住开关，电脑重启后自动开启。') }}</p>
+      <p class="mm-mob__note">{{ netNote }}</p>
     </template>
 
     <Teleport to="body">
@@ -143,6 +145,22 @@ const qr = ref('');
 const qrZoom = ref(false);
 const me = computed(() => mmBoot.value?.me?.person ?? null);
 const isAdmin = computed(() => !!mmBoot.value?.me?.isAdmin);
+/** 消息里用的就是这台电脑自动拿到的外网地址（2.12.2） */
+const autoInUse = computed(() => !!status.value.auto?.url && !status.value.auto.manual && status.value.publicBase === status.value.auto.url);
+/** 手机能不能在外面打开的说明：用外网地址时说外网的，否则说同一网络 */
+const netNote = computed(() => (status.value.running && !status.value.lanOnly && status.value.publicBase
+  ? (autoInUse.value
+    ? i18nT('外网地址是这台电脑自动连上泰途转发服务器获得的，手机用流量、在公司外面也能打开；这台电脑关机、断网或会议没开着时打不开。服务会记住开关，电脑重启后自动开启。')
+    : i18nT('手机用这个外网地址在公司外面也能打开。服务会记住开关，电脑重启后自动开启。'))
+  : i18nT('手机和这台电脑要在同一个网络；第一次开启时系统可能询问是否允许接入网络，请选允许。服务会记住开关，电脑重启后自动开启。')));
+/** 还只有内网地址时，自动外网地址这项能力在做什么（没有这项能力 = 私有化部署，照旧提示去填地址） */
+const autoHint = computed(() => {
+  const st = status.value.auto?.state;
+  if (st === 'connecting' || st === 'retrying') return i18nT('正在自动连接外网地址，连上后消息里的链接在公司外面也能打开。');
+  if (st === 'signed-out') return i18nT('应用的账号登录已过期，重新登录后会自动获得外网地址。');
+  if (st === 'refused') return i18nT('外网地址暂时不可用，稍后会自动重试。');
+  return '';
+});
 
 /** 本人专属链接 + 二维码（服务开着、身份有效时） */
 async function loadLink(): Promise<void> {
@@ -195,7 +213,7 @@ function onKeyDown(ev: KeyboardEvent): void {
 // 服务开关、地址、当前身份变了都要重新生成（切身份代办时二维码跟着换人）。
 // 三个来源分开写：写成返回数组的 getter 每次都是新数组，状态 / boot 一刷新（值没变）也会触发，
 // 二维码就先清空再重画（闪一下），放大着的也自己关了
-watch([() => status.value.running, () => status.value.url, () => me.value?.id], () => { void loadLink(); });
+watch([() => status.value.running, () => status.value.url, () => status.value.publicBase, () => me.value?.id], () => { void loadLink(); });
 
 let off: (() => void) | null = null;
 onMounted(() => {

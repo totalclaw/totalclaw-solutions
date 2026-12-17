@@ -5,8 +5,9 @@
       <b>{{ $t('企业微信由企业管理统一配置') }}</b>
       <span data-test="mm-wecom-managed-text">{{ text }}</span>
       <span v-if="ready && !org.companyAdmin" class="ss-muted">{{ $t('要修改请联系企业管理员。') }}</span>
+      <span v-if="org.localLeft && !ready" class="ss-muted" data-test="mm-wecom-managed-local">{{ $t('这台电脑上还留着以前在会议里配的企业微信，企业管理配好之前先照用，配好后自动换成企业管理的。') }}</span>
     </div>
-    <button v-if="org.companyAdmin" type="button" class="ss-btn sm" data-test="mm-wecom-managed-go" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
+    <button v-if="org.companyAdmin && !org.unavailable" type="button" class="ss-btn sm" data-test="mm-wecom-managed-go" @click="openEnterpriseWecom">{{ $t('去企业管理配置') }}</button>
   </div>
 </template>
 
@@ -21,9 +22,12 @@ import { openEnterpriseWecom, type MmWecomOrg } from './shared';
 
 const props = defineProps<{ org: MmWecomOrg }>();
 
-const ready = computed(() => props.org.configured || props.org.hasWebhook || !!props.org.dirSource);
+const ready = computed(() => !props.org.unavailable && (props.org.configured || props.org.hasWebhook || !!props.org.dirSource));
 const text = computed(() => {
   const o = props.org;
+  // 2.12.1：在组织里企业微信只在企业管理里配；这台电脑还收不到企业管理的配置时，会议里也不再给填（只说怎么办）
+  if (o.unavailable === 'old-app') return i18nT('会议里不再单独配置企业微信。这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版后重新打开会议。');
+  if (o.unavailable) return i18nT('会议里不再单独配置企业微信。这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到，也可以把泰途 App 更新到最新版。');
   if (o.following) return i18nT('正在取企业管理里的企业微信配置、同步通讯录…');
   if (!ready.value) {
     return o.companyAdmin

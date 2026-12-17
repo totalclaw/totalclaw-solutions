@@ -31,6 +31,8 @@ import { MM_PICK_EXTENSIONS, MeetingMgmtService } from '../services/meetingMgmt/
 import type { MmOrgAccessHost } from '../services/meetingMgmt/dataScope';
 import { WecomClient } from '../services/meetingMgmt/wecom';
 import { createWecomRelay, relayEndpointFor } from '../services/meetingMgmt/wecomRelay';
+import { createMobileServeTunnel, serveEndpointFor } from '../services/meetingMgmt/mobileServeTunnel';
+import { createHash } from 'node:crypto';
 import { createMeetingLlm } from '../services/meetingMgmt/llm';
 import { configureMeetingPipeline } from '../services/meetingMgmt/pipeline/runtime';
 import { downloadMeetingModelFromCdn, quarantineCorruptMeetingModelFiles, type CdnDownloadResult } from '../services/meetingMgmt/setupCheck';
@@ -244,6 +246,33 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps, ctx?: unknow
       return String(session?.accessToken || '');
     },
   }) : null;
+  const refreshAccountToken = async (): Promise<string> => {
+    const auth = deps.serviceAuth;
+    if (typeof auth?.tryRefreshAndMe !== 'function') return '';
+    const session = await auth.tryRefreshAndMe({ forceTokenRefresh: true });
+    tokenAt = 0;
+    return String(session?.accessToken || '');
+  };
+  // 手机页自动外网地址（2.12.2）：手机页服务开着时连到泰途转发服务器，拿到这台电脑固定的 https 地址；
+  // 和企业微信出口一样凭应用当前登录的账号认人，只对泰途自己的账号服务开（私有化部署不连）
+  const serveEndpoint = serveEndpointFor(process.env, authBase);
+  const serveTunnel = serveEndpoint ? {
+    create: (o: { deviceId: string; localPort(): number | null; onChange(s: import('../services/meetingMgmt/mobileServeTunnel').MobileServeStatus): void }) => createMobileServeTunnel({
+      endpoint: serveEndpoint,
+      getToken: accountToken,
+      refreshToken: refreshAccountToken,
+      deviceId: o.deviceId,
+      localPort: o.localPort,
+      onChange: o.onChange,
+      log: (msg, meta) => logger?.warn?.('meeting-mgmt', msg, meta),
+    }),
+    account: (): string => {
+      try {
+        const id = String(deps.serviceAuth?.readSession?.()?.user?.id || '');
+        return id ? createHash('sha256').update(id).digest('hex').slice(0, 24) : '';
+      } catch { return ''; }
+    },
+  } : null;
   const service = new MeetingMgmtService({
     llm: createMeetingLlm(deps),
     emit,
@@ -265,6 +294,7 @@ export function registerMeetingMgmtHandlers(deps: WorkbenchIpcDeps, ctx?: unknow
         },
       }),
       ...(orgAccess ? { orgAccess } : {}),
+      ...(serveTunnel ? { serveTunnel } : {}),
     },
   });
   service.startBackground();

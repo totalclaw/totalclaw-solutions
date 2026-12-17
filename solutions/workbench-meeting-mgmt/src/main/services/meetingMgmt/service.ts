@@ -61,6 +61,7 @@ import { ALLOWED_MEETING_MODEL_IDS, MEETING_ASR_IDS, OVERLAP_INSTALL_ID, SPEAKER
 import { CLOUD_ASR_PRESETS, cloudAsrPreset, cloudTranscribe, normalizeBaseUrl, silenceWav, type CloudAsrConfig, type CloudAsrResult } from './cloudAsr';
 import { dueReminders, startMeetingScheduler, type ReminderAction } from './scheduler';
 import { buildGroupUrl, buildMobileUrl, buildVoiceprintUrl, isLanOnlyUrl, startMeetingMobileServer } from './mobile/server';
+import type { MobileServeState, MobileServeStatus, MobileServeTunnel } from './mobileServeTunnel';
 import { canSealSecret, sealSecret, unsealSecret } from '../sealedSecret';
 import { userFacingError } from '../../utils/userFacingError';
 
@@ -166,6 +167,15 @@ export interface MmExternals {
    * 没有（老版本 App、单测）= 不按组织数据范围限制，和原来完全一样。
    */
   orgAccess?: DS.MmOrgAccessHost;
+  /**
+   * 2.12.2 手机页自动外网地址：手机页服务开着时连到泰途转发服务器，拿到这台电脑固定的 https 地址（卡片按它跳转，不用开通、不用填）。
+   * 应用登录的不是泰途账号（私有化部署）、单测里不给 = 没有自动地址，和原来一样。
+   */
+  serveTunnel?: {
+    create(o: { deviceId: string; localPort(): number | null; onChange(s: MobileServeStatus): void }): MobileServeTunnel;
+    /** 当前登录账号的摘要（换了账号时不用上一个账号的地址）；没登录给空串 */
+    account(): string;
+  };
 }
 
 export interface MmWecomBotHandle { start(): void; stop(): Promise<void> }
@@ -308,6 +318,13 @@ const MANAGED_SYNC_EVERY_MS = 12 * 3600_000;
 const MANAGED_RETRY_MS = 10 * 60_000;
 const MANAGED_CFG_RETRY_MS = 60_000;
 const managedWecomMessage = (): string => i18nT('企业微信由企业管理统一配置：请企业管理员到「企业管理 → 企业微信」修改');
+/**
+ * 2.12.1：在组织里企业微信只在企业管理里配，但这台电脑还收不到企业管理的配置：
+ * 'old-app' App 版本太旧（没有统一配置的能力）；'unsupported' App 缓存的组织快照比官网旧（企业管理里有任何改动后就会整份重取）
+ */
+const unavailableWecomMessage = (why: 'old-app' | 'unsupported'): string => (why === 'old-app'
+  ? i18nT('企业微信在「企业管理 → 企业微信」统一配置，会议里不再单独配置。这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版')
+  : i18nT('企业微信在「企业管理 → 企业微信」统一配置，会议里不再单独配置。这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到，也可以把泰途 App 更新到最新版'));
 /** 企业管理里的通讯录 → 会议里的组织：人员 id 沿用（有企业微信账号的就是账号；表格里没有账号的，导入时按姓名 + 手机号生成 p_ 开头的 id） */
 function companyDirToOrg(d: DS.MmOrgWecomDirectory): { depts: MmDept[]; people: MmPerson[] } {
   const depts: MmDept[] = d.depts.map((x) => ({ id: x.id, name: x.name, ...(x.parentId ? { parentId: x.parentId } : {}), leaderIds: [...(x.leaderIds || [])] }));
@@ -408,6 +425,8 @@ export class MeetingMgmtService {
   private readonly background = new Set<Promise<unknown>>();
   private stopScheduler: (() => void) | null = null;
   private mobile: MobileServerHandle | null = null;
+  /** 手机页自动外网地址的连接（手机页服务开着时才连） */
+  private serve: MobileServeTunnel | null = null;
   private stopped = false;
   private modelDownload: MmModelDownloadState = { activeId: null, queue: [], percent: null, line: '', error: '', updatedAt: 0 };
   private modelDownloadRunning = false;
@@ -452,6 +471,7 @@ export class MeetingMgmtService {
     this.initializedRoot = '';
     try { this.modelDownloadAbort?.abort(); } catch { /* ignore */ }
     this.modelDownloadAbort = null;
+    this.stopServe();
     const m = this.mobile;
     this.mobile = null;
     if (m) { try { await m.stop(); } catch { /* ignore */ } }
@@ -719,6 +739,8 @@ export class MeetingMgmtService {
     const acct = this.orgAccount();
     if (!this.orgReadyForBinding()) {
       // 2.12.0：企业微信由企业管理统一配置：通讯录在企业管理里配，配好后这台电脑自动取
+      const why = this.wecomUnavailable();
+      if (why) return unavailableWecomMessage(why);
       if (this.managedWecom()) {
         return isCompanyAdmin(acct?.companyRole)
           ? i18nT('企业微信组织架构还没配置：到「企业管理 → 企业微信」配置自建应用（或导入通讯录表格），配好后这台电脑自动用上')
@@ -916,13 +938,42 @@ export class MeetingMgmtService {
     return result;
   }
 
+  /**
+   * 2.12.1：在组织里（云端对应，App 2.0.37 起）企业微信只在「企业管理 → 企业微信」配（用户 2026-12-17「这里应该是删除掉啊，
+   * 里面的东西应该在企业管理统一配置」）。企业管理的配置这台电脑还收不到时说明原因：'old-app' = App 还没有统一配置的能力；
+   * 'unsupported' = 有能力但快照里还没有（App 缓存的快照比官网旧 / 组织服务没升级）。能收到 / 不在云端组织 = null。
+   */
+  private wecomUnavailable(): 'old-app' | 'unsupported' | null {
+    if (!this.orgAccount()?.cloud || this.managedWecom()) return null;
+    const oa = this.ext.orgAccess;
+    return oa?.wecomApp && oa.wecomConfig && oa.pullWecomDirectory ? 'unsupported' : 'old-app';
+  }
+
+  /** 会议里能不能改企业微信配置 / 导入通讯录：不能时给出提示（企业管理统一配置） */
+  private wecomLockedMessage(): string | null {
+    if (this.managedWecom()) return managedWecomMessage();
+    const why = this.wecomUnavailable();
+    return why ? unavailableWecomMessage(why) : null;
+  }
+
+  /** 这台电脑上还留着以前在会议里自己配的企业微信（不是企业管理下发的），企业管理配好之前照用 */
+  private localWecomLeft(): boolean {
+    const w = this.s().settings.wecom;
+    return !w.managed && (this.wecomConfigured() || !!w.hasWebhook);
+  }
+
   /** 给界面：企业微信是不是由企业管理统一配置（boot / setup.status 带上；null = 照旧本机配置） */
-  private wecomOrgView(): { managed: true; configured: boolean; hasWebhook: boolean; cardBaseUrl: string; dirSource: 'wecom' | 'import' | null; companyAdmin: boolean; following: boolean } | null {
+  private wecomOrgView(): { managed: true; configured: boolean; hasWebhook: boolean; cardBaseUrl: string; dirSource: 'wecom' | 'import' | null; companyAdmin: boolean; following: boolean; unavailable?: 'old-app' | 'unsupported'; localLeft: boolean } | null {
     const m = this.managedWecom();
-    if (!m) return null;
+    const companyAdmin = isCompanyAdmin(this.orgAccount()?.companyRole);
+    const localLeft = this.localWecomLeft();
+    if (!m) {
+      const why = this.wecomUnavailable();
+      return why ? { managed: true, configured: false, hasWebhook: false, cardBaseUrl: '', dirSource: null, companyAdmin, following: false, unavailable: why, localLeft } : null;
+    }
     return {
       managed: true, configured: m.configured, hasWebhook: m.hasWebhook, cardBaseUrl: m.cardBaseUrl, dirSource: m.dir?.source ?? null,
-      companyAdmin: isCompanyAdmin(this.orgAccount()?.companyRole), following: !!this.managedWecomRun,
+      companyAdmin, following: !!this.managedWecomRun, localLeft,
     };
   }
 
@@ -1301,10 +1352,83 @@ export class MeetingMgmtService {
     return token;
   }
 
-  /** 卡片 / 专属链接的地址前缀：设置里的卡片地址，否则手机页服务的局域网地址 */
+  /**
+   * 外网地址前缀：本机设置里手填的优先；企业管理下发的卡片地址是全公司一个（只对一台电脑对），
+   * 这台电脑自己拿到了自动地址就用自己的，拿不到（私有化部署、没登录）才用下发的。
+   */
+  private publicBase(): string {
+    const w = this.s().settings.wecom;
+    const fixed = w.cardBaseUrl || '';
+    const auto = this.autoBase();
+    return (w.managed ? auto || fixed : fixed || auto).replace(/\/+$/, '');
+  }
+
+  /** 卡片 / 专属链接的地址前缀：外网地址，否则手机页服务的局域网地址 */
   private linkBase(): string {
-    const base = this.s().settings.wecom.cardBaseUrl || this.mobile?.url || '';
-    return base.replace(/\/+$/, '');
+    return this.publicBase() || (this.mobile?.url || '').replace(/\/+$/, '');
+  }
+
+  /**
+   * 这台电脑自动拿到的外网地址：连着时用它；正在连 / 断了在重连时用最近一次拿到的（地址固定不变，
+   * 断线期间发出去的卡片等连上就能打开；换了登录账号不用）。没登录、服务器不让连时不用。
+   */
+  private autoBase(): string {
+    const t = this.serve;
+    if (!t) return '';
+    const st = t.status();
+    if (st.state === 'online' && st.url) return st.url;
+    if (st.state !== 'connecting' && st.state !== 'retrying') return '';
+    const saved = this.s().serve;
+    const account = this.serveAccount();
+    return saved?.url && account && saved.account === account ? saved.url : '';
+  }
+
+  private serveAccount(): string {
+    try { return String(this.ext.serveTunnel?.account() || ''); } catch { return ''; }
+  }
+
+  /** 手机页服务开起来后连上自动外网地址（没有这项能力 / 已经连着不重复） */
+  private startServe(): void {
+    const f = this.ext.serveTunnel;
+    if (!f || this.serve || this.stopped) return;
+    let deviceId = this.s().serve?.deviceId || '';
+    if (!deviceId) {
+      deviceId = randomBytes(18).toString('base64url');
+      const id = deviceId;
+      this.store.update((st) => { st.serve = { ...(st.serve || {}), deviceId: id }; });
+    }
+    try {
+      this.serve = f.create({ deviceId, localPort: () => this.mobile?.port ?? null, onChange: (s) => this.onServeChange(s) });
+      this.serve.kick();
+    } catch (e) {
+      this.serve = null;
+      this.warn('mobile serve tunnel not started', { error: (e as Error)?.message });
+    }
+  }
+
+  private stopServe(): void {
+    const t = this.serve;
+    this.serve = null;
+    try { t?.stop(); } catch { /* ignore */ }
+  }
+
+  private lastServeState: MobileServeState | '' = '';
+  private onServeChange(st: MobileServeStatus): void {
+    if (this.stopped) return;
+    if (st.state === 'online' && st.url) {
+      const account = this.serveAccount();
+      const saved = this.s().serve;
+      if (saved && (saved.url !== st.url || saved.account !== account)) {
+        const url = st.url;
+        this.store.update((s) => { if (s.serve) s.serve = { ...s.serve, url, ...(account ? { account } : {}) }; });
+      }
+    }
+    if (st.state !== this.lastServeState) {
+      this.lastServeState = st.state;
+      this.logger?.info?.('meeting-mgmt', 'mobile serve tunnel', { state: st.state, ...(st.lastError ? { error: st.lastError } : {}) });
+    }
+    // 界面上的地址 / 二维码跟着换（手机页服务本身没变）
+    if (this.mobile) this.emit({ type: 'mobile', running: true, url: this.mobile.url });
   }
 
   /** 发出去的链接只有公司内网能打开（没填外网地址，用的是手机页服务的局域网地址） */
@@ -3711,6 +3835,8 @@ export class MeetingMgmtService {
       const prev = this.s().org;
       const client = p.source === 'demo' ? null : this.wecomClient();
       // 2.10.0：在组织里会议里的人只用企业微信组织架构，不换成演示组织
+      const why = client ? null : this.wecomUnavailable();
+      if (why) throw new Error(unavailableWecomMessage(why));
       if (!client && this.orgAccount()) throw new Error(i18nT('在组织里只能用企业微信组织架构：先填企业微信自建应用（CorpID、AgentID、Secret）再同步，或导入企业微信导出的通讯录表格'));
       if (client) return { ...(await this.syncOrgFromWecom(client, me.id)), needIdentity: this.needIdentityAfterSync(c) };
       const next = buildDemoOrg();
@@ -3724,7 +3850,8 @@ export class MeetingMgmtService {
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     'org.import': (c, p) => {
       const me = this.requireAdmin(c, i18nT('导入通讯录'));
-      if (this.managedWecom()) throw new Error(managedWecomMessage());
+      const locked = this.wecomLockedMessage();
+      if (locked) throw new Error(locked);
       const path = String(p.path ?? '');
       if (!path || !existsSync(path) || !statSync(path).isFile()) throw new Error(i18nT('文件不存在'));
       const wb = openSpreadsheetFile(path);
@@ -3741,6 +3868,8 @@ export class MeetingMgmtService {
     /** 给某人填群里 @ 用的手机号 / 企微账号（管理员）；空串 = 清掉 */
     'org.person.contact': (c, p) => {
       this.requireAdmin(c, i18nT('修改人员的手机号和企微账号'));
+      // 2.12.1：企业管理统一配置时，企微账号以企业管理的通讯录为准（云端对应按它认人），会议里只能填手机号
+      if (p.wecomUserId !== undefined && this.wecomLockedMessage()) throw new Error(i18nT('在组织里企微账号以企业管理的通讯录为准，会议里只能填手机号'));
       const personId = str(p.personId);
       R.requireActivePerson(this.s().org, personId, i18nT('人员'));
       const mobileRaw = String(p.mobile ?? '').trim();
@@ -3786,7 +3915,8 @@ export class MeetingMgmtService {
 
     'wecom.save': (c, p) => {
       this.requireAdmin(c, i18nT('配置企业微信'));
-      if (this.managedWecom()) throw new Error(managedWecomMessage());
+      const locked = this.wecomLockedMessage();
+      if (locked) throw new Error(locked);
       const corpId = str(p.corpId, 100);
       const agentId = str(p.agentId, 50);
       const secret = String(p.secret ?? '').trim();
@@ -3816,7 +3946,8 @@ export class MeetingMgmtService {
     /** 群机器人：p.url 为空 = 移除；只认 qyapi.weixin.qq.com 的 webhook 地址（或只贴 key） */
     'wecom.webhook.save': (c, p) => {
       this.requireAdmin(c, i18nT('配置企微群机器人'));
-      if (this.managedWecom()) throw new Error(managedWecomMessage());
+      const locked = this.wecomLockedMessage();
+      if (locked) throw new Error(locked);
       const raw = String(p.url ?? '').trim();
       if (!raw) {
         this.store.writeWebhook(null);
@@ -3936,6 +4067,8 @@ export class MeetingMgmtService {
       this.requireAdmin(c, i18nT('查看企微 Secret'));
       // 2.12.0：企业管理下发的 Secret 谁都不能看
       if (this.managedWecom() || this.s().settings.wecom.managed) throw new Error(managedWecomMessage());
+      const why = this.wecomUnavailable();
+      if (why) throw new Error(unavailableWecomMessage(why));
       // 还没对应身份、只是本机没配过才放进来配置的普通成员：不给看以前存过的 Secret（重新填）
       if (c.origin === 'pc' && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error(i18nT('只有能进「设置」的同事可以查看已保存的 Secret，请重新填写'));
       const sealed = this.store.readSecret();
@@ -4129,6 +4262,7 @@ export class MeetingMgmtService {
     'mobile.stop': async (c) => {
       this.requireAdmin(c, i18nT('关闭手机页服务'));
       this.store.update((st) => { st.mobileOn = false; });
+      this.stopServe();
       const m = this.mobile;
       this.mobile = null;
       if (m) await m.stop().catch(() => {});
@@ -4221,10 +4355,14 @@ export class MeetingMgmtService {
     };
   }
 
-  private mobileStatus(): { running: boolean; url?: string; lanOnly?: boolean; publicBase?: string } {
-    const publicBase = this.s().settings.wecom.cardBaseUrl || undefined;
+  private mobileStatus(): { running: boolean; url?: string; lanOnly?: boolean; publicBase?: string; auto?: { state: MobileServeState; url?: string; manual: boolean } } {
+    const publicBase = this.publicBase() || undefined;
     if (!this.mobile) return { running: false, ...(publicBase ? { publicBase } : {}) };
-    return { running: true, url: this.mobile.url, lanOnly: this.lanOnly(), ...(publicBase ? { publicBase } : {}) };
+    // auto：自动外网地址的情况（manual = 用的是另外填的地址，自动地址没在用）
+    const t = this.serve;
+    const autoUrl = t ? this.autoBase() : '';
+    const auto = t ? { state: t.status().state, ...(autoUrl ? { url: autoUrl } : {}), manual: !!publicBase && publicBase !== autoUrl } : undefined;
+    return { running: true, url: this.mobile.url, lanOnly: this.lanOnly(), ...(publicBase ? { publicBase } : {}), ...(auto ? { auto } : {}) };
   }
 
   private mobileStarting: Promise<void> | null = null;
@@ -4241,12 +4379,13 @@ export class MeetingMgmtService {
         personByToken: (token) => this.personByToken(token),
         isActivePerson: (personId) => !!R.activePerson(this.s().org, personId),
         uploadDir: this.store.uploadsDir(),
-        // 设置里填的外网 https 地址：内网 http 页面录不了音时引导到这里
-        publicBase: () => this.s().settings.wecom.cardBaseUrl,
+        // 外网 https 地址（设置里填的或自动拿到的）：内网 http 页面录不了音时引导到这里
+        publicBase: () => this.publicBase() || undefined,
         log: (msg, meta) => this.logger?.info?.('meeting-mgmt', msg, meta),
       });
       if (this.stopped) { await handle.stop().catch(() => {}); throw new Error(i18nT('工作台已停止')); }
       this.mobile = handle;
+      this.startServe();
       this.emit({ type: 'mobile', running: true, url: handle.url });
     })();
     this.mobileStarting = run;

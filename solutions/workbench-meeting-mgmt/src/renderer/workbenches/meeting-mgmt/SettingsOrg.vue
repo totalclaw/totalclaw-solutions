@@ -4,11 +4,13 @@
       <div>
         <h3>{{ $t('通讯录同步') }}</h3>
         <p>{{ $t('人员只来自企微通讯录：部门、部门负责人（任务下发给第一位）、成员、职务、直属上级。系统内不维护人员信息；离职人员保留历史数据，不能再被选。') }}</p>
-        <p>{{ $t('没有企微自建应用时，可以导入企微管理后台导出的通讯录表格（通讯录 → 批量导入/导出 → 导出成员）。群消息按手机号或企微账号提醒本人，表里没有的可以在下面逐个填。') }} <button type="button" class="ss-link" data-test="mm-org-link-contacts" @click="openExternalUrl(WECOM_URLS.contacts)">{{ $t('去企微后台导出') }} <i class="ri-external-link-line"></i></button></p>
+        <!-- 2.12.1：企业微信由企业管理统一配置时，通讯录在企业管理里同步 / 导入，这里不再教怎么导 -->
+        <p v-if="wecomOrg">{{ $t('通讯录在「企业管理 → 企业微信」统一同步或导入，每次打开会议这台电脑都会自动跟上，这里只能看。群消息按手机号提醒本人，名单里没有手机号的可以在下面逐个填。') }}</p>
+        <p v-else>{{ $t('没有企微自建应用时，可以导入企微管理后台导出的通讯录表格（通讯录 → 批量导入/导出 → 导出成员）。群消息按手机号或企微账号提醒本人，表里没有的可以在下面逐个填。') }} <button type="button" class="ss-link" data-test="mm-org-link-contacts" @click="openExternalUrl(WECOM_URLS.contacts)">{{ $t('去企微后台导出') }} <i class="ri-external-link-line"></i></button></p>
       </div>
       <div class="ss-actions">
         <button v-if="!wecomOrg" type="button" class="ss-btn" :disabled="busy" data-test="mm-org-import" @click="importFile"><i class="ri-file-excel-2-line"></i>{{ $t('导入通讯录表格') }}</button>
-        <button type="button" class="ss-btn primary" :disabled="busy" data-test="mm-org-sync" @click="sync"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('立即同步') }}</button>
+        <button v-if="!wecomOrg" type="button" class="ss-btn primary" :disabled="busy" data-test="mm-org-sync" @click="sync"><i :class="busy ? 'ri-loader-4-line spin' : 'ri-refresh-line'"></i>{{ $t('立即同步') }}</button>
       </div>
     </header>
     <!-- 2.12.0：企业微信由企业管理统一配置：通讯录自动跟上，「立即同步」= 马上同步一次（有自建应用从企业微信取，没有取企业管理里的名单） -->
@@ -67,7 +69,9 @@
               <td>{{ p.leaderId ? personName(p.leaderId) : '—' }}</td>
               <td><span v-if="leaderRank(p.id) > 0" class="ss-chip" :class="leaderRank(p.id) === 1 ? 'brand' : ''">{{ leaderRank(p.id) === 1 ? $t('第一负责人') : $t('负责人 {n}', { n: leaderRank(p.id) }) }}</span></td>
               <template v-if="editing === p.id">
-                <td><input v-model="edit.wecomUserId" class="mm-so__in mono" :placeholder="$t('企微账号')" spellcheck="false" data-test="mm-org-edit-uid" /></td>
+                <!-- 2.12.1：企业管理统一配置时企微账号以企业管理的通讯录为准（云端对应按它认人），会议里不能改 -->
+                <td v-if="wecomOrg" class="mono" :title="mentionTitle(p)">{{ p.wecomUserId && trustedUid(p) ? p.wecomUserId : '—' }}</td>
+                <td v-else><input v-model="edit.wecomUserId" class="mm-so__in mono" :placeholder="$t('企微账号')" spellcheck="false" data-test="mm-org-edit-uid" /></td>
                 <td><input v-model="edit.mobile" class="mm-so__in mono" type="tel" :placeholder="$t('手机号')" data-test="mm-org-edit-mobile" /></td>
                 <td class="mm-so__ops">
                   <button type="button" class="ss-link" :disabled="busy" data-test="mm-org-edit-save" @click="saveContact(p)">{{ $t('保存') }}</button>
@@ -141,8 +145,8 @@ async function saveContact(p: MmPerson): Promise<void> {
   error.value = '';
   try {
     const payload: Record<string, string> = { personId: p.id, mobile: edit.mobile.trim() };
-    // 演示组织里没手动填过账号、这次也没填：不动自带的那个
-    if (edit.wecomUserId.trim() || trustedUid(p)) payload.wecomUserId = edit.wecomUserId.trim();
+    // 演示组织里没手动填过账号、这次也没填：不动自带的那个；企业管理统一配置时不改企微账号（只改手机号）
+    if (!wecomOrg.value && (edit.wecomUserId.trim() || trustedUid(p))) payload.wecomUserId = edit.wecomUserId.trim();
     await mm('org.person.contact', payload);
     editing.value = '';
     notif.success(i18nT('已保存'));

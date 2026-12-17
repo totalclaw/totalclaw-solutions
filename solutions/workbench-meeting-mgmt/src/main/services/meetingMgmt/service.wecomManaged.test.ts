@@ -8,7 +8,10 @@
  *   - 会议里不能改企业微信配置、不能导入通讯录、不能查看 Secret（提示去企业管理）；
  *   - 企业管理里没有自建应用、只导入了通讯录：会议取企业管理里的名单（人员 id 沿用），名单版本没变不再取；
  *   - 企业管理里清掉了配置：本机下发的配置一并清掉，通讯录留着；
- *   - 老 App（宿主没有这几个能力）/ 组织服务不支持：照旧本机配置。
+ *   - 2.12.1（用户 2026-12-17「这里应该是删除掉啊，里面的东西应该在企业管理统一配置」）：云端组织里（App 2.0.37 起）
+ *     收不到企业管理的配置（App 没有统一配置能力 / 快照里还没有）时，会议里也不能配、不能导入，只提示更新 App；
+ *     本机以前自己配的企业微信照用（不断通知），企业管理配好后自动换掉；
+ *   - 非云端组织（App 2.0.36）、个人版：照旧本机配置。
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -46,7 +49,7 @@ const WX_ORG: { depts: MmDept[]; people: MmPerson[] } = {
 const APP: MmOrgWecomApp = { supported: true, configured: true, corpId: 'ww1', agentId: '1000002', hasWebhook: true, webhookMasked: '…key=abcd****abcd', cardBaseUrl: 'https://mm.taituai.com/a1b2', ver: '7|9', dir: null };
 const CFG: MmOrgWecomConfig = { ver: '7|9', corpId: 'ww1', agentId: '1000002', secret: 'S3cret', webhook: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abcdef0123456789abcd', cardBaseUrl: 'https://mm.taituai.com/a1b2' };
 
-function make(dir: string, o: { app?: MmOrgWecomApp | null; cfg?: MmOrgWecomConfig; dirData?: MmOrgWecomDirectory; mine?: MmOrgAccessMine; noWecomHost?: boolean } = {}) {
+function make(dir: string, o: { app?: MmOrgWecomApp | null; cfg?: MmOrgWecomConfig; dirData?: MmOrgWecomDirectory; mine?: MmOrgAccessMine; noWecomHost?: boolean; noOrg?: boolean; ext?: Partial<MmExternals> } = {}) {
   const state = { app: o.app === undefined ? APP : o.app, cfg: o.cfg ?? CFG, dirData: o.dirData, mine: o.mine ?? mine() };
   const calls = { config: 0, pull: 0, fetchOrg: 0, secrets: [] as string[] };
   const host: MmOrgAccessHost = {
@@ -71,7 +74,8 @@ function make(dir: string, o: { app?: MmOrgWecomApp | null; cfg?: MmOrgWecomConf
     detectHardware: vi.fn(() => ({ cpu: 'Apple M5 Pro', cores: 18, memGb: 24, arch: 'arm64', platform: 'darwin', appleSilicon: true, freeDiskGb: 120 })) as any,
     seal: { can: () => true, seal: (s: string) => `S:${s}`, unseal: (s: string) => s.slice(2) },
     createWecom: vi.fn((c: { corpId: string; agentId: string; secret: string }) => { calls.secrets.push(`${c.corpId}/${c.agentId}/${c.secret}`); return wecom; }),
-    orgAccess: host,
+    ...(o.noOrg ? {} : { orgAccess: host }),
+    ...(o.ext || {}),
   };
   const svc = new MeetingMgmtService({ store, llm: async () => null, emit: () => {}, now: () => NOW, ext, logger: { warn: vi.fn(), info: vi.fn() } });
   const pc = <R = any>(action: string, payload: unknown = {}): Promise<R> => svc.dispatchPc(action, payload) as Promise<R>;
@@ -113,6 +117,9 @@ describe('2.12.0：企业管理里配了自建应用 → 下发到本机，会�
     expect(await t.pc('org.sync')).toMatchObject({ source: 'wecom', needIdentity: false });
     expect(t.calls.fetchOrg).toBe(2);
     expect(t.calls.config).toBe(1);
+    // 2.12.1：企微账号以企业管理的通讯录为准（云端对应按它认人），会议里不能改；手机号照常能填（群机器人按它提醒）
+    await expect(t.pc('org.person.contact', { personId: 'ZhangSan', wecomUserId: 'LiSi' })).rejects.toThrow('在组织里企微账号以企业管理的通讯录为准');
+    expect(await t.pc('org.person.contact', { personId: 'ZhangSan', mobile: '13800008015' })).toMatchObject({ mobile: '13800008015', wecomUserId: 'ZhangSan' });
   });
 
   it('企业管理里改了配置（版本变了）：重新取、换上新 Secret、再同步一次；企业管理里清掉了：本机下发的一并清掉，通讯录留着', async () => {
@@ -189,20 +196,104 @@ describe('2.12.0：企业管理里没有自建应用、只导入了通讯录 →
   });
 });
 
-describe('2.12.0：老 App / 组织服务不支持 → 照旧本机配置', () => {
-  it('宿主没有这几个能力：boot 不带 wecomOrg，会议里照常能配企业微信', async () => {
-    const t = make('legacy-host', { noWecomHost: true, mine: mine({ companyRole: 'owner', pc: whole(OWNER), mobile: whole(OWNER) }) });
+const UNAVAILABLE = '企业微信在「企业管理 → 企业微信」统一配置，会议里不再单独配置。这台电脑的泰途 App 版本太旧，收不到企业管理里的配置：请更新到最新版';
+/** 本机以前自己在会议里配的企业微信（不是企业管理下发的） */
+function seedLocalWecom(t: ReturnType<typeof make>): void {
+  t.store.writeSecret('S:L0cal');
+  t.store.update((st) => { st.settings.wecom = { corpId: 'ww9', agentId: '1000009', hasSecret: true }; });
+}
+
+describe('2.12.1：云端组织里收不到企业管理的配置 → 会议里也不能配，提示更新 App；本机以前配的照用', () => {
+  it('App 2.0.37（云端对应、宿主没有统一配置能力）：不能保存 / 导入 / 看 Secret / 配群机器人，同步提示更新 App，boot 说明原因', async () => {
+    const t = make('old-app', { noWecomHost: true, mine: mine({ companyRole: 'owner', pc: whole(OWNER), mobile: whole(OWNER) }) });
+    expect((await t.pc('boot')).wecomOrg).toMatchObject({ managed: true, unavailable: 'old-app', configured: false, companyAdmin: true, localLeft: false });
+    for (const [action, payload] of [['wecom.save', { corpId: 'x', agentId: '1', secret: 'y' }], ['wecom.webhook.save', { url: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abcdef0123456789abcd' }], ['org.import', { path: '/nope.csv' }], ['wecom.secret.reveal', {}], ['org.sync', {}]] as const) {
+      await expect(t.pc(action, payload)).rejects.toThrow(UNAVAILABLE);
+    }
+    // 还没有通讯录时被挡住的操作也说同一个原因（不叫他去会议里填）
+    await expect(t.pc('home.get')).rejects.toThrow(UNAVAILABLE);
+    const s = t.store.read();
+    expect(s.settings.wecom).toEqual({ corpId: '', agentId: '', hasSecret: false });
+    expect(t.store.readWebhook()).toBe('');
+  });
+
+  it('本机以前在会议里配过自建应用：照用（同步通讯录、通知照发），界面标出「以前配的先照用」', async () => {
+    const t = make('old-app-local', { noWecomHost: true, mine: mine({ companyRole: 'owner', pc: whole(OWNER), mobile: whole(OWNER) }) });
+    seedLocalWecom(t);
+    expect((await t.pc('boot')).wecomOrg).toMatchObject({ unavailable: 'old-app', localLeft: true });
+    expect(await t.pc('org.sync')).toMatchObject({ source: 'wecom' });
+    expect(t.calls.secrets).toEqual(['ww9/1000009/L0cal']);
+    expect(await t.pc('boot')).toMatchObject({ binding: { personId: 'LiSi' }, wecomConnected: true, pushChannel: 'app' });
+    await expect(t.pc('wecom.save', { corpId: 'ww8', agentId: '1', secret: 'z' })).rejects.toThrow(UNAVAILABLE);
+    expect(t.store.read().settings.wecom.corpId).toBe('ww9');
+  });
+
+  it('组织服务 / 快照还不支持（supported=false）：同上，原因是 unsupported；不去取配置', async () => {
+    const t = make('unsupported', { app: { ...APP, supported: false }, mine: mine({ companyRole: 'member' }) });
+    expect((await t.pc('boot')).wecomOrg).toMatchObject({ managed: true, unavailable: 'unsupported', companyAdmin: false });
+    await t.settle();
+    expect([t.calls.config, t.calls.pull]).toEqual([0, 0]);
+    // 说清楚：不是要他在会议里配；企业管理里有改动后会自动收到
+    await expect(t.pc('home.get')).rejects.toThrow('这台电脑还没收到企业管理里的配置：企业管理里有改动后会自动收到');
+  });
+
+  it('企业管理里配好之后（快照支持了）：换成企业管理下发的，不再标「以前配的」', async () => {
+    const t = make('unsupported-then-managed', { app: { ...APP, supported: false }, mine: mine({ companyRole: 'owner', pc: whole(OWNER), mobile: whole(OWNER) }) });
+    seedLocalWecom(t);
+    expect((await t.pc('boot')).wecomOrg).toMatchObject({ unavailable: 'unsupported', localLeft: true });
+    t.state.app = APP;
+    await t.pc('boot');
+    await t.settle();
+    expect(t.calls.secrets.at(-1)).toBe('ww1/1000002/S3cret');
+    const b = await t.pc('boot');
+    expect(b.wecomOrg).toMatchObject({ managed: true, configured: true, localLeft: false });
+    expect(b.wecomOrg.unavailable).toBeUndefined();
+  });
+});
+
+describe('非云端组织（App 2.0.36）/ 个人版 → 照旧本机配置', () => {
+  it('App 2.0.36（宿主不给 wecom 字段 = 本机对应，也没有统一配置能力）：boot 不带 wecomOrg，会议里照常能配企业微信', async () => {
+    const t = make('legacy-host', { noWecomHost: true, mine: mine({ companyRole: 'owner', pc: whole(OWNER), mobile: whole(OWNER), wecom: undefined }) });
     expect((await t.pc('boot')).wecomOrg).toBeNull();
     await t.pc('wecom.save', { corpId: 'ww9', agentId: '1000009', secret: 'L0cal' });
     expect(t.store.read().settings.wecom).toMatchObject({ corpId: 'ww9', hasSecret: true });
     expect(t.store.read().settings.wecom.managed).toBeUndefined();
   });
-  it('组织服务不支持（supported=false）：同上', async () => {
-    const t = make('unsupported', { app: { ...APP, supported: false }, mine: mine({ companyRole: 'owner', pc: whole(OWNER), mobile: whole(OWNER) }) });
+  it('个人版（不在组织里）：boot 不带 wecomOrg，会议里照常能配企业微信、配群机器人', async () => {
+    const t = make('personal', { noOrg: true });
     expect((await t.pc('boot')).wecomOrg).toBeNull();
-    await t.settle();
-    expect(t.calls.config).toBe(0);
     await t.pc('wecom.save', { corpId: 'ww9', agentId: '1000009', secret: 'L0cal' });
-    expect(t.store.read().settings.wecom.managed).toBeUndefined();
+    await t.pc('wecom.webhook.save', { url: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abcdef0123456789abcd' });
+    expect(t.store.read().settings.wecom).toMatchObject({ corpId: 'ww9', hasSecret: true, hasWebhook: true });
+  });
+});
+
+describe('2.12.2：手机页自动外网地址 × 企业管理下发的卡片地址', () => {
+  it('下发的卡片地址是全公司一个（只对一台电脑对）：这台电脑连上了自动地址就用自己的，连不上（没登录 / 服务器不让连）才用下发的', async () => {
+    let st: { state: 'connecting' | 'online' | 'signed-out'; url: string | null; active: number } = { state: 'connecting', url: null, active: 0 };
+    let notify: (s: typeof st) => void = () => {};
+    const t = make('managed-serve', {
+      mine: mine({ pc: whole(OWNER), mobile: whole(OWNER) }),
+      ext: {
+        startMobileServer: vi.fn(async () => ({ url: 'http://192.168.1.5:8280', port: 8280, stop: vi.fn(async () => {}) })),
+        serveTunnel: {
+          create: (o) => { notify = o.onChange as typeof notify; return { status: () => st, kick: () => {}, stop: () => {} }; },
+          account: () => 'acct-0409',
+        },
+      },
+    });
+    await t.pc('boot');
+    await t.settle();
+    expect(t.store.read().settings.wecom).toMatchObject({ cardBaseUrl: 'https://mm.taituai.com/a1b2', managed: { ver: '7|9' } });
+    await t.pc('mobile.start');
+    expect((await t.pc('mobile.status')).publicBase).toBe('https://mm.taituai.com/a1b2');
+    st = { state: 'online', url: 'https://mm.taituai.com/k3m9x2q7w1z8p4r6', active: 0 };
+    notify(st);
+    expect(await t.pc('mobile.status')).toMatchObject({ publicBase: 'https://mm.taituai.com/k3m9x2q7w1z8p4r6', lanOnly: false, auto: { state: 'online', manual: false } });
+    expect((await t.pc('mobile.link')).url.startsWith('https://mm.taituai.com/k3m9x2q7w1z8p4r6/')).toBe(true);
+    st = { state: 'signed-out', url: null, active: 0 };
+    notify(st);
+    expect(await t.pc('mobile.status')).toMatchObject({ publicBase: 'https://mm.taituai.com/a1b2', auto: { state: 'signed-out', manual: true } });
+    await t.svc.stop();
   });
 });

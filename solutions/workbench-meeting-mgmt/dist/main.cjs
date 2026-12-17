@@ -377,6 +377,11 @@ function normalizeState(raw) {
     ...typeof r.setupDoneAt === "number" && r.setupDoneAt > 0 ? { setupDoneAt: r.setupDoneAt } : {},
     ...typeof obj(r.accountLink).userId === "string" && obj(r.accountLink).userId && typeof obj(r.accountLink).personId === "string" && obj(r.accountLink).personId ? { accountLink: { userId: String(obj(r.accountLink).userId).slice(0, 200), personId: String(obj(r.accountLink).personId).slice(0, 200), at: num(obj(r.accountLink).at, 0) } } : {},
     ...typeof r.cloudDirVer === "string" && r.cloudDirVer ? { cloudDirVer: r.cloudDirVer.slice(0, 100) } : {},
+    ...typeof obj(r.serve).deviceId === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(String(obj(r.serve).deviceId)) ? { serve: {
+      deviceId: String(obj(r.serve).deviceId),
+      ...typeof obj(r.serve).url === "string" && /^https:\/\/[^\s/]+\/[a-z0-9]{16}$/.test(String(obj(r.serve).url)) ? { url: String(obj(r.serve).url) } : {},
+      ...typeof obj(r.serve).account === "string" && obj(r.serve).account ? { account: String(obj(r.serve).account).slice(0, 64) } : {}
+    } } : {},
     ...typeof obj(r.wecomDirSent).hash === "string" && obj(r.wecomDirSent).hash ? { wecomDirSent: { hash: String(obj(r.wecomDirSent).hash).slice(0, 100), at: num(obj(r.wecomDirSent).at, 0) } } : {},
     ...obj(r.wecomBot).botId && typeof obj(r.wecomBot).botId === "string" ? { wecomBot: { botId: String(obj(r.wecomBot).botId).slice(0, 200), enabled: obj(r.wecomBot).enabled === true } } : {},
     nudges: Object.fromEntries(Object.entries(obj(r.nudges)).flatMap(([k, v]) => {
@@ -21328,6 +21333,7 @@ var MANAGED_SYNC_EVERY_MS = 12 * 36e5;
 var MANAGED_RETRY_MS = 10 * 6e4;
 var MANAGED_CFG_RETRY_MS = 6e4;
 var managedWecomMessage = () => (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7531\u4F01\u4E1A\u7BA1\u7406\u7EDF\u4E00\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u4FEE\u6539");
+var unavailableWecomMessage = (why) => why === "old-app" ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u7684\u6CF0\u9014 App \u7248\u672C\u592A\u65E7\uFF0C\u6536\u4E0D\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u8BF7\u66F4\u65B0\u5230\u6700\u65B0\u7248") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u5728\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u7EDF\u4E00\u914D\u7F6E\uFF0C\u4F1A\u8BAE\u91CC\u4E0D\u518D\u5355\u72EC\u914D\u7F6E\u3002\u8FD9\u53F0\u7535\u8111\u8FD8\u6CA1\u6536\u5230\u4F01\u4E1A\u7BA1\u7406\u91CC\u7684\u914D\u7F6E\uFF1A\u4F01\u4E1A\u7BA1\u7406\u91CC\u6709\u6539\u52A8\u540E\u4F1A\u81EA\u52A8\u6536\u5230\uFF0C\u4E5F\u53EF\u4EE5\u628A\u6CF0\u9014 App \u66F4\u65B0\u5230\u6700\u65B0\u7248");
 function companyDirToOrg(d) {
   const depts = d.depts.map((x) => ({ id: x.id, name: x.name, ...x.parentId ? { parentId: x.parentId } : {}, leaderIds: [...x.leaderIds || []] }));
   const known = new Set(depts.map((x) => x.id));
@@ -21407,6 +21413,8 @@ var MeetingMgmtService = class {
   background = /* @__PURE__ */ new Set();
   stopScheduler = null;
   mobile = null;
+  /** 手机页自动外网地址的连接（手机页服务开着时才连） */
+  serve = null;
   stopped = false;
   modelDownload = { activeId: null, queue: [], percent: null, line: "", error: "", updatedAt: 0 };
   modelDownloadRunning = false;
@@ -21453,6 +21461,7 @@ var MeetingMgmtService = class {
     } catch {
     }
     this.modelDownloadAbort = null;
+    this.stopServe();
     const m = this.mobile;
     this.mobile = null;
     if (m) {
@@ -21696,6 +21705,8 @@ var MeetingMgmtService = class {
   unboundMessage() {
     const acct = this.orgAccount();
     if (!this.orgReadyForBinding()) {
+      const why = this.wecomUnavailable();
+      if (why) return unavailableWecomMessage(why);
       if (this.managedWecom()) {
         return isCompanyAdmin(acct?.companyRole) ? (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\u81EA\u5EFA\u5E94\u7528\uFF08\u6216\u5BFC\u5165\u901A\u8BAF\u5F55\u8868\u683C\uFF09\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A") : (0, import_i18n23.t)("\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\u8FD8\u6CA1\u914D\u7F6E\uFF1A\u8BF7\u4F01\u4E1A\u7BA1\u7406\u5458\u5230\u300C\u4F01\u4E1A\u7BA1\u7406 \u2192 \u4F01\u4E1A\u5FAE\u4FE1\u300D\u914D\u7F6E\uFF0C\u914D\u597D\u540E\u8FD9\u53F0\u7535\u8111\u81EA\u52A8\u7528\u4E0A");
       }
@@ -21885,18 +21896,45 @@ var MeetingMgmtService = class {
     });
     return result;
   }
+  /**
+   * 2.12.1：在组织里（云端对应，App 2.0.37 起）企业微信只在「企业管理 → 企业微信」配（用户 2026-12-17「这里应该是删除掉啊，
+   * 里面的东西应该在企业管理统一配置」）。企业管理的配置这台电脑还收不到时说明原因：'old-app' = App 还没有统一配置的能力；
+   * 'unsupported' = 有能力但快照里还没有（App 缓存的快照比官网旧 / 组织服务没升级）。能收到 / 不在云端组织 = null。
+   */
+  wecomUnavailable() {
+    if (!this.orgAccount()?.cloud || this.managedWecom()) return null;
+    const oa = this.ext.orgAccess;
+    return oa?.wecomApp && oa.wecomConfig && oa.pullWecomDirectory ? "unsupported" : "old-app";
+  }
+  /** 会议里能不能改企业微信配置 / 导入通讯录：不能时给出提示（企业管理统一配置） */
+  wecomLockedMessage() {
+    if (this.managedWecom()) return managedWecomMessage();
+    const why = this.wecomUnavailable();
+    return why ? unavailableWecomMessage(why) : null;
+  }
+  /** 这台电脑上还留着以前在会议里自己配的企业微信（不是企业管理下发的），企业管理配好之前照用 */
+  localWecomLeft() {
+    const w = this.s().settings.wecom;
+    return !w.managed && (this.wecomConfigured() || !!w.hasWebhook);
+  }
   /** 给界面：企业微信是不是由企业管理统一配置（boot / setup.status 带上；null = 照旧本机配置） */
   wecomOrgView() {
     const m = this.managedWecom();
-    if (!m) return null;
+    const companyAdmin = isCompanyAdmin(this.orgAccount()?.companyRole);
+    const localLeft = this.localWecomLeft();
+    if (!m) {
+      const why = this.wecomUnavailable();
+      return why ? { managed: true, configured: false, hasWebhook: false, cardBaseUrl: "", dirSource: null, companyAdmin, following: false, unavailable: why, localLeft } : null;
+    }
     return {
       managed: true,
       configured: m.configured,
       hasWebhook: m.hasWebhook,
       cardBaseUrl: m.cardBaseUrl,
       dirSource: m.dir?.source ?? null,
-      companyAdmin: isCompanyAdmin(this.orgAccount()?.companyRole),
-      following: !!this.managedWecomRun
+      companyAdmin,
+      following: !!this.managedWecomRun,
+      localLeft
     };
   }
   /**
@@ -22242,10 +22280,87 @@ var MeetingMgmtService = class {
     });
     return token;
   }
-  /** 卡片 / 专属链接的地址前缀：设置里的卡片地址，否则手机页服务的局域网地址 */
+  /**
+   * 外网地址前缀：本机设置里手填的优先；企业管理下发的卡片地址是全公司一个（只对一台电脑对），
+   * 这台电脑自己拿到了自动地址就用自己的，拿不到（私有化部署、没登录）才用下发的。
+   */
+  publicBase() {
+    const w = this.s().settings.wecom;
+    const fixed = w.cardBaseUrl || "";
+    const auto = this.autoBase();
+    return (w.managed ? auto || fixed : fixed || auto).replace(/\/+$/, "");
+  }
+  /** 卡片 / 专属链接的地址前缀：外网地址，否则手机页服务的局域网地址 */
   linkBase() {
-    const base = this.s().settings.wecom.cardBaseUrl || this.mobile?.url || "";
-    return base.replace(/\/+$/, "");
+    return this.publicBase() || (this.mobile?.url || "").replace(/\/+$/, "");
+  }
+  /**
+   * 这台电脑自动拿到的外网地址：连着时用它；正在连 / 断了在重连时用最近一次拿到的（地址固定不变，
+   * 断线期间发出去的卡片等连上就能打开；换了登录账号不用）。没登录、服务器不让连时不用。
+   */
+  autoBase() {
+    const t = this.serve;
+    if (!t) return "";
+    const st = t.status();
+    if (st.state === "online" && st.url) return st.url;
+    if (st.state !== "connecting" && st.state !== "retrying") return "";
+    const saved = this.s().serve;
+    const account = this.serveAccount();
+    return saved?.url && account && saved.account === account ? saved.url : "";
+  }
+  serveAccount() {
+    try {
+      return String(this.ext.serveTunnel?.account() || "");
+    } catch {
+      return "";
+    }
+  }
+  /** 手机页服务开起来后连上自动外网地址（没有这项能力 / 已经连着不重复） */
+  startServe() {
+    const f = this.ext.serveTunnel;
+    if (!f || this.serve || this.stopped) return;
+    let deviceId = this.s().serve?.deviceId || "";
+    if (!deviceId) {
+      deviceId = (0, import_node_crypto7.randomBytes)(18).toString("base64url");
+      const id = deviceId;
+      this.store.update((st) => {
+        st.serve = { ...st.serve || {}, deviceId: id };
+      });
+    }
+    try {
+      this.serve = f.create({ deviceId, localPort: () => this.mobile?.port ?? null, onChange: (s) => this.onServeChange(s) });
+      this.serve.kick();
+    } catch (e) {
+      this.serve = null;
+      this.warn("mobile serve tunnel not started", { error: e?.message });
+    }
+  }
+  stopServe() {
+    const t = this.serve;
+    this.serve = null;
+    try {
+      t?.stop();
+    } catch {
+    }
+  }
+  lastServeState = "";
+  onServeChange(st) {
+    if (this.stopped) return;
+    if (st.state === "online" && st.url) {
+      const account = this.serveAccount();
+      const saved = this.s().serve;
+      if (saved && (saved.url !== st.url || saved.account !== account)) {
+        const url = st.url;
+        this.store.update((s) => {
+          if (s.serve) s.serve = { ...s.serve, url, ...account ? { account } : {} };
+        });
+      }
+    }
+    if (st.state !== this.lastServeState) {
+      this.lastServeState = st.state;
+      this.logger?.info?.("meeting-mgmt", "mobile serve tunnel", { state: st.state, ...st.lastError ? { error: st.lastError } : {} });
+    }
+    if (this.mobile) this.emit({ type: "mobile", running: true, url: this.mobile.url });
   }
   /** 发出去的链接只有公司内网能打开（没填外网地址，用的是手机页服务的局域网地址） */
   lanOnly() {
@@ -24749,6 +24864,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       }
       const prev = this.s().org;
       const client = p.source === "demo" ? null : this.wecomClient();
+      const why = client ? null : this.wecomUnavailable();
+      if (why) throw new Error(unavailableWecomMessage(why));
       if (!client && this.orgAccount()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u53EA\u80FD\u7528\u4F01\u4E1A\u5FAE\u4FE1\u7EC4\u7EC7\u67B6\u6784\uFF1A\u5148\u586B\u4F01\u4E1A\u5FAE\u4FE1\u81EA\u5EFA\u5E94\u7528\uFF08CorpID\u3001AgentID\u3001Secret\uFF09\u518D\u540C\u6B65\uFF0C\u6216\u5BFC\u5165\u4F01\u4E1A\u5FAE\u4FE1\u5BFC\u51FA\u7684\u901A\u8BAF\u5F55\u8868\u683C"));
       if (client) return { ...await this.syncOrgFromWecom(client, me.id), needIdentity: this.needIdentityAfterSync(c) };
       const next = buildDemoOrg();
@@ -24761,7 +24878,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 导入通讯录表格（企微后台「通讯录 → 导出成员」，或自己整理的）：没有自建应用、读不了通讯录接口时用 */
     "org.import": (c, p) => {
       const me = this.requireAdmin(c, (0, import_i18n23.t)("\u5BFC\u5165\u901A\u8BAF\u5F55"));
-      if (this.managedWecom()) throw new Error(managedWecomMessage());
+      const locked = this.wecomLockedMessage();
+      if (locked) throw new Error(locked);
       const path = String(p.path ?? "");
       if (!path || !(0, import_node_fs6.existsSync)(path) || !(0, import_node_fs6.statSync)(path).isFile()) throw new Error((0, import_i18n23.t)("\u6587\u4EF6\u4E0D\u5B58\u5728"));
       const wb = (0, import_spreadsheetRead.openSpreadsheetFile)(path);
@@ -24777,6 +24895,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 给某人填群里 @ 用的手机号 / 企微账号（管理员）；空串 = 清掉 */
     "org.person.contact": (c, p) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u4FEE\u6539\u4EBA\u5458\u7684\u624B\u673A\u53F7\u548C\u4F01\u5FAE\u8D26\u53F7"));
+      if (p.wecomUserId !== void 0 && this.wecomLockedMessage()) throw new Error((0, import_i18n23.t)("\u5728\u7EC4\u7EC7\u91CC\u4F01\u5FAE\u8D26\u53F7\u4EE5\u4F01\u4E1A\u7BA1\u7406\u7684\u901A\u8BAF\u5F55\u4E3A\u51C6\uFF0C\u4F1A\u8BAE\u91CC\u53EA\u80FD\u586B\u624B\u673A\u53F7"));
       const personId = str2(p.personId);
       requireActivePerson(this.s().org, personId, (0, import_i18n23.t)("\u4EBA\u5458"));
       const mobileRaw = String(p.mobile ?? "").trim();
@@ -24828,7 +24947,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     },
     "wecom.save": (c, p) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u4E1A\u5FAE\u4FE1"));
-      if (this.managedWecom()) throw new Error(managedWecomMessage());
+      const locked = this.wecomLockedMessage();
+      if (locked) throw new Error(locked);
       const corpId = str2(p.corpId, 100);
       const agentId = str2(p.agentId, 50);
       const secret = String(p.secret ?? "").trim();
@@ -24859,7 +24979,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     /** 群机器人：p.url 为空 = 移除；只认 qyapi.weixin.qq.com 的 webhook 地址（或只贴 key） */
     "wecom.webhook.save": (c, p) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u914D\u7F6E\u4F01\u5FAE\u7FA4\u673A\u5668\u4EBA"));
-      if (this.managedWecom()) throw new Error(managedWecomMessage());
+      const locked = this.wecomLockedMessage();
+      if (locked) throw new Error(locked);
       const raw = String(p.url ?? "").trim();
       if (!raw) {
         this.store.writeWebhook(null);
@@ -24993,6 +25114,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     "wecom.secret.reveal": (c) => {
       this.requireAdmin(c, (0, import_i18n23.t)("\u67E5\u770B\u4F01\u5FAE Secret"));
       if (this.managedWecom() || this.s().settings.wecom.managed) throw new Error(managedWecomMessage());
+      const why = this.wecomUnavailable();
+      if (why) throw new Error(unavailableWecomMessage(why));
       if (c.origin === "pc" && !c.actorId && !this.orgAccount()?.pages.admin) throw new Error((0, import_i18n23.t)("\u53EA\u6709\u80FD\u8FDB\u300C\u8BBE\u7F6E\u300D\u7684\u540C\u4E8B\u53EF\u4EE5\u67E5\u770B\u5DF2\u4FDD\u5B58\u7684 Secret\uFF0C\u8BF7\u91CD\u65B0\u586B\u5199"));
       const sealed = this.store.readSecret();
       if (!sealed) return { secret: "" };
@@ -25200,6 +25323,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
       this.store.update((st) => {
         st.mobileOn = false;
       });
+      this.stopServe();
       const m = this.mobile;
       this.mobile = null;
       if (m) await m.stop().catch(() => {
@@ -25299,9 +25423,12 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
     };
   }
   mobileStatus() {
-    const publicBase = this.s().settings.wecom.cardBaseUrl || void 0;
+    const publicBase = this.publicBase() || void 0;
     if (!this.mobile) return { running: false, ...publicBase ? { publicBase } : {} };
-    return { running: true, url: this.mobile.url, lanOnly: this.lanOnly(), ...publicBase ? { publicBase } : {} };
+    const t = this.serve;
+    const autoUrl = t ? this.autoBase() : "";
+    const auto = t ? { state: t.status().state, ...autoUrl ? { url: autoUrl } : {}, manual: !!publicBase && publicBase !== autoUrl } : void 0;
+    return { running: true, url: this.mobile.url, lanOnly: this.lanOnly(), ...publicBase ? { publicBase } : {}, ...auto ? { auto } : {} };
   }
   mobileStarting = null;
   /** 开手机页服务（已开 / 正在开就复用）；不查权限，调用方负责 */
@@ -25316,8 +25443,8 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         personByToken: (token) => this.personByToken(token),
         isActivePerson: (personId) => !!activePerson(this.s().org, personId),
         uploadDir: this.store.uploadsDir(),
-        // 设置里填的外网 https 地址：内网 http 页面录不了音时引导到这里
-        publicBase: () => this.s().settings.wecom.cardBaseUrl,
+        // 外网 https 地址（设置里填的或自动拿到的）：内网 http 页面录不了音时引导到这里
+        publicBase: () => this.publicBase() || void 0,
         log: (msg, meta) => this.logger?.info?.("meeting-mgmt", msg, meta)
       });
       if (this.stopped) {
@@ -25326,6 +25453,7 @@ A: ${h.a}`).join("\n"), facts, llm: this.llm });
         throw new Error((0, import_i18n23.t)("\u5DE5\u4F5C\u53F0\u5DF2\u505C\u6B62"));
       }
       this.mobile = handle;
+      this.startServe();
       this.emit({ type: "mobile", running: true, url: handle.url });
     })();
     this.mobileStarting = run;
@@ -26959,6 +27087,344 @@ function createWecomRelay(opts) {
   };
 }
 
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobileServeTunnel.ts
+var import_node_http2 = __toESM(require("node:http"));
+var import_node_https2 = __toESM(require("node:https"));
+var import_node_net = __toESM(require("node:net"));
+var MOBILE_SERVE_ENDPOINT = "https://taituai.com/mm-open/api/serve-tunnel";
+var MOBILE_SERVE_PROTOCOL = "tc-mm-serve";
+var HANDSHAKE_TIMEOUT_MS2 = 15e3;
+var PING_MS = 25e3;
+var DEAD_MS = 6e4;
+var BACKOFF_MS = [1e3, 2e3, 5e3, 1e4, 3e4, 6e4];
+var SLOW_RETRY_MS = 10 * 6e4;
+var LINE_MAX2 = 4096;
+var LOCAL_CONNECT_TIMEOUT_MS = 5e3;
+var HandshakeError = class extends Error {
+  constructor(status, msg) {
+    super(msg);
+    this.status = status;
+  }
+};
+function createMobileServeTunnel(opts) {
+  const endpoint = new URL(opts.endpoint || MOBILE_SERVE_ENDPOINT);
+  const t = {
+    handshakeMs: opts.timing?.handshakeMs ?? HANDSHAKE_TIMEOUT_MS2,
+    pingMs: opts.timing?.pingMs ?? PING_MS,
+    deadMs: opts.timing?.deadMs ?? DEAD_MS,
+    backoffMs: opts.timing?.backoffMs ?? BACKOFF_MS,
+    slowRetryMs: opts.timing?.slowRetryMs ?? SLOW_RETRY_MS
+  };
+  const log2 = (msg, meta) => {
+    try {
+      opts.log?.(msg, meta);
+    } catch {
+    }
+  };
+  let stopped = false;
+  let state = "off";
+  let url = null;
+  let lastError;
+  let control = null;
+  let retryTimer = null;
+  let pingTimer = null;
+  let attempt = 0;
+  let gen = 0;
+  const pipes = /* @__PURE__ */ new Set();
+  const status = () => ({ state, url, ...lastError ? { lastError } : {}, active: pipes.size });
+  const set = (s, err) => {
+    const changed = s !== state || err !== lastError;
+    state = s;
+    lastError = err;
+    if (changed) {
+      try {
+        opts.onChange?.(status());
+      } catch {
+      }
+    }
+  };
+  const token = () => {
+    try {
+      return String(opts.getToken() || "").trim();
+    } catch {
+      return "";
+    }
+  };
+  function handshake(bearer, conn) {
+    return new Promise((resolve4, reject) => {
+      const mod = endpoint.protocol === "http:" ? import_node_http2.default : import_node_https2.default;
+      let settled = false;
+      const done = (fn) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(deadline);
+          fn();
+        }
+      };
+      const headers = {
+        Connection: "Upgrade",
+        Upgrade: MOBILE_SERVE_PROTOCOL,
+        Authorization: `Bearer ${bearer}`,
+        "X-MM-Device": opts.deviceId
+      };
+      if (conn) headers["X-MM-Conn"] = conn;
+      const req = mod.request({
+        host: endpoint.hostname,
+        port: endpoint.port || (endpoint.protocol === "http:" ? 80 : 443),
+        path: endpoint.pathname + endpoint.search,
+        method: "GET",
+        agent: false,
+        timeout: t.handshakeMs,
+        headers
+      });
+      const deadline = setTimeout(() => req.destroy(new Error("handshake deadline")), t.handshakeMs);
+      if (typeof deadline.unref === "function") deadline.unref();
+      req.once("upgrade", (res, socket, head2) => {
+        if (res.statusCode !== 101 || String(res.headers.upgrade || "").toLowerCase() !== MOBILE_SERVE_PROTOCOL) {
+          socket.destroy();
+          return done(() => reject(new HandshakeError(res.statusCode || 0, "unexpected upgrade")));
+        }
+        socket.setTimeout(0);
+        return done(() => resolve4({ socket, head: head2 || Buffer.alloc(0) }));
+      });
+      req.once("response", (res) => {
+        res.resume();
+        done(() => reject(new HandshakeError(res.statusCode || 0, `status ${res.statusCode}`)));
+      });
+      req.once("timeout", () => req.destroy(new Error("timeout")));
+      req.once("error", (e) => done(() => reject(e)));
+      req.end();
+    });
+  }
+  function scheduleRetry(ms) {
+    if (stopped) return;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      void connect();
+    }, ms);
+    if (typeof retryTimer.unref === "function") retryTimer.unref();
+  }
+  const backoff = () => t.backoffMs[Math.min(attempt++, t.backoffMs.length - 1)];
+  function dropControl() {
+    if (pingTimer) {
+      clearInterval(pingTimer);
+      pingTimer = null;
+    }
+    const c = control;
+    control = null;
+    if (c && !c.destroyed) c.destroy();
+  }
+  async function connect() {
+    if (stopped) return;
+    const my = ++gen;
+    dropControl();
+    let bearer = token();
+    if (!bearer) {
+      set("signed-out");
+      scheduleRetry(t.slowRetryMs);
+      return;
+    }
+    set(state === "online" || state === "retrying" ? "retrying" : "connecting", lastError);
+    let got;
+    try {
+      try {
+        got = await handshake(bearer, null);
+      } catch (e) {
+        if (e instanceof HandshakeError && e.status === 401 && opts.refreshToken) {
+          bearer = String(await opts.refreshToken().catch(() => "") || "").trim();
+          if (!bearer) throw e;
+          got = await handshake(bearer, null);
+        } else throw e;
+      }
+    } catch (e) {
+      if (my !== gen || stopped) return;
+      const s = e instanceof HandshakeError ? e.status : 0;
+      if (s === 401) {
+        set("signed-out", "denied");
+        scheduleRetry(t.slowRetryMs);
+        return;
+      }
+      if (s === 400 || s === 403 || s === 404 || s === 503) {
+        set("refused", `status ${s}`);
+        scheduleRetry(t.slowRetryMs);
+        return;
+      }
+      set("retrying", s ? `status ${s}` : String(e?.message || e));
+      scheduleRetry(backoff());
+      return;
+    }
+    if (my !== gen || stopped) {
+      got.socket.destroy();
+      return;
+    }
+    attempt = 0;
+    control = got.socket;
+    const sock = got.socket;
+    let buf = "";
+    let heardAt = Date.now();
+    const lost = (why) => {
+      if (control !== sock) return;
+      dropControl();
+      if (stopped) return;
+      log2("mobile serve: control lost", { why });
+      set("retrying", why);
+      scheduleRetry(backoff());
+    };
+    sock.on("data", (chunk) => {
+      heardAt = Date.now();
+      buf += chunk.toString("utf8");
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line) continue;
+        let msg = null;
+        try {
+          msg = JSON.parse(line);
+        } catch {
+        }
+        if (!msg) continue;
+        if (msg.t === "hello" && typeof msg.url === "string" && /^https:\/\/[^\s/]+\/[a-z0-9]{16}$/.test(msg.url)) {
+          url = msg.url;
+          set("online");
+          try {
+            opts.onChange?.(status());
+          } catch {
+          }
+        } else if (msg.t === "open" && typeof msg.id === "string" && /^[a-f0-9]{32}$/.test(msg.id)) {
+          void openData(msg.id, bearer);
+        }
+      }
+      if (buf.length > LINE_MAX2) lost("bad-line");
+    });
+    sock.on("end", () => lost("closed"));
+    sock.on("close", () => lost("closed"));
+    sock.on("error", () => lost("error"));
+    pingTimer = setInterval(() => {
+      if (Date.now() - heardAt > t.deadMs) {
+        lost("no-pong");
+        return;
+      }
+      if (!sock.destroyed) sock.write(`${JSON.stringify({ t: "ping" })}
+`);
+    }, t.pingMs);
+    if (typeof pingTimer.unref === "function") pingTimer.unref();
+    if (got.head.length) sock.emit("data", got.head);
+  }
+  async function openData(id, bearer) {
+    const port = opts.localPort();
+    let up;
+    try {
+      up = await handshake(bearer, id);
+    } catch (e) {
+      log2("mobile serve: data handshake failed", { status: e instanceof HandshakeError ? e.status : 0, error: String(e?.message || e) });
+      return;
+    }
+    const remote = up.socket;
+    if (stopped || !port) {
+      replyOffline(remote);
+      return;
+    }
+    const local = import_node_net.default.connect({ host: "127.0.0.1", port });
+    pipes.add(remote);
+    let connected = false;
+    const close = () => {
+      pipes.delete(remote);
+      if (!remote.destroyed) remote.destroy();
+      if (!local.destroyed) local.destroy();
+    };
+    const failLocal = () => {
+      if (connected) {
+        close();
+        return;
+      }
+      pipes.delete(remote);
+      if (!local.destroyed) local.destroy();
+      replyOffline(remote);
+    };
+    const connectTimer = setTimeout(failLocal, LOCAL_CONNECT_TIMEOUT_MS);
+    if (typeof connectTimer.unref === "function") connectTimer.unref();
+    local.once("connect", () => {
+      connected = true;
+      clearTimeout(connectTimer);
+      if (up.head.length) local.write(up.head);
+      remote.pipe(local);
+      local.pipe(remote);
+    });
+    local.on("error", failLocal);
+    local.on("close", () => {
+      if (connected) close();
+    });
+    remote.on("error", close);
+    remote.on("close", close);
+  }
+  function replyOffline(remote) {
+    const body = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\u6682\u65F6\u6253\u4E0D\u5F00</title><body style="font:16px/1.7 -apple-system,PingFang SC,Microsoft YaHei,sans-serif;padding:48px 24px;text-align:center;color:#1c2333"><h3>\u6682\u65F6\u6253\u4E0D\u5F00</h3><p style="color:#667085">\u8FD9\u53F0\u7535\u8111\u4E0A\u7684\u4F1A\u8BAE\u624B\u673A\u9875\u6CA1\u6709\u5F00\u542F\uFF0C\u8BF7\u8054\u7CFB\u4F1A\u8BAE\u7BA1\u7406\u5458\u3002</p></body>';
+    remote.on("error", () => {
+    });
+    remote.resume();
+    remote.end(`HTTP/1.1 502 Bad Gateway\r
+content-type: text/html; charset=utf-8\r
+content-length: ${Buffer.byteLength(body)}\r
+connection: close\r
+\r
+${body}`);
+  }
+  return {
+    status,
+    kick() {
+      if (stopped) return;
+      attempt = 0;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      void connect();
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      gen += 1;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      dropControl();
+      for (const p of [...pipes]) p.destroy();
+      pipes.clear();
+      state = "off";
+      try {
+        opts.onChange?.(status());
+      } catch {
+      }
+    }
+  };
+}
+function serveEndpointFor(env, authBaseUrl) {
+  const raw = String(env.TOTALCLAW_MM_SERVE_TUNNEL ?? "").trim();
+  if (raw) {
+    if (/^(off|0|false|no)$/i.test(raw)) return null;
+    try {
+      const u = new URL(raw);
+      if (u.protocol === "https:") return u.toString();
+      const loopback = u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
+      return u.protocol === "http:" && loopback ? u.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const host = (h) => new URL(h).hostname.replace(/^www\./, "");
+    return host(authBaseUrl) === host(MOBILE_SERVE_ENDPOINT) ? MOBILE_SERVE_ENDPOINT : null;
+  } catch {
+    return null;
+  }
+}
+
+// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+var import_node_crypto8 = require("node:crypto");
+
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
@@ -27187,6 +27653,33 @@ function registerMeetingMgmtHandlers(deps, ctx) {
       return String(session?.accessToken || "");
     }
   }) : null;
+  const refreshAccountToken = async () => {
+    const auth = deps.serviceAuth;
+    if (typeof auth?.tryRefreshAndMe !== "function") return "";
+    const session = await auth.tryRefreshAndMe({ forceTokenRefresh: true });
+    tokenAt = 0;
+    return String(session?.accessToken || "");
+  };
+  const serveEndpoint = serveEndpointFor(process.env, authBase);
+  const serveTunnel = serveEndpoint ? {
+    create: (o) => createMobileServeTunnel({
+      endpoint: serveEndpoint,
+      getToken: accountToken,
+      refreshToken: refreshAccountToken,
+      deviceId: o.deviceId,
+      localPort: o.localPort,
+      onChange: o.onChange,
+      log: (msg, meta) => logger?.warn?.("meeting-mgmt", msg, meta)
+    }),
+    account: () => {
+      try {
+        const id = String(deps.serviceAuth?.readSession?.()?.user?.id || "");
+        return id ? (0, import_node_crypto8.createHash)("sha256").update(id).digest("hex").slice(0, 24) : "";
+      } catch {
+        return "";
+      }
+    }
+  } : null;
   const service = new MeetingMgmtService({
     llm: createMeetingLlm(deps),
     emit,
@@ -27207,7 +27700,8 @@ function registerMeetingMgmtHandlers(deps, ctx) {
           await unloadLocalAsrModel(mid);
         }
       }),
-      ...orgAccess ? { orgAccess } : {}
+      ...orgAccess ? { orgAccess } : {},
+      ...serveTunnel ? { serveTunnel } : {}
     }
   });
   service.startBackground();
