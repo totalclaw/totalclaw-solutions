@@ -18443,11 +18443,13 @@ audio{width:100%;margin:8px 0}
 `;
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+var MM_TOKEN_KEY_JS = String.raw`'mm.token'+location.pathname.replace(/[^/]*$/,'').replace(/^\/$/,'')`;
 var MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
 // remember the token: group links (/g, no token) use it to recognize the person
-if (TOKEN) { try { localStorage.setItem('mm.token', TOKEN); } catch (e) { /* private mode */ } }
+var TOKEN_KEY = ${MM_TOKEN_KEY_JS};
+if (TOKEN) { try { localStorage.setItem(TOKEN_KEY, TOKEN); } catch (e) { /* private mode */ } }
 var META = { maxUploadBytes: 2147483648, httpsBase: '' };
 var EXPIRED = false;
 var OPEN_SHEETS = [];
@@ -18540,7 +18542,7 @@ function showExpired() {
   EXPIRED = true;
   closeAllSheets();
   if (typeof stopPlayer === 'function') { try { stopPlayer(); } catch (e) { /* ignore */ } }
-  try { if (localStorage.getItem('mm.token') === TOKEN) localStorage.removeItem('mm.token'); } catch (e) { /* ignore */ }
+  try { if (localStorage.getItem(TOKEN_KEY) === TOKEN) localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
   var masks = document.querySelectorAll('.mask');
   for (var i = 0; i < masks.length; i++) masks[i].remove();
   var app = document.getElementById('app');
@@ -21256,10 +21258,9 @@ function shell(title, pageJs) {
 var MEETING_MOBILE_APP_HTML = shell(mmText("appTitle"), MM_APP_JS);
 var MEETING_VOICE_PAGE_HTML = shell(mmText("voiceTitle"), MM_VOICE_JS);
 var expiredBody = `<body><div id="app"><div class="expired"><div class="ic">!</div><h1>${escHtml(mmText("expired.title"))}</h1><p>${escHtml(mmText("expired.body"))}</p><p class="muted">${escHtml(mmText("expired.hint"))}</p></div></div>`;
-var MM_TOKEN_STORAGE_KEY = "mm.token";
 var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody}</body></html>`;
-var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
-var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
+var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>try{localStorage.removeItem(${MM_TOKEN_KEY_JS})}catch(e){}</script></body></html>`;
+var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div></div></div><script>(function(){var t='';try{t=localStorage.getItem(${MM_TOKEN_KEY_JS})||''}catch(e){}var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;
 
 // ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
@@ -28790,7 +28791,7 @@ function createMobileServeTunnel(opts) {
           } catch {
           }
         } else if (msg.t === "open" && typeof msg.id === "string" && /^[a-f0-9]{32}$/.test(msg.id)) {
-          void openData(msg.id, bearer);
+          void openData(msg.id);
         }
       }
       if (buf.length > LINE_MAX2) lost("bad-line");
@@ -28809,11 +28810,21 @@ function createMobileServeTunnel(opts) {
     if (typeof pingTimer.unref === "function") pingTimer.unref();
     if (got.head.length) sock.emit("data", got.head);
   }
-  async function openData(id, bearer) {
+  async function openData(id) {
     const port = opts.localPort();
     let up;
     try {
-      up = await handshake(bearer, id);
+      try {
+        up = await handshake(token(), id);
+      } catch (e) {
+        if (!(e instanceof HandshakeError && e.status === 401 && opts.refreshToken)) throw e;
+        const fresh = String(await opts.refreshToken().catch(() => "") || "").trim();
+        if (!fresh) {
+          scheduleRetry(0);
+          throw e;
+        }
+        up = await handshake(fresh, id);
+      }
     } catch (e) {
       log2("mobile serve: data handshake failed", { status: e instanceof HandshakeError ? e.status : 0, error: String(e?.message || e) });
       return;

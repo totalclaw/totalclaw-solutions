@@ -6,7 +6,7 @@
  */
 import { MM_MOBILE_TEXT, mmText } from './text';
 import { MM_MOBILE_CSS } from './styles';
-import { MM_CLIENT_COMMON_JS } from './clientCommon';
+import { MM_CLIENT_COMMON_JS, MM_TOKEN_KEY_JS } from './clientCommon';
 import { MM_APP_JS } from './appScript';
 import { MM_VOICE_JS } from './voiceScript';
 
@@ -43,12 +43,10 @@ export const MEETING_VOICE_PAGE_HTML = shell(mmText('voiceTitle'), MM_VOICE_JS);
 const expiredBody = `<body><div id="app"><div class="expired"><div class="ic">!</div>`
   + `<h1>${escHtml(mmText('expired.title'))}</h1><p>${escHtml(mmText('expired.body'))}</p>`
   + `<p class="muted">${escHtml(mmText('expired.hint'))}</p></div></div>`;
-/** 本机记住的令牌（群链接 /g 用它认人）：localStorage 键 */
-export const MM_TOKEN_STORAGE_KEY = 'mm.token';
 export const MEETING_MOBILE_EXPIRED_HTML = `${head(mmText('expired.title'))}${expiredBody}</body></html>`;
 /** 令牌确实无效（401）时：顺手忘掉本机记着的令牌，免得群链接一直跳到失效页 */
 export const MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText('expired.title'))}${expiredBody}`
-  + `<script>try{localStorage.removeItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})}catch(e){}</script></body></html>`;
+  + `<script>try{localStorage.removeItem(${MM_TOKEN_KEY_JS})}catch(e){}</script></body></html>`;
 
 /**
  * 群链接入口 /g（不带令牌，群里谁都能看到）：本机记着令牌 → 带上令牌跳到手机页（?p=v 跳声纹采集页），hash 原样带过去；
@@ -57,7 +55,7 @@ export const MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText('expired.title')
 export const MEETING_GROUP_ENTRY_HTML = `${head(mmText('group.title'))}<body><div id="app"><div class="expired">`
   + `<p id="g-open">${escHtml(mmText('group.opening'))}</p>`
   + `<div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText('group.need'))}</h1><p class="muted">${escHtml(mmText('group.how'))}</p></div>`
-  + `</div></div><script>(function(){var t='';try{t=localStorage.getItem(${JSON.stringify(MM_TOKEN_STORAGE_KEY)})||''}catch(e){}`
+  + `</div></div><script>(function(){var t='';try{t=localStorage.getItem(${MM_TOKEN_KEY_JS})||''}catch(e){}`
   + `var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}`
   + `if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}`
   + `document.getElementById('g-open').style.display='none';document.getElementById('g-need').style.display='block'})();</script></body></html>`;

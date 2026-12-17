@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, basename, dirname } from 'node:path';
+import { MM_CLIENT_COMMON_JS, MM_TOKEN_KEY_JS } from './clientCommon';
 
 vi.mock('../../../util/quitRegistry', () => ({ onAppWillQuit: () => {} }));
 
@@ -117,12 +118,24 @@ describe('页面路由与令牌', () => {
     const g = await fetch(`${base}/g`);
     expect(g.status).toBe(200);
     const html = await g.text();
-    expect(html).toContain("localStorage.getItem(\"mm.token\")");
+    expect(html).toContain(`localStorage.getItem(${MM_TOKEN_KEY_JS})`);
     expect(html).toContain("location.replace(p+'?t='+encodeURIComponent(t)+location.hash)");
     expect(html).toContain('这是发在群里的链接，需要先认出你是谁。');
     expect((await fetch(`${base}/g?p=v`)).status).toBe(200);
     const bad = await fetch(`${base}/m?t=bad`);
-    expect(await bad.text()).toContain('localStorage.removeItem("mm.token")');
+    expect(await bad.text()).toContain(`localStorage.removeItem(${MM_TOKEN_KEY_JS})`);
+  });
+
+  it('2.15.1：记令牌的键按地址分开（泰途转发地址都在 mm.taituai.com 下，几台电脑不能共用一个键）；局域网根路径还是原来的 mm.token', () => {
+    const key = (pathname: string): string => new Function('location', `return ${MM_TOKEN_KEY_JS}`)({ pathname });
+    expect(key('/g')).toBe('mm.token');
+    expect(key('/m')).toBe('mm.token');
+    expect(key('/')).toBe('mm.token');
+    expect(key('/7tui0e18aakk63qe/g')).toBe('mm.token/7tui0e18aakk63qe/');
+    expect(key('/7tui0e18aakk63qe/m')).toBe(key('/7tui0e18aakk63qe/v'));
+    expect(key('/7tui0e18aakk63qe/m')).not.toBe(key('/k3m9x2q7w1z8p4r6/m'));
+    // 手机页本身写入用的是同一个键
+    expect(MM_CLIENT_COMMON_JS).toContain(`var TOKEN_KEY = ${MM_TOKEN_KEY_JS};`);
   });
 
   it('/ 直接给手机页（令牌由页面自己带上去校验）；ETag 命中回 304', async () => {

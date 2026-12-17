@@ -211,7 +211,7 @@ export function createMobileServeTunnel(opts: MobileServeOptions): MobileServeTu
           set('online');
           try { opts.onChange?.(status()); } catch { /* */ }
         } else if (msg.t === 'open' && typeof msg.id === 'string' && /^[a-f0-9]{32}$/.test(msg.id)) {
-          void openData(msg.id, bearer);
+          void openData(msg.id);
         }
       }
       if (buf.length > LINE_MAX) lost('bad-line');
@@ -228,11 +228,20 @@ export function createMobileServeTunnel(opts: MobileServeOptions): MobileServeTu
   }
 
   /** 服务器说有手机请求：再握一次手接上，转给本机手机页服务 */
-  async function openData(id: string, bearer: string): Promise<void> {
+  async function openData(id: string): Promise<void> {
     const port = opts.localPort();
     let up: { socket: Duplex; head: Buffer };
     try {
-      up = await handshake(bearer, id);
+      // 用当前令牌：控制连接可以连着好几天，握手时的令牌早过期了（2.15.1 前一直用它，手机全部 10 秒后「暂时打不开」）
+      try {
+        up = await handshake(token(), id);
+      } catch (e) {
+        if (!(e instanceof HandshakeError && e.status === 401 && opts.refreshToken)) throw e;
+        const fresh = String((await opts.refreshToken().catch(() => '')) || '').trim();
+        // 换不到新令牌 = 真登录过期：重连控制连接，状态变「登录过期」，不再假装在线
+        if (!fresh) { scheduleRetry(0); throw e; }
+        up = await handshake(fresh, id);
+      }
     } catch (e) {
       // user-error-ok：只写本机日志排障用，界面上不显示（手机端看到的是 replyOffline 的固定页面）
       log('mobile serve: data handshake failed', { status: e instanceof HandshakeError ? e.status : 0, error: String((e as Error)?.message || e) });

@@ -187,6 +187,28 @@ describe('客户端：连上、搬运、重连', () => {
     expect(b.fake.calls).toHaveLength(1);
   });
 
+  it('2.15.1：连着期间令牌过期，手机请求用当前令牌、401 换一次新的照样打开；换不到就重连成「没登录」，不再假装在线', async () => {
+    let valid = GOOD;
+    let token = GOOD;
+    const refresh = vi.fn(async () => { token = 'at-new'; return token; });
+    const a = await setup({ token: () => token, refresh, tokenOk: (x) => x === valid });
+    a.t.kick();
+    await until(() => a.t.status().state === 'online');
+    valid = 'at-new'; // 控制连接还连着，服务器那边令牌已过期
+    const res = (await a.fake.phone(Buffer.from('GET /m HTTP/1.1\r\nhost: x\r\nconnection: close\r\n\r\n'))).toString();
+    expect(res.startsWith('HTTP/1.1 200')).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(a.fake.calls.filter((c) => c.conn).map((c) => c.auth)).toEqual([`Bearer ${GOOD}`, 'Bearer at-new']);
+
+    let valid2 = GOOD;
+    const b = await setup({ token: () => GOOD, refresh: async () => '', tokenOk: (x) => x === valid2 });
+    b.t.kick();
+    await until(() => b.t.status().state === 'online');
+    valid2 = 'none';
+    void b.fake.phone(Buffer.from('GET /m HTTP/1.1\r\n\r\n')).catch(() => undefined);
+    await until(() => b.t.status().state === 'signed-out');
+  });
+
   it('没登录不连；服务器说这条通道没开（503）就隔久一点再试，不狂连', async () => {
     const a = await setup({ token: () => '' });
     a.t.kick();

@@ -7,11 +7,18 @@
  * 提供：令牌（URL 的 ?t=）、tx 文案、esc 转义、时间 / 大小格式化、api（/api/invoke）、uploadFile（/api/upload，
  * XHR 带进度）、toast、底部弹层 openSheet / confirmBox / formSheet、令牌失效页 showExpired、轻量 Markdown 渲染。
  */
+/**
+ * 本机记住令牌用的 localStorage 键（页面里求值的表达式）：按地址分开。
+ * 泰途转发的地址都在 mm.taituai.com 下（/<电脑编号>/m），几台电脑共用一个键会互相覆盖，群链接 /g 就拿着别的电脑的令牌进到失效页；
+ * 局域网地址在根路径，键还是原来的 mm.token（手机上已经记着的照常用）。
+ */
+export const MM_TOKEN_KEY_JS = String.raw`'mm.token'+location.pathname.replace(/[^/]*$/,'').replace(/^\/$/,'')`;
 export const MM_CLIENT_COMMON_JS = String.raw`
 var TOKEN = '';
 try { TOKEN = new URLSearchParams(location.search).get('t') || ''; } catch (e) { TOKEN = ''; }
 // remember the token: group links (/g, no token) use it to recognize the person
-if (TOKEN) { try { localStorage.setItem('mm.token', TOKEN); } catch (e) { /* private mode */ } }
+var TOKEN_KEY = ${MM_TOKEN_KEY_JS};
+if (TOKEN) { try { localStorage.setItem(TOKEN_KEY, TOKEN); } catch (e) { /* private mode */ } }
 var META = { maxUploadBytes: 2147483648, httpsBase: '' };
 var EXPIRED = false;
 var OPEN_SHEETS = [];
@@ -104,7 +111,7 @@ function showExpired() {
   EXPIRED = true;
   closeAllSheets();
   if (typeof stopPlayer === 'function') { try { stopPlayer(); } catch (e) { /* ignore */ } }
-  try { if (localStorage.getItem('mm.token') === TOKEN) localStorage.removeItem('mm.token'); } catch (e) { /* ignore */ }
+  try { if (localStorage.getItem(TOKEN_KEY) === TOKEN) localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
   var masks = document.querySelectorAll('.mask');
   for (var i = 0; i < masks.length; i++) masks[i].remove();
   var app = document.getElementById('app');
