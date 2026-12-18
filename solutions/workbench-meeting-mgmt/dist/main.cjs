@@ -20832,7 +20832,8 @@ PAGES.task = async function (r, seq) {
     }).then(function (ok) { if (ok) done(tx(accepting ? 'task.verifyRejectedToast' : 'task.rejectedToast')); });
   };
   ACTS.accept = async function (el) {
-    if (!(await confirmBox(tx('task.verifyAsk'), tx('task.accept')))) return;
+    // accepting a new task asks to accept it (2.16.0 wrongly showed the completion-verify prompt here)
+    if (!(await confirmBox(tx('task.acceptAsk'), tx('task.accept')))) return;
     run(el, async function () { await api('task.accept', { id: t.id }); done(tx('task.acceptedToast')); });
   };
   var raise = function (kind) {

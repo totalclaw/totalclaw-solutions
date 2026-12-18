@@ -379,3 +379,18 @@ describe('手机页 2.1.0 · 没挂项目 / 会议', () => {
     expect(rows[1]!.textContent).toContain('A2、B3 · ');
   });
 });
+
+describe('手机页 2.16.1 · 接收任务的确认框', () => {
+  // 用户 2026-12-18：企业微信里点「接收」，弹的是「{name} 已标记完成，请验收」（2.16.0 把接收的确认文案误换成了验收那句）
+  it('点「确认接收」：问的是接收这项任务，没有 {name}、没有验收；确认后调 task.accept', async () => {
+    const m = mount('/m?t=tok#/task/t1', (a) => (a === 'boot' ? bootOf(STAFF) : a === 'people.list' ? PEOPLE
+      : a === 'task.get' ? detail(task({ status: 'to_accept', percent: 0 }), { can: { accept: true } }) : null));
+    (await waitFor(() => $('[data-act="accept"]'))).click();
+    const msg = await inSheet('.sheet-msg');
+    expect(msg.textContent).toBe('确认接收这项任务？');
+    expect(msg.textContent).not.toMatch(/\{|验收/);
+    (await sheetBtn(1)).click();
+    await waitFor(() => m.calls.find((c) => c.action === 'task.accept'));
+    expect(m.calls.find((c) => c.action === 'task.accept')!.payload).toEqual({ id: 't1' });
+  });
+});
