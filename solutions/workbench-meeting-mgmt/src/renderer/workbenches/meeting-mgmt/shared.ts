@@ -1,3 +1,4 @@
+import { scopedStorageKey } from '../../utils/accountStorageScope';
 /**
  * 会议智能管理 · 渲染层共享：动作调用、事件、全局状态、导航、标签与格式。
  * 各页签 / 详情组件只依赖这里和 shared/meetingMgmt/types.ts，彼此不互相 import 内部实现。
@@ -154,6 +155,14 @@ export interface MmBoot {
 }
 
 export const mmBoot = ref<MmBoot | null>(null);
+
+export function assistantHistoryKey(): string {
+  const b = mmBoot.value;
+  if (!b?.me?.person) return '';
+  return scopedStorageKey('mm.assistant.history.v1:' + JSON.stringify([
+    b.org?.source, b.settings?.wecom?.corpId, b.me.person.id,
+  ]));
+}
 /** 这次打开应用里已经自动弹过配置引导了（进出工作台不再重复弹；没走完的下次启动再弹） */
 export const mmSetupAutoShown = ref(false);
 

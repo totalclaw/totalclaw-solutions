@@ -15,6 +15,7 @@
     </header>
 
     <div ref="listEl" class="mm-mchat__list" aria-live="polite" data-test="mm-assistant-list">
+      <p class="mm-asst__note">{{ $t('本机最多保留最近 {n} 轮对话，超出后自动删除最早的记录。', { n: MAX_HISTORY_TURNS }) }}</p>
       <div v-if="!msgs.length" class="mm-mchat__intro">
         <!-- 2.5.2（用户截图「删除篮筐内容」）：原来这里一大段能力介绍去掉；「可以这样说」挪到输入框正上方 -->
         <p class="mm-asst__limit"><i class="ri-shield-check-line" aria-hidden="true"></i>{{ $t('建任务、建会议、指派、更新进度、删除这类操作先给你一张确认卡，你点了才执行；改动先给你看。') }}</p>
@@ -318,7 +319,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { MmAssistAction, MmAssistCitation, MmAssistTool, MmAssistTranscriptEdit, MmAssistChatReply, MmLink } from '../../../shared/meetingMgmt/types';
 import { t as i18nT } from '../../i18n';
 import { useNotificationStore } from '../../stores/notification';
-import { errorMessage, fmtClock, mm, openLink } from './shared';
+import { assistantHistoryKey, errorMessage, fmtClock, mm, openLink } from './shared';
 import { gateDelete, gateSignOff, mmObject } from './orgGate';
 import AssistCreateCard from './AssistCreateCard.vue';
 import AssistObjectCard from './AssistObjectCard.vue';
@@ -327,7 +328,7 @@ import { loadPeople } from './meetingUi';
 import { revisionChangeNotes, type MinutesPreview } from './pagesLogic';
 import { planKey } from './planDraft';
 import { assistBus as bus, assistFocus, assistPageOps, assistTargets, findPageOp } from './assistBus';
-import { actionTitle, clipDiff, historyOf, mergeMinutes, minutesChanged, minutesKey, normalizeSummary, textDiff, type AssistMsg } from './assistChatLogic';
+import { actionTitle, clipDiff, historyOf, replyText, mergeMinutes, minutesChanged, minutesKey, normalizeSummary, textDiff, type AssistMsg } from './assistChatLogic';
 
 defineProps<{ /** 窄窗口：浮在内容上 */ overlay?: boolean }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -353,7 +354,58 @@ const applying = ref(false);
 const applyError = ref('');
 const listEl = ref<HTMLElement | null>(null);
 const inputEl = ref<HTMLTextAreaElement | null>(null);
-let nextId = 1;
+// 只保存可读的对话。旧确认卡、草稿、附件路径和音频不能在重进工作台后继续生效。
+const historyKey = assistantHistoryKey();
+const MAX_HISTORY_TURNS = 100;
+// 一轮从用户提问开始，回答、错误和后续提示一起移除。
+function trimHistory(keep: number): void {
+  let turns = 0;
+  for (let i = msgs.value.length - 1; i >= 0; i--) {
+    if (msgs.value[i]!.role === 'user' && ++turns === keep) {
+      if (i > 0) msgs.value.splice(0, i);
+      return;
+    }
+  }
+}
+
+function recordOf(m: AssistMsg) {
+  const { role, ctx, errorText } = m;
+  let text = m.text ?? '';
+  if (m.reply) {
+    text = replyText(m.status === 'pending' ? { ...m, status: 'discarded' } : m, Infinity);
+    if (m.reply.kind === 'action') {
+      text = [text, m.note, m.result, m.actionError, m.status === 'proposed' ? i18nT('未确认') : ''].filter(Boolean).join('\n');
+    }
+  } else if (m.files?.length) {
+    text = [text, ...m.files.map((f) => f.name)].join('\n');
+  }
+  return { role, ctx, text, errorText };
+}
+if (historyKey) {
+  try {
+    const rows = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
+    msgs.value = rows.map(({ role, ctx, text, errorText }: ReturnType<typeof recordOf>, i: number): AssistMsg => {
+      if (!['user', 'ai', 'note'].includes(role) || typeof text !== 'string'
+        || (ctx !== undefined && typeof ctx !== 'string') || (errorText !== undefined && typeof errorText !== 'string')) {
+        throw new Error('Invalid meeting assistant history');
+      }
+      return { id: i + 1, role, ctx, errorText, ...(role === 'ai' ? { reply: { kind: 'text', text } as const } : { text }) };
+    });
+    if (msgs.value.length) scrollToEnd();
+  } catch {
+    notif.warn(i18nT('会议助手聊天记录读取失败'));
+  }
+  watch(() => msgs.value.map(recordOf), (rows) => {
+    try {
+      if (rows.length) localStorage.setItem(historyKey, JSON.stringify(rows));
+      else localStorage.removeItem(historyKey);
+    } catch {
+      notif.warn(i18nT('会议助手聊天记录未能保存到本机'));
+    }
+  });
+  trimHistory(MAX_HISTORY_TURNS);
+}
+let nextId = (msgs.value.at(-1)?.id ?? 0) + 1;
 let seq = 0;
 
 // ── 正在看什么 ──
@@ -714,6 +766,7 @@ async function send(raw?: string, tool?: MmAssistTool): Promise<void> {
   const my = ++seq;
   const { label: _label, ...focus } = assistFocus.value;
   const ctx = ctxOf(focus);
+  trimHistory(MAX_HISTORY_TURNS - 1);
   const history = historyOf(msgs.value.filter((m) => m.ctx === ctx));
   const host = bus.meeting;
   const plan = bus.plan;

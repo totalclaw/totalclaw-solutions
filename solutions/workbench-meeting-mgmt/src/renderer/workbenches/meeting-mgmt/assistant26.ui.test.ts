@@ -64,6 +64,7 @@ function bootAs(personId: string, name: string) {
   } as any;
 }
 afterEach(() => {
+  localStorage.clear();
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
   delete (window as any).electronAPI;
@@ -270,6 +271,11 @@ describe('按名字办事', () => {
     // 下一问还带着这段对话里发过的附件
     await say(asst, '再看一下这个表');
     expect(h.sent('assist.chat').at(-1).files).toEqual([{ path: xlsx.path, name: '成果.xlsx' }, { path: png.path, name: '签字.png' }]);
+    asst.unmount();
+    const restored = mountIt(MeetingAssistant);
+    expect($(restored, 'mm-assistant-q-0').text()).toContain('成果.xlsx');
+    await say(restored, '重新打开后再问');
+    expect(h.sent('assist.chat').at(-1).files ?? []).toEqual([]);
   });
 
   it('申请变更：原因必填；按卡片提交异议', async () => {

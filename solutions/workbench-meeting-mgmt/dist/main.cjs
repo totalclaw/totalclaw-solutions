@@ -29,7 +29,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts
 function hotwordModelTargetDir(modelsDir) {
   return (0, import_node_path2.join)(modelsDir, "meeting-hotword", HOTWORD_MODEL_DIRNAME);
 }
@@ -59,7 +59,7 @@ function hotwordsFromGlossary(glossary) {
 }
 var import_node_fs2, import_node_path2, MEETING_HOTWORD_ID, HOTWORD_MODEL_DIRNAME, HOTWORD_MODEL_FILES, HOTWORD_MODEL_MB, HOTWORD_MAX_LEN, HOTWORD_MAX_COUNT;
 var init_hotwordModel = __esm({
-  "../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
+  "../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/hotwordModel.ts"() {
     import_node_fs2 = require("node:fs");
     import_node_path2 = require("node:path");
     MEETING_HOTWORD_ID = "asr-meeting-seaco-hotword";
@@ -77,7 +77,7 @@ var init_hotwordModel = __esm({
   }
 });
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts
 var runtime_exports = {};
 __export(runtime_exports, {
   FIRERED_LANGS: () => FIRERED_LANGS,
@@ -209,7 +209,7 @@ function autoParallelism(model, override, hw) {
 }
 var import_os, SENSEVOICE_LANGS, FIRERED_LANGS, FIRERED_MIN_MEM_GB, SV_LANG_LOCK, config, MEETING_ASR_MODEL;
 var init_runtime = __esm({
-  "../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
+  "../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/runtime.ts"() {
     import_os = require("os");
     init_hotwordModel();
     SENSEVOICE_LANGS = ["zh", "yue", "en", "ja", "ko"];
@@ -221,7 +221,7 @@ var init_runtime = __esm({
   }
 });
 
-// node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
+// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
 var entry_main_exports = {};
 __export(entry_main_exports, {
   activate: () => activate,
@@ -231,7 +231,7 @@ __export(entry_main_exports, {
 });
 module.exports = __toCommonJS(entry_main_exports);
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_fs7 = require("node:fs");
 var import_node_path7 = require("node:path");
 var import_electron = require("electron");
@@ -241,14 +241,14 @@ var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/ope
 var import_userFacingError9 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_node_async_hooks = require("node:async_hooks");
 var import_node_fs6 = require("node:fs");
 var import_node_path6 = require("node:path");
 var import_node_crypto7 = require("node:crypto");
 var import_i18n25 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/types.ts
 var MM_DEFAULT_SETTINGS = {
   adminIds: [],
   projectCreatorIds: [],
@@ -265,7 +265,7 @@ var MM_ENROLL_CONFLICT_SIM = 0.85;
 var MM_VOICEPRINT_MAX_EXTRA = 5;
 var MM_NUDGE_COOLDOWN_MS = 60 * 60 * 1e3;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/store.ts
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
@@ -617,7 +617,7 @@ var MeetingMgmtStore = class _MeetingMgmtStore {
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/rules.ts
 var import_i18n = require("npm:@totalclaw/i18n");
 var DAY_MS = 864e5;
 var HOUR_MS = 36e5;
@@ -2057,7 +2057,7 @@ function arbitrateObjection(t, actor, projectOwnerId, decision, note, changes, n
   fail((0, import_i18n.t)("\u8BF7\u9009\u62E9\u300C\u7EF4\u6301\u539F\u65B9\u6848\u300D\u6216\u300C\u6309\u5F02\u8BAE\u8C03\u6574\u300D"));
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/todos.ts
 var import_i18n2 = require("npm:@totalclaw/i18n");
 var ownerNames = (org, ids) => ids.map((id) => personName(org, id)).filter(Boolean).join((0, import_i18n2.t)("\u3001"));
 function waitedHint(since, now) {
@@ -2748,7 +2748,7 @@ function homeCounts(todos, s2, personId, unread, now) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/demo.ts
 var DAY = 864e5;
 var HOUR = 36e5;
 var DEMO_ADMIN_ID = "linxiao";
@@ -3326,14 +3326,14 @@ var DEMO_TRANSCRIPT = `\u6797\u6653 00:00:05
 \u8C03\u8BD5\u53C2\u6570\u521D\u7248\u51FA\u6765\u540E\uFF0C\u6211\u7EA6\u751F\u4EA7\u4E00\u8D77\u8FC7\u4E00\u904D\u3002
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 var import_crypto = require("crypto");
 var import_fs5 = require("fs");
 var import_path5 = require("path");
 var import_t2cn = require("npm:opencc-js/t2cn");
 var import_i18n10 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/audio.ts
 var import_child_process = require("child_process");
 var import_fs = require("fs");
 var import_path = require("path");
@@ -4052,7 +4052,7 @@ function pcmFrameDb(pcm, hopMs = 10) {
   return out;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/slice.ts
 var DEFAULT_SLICE_OPTIONS = {
   hopSec: 0.01,
   minPauseSec: 0.15,
@@ -4308,7 +4308,7 @@ function round3(x) {
   return Math.round(x * 1e3) / 1e3;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/cloudAsr.ts
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var CLOUD_ASR_PRESETS = [
@@ -4508,10 +4508,10 @@ function silenceWav(seconds = 1) {
   return buf;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var import_child_process2 = require("child_process");
 var import_fs2 = require("fs");
 var import_os2 = require("os");
@@ -4519,7 +4519,7 @@ var import_path2 = require("path");
 var import_node_runtime2 = require("npm:@totalclaw/node-runtime");
 var import_i18n5 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/worker.py.ts
 var MEETING_WORKER_PY = `
 import sys, json, os, re, struct, time, traceback, warnings
 from contextlib import contextmanager
@@ -5417,7 +5417,7 @@ for line in sys.stdin:
         emit({"id": rid, "done": True, "error": str(e)[:300], "etype": type(e).__name__})
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/workerPool.ts
 var cachedWorkerScript = null;
 function ensureWorkerScriptFile() {
   try {
@@ -6214,7 +6214,7 @@ async function detectLanguage(spec, wavPath, sample, createWorker, signal) {
   }
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/diarize.ts
 var DEFAULT_DIARIZE_OPTIONS = {
   reliableSec: 1.5,
   clusterSim: 0.58,
@@ -7258,7 +7258,7 @@ function diarize(input) {
   return { labels: Array.from(groupOf, (gi) => labelOf.get(gi) || "S1"), speakers, model: { cluster: clusterModel, match: matchModel } };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/segment.ts
 function splitAtOverlaps(slices, overlaps, mask, minSideSec = 0.8) {
   if (!overlaps.length) return { slices, cuts: 0 };
   const out = [];
@@ -7778,10 +7778,10 @@ async function splitIslands(cur, mask, spec, wavPath, scanOptsBase, origCount, o
   return done({ slices, embs, emb2s }, islands);
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var import_i18n6 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/matchWords.ts
 var DECISION_WORDS = [
   // 用户给的六个词，加上意思同样明确的几个；「安排 / 推进 / 下周」这类太泛，议程介绍里也到处是，不收
   "\u51B3\u5B9A",
@@ -8181,7 +8181,7 @@ var EN_TOPIC_LABELS = [
 ];
 var MEETING_TITLE_LABEL_RE = /(?:纪要|会议|周会|例会|晨会|夕会|月会|评审会|总结|记录|日程|议程)$/;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/prompts.ts
 function asrInitialPrompt(lang, names) {
   if (lang && !lang.startsWith("zh")) return names.filter((n) => /[A-Za-z]/.test(n)).slice(0, 20).join(", ");
   const list = names.filter(Boolean).slice(0, 30).join("\u3001");
@@ -8700,7 +8700,7 @@ function boardAskPrompt(i) {
   ].join("\n");
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/util.ts
 function parseLlmJson(raw) {
   if (!raw) return null;
   let s2 = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -8906,7 +8906,7 @@ function randomId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/proofread.ts
 var SPECIAL_TOKEN_RE = /<\|[^|]*\|>|<(?:sil|unk|sos|eos|blank|pad|noise)>/gi;
 var PHRASE_LOOP_RE = /(.{2,12}?)\1{2,}/g;
 var HAS_WORD_CHAR_RE = /[\u3400-\u9fffA-Za-z]/;
@@ -9503,7 +9503,7 @@ async function proofreadSegments(input) {
   return { segments: out, corrected, rejected, repaired, llmAvailable: true };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/organize.ts
 var ORGANIZE_TRANSCRIPT_BUDGET = 6e4;
 function transcriptChars(segments, names) {
   return segments.reduce((a, s2, k) => a + `#${k + 1} [${fmtClock(s2.start)}] ${names[s2.speakerLabel] || s2.speakerLabel}: `.length + s2.text.replace(/\s+/g, " ").length + 1, 0);
@@ -9758,7 +9758,7 @@ async function organizeMinutes(i) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/transcriptParse.ts
 var import_fs3 = require("fs");
 var import_path3 = require("path");
 function parseDeclaredTime(text) {
@@ -10174,7 +10174,7 @@ function decodeText(buf) {
   return utf8.replace(/^﻿/, "");
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/voiceprint.ts
 var import_fs4 = require("fs");
 var import_os3 = require("os");
 var import_path4 = require("path");
@@ -10451,10 +10451,10 @@ async function meetingVoiceSample(workDir, ranges) {
   return { ...vector ? { vector } : {}, ...vector2 ? { vector2 } : {}, seconds: Math.round(total * 10) / 10 };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_hotwordModel();
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/glossaryTransplant.ts
 var DROP_RE = /[\s，。？！；：、,.?!;:“”"'‘’（）()《》【】\[\]…—\-~·]/;
 var DIGIT_RE = /[0-9０-９零〇一二两三四五六七八九十百千万亿]/;
 function contentChars(text) {
@@ -10565,7 +10565,7 @@ function transplantGlossaryTerms(main, hw, glossary) {
   return { text: out + main.slice(at), changes };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/asrChunks.ts
 var ASR_MERGE_MAX_GAP_SEC = 3;
 var ASR_MERGE_MAX_SEC = 18;
 var ASR_PAD_SEC = 0.2;
@@ -10594,7 +10594,7 @@ function asrChunkAudio(chunks, pad4 = ASR_PAD_SEC) {
   });
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/plan.ts
 var import_i18n8 = require("npm:@totalclaw/i18n");
 var DEPT_SUFFIX = /(部门|事业部|中心|部|组|室|处|科|办公室|办|团队|小组)$/;
 function deptAliases(d) {
@@ -11150,7 +11150,7 @@ function diffPlan(before, after, org) {
   return { lines: out, ids };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/reports.ts
 var import_i18n9 = require("npm:@totalclaw/i18n");
 function isTaskOverdue2(t, now) {
   return (t.status === "not_started" || t.status === "in_progress") && isDateStr(t.due) && now > endOfDayMs(t.due);
@@ -11399,7 +11399,7 @@ async function generateProjectSummary(i) {
   return { id: randomId("rpt"), kind: "summary", generatedAt: now, markdown: md.join("\n"), stats };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/index.ts
 init_runtime();
 var MERGE_MAX_SEC = 120;
 var MERGE_MAX_CHARS = 600;
@@ -12128,14 +12128,14 @@ async function agentTranscribeAll(wav, slices, rt, par, signal, onProgress, repo
   return out;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 var import_i18n11 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/shared/meetingMgmt/board.ts
 var MM_BOARD_NO_PROJECT = "__none__";
 var MM_BOARD_OTHER_DEPT = "__other__";
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/board.ts
 function childrenMap(org) {
   const ids = new Set(org.depts.map((d) => d.id));
   const map = /* @__PURE__ */ new Map();
@@ -12288,7 +12288,7 @@ function computeBoard(input, scope, now, o = {}) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/dataScope.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/dataScope.ts
 var MM_ORG_SCOPES = ["self", "dept", "dept_tree", "project", "all"];
 function normalizePhone(v) {
   let d = String(v ?? "").replace(/\D/g, "");
@@ -12402,7 +12402,7 @@ function displayScopes(scopes) {
   return MM_ORG_SCOPES.filter((s2) => has.has(s2));
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgPages.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgPages.ts
 var MM_ORG_PAGES = ["meetings", "tasks", "projects", "board", "settings"];
 var MM_PAGES_NONE = Object.freeze({ pages: [], admin: false, wholeBoard: false });
 var hasPageModules = (side) => {
@@ -12443,7 +12443,7 @@ function resolveOrgPages(i) {
   return { governed: true, via: "member", ...role };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assist.ts
 var import_i18n12 = require("npm:@totalclaw/i18n");
 var DAY2 = 864e5;
 var ASK_TIMEOUT_MS = 6e4;
@@ -13714,10 +13714,10 @@ async function answerBoard(i) {
   return { answer, taskIds: refs(j.tasks, i.facts.taskRefs), deptIds: refs(j.depts, i.facts.deptRefs) };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
 var import_i18n15 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistActions.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistActions.ts
 var import_i18n13 = require("npm:@totalclaw/i18n");
 var Q_START = /^(谁|什么|哪|几|多少|怎么|为什么|为啥|是否|有没有|有哪些|是不是|能不能|会不会|请问|what|who|which|when|where|why|how|is |are |do |does |did |can |could |should |will )/i;
 var Q_END = /[?？]\s*$|(吗|呢|没有|么)[。.]?\s*$/;
@@ -14173,7 +14173,7 @@ function peopleSaidDetail(message, people, skip = "") {
   return namesInText(t, people);
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistFlow.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistFlow.ts
 var import_i18n14 = require("npm:@totalclaw/i18n");
 var ORDER = ["upload", "process", "speakers", "confirm", "review", "decide", "owner", "plan_confirm", "dispatched"];
 var rank = (s2) => s2 === "ended" ? ORDER.indexOf("decide") + 0.5 : ORDER.indexOf(s2);
@@ -14368,7 +14368,7 @@ function pageOpSaid(message, ops) {
   return best && negatedAt(t, at, len) ? null : best;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/assistChat.ts
 var ROUTE_TIMEOUT_MS = 3e4;
 var LONG_TIMEOUT_MS2 = 9e4;
 var TRANSCRIPT_MAX_EDITS = 40;
@@ -14915,10 +14915,10 @@ async function answerOverall(i) {
   return { answer, links };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_i18n19 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomAiBot.ts
 var import_node_crypto2 = require("node:crypto");
 var import_i18n16 = require("npm:@totalclaw/i18n");
 var import_userFacingError3 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -15242,10 +15242,10 @@ function defaultSocket(url, Ctor = globalThis.WebSocket) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var import_i18n18 = require("npm:@totalclaw/i18n");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecom.ts
 var import_node_crypto3 = require("node:crypto");
 var import_i18n17 = require("npm:@totalclaw/i18n");
 var import_userFacingError4 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
@@ -15754,7 +15754,7 @@ function diffOrg(prev, next) {
   return { added, changed, left };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomWebhook.ts
 var WEBHOOK_SEND_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
 var REQUEST_TIMEOUT_MS2 = 15e3;
 var WEBHOOK_MARKDOWN_MAX_BYTES = 4096;
@@ -15923,7 +15923,7 @@ ${(0, import_i18n18.t)("\u7FA4\u673A\u5668\u4EBA\u5DF2\u8FDE\u63A5\uFF1A\u4F1A\u
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomBotBridge.ts
 var import_userFacingError5 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var BOT_LIST_TTL_MS = 30 * 6e4;
 var BOT_PENDING_TTL_MS = 10 * 6e4;
@@ -16459,7 +16459,7 @@ ${(0, import_i18n19.t)("\u4E5F\u53EF\u4EE5\u5728\u624B\u673A\u9875\u7684\u4EFB\u
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/pipeline/clipExport.ts
 var import_node_fs3 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path3 = require("node:path");
@@ -16738,10 +16738,10 @@ async function renderClips(o) {
   return { durationSec: Math.round(info.duration * 1e3) / 1e3, sampleRate: info.sampleRate, channels: info.channels, from, ...note ? { note } : {} };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 init_hotwordModel();
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/notifier.ts
 var import_i18n21 = require("npm:@totalclaw/i18n");
 var LINE_MAX = 60;
 var PLAN_LINES = 3;
@@ -16933,7 +16933,7 @@ var cardSummary = {
   }
 };
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/transcribeNotice.ts
 var import_i18n22 = require("npm:@totalclaw/i18n");
 function transcribeRecipients(m) {
   const out = [];
@@ -17034,7 +17034,7 @@ function planTranscribeFailed(m, error, projectName) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/orgImport.ts
 var import_node_crypto4 = require("node:crypto");
 var import_i18n23 = require("npm:@totalclaw/i18n");
 var COLS = {
@@ -17221,10 +17221,10 @@ ${dept}` : "";
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_spreadsheetRead = require("host:apps/desktop-shell/src/main/services/spreadsheetRead.ts");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/setupCheck.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs4 = require("node:fs");
 var import_node_os2 = require("node:os");
@@ -17636,7 +17636,7 @@ async function verifyMeetingModelIntegrity(id, opts = {}) {
   return !!insp && insp.files.every((f) => f.status === "ok");
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/scheduler.ts
 var ownersOf = (t) => Array.isArray(t.ownerIds) && t.ownerIds.length ? t.ownerIds : t.ownerId ? [t.ownerId] : [];
 var MEETING_SCHEDULER_INTERVAL_MS = 10 * 60 * 1e3;
 var MEETING_SCHEDULER_FIRST_TICK_MS = 30 * 1e3;
@@ -17791,7 +17791,7 @@ function startMeetingScheduler(tick, intervalMs = MEETING_SCHEDULER_INTERVAL_MS)
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var import_node_crypto6 = require("node:crypto");
 var import_node_fs5 = require("node:fs");
 var import_node_path5 = require("node:path");
@@ -17799,7 +17799,7 @@ var import_node_zlib = require("node:zlib");
 var import_lanServer = require("host:apps/desktop-shell/src/main/services/lanServer.ts");
 var import_userFacingError7 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/text.ts
 var import_brand = require("host:apps/desktop-shell/src/main/services/brand.ts");
 var MM_MOBILE_TEXT = {
   appTitle: (0, import_brand.brandText)("\u6CF0\u9014\u4F1A\u8BAE\u667A\u80FD\u7BA1\u7406"),
@@ -18602,7 +18602,7 @@ function mmText(path, vars) {
   return vars ? v.replace(/\{(\w+)\}/g, (_m, k) => vars[k] == null ? "" : String(vars[k])) : v;
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/styles.ts
 var MM_MOBILE_CSS = String.raw`
 :root{--pri:#5b5bf0;--pri2:#4c4ce0;--priSoft:#eef0ff;--priLine:#d9dcff;--ink:#1b1f26;--ink2:#4d5562;--ink3:#848c99;
 --bg:#f6f7fa;--card:#fff;--barBg:rgba(255,255,255,.94);--topBg:rgba(246,247,250,.88);--line:#e9ecf2;--mutedBg:#f0f2f6;--bad:#dc2626;--badSoft:#fef2f2;--badLine:#f4c7c8;--warn:#d97706;--warnSoft:#fffbeb;
@@ -18828,7 +18828,7 @@ audio{width:100%;margin:8px 0}
 @media(prefers-reduced-motion:reduce){.page,.seg-ctx.open .ctx-list{animation:none}.btn:active,.chip:active,.item:active,.stat:active,.tabs a:active,.top .side:active,.rec:active{transform:none}.sheet{transition:opacity 140ms ease}}
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/clientCommon.ts
 var MM_TOKEN_STORE_JS = String.raw`var MM_TK = (function () {
   var on = location.pathname.replace(/[^/]*$/, '') === '/';
   if (!on) { try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('mm.token') === 0) localStorage.removeItem(k); } } catch (e) { /* private mode */ } }
@@ -19207,7 +19207,7 @@ function splitBlocks(src) {
 function joinBlocks(blocks) { return blocks.map(function (b) { return String(b).trim(); }).filter(Boolean).join('\n\n') + '\n'; }
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/appScript.ts
 var MM_APP_JS = String.raw`
 var APP = document.getElementById('app');
 var BOOT = null;
@@ -21413,7 +21413,7 @@ async function start() {
 window.__mmApp = { route: route, linkHash: linkHash, parseHash: parseHash, md: md, splitBlocks: splitBlocks, joinBlocks: joinBlocks, ready: start() };
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/voiceScript.ts
 var MM_VOICE_JS = String.raw`
 var ROOT = document.getElementById('app');
 var V = { step: 'loading', me: null, deptName: '', agreed: false, file: null, url: '', dur: 0, recSecs: 0, err: '', result: null, existing: null, rec: null, starting: false, micFailed: false, progress: 0, checking: false };
@@ -21683,7 +21683,7 @@ async function startVoice() {
 window.__mmVoice = { state: V, ready: startVoice() };
 `;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/pages.ts
 var LS = String.fromCharCode(8232);
 var PS = String.fromCharCode(8233);
 function scriptSafeJson(v) {
@@ -21710,7 +21710,7 @@ var MEETING_MOBILE_EXPIRED_HTML = `${head(mmText("expired.title"))}${expiredBody
 var MEETING_MOBILE_EXPIRED_CLEAR_HTML = `${head(mmText("expired.title"))}${expiredBody}<script>(function(){${MM_TOKEN_STORE_JS}var t='';try{t=new URLSearchParams(location.search).get('t')||''}catch(e){}MM_TK.drop(t)})();</script></body></html>`;
 var MEETING_GROUP_ENTRY_HTML = `${head(mmText("group.title"))}<body><div id="app"><div class="expired"><p id="g-open">${escHtml(mmText("group.opening"))}</p><div id="g-need" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.need"))}</h1><p class="muted">${escHtml(mmText("group.how"))}</p></div><div id="g-pub" style="display:none"><div class="ic">i</div><h1>${escHtml(mmText("group.needPublic"))}</h1><p class="muted">${escHtml(mmText("group.howPublic"))}</p></div></div></div><script>(function(){${MM_TOKEN_STORE_JS}var t=MM_TK.get();var p='m';try{if(new URLSearchParams(location.search).get('p')==='v')p='v'}catch(e){}if(t){location.replace(p+'?t='+encodeURIComponent(t)+location.hash);return}document.getElementById('g-open').style.display='none';document.getElementById(MM_TK.on?'g-need':'g-pub').style.display='block'})();</script></body></html>`;
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobile/server.ts
 var MM_MOBILE_DEFAULT_PORT = 8280;
 var MM_MOBILE_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 var JSON_BODY_LIMIT = 2 * 1024 * 1024;
@@ -22487,7 +22487,7 @@ ${label}`;
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/service.ts
 var import_sealedSecret = require("host:apps/desktop-shell/src/main/services/sealedSecret.ts");
 var import_userFacingError8 = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
 var isCompanyAdmin = (role) => role === "owner" || role === "admin";
@@ -29232,7 +29232,7 @@ function applySettingsPatch(st, patch) {
   }
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/wecomRelay.ts
 var import_node_http = __toESM(require("node:http"));
 var import_node_https = __toESM(require("node:https"));
 var import_node_tls = __toESM(require("node:tls"));
@@ -29582,7 +29582,7 @@ function createWecomRelay(opts) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobileServeTunnel.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/mobileServeTunnel.ts
 var import_node_http2 = __toESM(require("node:http"));
 var import_node_https2 = __toESM(require("node:https"));
 var import_node_net = __toESM(require("node:net"));
@@ -29927,10 +29927,10 @@ function serveEndpointFor(env, authBaseUrl) {
   }
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 var import_node_crypto8 = require("node:crypto");
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/services/meetingMgmt/llm.ts
 var import_councilChatRouter = require("host:apps/desktop-shell/src/main/services/councilChatRouter.ts");
 var import_llmReply = require("host:apps/desktop-shell/src/main/services/bidWriter/llmReply.ts");
 var MM_LLM_DEFAULT_TIMEOUT_MS = 12e4;
@@ -29985,7 +29985,7 @@ function createMeetingLlm(deps, opts = {}) {
   };
 }
 
-// ../../../../../../../private/tmp/claude-501/s/393468897589/scratchpad/sol-wt2/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
+// ../totalclaw-solutions-meeting-chat/solutions/workbench-meeting-mgmt/src/main/ipc/meetingMgmt.ipc.ts
 init_runtime();
 init_hotwordModel();
 var VOICE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "amr", "flac", "ogg", "opus", "webm", "caf", "aiff", "wma"];
@@ -30351,7 +30351,7 @@ function registerMeetingMgmtHandlers(deps, ctx) {
   };
 }
 
-// node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
+// apps/desktop-shell/node_modules/.cache/solutions-build/workbench-meeting-mgmt/entry.main.ts
 var hostApi = 2;
 var registerFunction = "registerMeetingMgmtHandlers";
 var cleanup;

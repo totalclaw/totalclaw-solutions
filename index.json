@@ -1493,7 +1493,7 @@
       "icon": "icon-solutions",
       "order": 230,
       "description": "以项目会议为源头：上传录音、录屏或文字记录，本机转写并按声纹识别发言人，发言人确认、主持人终审后生成正式纪要；AI 从决议拆出任务派给各部门负责人，跟进进度、处理异议与裁决，最后生成项目总结并归档。",
-      "version": "2.16.1",
+      "version": "2.16.2",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1541,10 +1541,10 @@
       "capabilities": [],
       "path": "solutions/workbench-meeting-mgmt",
       "fileCount": 12,
-      "size": 5015386,
-      "treeDigest": "c4503b553ba6632d40f7d2ce9d74683df5ab134ab86438725315b4b2c4b26746",
+      "size": 5016893,
+      "treeDigest": "ee72808b1e661af2ce93a2a70f898c4ab3990cd78afeb54110648b8ecdb38a46",
       "largeAssets": [],
-      "changelog": "- 手机页（企业微信里打开）点「确认接收」任务，确认框显示成了「{name} 已标记完成，请验收」：改回「确认接收这项任务？」。",
+      "changelog": "- 会议助手按账号和会议身份在本机保存最近 100 轮对话，超过上限自动删除最早的一轮，重新进入后可以接着聊。历史操作卡片只显示文字，旧附件不会自动重发。点「清空对话」同时清除当前身份的本机记录。",
       "filesRef": "index/workbench-meeting-mgmt.json"
     },
     {

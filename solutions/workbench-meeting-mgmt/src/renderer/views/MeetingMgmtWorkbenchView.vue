@@ -246,10 +246,10 @@
     <FirstTour ref="tourRef" :auto="tourAuto" />
   </div>
   <!--
-    换了身份就是另一个人的助手：对话从头来（权限不同）。
+    切换身份时重新载入本人的记录，未确认的操作不跨会话。
     收起只是藏起来（v-show）：对话、没应用的草稿、正在处理的那一句都还在，页面上的预览也还能回来应用（审查发现：卸载会把页面卡在预览里）。
   -->
-  <MeetingAssistant v-if="boot && me?.person" v-show="assistShown" :key="identityKey" class="mm-wbframe__assist" :overlay="assistOverlay" @close="toggleAssist" />
+  <MeetingAssistant v-if="boot && me?.person" v-show="assistShown" :key="assistantHistoryKey() + identityKey" class="mm-wbframe__assist" :overlay="assistOverlay" @close="toggleAssist" />
   <!--
     收起后在右边缘留一条把手（用户 2026-12-11：「收起来就无法再找到了」—— 页头那颗按钮混在一排按钮里不显眼，面板从哪儿收的就从哪儿拿回来）。
     有没应用的修改时把手上亮一个点，提醒回去应用或放弃。
@@ -301,7 +301,7 @@ import FirstTour from '../workbenches/meeting-mgmt/FirstTour.vue';
 import MeetingAssistant from '../workbenches/meeting-mgmt/MeetingAssistant.vue';
 import { assistBus, useAssistFocus } from '../workbenches/meeting-mgmt/assistBus';
 import {
-  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackInline, mmBackLabel, mmBoot, mmHere, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
+  avatarOf, errorMessage, goSettings, goTab, mm, mmBack, mmBackInline, mmBackLabel, assistantHistoryKey, mmBoot, mmHere, mmNav, mmRestoreScroll, mmSetupAutoShown, onMmEvent, openLink,
   openEnterpriseWecom, parseOpenParam, refreshBoot, resetMmSession, setMmScrollReader, type MmTab,
 } from '../workbenches/meeting-mgmt/shared';
 import {

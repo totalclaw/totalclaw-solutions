@@ -62,7 +62,7 @@ export function historyOf(msgs: readonly AssistMsg[], max = 8): Array<{ role: 'u
 }
 
 /** 一条回复的要点（给模型看上文用；也是测试里核对的文字） */
-export function replyText(m: AssistMsg): string {
+export function replyText(m: AssistMsg, transcriptLimit = 600): string {
   const r = m.reply;
   if (!r) return '';
   const undone = m.status === 'undone' ? i18nT('（这次修改后来被撤销了）') : m.status === 'discarded' ? i18nT('（这次修改没有应用）') : '';
@@ -72,7 +72,7 @@ export function replyText(m: AssistMsg): string {
     case 'overall_answer': return r.answer.answer;
     case 'minutes': return [r.revision.reply, undone].filter(Boolean).join('\n');
     case 'summary': return [r.revision.reply, ...(r.revision.changes ?? []).map((c) => c.heading), undone].filter(Boolean).join('\n');
-    case 'transcript': return [r.reply, ...r.edits.map((e) => `${e.speakerName}: ${e.after}`), undone].filter(Boolean).join('\n').slice(0, 600);
+    case 'transcript': return [r.reply, ...r.edits.map((e) => `${e.speakerName}: ${e.after}`), undone].filter(Boolean).join('\n').slice(0, transcriptLimit);
     case 'plan': return [r.revision.reply, ...r.revision.changes, ...r.revision.skipped, r.revision.ask || '', undone].filter(Boolean).join('\n');
     case 'action': return actionTitle(r.action) + (m.status === 'done' ? i18nT('（已执行）') : m.status === 'cancelled' ? i18nT('（取消了）') : '');
   }

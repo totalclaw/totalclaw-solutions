@@ -7,6 +7,7 @@
  *   - 竞态：接着改时放弃 → 那一句作废；已保存的内容被别处改了 → 草稿作废；离开页面 → 草稿作废；重新生成 → 总结草稿作废。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setAccountStorageScope } from '../../utils/accountStorageScope';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { reactive } from 'vue';
 import { createPinia } from 'pinia';
@@ -20,7 +21,7 @@ import MeetingAssistant from './MeetingAssistant.vue';
 import MeetingDetail from './MeetingDetail.vue';
 import ProjectSummary from './ProjectSummary.vue';
 import { assistBus, findPageOp, resetAssistBus, useAssistFocus, type AssistMeetingHost, type AssistPlanHost } from './assistBus';
-import { mmBoot, mmNav, resetMmSession } from './shared';
+import { assistantHistoryKey, mmBoot, mmNav, resetMmSession } from './shared';
 import { clearPeopleCache, type MmMeetingDetail } from './meetingUi';
 
 const $t = (s: string, args?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(args?.[k] ?? k));
@@ -59,6 +60,8 @@ function bootAs(personId: string, name: string) {
   } as any;
 }
 afterEach(() => {
+  setAccountStorageScope(null);
+  localStorage.clear();
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
   delete (window as any).electronAPI;
@@ -719,6 +722,55 @@ describe('和项目总结一起：改总结报告', () => {
 
 // ─────────────────────────────────────────────────────────────
 describe('面板本身', () => {
+  it('重进和继续提问都只留最近 100 轮，整轮删除并写回本机', async () => {
+    bootAs('u1', '李娜');
+    setup({ 'assist.chat': () => ({ kind: 'text', text: '最新回答' }) });
+    const key = assistantHistoryKey();
+    const rows = Array.from({ length: 101 }, (_, i) => [
+      { role: 'user', text: '提问' + i }, { role: 'ai', text: '回答' + i }, { role: 'note', text: '提示' + i },
+    ]).flat();
+    localStorage.setItem(key, JSON.stringify(rows));
+    const asst = mountIt(MeetingAssistant);
+    await flushPromises();
+    expect($(asst, 'mm-assistant-q-0').text()).toBe('提问1');
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual(rows.slice(3));
+
+    await say(asst, '最新提问');
+    expect($(asst, 'mm-assistant-q-0').text()).toBe('提问2');
+    expect(asst.findAll('[data-test^="mm-assistant-q-"]')).toHaveLength(100);
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    expect(saved.slice(0, -2)).toEqual(rows.slice(6));
+    expect(saved.slice(-2).map((m: { text: string }) => m.text)).toEqual(['最新提问', '最新回答']);
+  });
+
+  it('重进工作台能接着聊，换人隔离，旧操作只读，清空后不恢复', async () => {
+    bootAs('u1', '李娜');
+    const h = setup({ 'assist.chat': () => ({ kind: 'action', action: { type: 'nudge', followupId: 'f1', title: '接口文档', targetNames: ['赵磊'], facts: [], message: '请同步进展' } }) });
+    setAccountStorageScope(10);
+    const first = mountIt(MeetingAssistant);
+    await say(first, '帮忙催一下');
+    first.unmount();
+    setAccountStorageScope(20);
+    const differentAccount = mountIt(MeetingAssistant);
+    expect(differentAccount.text()).not.toContain('帮忙催一下');
+    differentAccount.unmount();
+    setAccountStorageScope(10);
+    bootAs('u2', '赵磊');
+    const other = mountIt(MeetingAssistant);
+    expect(other.text()).not.toContain('帮忙催一下');
+    other.unmount();
+    bootAs('u1', '李娜');
+    const again = mountIt(MeetingAssistant);
+    expect(again.text()).toContain('帮忙催一下');
+    expect(again.text()).toContain('请同步进展');
+    expect($(again, 'mm-assistant-action-run').exists()).toBe(false);
+    await say(again, '再问一句');
+    expect(lastReq(h).history).toEqual([{ role: 'user', text: '帮忙催一下' }, { role: 'assistant', text: expect.stringContaining('接口文档') }]);
+    await $(again, 'mm-assistant-clear').trigger('click');
+    again.unmount();
+    expect($(mountIt(MeetingAssistant), 'mm-assistant-clear').exists()).toBe(false);
+  });
+
   it('没在看具体对象：示例是「问全部」的；后挂的报告盖先挂的（任务弹窗盖会议页）；清空对话', async () => {
     bootAs('u1', '李娜');
     const h = setup({ 'assist.chat': () => ({ kind: 'text', text: '好的' }) });

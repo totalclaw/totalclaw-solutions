@@ -47,6 +47,7 @@ function setup(action: MmAssistAction, handlers: Handlers = {}) {
   return { w, sent };
 }
 afterEach(() => {
+  localStorage.clear();
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
   delete (window as any).electronAPI;
