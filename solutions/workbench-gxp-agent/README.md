@@ -5,6 +5,7 @@
 ## 原则
 
 - AI 输出一律以**草稿**进入受控记录：草稿 → 待审核 → 已批准；状态只能由人推进；已批准只读，修改须升版。
+- 用到模型的记录在界面与导出文件中标明「AI 仅用于起草」，草稿与批准稿都标；统计、比对、核对等纯程序结果不标 AI。
 - 出处由**程序**核对：模型只给「资料编号 + 原文」，原文在资料里找得到才算出处；数字须能在数据或资料里找到；资料没有的写「【待确认】」。严格模式下这些未核实项须人工修改或逐条确认后才能提交。
 - 统计量、RPN、差异比对、改动占比由程序计算，不经模型。
 - 每个动作写入只追加的**审计哈希链**，并同步写 App 治理审计；提交 / 批准同步进 App 合规复核队列。
@@ -15,7 +16,7 @@
 
 ## 演示模式
 
-侧栏「演示模式」一键自动操作 15 个场景（完整演示调用模型；快速演示只跑程序步骤）。顶部横幅显示进度，可暂停 / 停止。地址带 `demo=1`（如 `#/workbenches/gxp-agent?demo=1`）打开即弹出演示。
+默认不显示（交付客户的界面不带演示入口）：在「平台与设置 › 演示与示例」打开后，侧栏出现「演示模式」，各页出现「用示例 / 加载示例数据」按钮。「演示模式」一键自动操作 15 个场景（完整演示调用模型；快速演示只跑程序步骤）。顶部横幅显示进度，可暂停 / 停止。地址带 `demo=1`（如 `#/workbenches/gxp-agent?demo=1`）打开即弹出演示。
 
 ## 接入的 qiye-app 底层能力
 
@@ -46,7 +47,7 @@ qiye_api 经宿主 `workbenchApi.workbenchClient` 可信桥调用（渲染层不
 npm test                                  # 含 test/gxp-agent.test.mjs（17 项：单元 + 两组端到端）
 npm run index && npm run validate
 # qiye-app 联调：让 App 从本仓库安装
-TOTALCLAW_SOLUTIONS_SOURCE=/path/to/totalclaw-solutions pnpm dev   # 在 qiye-app 目录
+TOTALCLAW_SOLUTIONS_SOURCE=/path/to/totalclaw-solutions pnpm start   # 在 qiye-app 目录（pnpm dev 只起页面服务，不开 App 窗口）
 ```
 
 `resources/demo/` 全部为虚构示例（虚构公司、产品、数据与「演示法规条款」，不是法规原文），总览页「加载示例数据」一键导入。

@@ -47,7 +47,7 @@ export const CSS = `
 .gxp-ico.ok{background:color-mix(in srgb,var(--g-ok) 13%,transparent);color:var(--g-ok)}
 .gxp-ico.bad{background:color-mix(in srgb,var(--g-bad) 11%,transparent);color:var(--g-bad)}
 /* 主区 */
-.gxp-page{max-width:1240px;margin:0 auto;padding:22px 28px 72px}
+.gxp-page{padding:22px 28px 72px}
 .gxp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:2px}
 .gxp-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em}
 .gxp-lead{margin:4px 0 14px;color:var(--g-muted);font-size:13px;line-height:1.7;max-width:900px}
@@ -96,7 +96,7 @@ label.gxp-row{color:var(--g-text2)}
 .gxp-badge{display:inline-flex;align-items:center;font-size:11.5px;padding:0 8px;border-radius:6px;white-space:nowrap;line-height:20px;background:var(--g-input);color:var(--g-text2);font-weight:500}
 .gxp-badge.green{background:var(--g-ok-bg);color:var(--g-ok)}.gxp-badge.amber{background:var(--g-warn-bg);color:var(--g-warn)}
 .gxp-badge.red{background:var(--g-bad-bg);color:var(--g-bad)}.gxp-badge.blue{background:var(--g-info-bg);color:var(--g-info)}
-.gxp-badge.gray{background:var(--g-input);color:var(--g-muted)}.gxp-badge.strike{text-decoration:line-through}
+.gxp-badge.gray{background:var(--g-input);color:var(--g-muted)}.gxp-badge.ai{background:var(--g-brand-soft);color:var(--g-brand);font-weight:600}.gxp-badge.strike{text-decoration:line-through}
 /* 指标 */
 .gxp-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .gxp-kpi{border:1px solid var(--g-line);border-radius:var(--g-r);padding:12px 14px;background:var(--g-card);cursor:pointer;transition:border-color .12s,transform .12s}

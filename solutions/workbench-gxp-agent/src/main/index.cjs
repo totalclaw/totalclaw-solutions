@@ -70,6 +70,7 @@ let llmOverride = null; // 单测注入：(prompt) => string | { text, model }
 let asrOverride = null;
 let saveOverride = null; // 单测注入：(name, buffer) => { path }
 let hostApiOverride = null; // 单测注入：替换 qiye_api 封装
+let appUserOverride; // 单测注入：TotalClaw 登录账号 { id, name, dept } 或 null
 let secureOverride = null; // 单测注入：系统钥匙串
 let tabsOverride = null; // 单测注入：内置浏览器
 
@@ -87,6 +88,7 @@ const DEFAULT_SETTINGS = {
   numberCheck: true, // 生成内容中的数字须能在数据或资料里找到
   onError: 'retry', // 生成某一步出错：retry 自动重试一次仍失败再中断转人工；stop 立即中断转人工。任何情况都不自动补写内容
   departments: [], // 部门清单（可见范围）
+  showDemo: false, // 显示演示模式与示例数据入口（售前演示用）；交付客户时关闭。地址带 demo=1 时仍可打开演示
 };
 
 /** 双语排版设置：字体名去掉控制字符并限长（写 Word 时另行转义），颜色只认 6 位十六进制，缩进为 0–8 的整数 */
@@ -144,6 +146,9 @@ module.exports = {
   __setHostApiForTests(api) {
     hostApiOverride = api;
   },
+  __setAppUserForTests(u) {
+    appUserOverride = u;
+  },
   __setBrowserForTests(tabs, secure) {
     tabsOverride = tabs;
     secureOverride = secure;
@@ -187,10 +192,29 @@ module.exports = {
       const v = readJson(f, null);
       return v && typeof v === 'object' ? { path: f, policy: Object.fromEntries(POLICY_KEYS.filter((k) => k in v).map((k) => [k, v[k]])) } : { path: f, policy: null, error: '策略文件读取失败' };
     };
+    /**
+     * TotalClaw 当前登录账号（宿主 serviceAuth 会话）：平台里没填操作人姓名时，操作人默认就是这个账号。
+     * 姓名取显示名 / 昵称，都没有时用打码的手机号；部门取账号的部门。取不到（未登录、旧版 App）返回 null。
+     */
+    const appUser = () => {
+      if (appUserOverride !== undefined) return appUserOverride;
+      try {
+        const u = deps?.serviceAuth?.readSession?.()?.user;
+        if (!u) return null;
+        const phone = String(u.phone || '').trim();
+        const name = String(u.displayName || u.nickname || (phone.length >= 7 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone) || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 30);
+        return name ? { id: String(u.id || ''), name, dept: String(u.department || '').trim().slice(0, 30) } : null;
+      } catch {
+        return null;
+      }
+    };
     const settings = () => {
       const s = readJson(P('settings.json'), {});
       const pf = policyFile(s);
       const base = { ...DEFAULT_SETTINGS, ...s, operator: { ...DEFAULT_SETTINGS.operator, ...(s.operator || {}) }, risk: { ...DEFAULT_SETTINGS.risk, ...(s.risk || {}) }, bilingual: { ...DEFAULT_SETTINGS.bilingual, ...(s.bilingual || {}) }, mapping: { ...DEFAULT_SETTINGS.mapping, ...(s.mapping || {}) } };
+      // 没填操作人姓名：用 TotalClaw 登录账号（部门没填时一并带上）；填过的以平台里填的为准
+      const au = base.operator.name ? null : appUser();
+      base.operator = au ? { ...base.operator, name: au.name, dept: base.operator.dept || au.dept, source: 'app', appUserId: au.id } : { ...base.operator, source: base.operator.name ? 'local' : '' };
       return { ...base, ...(pf?.policy || {}), signers: signerList(s), policySource: pf?.policy ? 'file' : s.policyLockHash ? 'locked' : 'local', policyPath: pf?.path || '', policyError: pf?.error || '' };
     };
     /** 当前操作人 + 其签署人档案（口令、档案 id）。没登记口令的 signerId 为空 */
@@ -372,6 +396,7 @@ module.exports = {
       syncCompliance: x.syncCompliance !== false,
       departments: x.departments || [],
       policyFile: x.policyFile || '',
+      showDemo: !!x.showDemo,
     });
     h('settings.save', (p0) => {
       const p = p0 || {};
@@ -474,6 +499,7 @@ module.exports = {
       if (p.bilingual) next.bilingual = cleanBilingual({ ...DEFAULT_SETTINGS.bilingual, ...(cur.bilingual || {}), ...p.bilingual });
       if (['auto', 'required', 'off'].includes(p.maskMode)) next.maskMode = p.maskMode;
       if (typeof p.syncCompliance === 'boolean') next.syncCompliance = p.syncCompliance;
+      if (typeof p.showDemo === 'boolean') next.showDemo = p.showDemo;
       if (p.mapping) next.mapping = { ...DEFAULT_SETTINGS.mapping, ...(cur.mapping || {}), ...p.mapping };
       // 旧版口令迁移进签署人档案；从没填过姓名时设的旧版口令还没有主人，先原样保留，等第一次填姓名时归过去
       if (!(legacyPin && !curName && !newName)) {

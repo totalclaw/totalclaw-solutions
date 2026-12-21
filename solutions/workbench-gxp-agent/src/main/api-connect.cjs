@@ -13,7 +13,7 @@
  */
 const { readdirSync, statSync, existsSync, mkdirSync, writeFileSync, appendFileSync } = require('node:fs');
 const { join, extname, basename } = require('node:path');
-const { readJson, writeJsonAtomic, newId, sha256 } = require('./core.cjs');
+const { readJson, writeJsonAtomic, newId, sha256, aiUsed } = require('./core.cjs');
 const { ingest, TABLE_EXT } = require('./ingest.cjs');
 const { toCsv } = require('./table.cjs');
 const S = require('./stats.cjs');
@@ -358,7 +358,7 @@ module.exports = function registerConnect(env) {
       { text: '统计口径（默认，待用户方确认）', style: 'h1' },
       { table: [['项目', '定义'], ...t.definitions] },
     ];
-    return { name: `${r.title}-V${r.version}.docx`, buffer: buildControlledDocx({ header: { company: settings().company || '', title: r.title, version: String(r.version).padStart(2, '0') }, draft: r.status !== 'approved', blocks, signatures: env.sigRows(r), rules: settings().bilingual }) };
+    return { name: `${r.title}-V${r.version}.docx`, buffer: buildControlledDocx({ header: { company: settings().company || '', title: r.title, version: String(r.version).padStart(2, '0') }, draft: r.status !== 'approved', ai: aiUsed(r), blocks, signatures: env.sigRows(r), rules: settings().bilingual }) };
   };
 
   // ── 趋势分析（数据集或上传表） ──

@@ -103,7 +103,7 @@ export function meetingPage(app) {
           h('div', { class: 'gxp-row' }, [
             fileBtn(t('选择录音'), async (fs) => { const r = await run('asr', 'minutes.transcribe', { file: fs[0] }, { ok: (x) => t('转写完成（{p0}）', { p0: x.engine }) }); if (r) await act('mt', 'meeting.setTranscript', { text: r.text, engine: r.engine, sha256: r.sha256, audioName: r.name }); }, { pri: true, accept: '.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,.amr' }),
             store.busy.asr ? h('span', { class: 'gxp-note' }, [h('span', { class: 'gxp-spin' }), ' ', t('正在转写，长录音需要几分钟…')]) : null,
-            btn(t('用示例记录'), async () => { const f = await call('demo.file', { name: '偏差调查会-会议记录（示例）.txt' }); s.text = decodeURIComponent(escape(atob(f.base64))); }, { sm: true }),
+            app.showDemo() && btn(t('用示例记录'), async () => { const f = await call('demo.file', { name: '偏差调查会-会议记录（示例）.txt' }); s.text = decodeURIComponent(escape(atob(f.base64))); }, { sm: true }),
           ]),
           input(s, 'text', { rows: 6, ph: t('或粘贴文字稿：每行「姓名：发言内容」') }),
           btn(t('载入文字稿'), async () => { if (await act('mt', 'meeting.setTranscript', { text: s.text, engine: t('文字稿') })) s.text = ''; }, { busy: 'mt', disabled: !s.text.trim() }),

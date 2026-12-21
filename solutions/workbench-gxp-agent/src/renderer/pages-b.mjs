@@ -13,7 +13,7 @@ function sourceInput(ui, model, key, label, o = {}) {
       o.app ? btn(t('从知识库选择'), async () => { const ids = await o.app.pickKb({ title: t('从知识库选择：{p0}', { p0: label }), selected: v.docId ? [v.docId] : [] }); if (ids && ids[0]) { v.docId = ids[0]; v.file = null; v.text = ''; } }) : null,
       v.file ? chips([v.file], () => { v.file = null; }) : null,
       v.docId && o.app ? chips([{ name: o.app.kbLabel(v.docId) }], () => { v.docId = ''; }) : null,
-      o.demo ? btn(t('用示例'), o.demo, { sm: true }) : null,
+      o.demo && o.app?.showDemo?.() ? btn(t('用示例'), o.demo, { sm: true }) : null,
     ]),
     !v.file && !v.docId && o.paste !== false ? h('textarea', { class: 'gxp-in', rows: o.rows || 4, placeholder: t('或直接粘贴文字'), value: v.text, onInput: (e) => { v.text = e.target.value; } }) : null,
   ]);
@@ -251,7 +251,7 @@ export function dataPage(app) {
         return [
           card(t('库房验证统计'), [
             h('p', { class: 'gxp-sub' }, t('温湿度分布 / 冷链验证数据（xlsx / csv，第一行为表头：时间列 + 各测点列）。本机程序计算，几万个数据点秒级完成：最大、最小、平均最大、平均最小、波动度、均匀度、偏差、超限点、MKT。统计口径随结果输出，默认口径待用户方确认（URS 附录 B）。')),
-            h('div', { class: 'gxp-row' }, [fileBtn(t('上传数据表'), (fs) => preview(fs[0]), { pri: true, accept: '.xlsx,.csv' }), btn(t('用示例数据'), async () => preview(await call('demo.file', { name: '阴凉库温度分布数据（示例）.csv' })), { sm: true }), s.pv ? h('span', { class: 'gxp-note' }, `${s.pv.ref.name} · ${sh.rows} ${t('行')}`) : null]),
+            h('div', { class: 'gxp-row' }, [fileBtn(t('上传数据表'), (fs) => preview(fs[0]), { pri: true, accept: '.xlsx,.csv' }), app.showDemo() && btn(t('用示例数据'), async () => preview(await call('demo.file', { name: '阴凉库温度分布数据（示例）.csv' })), { sm: true }), s.pv ? h('span', { class: 'gxp-note' }, `${s.pv.ref.name} · ${sh.rows} ${t('行')}`) : null]),
           ]),
           s.pv
             ? card(t('设置'), [
@@ -283,7 +283,7 @@ export function dataPage(app) {
       const factorTab = () => [
         card(t('异常因素分析'), [
           h('p', { class: 'gxp-sub' }, t('上传物料检测、中间控制、生产参数、成品检验等数据表（每张表要有「批号」列），程序按批号整合，比较异常批与正常批，按关联强度给因素排序；模型据排序写辅助分析，其中的数字由程序核对。结果为辅助分析，不替代偏差调查。')),
-          h('div', { class: 'gxp-row' }, [fileBtn(t('添加数据表'), addFactorFiles, { multiple: true, accept: '.xlsx,.csv' }), ds.value.length ? h('select', { class: 'gxp-in', style: 'max-width:300px', value: '', onChange: (e) => { const d = ds.value.find((x) => x.id === e.target.value); if (d) { s.ff.push({ datasetId: d.id, name: `${d.system}·${d.name}` }); for (const c of d.sheets[0]?.head || []) if (c && !/批号|批次|batch|lot/i.test(c) && !s.cols.includes(c)) s.cols.push(c); } e.target.value = ''; } }, [h('option', { value: '' }, t('或加数据集（LIMS / MES…）')), ...ds.value.map((d) => h('option', { value: d.id }, `${d.system} · ${d.name}`))]) : null, btn(t('用示例数据'), async () => addFactorFiles([await call('demo.file', { name: '批次数据（示例）.csv' })]), { sm: true }), chips(s.ff, (i) => s.ff.splice(i, 1))]),
+          h('div', { class: 'gxp-row' }, [fileBtn(t('添加数据表'), addFactorFiles, { multiple: true, accept: '.xlsx,.csv' }), ds.value.length ? h('select', { class: 'gxp-in', style: 'max-width:300px', value: '', onChange: (e) => { const d = ds.value.find((x) => x.id === e.target.value); if (d) { s.ff.push({ datasetId: d.id, name: `${d.system}·${d.name}` }); for (const c of d.sheets[0]?.head || []) if (c && !/批号|批次|batch|lot/i.test(c) && !s.cols.includes(c)) s.cols.push(c); } e.target.value = ''; } }, [h('option', { value: '' }, t('或加数据集（LIMS / MES…）')), ...ds.value.map((d) => h('option', { value: d.id }, `${d.system} · ${d.name}`))]) : null, app.showDemo() && btn(t('用示例数据'), async () => addFactorFiles([await call('demo.file', { name: '批次数据（示例）.csv' })]), { sm: true }), chips(s.ff, (i) => s.ff.splice(i, 1))]),
           h('div', { class: 'gxp-grid' }, [
             field(t('异常判定'), select(s.target, 'rule', [{ value: 'lt', label: t('某指标低于') }, { value: 'gt', label: t('某指标高于') }, { value: 'list', label: t('指定异常批号') }])),
             s.target.rule !== 'list' ? field(t('指标列'), select(s.target, 'col', [{ value: '', label: t('请选择') }, ...s.cols])) : null,
@@ -307,7 +307,7 @@ export function dataPage(app) {
             h('div', { class: 'gxp-row' }, [
               h('select', { class: 'gxp-in', style: 'max-width:360px', value: tr.datasetId, onChange: async (e) => { tr.datasetId = e.target.value; tr.ref = null; await pickHead(); } }, [h('option', { value: '' }, ds.value.length ? t('选择数据集') : t('暂无数据集')), ...ds.value.map((d) => h('option', { value: d.id }, `${d.system} · ${d.name}`))]),
               fileBtn(t('或上传数据表'), async (fs) => { const r = await run('tpv', 'stats.preview', { file: fs[0] }); if (r) { tr.ref = r.ref; tr.datasetId = ''; setHead(r.sheets[0].head); tr.name = r.ref.name; } }, { accept: '.xlsx,.csv' }),
-              btn(t('用示例数据'), async () => { const r = await run('tpv', 'stats.preview', { file: await call('demo.file', { name: '批次数据（示例）.csv' }) }); if (r) { tr.ref = r.ref; tr.datasetId = ''; setHead(r.sheets[0].head); } }, { sm: true }),
+              app.showDemo() && btn(t('用示例数据'), async () => { const r = await run('tpv', 'stats.preview', { file: await call('demo.file', { name: '批次数据（示例）.csv' }) }); if (r) { tr.ref = r.ref; tr.datasetId = ''; setHead(r.sheets[0].head); } }, { sm: true }),
             ]),
             tr.head.length ? h('div', null, [
               h('p', { class: 'gxp-note' }, t('规格限（可选，填了才判超标和算 Cpk）')),
@@ -411,12 +411,12 @@ export function platformPage(app) {
   return defineComponent({
     setup() {
       const st = store.meta.settings;
-      const f = reactive({ role: st.operator.role || 'user', adminPin: '', lockPin: '', citeMode: st.citeMode || 'strict', numberCheck: st.numberCheck !== false, onError: st.onError || 'retry', departments: (st.departments || []).join('、'), policyFile: st.policyFile || '', name: st.operator.name, dept: st.operator.dept, company: st.company, requireDifferentApprover: st.requireDifferentApprover, maskMode: st.maskMode || 'auto', syncCompliance: st.syncCompliance !== false, riskHigh: st.risk.high, riskMedium: st.risk.medium, ...st.bilingual, decimals: st.mapping.decimals, pin: '', oldPin: '', switchPin: '', vouchPin: '' });
+      const f = reactive({ role: st.operator.role || 'user', adminPin: '', lockPin: '', citeMode: st.citeMode || 'strict', numberCheck: st.numberCheck !== false, onError: st.onError || 'retry', departments: (st.departments || []).join('、'), policyFile: st.policyFile || '', name: st.operator.name, dept: st.operator.dept, company: st.company, requireDifferentApprover: st.requireDifferentApprover, maskMode: st.maskMode || 'auto', syncCompliance: st.syncCompliance !== false, showDemo: !!st.showDemo, riskHigh: st.risk.high, riskMedium: st.risk.medium, ...st.bilingual, decimals: st.mapping.decimals, pin: '', oldPin: '', switchPin: '', vouchPin: '' });
       const comp = ref(null);
       const cost = reactive({ docs: 500, newDocsPerYear: 120, templates: 16, regs: 12, users: 20, rate: 600, kbHoursPerDoc: 0.2, tplHours: 4, regHours: 3, csvDays: 15, itDaysPerYear: 12, modelCostPerYear: 20000 });
       onMounted(async () => { comp.value = await call('compliance.status').catch((e) => ({ available: false, reason: e.message })); });
       const save = async () => {
-        const r = await run('set', 'settings.save', { adminPin: f.adminPin || undefined, switchPin: f.switchPin || undefined, citeMode: f.citeMode, numberCheck: f.numberCheck, onError: f.onError, departments: String(f.departments).split(/[,，、\s]+/).filter(Boolean), policyFile: f.policyFile, operator: { name: f.name, dept: f.dept, role: f.role }, company: f.company, requireDifferentApprover: f.requireDifferentApprover, maskMode: f.maskMode, syncCompliance: f.syncCompliance, risk: { high: Number(f.riskHigh), medium: Number(f.riskMedium) }, bilingual: { zhColor: f.zhColor, enColor: f.enColor, titleEnInline: f.titleEnInline, bodyEnNewLine: f.bodyEnNewLine, bodyEnIndentChars: Number(f.bodyEnIndentChars), zhFont: f.zhFont, enFont: f.enFont }, mapping: { decimals: Number(f.decimals) } }, { ok: t('已保存') });
+        const r = await run('set', 'settings.save', { adminPin: f.adminPin || undefined, switchPin: f.switchPin || undefined, citeMode: f.citeMode, numberCheck: f.numberCheck, onError: f.onError, departments: String(f.departments).split(/[,，、\s]+/).filter(Boolean), policyFile: f.policyFile, operator: { name: f.name, dept: f.dept, role: f.role }, company: f.company, requireDifferentApprover: f.requireDifferentApprover, maskMode: f.maskMode, syncCompliance: f.syncCompliance, showDemo: f.showDemo, risk: { high: Number(f.riskHigh), medium: Number(f.riskMedium) }, bilingual: { zhColor: f.zhColor, enColor: f.enColor, titleEnInline: f.titleEnInline, bodyEnNewLine: f.bodyEnNewLine, bodyEnIndentChars: Number(f.bodyEnIndentChars), zhFont: f.zhFont, enFont: f.enFont }, mapping: { decimals: Number(f.decimals) } }, { ok: t('已保存') });
         if (r) { f.switchPin = ''; await app.refreshMeta(); }
       };
       /** 口令按姓名登记：随框里的姓名一起提交（改了姓名就按切换 / 改名的规则核对） */
@@ -452,7 +452,7 @@ export function platformPage(app) {
         h('div', null, [
           ...head(t('平台与设置'), t('操作人与签署、部署与数据边界、合规口径配置、成本评估。')),
           card(t('操作人与签署'), [
-            h('div', { class: 'gxp-grid' }, [field(t('操作人姓名'), input(f, 'name'), { req: true, hint: t('写入审计追踪；签署批准时须再次输入一致的姓名。签署口令按姓名登记，改姓名不会带走原来的口令') }), switchingToSigner() ? field(t('「{p0}」的签署口令（切换操作人须本人输入）', { p0: String(f.name || '').trim() }), input(f, 'switchPin', { type: 'password' }), { req: true }) : null, field(t('部门'), (m.settings.departments || []).length ? select(f, 'dept', ['', ...m.settings.departments]) : input(f, 'dept'), { hint: t('决定能看到哪些部门的文件与记录') }), field(t('角色'), select(f, 'role', [{ value: 'user', label: t('普通用户') }, { value: 'admin', label: t('管理员（看全部、设可见范围）') }])), field(t('公司名称（文件页眉）'), input(f, 'company')), field(m.settings.hasPin ? t('新签署口令（留空不改）') : t('设置签署口令（可选，≥4 位）'), input(f, 'pin', { type: 'password' })), m.settings.hasPin ? field(t('原签署口令'), input(f, 'oldPin', { type: 'password' })) : null, m.settings.policyLocked ? field(t('管理员口令（改姓名 / 登记新的签署口令用）'), input(f, 'adminPin', { type: 'password' })) : null, needVouch() ? field(t('任一位已登记签署人的口令（确认登记新的签署人）'), input(f, 'vouchPin', { type: 'password' }), { req: true }) : null]),
+            h('div', { class: 'gxp-grid' }, [field(t('操作人姓名'), input(f, 'name'), { req: true, hint: t('没填时默认取 TotalClaw 登录账号。写入审计追踪；签署批准时须再次输入一致的姓名。签署口令按姓名登记，改姓名不会带走原来的口令') }), switchingToSigner() ? field(t('「{p0}」的签署口令（切换操作人须本人输入）', { p0: String(f.name || '').trim() }), input(f, 'switchPin', { type: 'password' }), { req: true }) : null, field(t('部门'), (m.settings.departments || []).length ? select(f, 'dept', ['', ...m.settings.departments]) : input(f, 'dept'), { hint: t('决定能看到哪些部门的文件与记录') }), field(t('角色'), select(f, 'role', [{ value: 'user', label: t('普通用户') }, { value: 'admin', label: t('管理员（看全部、设可见范围）') }])), field(t('公司名称（文件页眉）'), input(f, 'company')), field(m.settings.hasPin ? t('新签署口令（留空不改）') : t('设置签署口令（可选，≥4 位）'), input(f, 'pin', { type: 'password' })), m.settings.hasPin ? field(t('原签署口令'), input(f, 'oldPin', { type: 'password' })) : null, m.settings.policyLocked ? field(t('管理员口令（改姓名 / 登记新的签署口令用）'), input(f, 'adminPin', { type: 'password' })) : null, needVouch() ? field(t('任一位已登记签署人的口令（确认登记新的签署人）'), input(f, 'vouchPin', { type: 'password' }), { req: true }) : null]),
             check(f, 'requireDifferentApprover', t('批准人不能与提交人相同（多人使用时建议开启）')),
             m.settings.identityGuarded ? h('p', { class: 'gxp-note' }, m.settings.policyLocked ? t('身份受控：改成未登记签署口令的姓名、登记新的签署口令须管理员口令；切换到已登记签署口令的人须其本人输入口令。批准人与提交人按签署人档案与姓名比对，改名换不掉身份。') : t('身份受控：已开启「批准人不能与提交人相同」，改成未登记签署口令的姓名、登记新的签署口令须管理员口令——请先在下方锁定策略（设置管理员口令）；切换到已登记签署口令的人须其本人输入口令。')) : null,
             h('div', { class: 'gxp-row' }, [btn(t('保存设置'), save, { pri: true, busy: 'set' }), f.pin ? btn(t('保存口令'), savePin, { busy: 'pin' }) : null]),
@@ -483,6 +483,10 @@ export function platformPage(app) {
                   h('div', { class: 'gxp-row' }, [btn(t('显示登记方式'), loadSigners, { busy: 'sgl', disabled: !f.adminPin })]),
                 ])
               : null,
+          ]),
+          card(t('演示与示例'), [
+            check(f, 'showDemo', t('显示「演示模式」与各页的「用示例 / 加载示例数据」按钮（售前演示用；交付客户时请关闭）')),
+            h('div', { class: 'gxp-row' }, [btn(t('保存'), save, { pri: true, busy: 'set' })]),
           ]),
           card(t('部署与数据边界（URS-F-31）'), [
             table([t('项目'), t('现状')], [

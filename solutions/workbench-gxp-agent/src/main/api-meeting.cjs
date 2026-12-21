@@ -456,7 +456,7 @@ module.exports = function registerMeeting(env) {
       { text: `纪要由 AI 依据会议记录整理（${mi.model || '模型'}），结论与行动项逐条核对记录原文；${['finalized', 'closed'].includes(m.status) ? '已经主持人终审定稿。' : '尚未经主持人终审定稿，不得作为正式纪要使用。'}`, style: 'note' },
     ].filter(Boolean);
     const name = (m.tasks || []).length ? '会议闭环报告' : '会议纪要';
-    const out = buildControlledDocx({ header: { company: st.company || '', title: `${m.title} ${name}`, number: m.linkedNo || '', version: '01' }, draft: !['finalized', 'closed'].includes(m.status), blocks, signatures: [{ role: '主持人', name: m.host, meaning: '终审定稿', date: m.finalizedAt ? new Date(m.finalizedAt).toISOString().slice(0, 10) : '' }], rules: st.bilingual });
+    const out = buildControlledDocx({ header: { company: st.company || '', title: `${m.title} ${name}`, number: m.linkedNo || '', version: '01' }, draft: !['finalized', 'closed'].includes(m.status), ai: true, blocks, signatures: [{ role: '主持人', name: m.host, meaning: '终审定稿', date: m.finalizedAt ? new Date(m.finalizedAt).toISOString().slice(0, 10) : '' }], rules: st.bilingual });
     const res = await env.saveFile(`${m.title}-${name}.docx`.replace(/[\\/:*?"<>|]/g, '_'), out);
     if (!res.canceled) log('meeting.export', { type: 'meeting', id: m.id, title: m.title }, { detail: { generated: generated || null } });
     return { ...res, generated, meeting: generated === 'saved' ? view(m) : null };

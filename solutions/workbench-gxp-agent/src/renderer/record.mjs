@@ -65,15 +65,15 @@ export function recordView(app) {
         acts.push(btn(t('导出追溯报告'), () => run('ex-trace', 'record.export', { id: r.id, format: 'trace' }, { ok: (x) => (x && x.path ? t('已保存：{p0}', { p0: x.path }) : t('已取消')) }), { busy: 'ex-trace', title: t('输入文件哈希、知识库编号版本、模型、提示词摘要、出处与全部审计条目（URS 15.4-2）') }));
         acts.push(btn(t('审计历史'), async () => { hist.value = await call('record.history', { id: r.id }); }));
         return [
-          h('div', { class: 'gxp-head' }, [btn(`← ${t('返回')}`, () => { store.openId = null; store.nav = store.back || 'records'; }, { sm: true }), h('h2', null, r.title), status(r), badge(`V${r.version}`, 'blue'), badge(t(KIND[r.kind] || r.kind), 'gray')]),
+          h('div', { class: 'gxp-head' }, [btn(`← ${t('返回')}`, () => { store.openId = null; store.nav = store.back || 'records'; }, { sm: true }), h('h2', null, r.title), status(r), badge(`V${r.version}`, 'blue'), badge(t(KIND[r.kind] || r.kind), 'gray'), r.ai ? badge(t('AI 仅用于起草'), 'ai') : null]),
           h('p', { class: 'gxp-lead' }, [
             t('起草：{p0} · {p1}', { p0: r.createdBy, p1: time(r.createdAt) }),
             r.submittedBy ? ` · ${t('提交：{p0}', { p0: r.submittedBy })}` : '',
             ...(r.approvals || []).map((a) => ` · ${t('{p0}：{p1}（{p2}）', { p0: a.meaning, p1: a.name, p2: time(a.at) })}`),
             r.hostReview ? ` · ${t('App 合规复核：{p0}', { p0: r.hostReview.status })}` : '',
           ]),
-          r.status === 'draft' ? h('div', { class: 'gxp-warn' }, r.pending > 0 ? t('草稿 · AI 辅助生成。还有 {p0} 项需要人工逐条确认，确认完才能提交审核。', { p0: r.pending }) : t('草稿 · AI 辅助生成，未经授权人员审核批准不得作为受控文件使用。')) : null,
-          r.status === 'approved' ? h('div', { class: 'gxp-ok' }, t('已批准，只读。需要修改请「升版」生成新版本，本版本保留至新版本批准。')) : null,
+          r.status === 'draft' ? h('div', { class: 'gxp-warn' }, r.pending > 0 ? t(r.ai ? '草稿 · AI 仅用于起草。还有 {p0} 项需要人工逐条确认，确认完才能提交审核。' : '草稿。还有 {p0} 项需要人工逐条确认，确认完才能提交审核。', { p0: r.pending }) : t(r.ai ? '草稿 · AI 仅用于起草，未经授权人员审核批准不得作为受控文件使用。' : '草稿，未经授权人员审核批准不得作为受控文件使用。')) : null,
+          r.status === 'approved' ? h('div', { class: 'gxp-ok' }, r.ai ? t('已批准，只读。AI 仅用于起草，内容已经人工审核并签署批准。需要修改请「升版」生成新版本，本版本保留至新版本批准。') : t('已批准，只读。需要修改请「升版」生成新版本，本版本保留至新版本批准。')) : null,
           r.pushes?.length ? h('p', { class: 'gxp-note' }, t('推送：{p0}', { p0: r.pushes.map((x) => `${x.system}·${x.connector} ${x.ok ? `✓ ${(x.kinds || []).join('/')}` : `✗ ${x.error}`}`).join('；') })) : null,
           h('div', { class: 'gxp-row' }, acts),
           hist.value ? card(t('审计历史'), table([t('时间'), t('操作人'), t('动作'), t('前 → 后'), t('原因')], hist.value.map((e) => [time(e.at), e.user, e.action, `${e.before ? JSON.stringify(e.before) : ''}${e.after ? ` → ${JSON.stringify(e.after)}` : ''}`.slice(0, 160), e.reason || ''])), { extra: btn(t('收起'), () => { hist.value = null; }, { sm: true }) }) : null,

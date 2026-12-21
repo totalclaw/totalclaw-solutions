@@ -155,6 +155,8 @@ export default function createSolution(sdk) {
   }
 
   const app = { sdk, store, ui, t, run, call, openRecord, go, jump, initView, pickKb, kbDoc, kbLabel, refreshMeta, refreshDash, refreshKb, refreshRegs, refreshAgents };
+  /** 演示模式与示例数据入口：平台与设置里打开「显示演示与示例入口」才出现（交付客户时默认关闭）；演示进行中照常显示 */
+  app.showDemo = () => !!(store.meta?.settings?.showDemo || store.demo?.running);
   app.demo = makeDemo(app);
 
   const NAV = [
@@ -216,13 +218,13 @@ export default function createSolution(sdk) {
         const op = store.meta?.settings?.operator || {};
         return h('div', { class: 'gxp-root' }, [
           h('nav', { class: 'gxp-nav' }, [
-            h('div', { class: 'gxp-brand' }, [h('span', { class: 'gxp-logo' }, 'GxP'), h('div', null, [h('h1', null, t('GxP AI 智能体平台')), h('div', { class: 'ver' }, `v${store.meta?.version || ''} · ${t('AI 只出草稿')}`)])]),
-            app.demo ? h('button', { class: 'gxp-demo-btn', onClick: () => (store.demo.running ? app.demo.stop() : app.demo.open()) }, [h('i', { class: store.demo.running ? 'ri-stop-circle-line' : 'ri-play-circle-line' }), store.demo.running ? t('停止演示') : t('演示模式')]) : null,
+            h('div', { class: 'gxp-brand' }, [h('span', { class: 'gxp-logo' }, 'GxP'), h('div', null, [h('h1', null, t('GxP AI 智能体平台')), h('div', { class: 'ver' }, `v${store.meta?.version || ''}`)])]),
+            app.demo && app.showDemo() ? h('button', { class: 'gxp-demo-btn', onClick: () => (store.demo.running ? app.demo.stop() : app.demo.open()) }, [h('i', { class: store.demo.running ? 'ri-stop-circle-line' : 'ri-play-circle-line' }), store.demo.running ? t('停止演示') : t('演示模式')]) : null,
             ...NAV.flatMap(([grp, items]) => [
               h('div', { class: 'gxp-navgrp' }, t(grp)),
               ...items.map(([k, label, icon]) => h('button', { class: ['item', store.nav === k && !store.openId && 'cur'], onClick: () => go(k) }, [h('i', { class: icon }), t(label), k === 'records' && pend ? h('span', { class: 'cnt', title: t('待审核') }, String(pend)) : null])),
             ]),
-            h('div', { class: 'gxp-op' }, [h('span', { class: 'av' }, (op.name || '?').slice(-1)), h('div', null, [h('b', null, op.name || t('未设置操作人')), `${op.dept || t('未设部门')} · ${op.role === 'admin' ? t('管理员') : t('普通用户')}`])]),
+            h('div', { class: 'gxp-op', title: op.source === 'app' ? t('操作人取自 TotalClaw 登录账号，可在「平台与设置」改') : '' }, [h('span', { class: 'av' }, (op.name || '?').slice(-1)), h('div', null, [h('b', null, op.name || t('未设置操作人')), `${op.dept || t('未设部门')} · ${op.role === 'admin' ? t('管理员') : t('普通用户')}`])]),
           ]),
           h('main', { class: 'gxp-main' }, [h('div', { class: 'gxp-page' }, store.meta ? [app.demo ? app.demo.banner() : null, h(Search), store.jumpNote && !store.openId ? jumpNoteView() : null, store.openId ? h(RecordView, { key: `${store.openId}` }) : h(PAGES[store.nav], { key: `${store.nav}-${store.navSeq}` }), kbPickerView()] : [h('p', { class: 'gxp-note' }, t('加载中…'))])]),
         ]);

@@ -122,7 +122,7 @@ module.exports = function registerAccept(env) {
           [`推送到 DMS / TMS 的都是已批准记录（未批准就推送 ${pushedUnapproved.length} 次）`, !pushedUnapproved.length],
           ['已批准记录只读，修改只能升版生成新草稿；新版批准后旧版才变「已替代」', true],
           [`知识库只收人上传 / 同步的文件，AI 输出不进知识库（AI 来源文件 ${kbFromAi.length} 份）`, !kbFromAi.length],
-          ['导出的草稿页眉页脚与正文首行标注「草稿 · AI 辅助生成」；偏差分析标注「辅助建议」', true],
+          ['用到 AI 的记录在界面与导出文件中标注「AI 仅用于起草」（草稿与批准稿都标）；导出的草稿页脚与正文首行标注未经批准不得使用；偏差分析标注「辅助建议」', true],
         ],
       },
       {

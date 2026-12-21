@@ -148,6 +148,17 @@ const KIND_LABEL = {
 };
 
 /**
+ * 这条记录的内容是否用到了模型（界面与导出标「AI 仅用于起草」）：生成时发过提示词、按模型重写过章节，
+ * 或升版自 AI 起草的记录（r.ai）。纯程序计算 / 比对的记录（统计、校稿、核对）不算。
+ */
+function aiUsed(r) {
+  if (!r) return false;
+  if (r.ai === true) return true;
+  const t = r.trace || {};
+  return !!(t.model || t.promptSha256 || t.review?.promptSha256 || t.lastRegenerate || (Array.isArray(t.perDoc) && t.perDoc.some((x) => x && (x.model || x.promptSha256))));
+}
+
+/**
  * @param {string} dir   records 目录
  * @param {{ audit, operator: () => {name:string,pin?:string}, settings: () => object }} env
  */
@@ -159,6 +170,8 @@ function createRecords(dir, env) {
   const get = (id) => {
     const r = readJson(file(id), null);
     if (!r) throw new Error('找不到这条记录');
+    // 派生标记：旧版记录没有 ai 字段、草稿后来按模型重写过章节，都按生成追溯信息补出（不影响内容哈希）
+    r.ai = aiUsed(r);
     return r;
   };
   const put = (r) => {
@@ -178,7 +191,7 @@ function createRecords(dir, env) {
       .filter(Boolean)
       .filter((r) => (!kind || r.kind === kind) && (!status || r.status === status))
       .filter((r) => !env.visible || env.visible(r.dept ? [r.dept] : []))
-      .map((r) => ({ id: r.id, kind: r.kind, kindLabel: KIND_LABEL[r.kind] || r.kind, title: r.title, agentId: r.agentId || null, docNo: r.docNo || '', version: r.version, status: r.status, statusLabel: STATUS_LABEL[r.status], createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt, pending: r.pending || 0 }))
+      .map((r) => ({ id: r.id, kind: r.kind, kindLabel: KIND_LABEL[r.kind] || r.kind, title: r.title, agentId: r.agentId || null, docNo: r.docNo || '', version: r.version, status: r.status, statusLabel: STATUS_LABEL[r.status], ai: aiUsed(r), createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt, pending: r.pending || 0 }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
@@ -204,6 +217,7 @@ function createRecords(dir, env) {
       approvals: [],
       history: [{ at: Date.now(), by: who(), action: 'create', to: 'draft' }],
     };
+    r.ai = trace.ai === true || aiUsed(r);
     put(r);
     log(r, 'record.create', { after: { status: 'draft', contentHash: r.contentHash }, detail: { kind, agentId, inputs: inputs.map((x) => ({ name: x.name, sha256: x.sha256 })), model: trace.model || null, promptSha256: trace.promptSha256 || null } });
     return r;
@@ -307,7 +321,7 @@ function createRecords(dir, env) {
       const n = readJson(file(r.nextId), null);
       if (n && n.status !== 'void') throw new Error('这条记录已有升版中的新版本');
     }
-    const next = create({ kind: r.kind, title: r.title, agentId: r.agentId, docNo: r.docNo, content: JSON.parse(JSON.stringify(r.content)), inputs: r.inputs, trace: { revisedFrom: { id: r.id, version: r.version, contentHash: r.contentHash }, reason: reason || '' }, prevId: r.id, version: r.version + 1 });
+    const next = create({ kind: r.kind, title: r.title, agentId: r.agentId, docNo: r.docNo, content: JSON.parse(JSON.stringify(r.content)), inputs: r.inputs, trace: { revisedFrom: { id: r.id, version: r.version, contentHash: r.contentHash }, reason: reason || '', ai: aiUsed(r) }, prevId: r.id, version: r.version + 1 });
     next.content.baseline = { id: r.id, version: r.version };
     put(next);
     r.nextId = next.id;
@@ -319,4 +333,4 @@ function createRecords(dir, env) {
   return { list, get, create, update, submit, approve, reject, void: voidRecord, revise, put, log, STATUS_LABEL, KIND_LABEL };
 }
 
-module.exports = { createAudit, createRecords, sha256, stable, contentHash, newId, hashPin, checkPin, writeJsonAtomic, readJson, STATUS_LABEL, KIND_LABEL };
+module.exports = { aiUsed, createAudit, createRecords, sha256, stable, contentHash, newId, hashPin, checkPin, writeJsonAtomic, readJson, STATUS_LABEL, KIND_LABEL };

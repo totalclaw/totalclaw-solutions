@@ -8,10 +8,10 @@ const { ingest, parseStored } = require('./ingest.cjs');
 const { tableFacts, addNumber, trend, trendFactsText } = require('./stats.cjs');
 const { docxParagraphs } = require('./docText.cjs');
 const { buildRevisedDocx } = require('./docx.cjs');
-const { buildControlledDocx } = require('./gxpDocx.cjs');
+const { buildControlledDocx, aiNotice } = require('./gxpDocx.cjs');
 const TD = require('./tplDocx.cjs');
 const { readFileSync } = require('node:fs');
-const { readJson, writeJsonAtomic, newId, STATUS_LABEL } = require('./core.cjs');
+const { readJson, writeJsonAtomic, newId, STATUS_LABEL, aiUsed } = require('./core.cjs');
 const { agentToSkill } = require('./hostapi.cjs');
 
 const INPUT_TYPES = new Set(['text', 'textarea', 'files', 'tables', 'kbdoc']);
@@ -630,7 +630,7 @@ module.exports = function registerDocs(env) {
 
   const statusLabel = (r) => STATUS_LABEL[r.status] || r.status;
   const sigRows = (r) => {
-    const rows = [{ role: '起草', name: r.createdBy, meaning: 'AI 辅助起草', date: new Date(r.createdAt).toISOString().slice(0, 10) }];
+    const rows = [{ role: '起草', name: r.createdBy, meaning: aiUsed(r) ? '起草（AI 仅用于起草初稿）' : '起草', date: new Date(r.createdAt).toISOString().slice(0, 10) }];
     if (r.submittedBy) rows.push({ role: '提交审核', name: r.submittedBy, meaning: '提交', date: '' });
     for (const a of r.approvals || []) rows.push({ role: '批准', name: a.name, meaning: a.meaning, date: a.at.slice(0, 10) });
     if (!(r.approvals || []).length) rows.push({ role: '审核', name: '', meaning: '', date: '' }, { role: '批准', name: '', meaning: '', date: '' });
@@ -683,10 +683,11 @@ module.exports = function registerDocs(env) {
       const a = (r.approvals || [])[r.approvals.length - 1];
       const fields = { 文件名称: c.header?.title || r.title, 文件编号: c.header?.number || '', 版本号: c.header?.version || String(r.version).padStart(2, '0'), 生效日期: c.header?.effectiveDate || '', 公司: c.header?.company || settings().company || '', 起草人: r.createdBy || '', 审核人: r.submittedBy || '', 批准人: a ? a.name : '', 批准日期: a ? a.at.slice(0, 10) : '', 状态: statusLabel(r) };
       const blocks = docBlocks(r).slice(1);
-      if (r.status !== 'approved') blocks.unshift({ text: '草稿 · AI 辅助生成，未经授权人员审核批准不得作为受控文件使用', style: 'warn' });
+      const notice = aiNotice({ draft: r.status !== 'approved', ai: aiUsed(r) });
+      if (notice) blocks.unshift({ text: notice, style: r.status !== 'approved' ? 'warn' : 'note' });
       return { name, buffer: TD.buildFromTemplate(buf, { blocks, fields, format: c.format || {}, rules: settings().bilingual }) };
     }
-    return { name, buffer: buildControlledDocx({ header: c.header || { title: r.title }, draft: r.status !== 'approved', blocks: docBlocks(r), signatures: sigRows(r), rules: settings().bilingual, format: c.format || {} }) };
+    return { name, buffer: buildControlledDocx({ header: c.header || { title: r.title }, draft: r.status !== 'approved', ai: aiUsed(r), blocks: docBlocks(r), signatures: sigRows(r), rules: settings().bilingual, format: c.format || {} }) };
   };
 
   /** 口述格式微调：一句话（如「正文小四、1.5 倍行距、首行缩进 2 字符」）→ 白名单格式参数，导出时生效 */

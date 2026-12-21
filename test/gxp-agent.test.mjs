@@ -235,6 +235,27 @@ test('双语对齐、术语核对、同句异译', () => {
   assert.ok(cands.some((c) => c.zh === '范围' && c.en === 'Scope'));
 });
 
+test('AI 标注：用到模型的记录草稿与批准稿都标「AI 仅用于起草」，纯程序结果不标 AI', () => {
+  const { aiNotice, aiFooter } = req('./gxpDocx.cjs');
+  assert.match(aiNotice({ draft: true, ai: true }), /^草稿 · AI 仅用于起草/);
+  assert.match(aiNotice({ draft: false, ai: true }), /AI 仅用于起草/);
+  assert.doesNotMatch(aiNotice({ draft: true, ai: false }), /AI/);
+  assert.equal(aiNotice({ draft: false, ai: false }), '');
+  assert.match(aiFooter({ draft: false, ai: true }), /^受控文件 · AI 仅用于起草/);
+  assert.doesNotMatch(aiFooter({ draft: true, ai: false }), /AI/);
+  assert.equal(core.aiUsed({ trace: { model: 'm', promptSha256: 'x' } }), true);
+  assert.equal(core.aiUsed({ trace: { perDoc: [{ docId: 'd', model: 'm' }] } }), true);
+  assert.equal(core.aiUsed({ trace: { method: '程序核对（编号 / 名称 / 版本 / 引用）' } }), false);
+  assert.equal(core.aiUsed({ ai: true, trace: { revisedFrom: { id: 'a' } } }), true);
+  // 批准稿：正文首行与页脚都写明 AI 仅用于起草；纯程序结果的草稿只写未经批准不得使用
+  const approved = readZip(buildControlledDocx({ draft: false, ai: true, blocks: [{ text: '正文' }] }));
+  assert.match(approved.get('word/document.xml').toString(), /AI 仅用于起草/);
+  assert.match(approved.get('word/footer1.xml').toString(), /AI 仅用于起草/);
+  assert.doesNotMatch(approved.get('word/footer1.xml').toString(), /草稿/);
+  const prog = readZip(buildControlledDocx({ draft: true, ai: false, blocks: [{ text: '统计结果' }] }));
+  assert.doesNotMatch(prog.get('word/document.xml').toString() + prog.get('word/footer1.xml').toString(), /AI/);
+});
+
 test('受控 Word：页眉编号版本、草稿声明、双语蓝色英文、签署栏', () => {
   const buf = buildControlledDocx({ header: { company: '示例公司', title: '测试规程', number: 'SOP-1', version: '01' }, draft: true, blocks: [{ text: '1 目的', style: 'h1' }, { bi: { zh: '目的', en: 'Purpose' }, style: 'h1' }, { bi: { zh: '正文。', en: 'Body.' }, style: 'p' }, { table: [['a', 'b'], ['1', '2']] }], signatures: [{ role: '批准', name: '甲' }] });
   const z = readZip(buf);
@@ -364,6 +385,11 @@ test('端到端：示例数据 → 知识库问答 → 智能体起草 → 审�
   // 设置操作人与签署口令
   await call('settings.save', { operator: { name: '质量员甲', dept: 'QA' }, company: '示例制药（虚构）', pin: '2468' });
   const meta = await call('meta');
+  // 演示与示例入口默认关闭（交付客户），可在平台与设置打开
+  assert.equal(meta.settings.showDemo, false);
+  await call('settings.save', { showDemo: true });
+  assert.equal((await call('meta')).settings.showDemo, true);
+  await call('settings.save', { showDemo: false });
   assert.equal(meta.urs.length, 34);
   assert.equal(meta.settings.hasPin, true);
   assert.equal(meta.settings.pinHash, undefined);
@@ -426,9 +452,14 @@ test('端到端：示例数据 → 知识库问答 → 智能体起草 → 审�
   const word = saved.pop();
   assert.match(word.name, /已批准\.docx$/);
   assert.doesNotMatch(readZip(word.buf).get('word/footer1.xml').toString(), /草稿/);
+  // 批准后仍标明 AI 仅用于起草（界面与导出一致）
+  assert.equal(ok.ai, true);
+  assert.match(readZip(word.buf).get('word/footer1.xml').toString(), /AI 仅用于起草/);
+  assert.ok((await call('records.list', {})).some((x) => x.id === rec.id && x.ai === true));
 
   // 升版：以上一版为基线重新生成，给出变更对照
   const v2 = await call('record.revise', { id: rec.id, reason: '周期回顾' });
+  assert.equal(v2.ai, true, '升版自 AI 起草的记录仍标 AI');
   const v2g = await call('doc.generate', { intoId: v2.id });
   assert.ok(Array.isArray(v2g.content.changes));
   assert.equal(v2g.version, 2);
@@ -953,6 +984,29 @@ function gxpEnv(extraHost = {}) {
   };
   return { ...f, mod, saved, done };
 }
+test('操作人默认取 TotalClaw 登录账号；平台里填了姓名以填的为准', async () => {
+  const mod = req('./index.cjs');
+  mod.__setAppUserForTests({ id: 'u-1', name: '张工', dept: 'QA' });
+  const env = gxpEnv();
+  try {
+    const { call } = env;
+    let op = (await call('meta')).settings.operator;
+    assert.equal(op.name, '张工');
+    assert.equal(op.dept, 'QA');
+    assert.equal(op.source, 'app');
+    const r = await cleanRecord(call);
+    assert.equal(r.createdBy, '张工');
+    assert.equal((await lastAudit(call, 'record.create')).user, '张工');
+    await call('settings.save', { operator: { name: '李四', dept: 'QC' } });
+    op = (await call('meta')).settings.operator;
+    assert.equal(op.name, '李四');
+    assert.equal(op.source, 'local');
+  } finally {
+    mod.__setAppUserForTests(undefined);
+    env.done();
+  }
+});
+
 const lastAudit = async (call, action) => (await call('audit.list', { action }))[0];
 /** 差异为 0、可直接提交的一条受控记录 */
 const cleanRecord = async (call) => {

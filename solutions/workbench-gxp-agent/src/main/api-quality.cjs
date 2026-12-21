@@ -10,7 +10,7 @@ const { ingest, parseStored } = require('./ingest.cjs');
 const { toCsv } = require('./table.cjs');
 const { buildRevisedDocx } = require('./docx.cjs');
 const { buildControlledDocx } = require('./gxpDocx.cjs');
-const { readJson, writeJsonAtomic, newId, sha256 } = require('./core.cjs');
+const { readJson, writeJsonAtomic, newId, sha256, aiUsed } = require('./core.cjs');
 const { locate } = require('./docText.cjs');
 const G = require('./gen.cjs');
 
@@ -21,7 +21,7 @@ const AUDIO = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.webm',
 module.exports = function registerQuality(env) {
   const { h, P, log, records, llmJson, kbDoc, kbParas, hostApi, settings } = env;
   const ex = env.exporters;
-  const controlled = (r, blocks, header = {}) => buildControlledDocx({ header: { company: settings().company || '', title: r.title, number: r.docNo || '', version: String(r.version).padStart(2, '0'), ...header }, draft: r.status !== 'approved', blocks: [{ text: r.title, style: 'title' }, ...blocks], signatures: env.sigRows(r), rules: settings().bilingual });
+  const controlled = (r, blocks, header = {}) => buildControlledDocx({ header: { company: settings().company || '', title: r.title, number: r.docNo || '', version: String(r.version).padStart(2, '0'), ...header }, draft: r.status !== 'approved', ai: aiUsed(r), blocks: [{ text: r.title, style: 'title' }, ...blocks], signatures: env.sigRows(r), rules: settings().bilingual });
   const fileName = (r, suffix = '') => `${r.title}-V${r.version}${suffix}.docx`;
 
   /** 取文档：知识库 id 或上传文件 */
@@ -294,7 +294,7 @@ module.exports = function registerQuality(env) {
     }
     const docTitle = String(r.title || '').replace(/^(翻译|译文核查)：/, '');
     const blocks = T.bilingualBlocks(pairs, docTitle);
-    return { name: fileName(r, '-双语'), buffer: buildControlledDocx({ header: { company: settings().company || '', title: docTitle.slice(0, 60), version: String(r.version).padStart(2, '0') }, draft: r.status !== 'approved', blocks, signatures: env.sigRows(r), rules: settings().bilingual }) };
+    return { name: fileName(r, '-双语'), buffer: buildControlledDocx({ header: { company: settings().company || '', title: docTitle.slice(0, 60), version: String(r.version).padStart(2, '0') }, draft: r.status !== 'approved', ai: aiUsed(r), blocks, signatures: env.sigRows(r), rules: settings().bilingual }) };
   };
 
   // ───────── 包材校稿（F-10） ─────────

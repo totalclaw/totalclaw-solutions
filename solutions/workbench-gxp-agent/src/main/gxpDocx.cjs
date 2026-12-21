@@ -101,15 +101,26 @@ function footerXml(text) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${run(text, { size: 16, color: text.startsWith('草稿') ? 'C00000' : '6B7280', bold: text.startsWith('草稿') })}</w:p></w:ftr>`;
 }
 
+/** 正文首行声明：草稿一律标明未经批准不得使用；用到模型的再写明「AI 仅用于起草」，批准稿也保留这句 */
+function aiNotice({ draft = true, ai = false } = {}) {
+  if (draft) return ai ? '草稿 · AI 仅用于起草，未经授权人员审核批准不得作为受控文件使用' : '草稿 · 未经授权人员审核批准不得作为受控文件使用';
+  return ai ? 'AI 仅用于起草：本文件初稿由 AI 辅助起草，内容已经人工审核并签署批准。' : '';
+}
+function aiFooter({ draft = true, ai = false } = {}) {
+  if (draft) return ai ? '草稿 · AI 仅用于起草 · 未经批准不得使用' : '草稿 · 未经批准不得使用';
+  return ai ? '受控文件 · AI 仅用于起草，经人工审核批准 · 打印件仅供参考，以系统现行版本为准' : '受控文件 · 打印件仅供参考，以系统现行版本为准';
+}
+
 /**
  * @param {object} doc
  * @param {{company?:string,title?:string,number?:string,version?:string,effectiveDate?:string}} doc.header
  * @param {boolean} doc.draft  草稿：页脚红字声明 + 正文首行声明
+ * @param {boolean} [doc.ai]   内容用到了模型：草稿与批准稿都标明「AI 仅用于起草」；纯程序结果不标
  * @param {Array} doc.blocks   { text, style } | { bi:{zh,en}, style } | { table: string[][] } | { runs:[{text,color,bold}], style }
  * @param {Array<{role:string,name?:string,date?:string,meaning?:string}>} [doc.signatures]  签署栏
  * @param {object} [doc.rules] 双语与字体规则（覆盖 DEFAULT_RULES）
  */
-function buildControlledDocx({ header = {}, draft = true, blocks = [], signatures = null, rules = {}, footerText = '', format = {} }) {
+function buildControlledDocx({ header = {}, draft = true, ai = false, blocks = [], signatures = null, rules = {}, footerText = '', format = {} }) {
   const ru = { ...DEFAULT_RULES, ...rules };
   // 口述微调的格式（白名单参数）
   if (format.bodySize) ru.bodySize = Math.round(format.bodySize * 2);
@@ -118,7 +129,8 @@ function buildControlledDocx({ header = {}, draft = true, blocks = [], signature
   const lineSpacing = format.lineSpacing ? Math.round(format.lineSpacing * 240) : 360;
   if (format.firstLineIndentChars != null) ru.indentChars = format.firstLineIndentChars;
   const body = [];
-  if (draft) body.push(para({ text: '草稿 · AI 辅助生成，未经授权人员审核批准不得作为受控文件使用', style: 'warn', noIndent: true }, ru));
+  const notice = aiNotice({ draft, ai });
+  if (notice) body.push(para({ text: notice, style: draft ? 'warn' : 'note', noIndent: true }, ru));
   for (const b of blocks) {
     if (!b) continue;
     if (b.table) body.push(table(b.table, ru, b));
@@ -129,7 +141,7 @@ function buildControlledDocx({ header = {}, draft = true, blocks = [], signature
     body.push(para({ text: '签署', style: 'h1' }, ru));
     body.push(table([['职责', '姓名', '签署含义', '日期'], ...signatures.map((s) => [s.role, s.name || '', s.meaning || '', s.date || ''])], ru));
   }
-  const foot = footerText || (draft ? '草稿 · AI 辅助生成 · 未经批准不得使用' : '受控文件 · 打印件仅供参考，以系统现行版本为准');
+  const foot = footerText || aiFooter({ draft, ai });
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}" xmlns:r="${R}"><w:body>${body.join('')}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1700" w:right="1300" w:bottom="1300" w:left="1300" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const enF = esc(ru.enFont || DEFAULT_RULES.enFont);
   const zhF = esc(ru.zhFont || DEFAULT_RULES.zhFont);
@@ -149,4 +161,4 @@ function buildControlledDocx({ header = {}, draft = true, blocks = [], signature
   ]);
 }
 
-module.exports = { buildControlledDocx, DEFAULT_RULES };
+module.exports = { buildControlledDocx, aiNotice, aiFooter, DEFAULT_RULES };

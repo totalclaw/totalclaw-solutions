@@ -19,7 +19,7 @@ export function overviewPage(app) {
         const kpi = (label, v, nav, tone) => h('div', { class: 'gxp-kpi', onClick: () => go(nav) }, [h('b', { style: tone ? `color:${tone}` : '' }, String(v ?? 0)), h('span', null, label)]);
         return h('div', null, [
           ...head(t('GxP AI 智能体平台'), t('面向制药企业文件与质量工作。AI 输出一律为草稿，经授权人员审核批准后生效；引用与条款原文由程序核对，统计量由程序计算；每个动作进审计哈希链，并同步到 App 治理审计。'), [
-            btn(t('加载示例数据'), async () => {
+            app.showDemo() && btn(t('加载示例数据'), async () => {
               const r = await run('demo', 'demo.load', null, { ok: (x) => t('已导入知识库 {p0} 份、演示法规 {p1} 部（虚构数据，仅供测试）', { p0: x.kb.filter((k) => !k.duplicate).length, p1: x.regs.length }) });
               if (r) await Promise.all([app.refreshKb(), app.refreshRegs(), app.refreshDash()]);
             }, { busy: 'demo', title: t('导入 resources/demo 下的虚构 SOP、批记录、工艺规程、说明书与演示法规条款') }),
@@ -64,7 +64,7 @@ export function recordsPage(app) {
             select(f, 'kind', [{ value: '', label: t('全部类型') }, ...Object.entries({ doc: '智能体文件', gap: '法规差距分析', proof: '包材校稿', param: '关键参数联动校对', anomaly: '异常审核', stats: '库房验证统计', factor: '异常因素分析', translate: '翻译', minutes: '会议纪要', doccheck: '文件信息核对' }).map(([v, l]) => ({ value: v, label: t(l) }))]),
             select(f, 'status', [{ value: '', label: t('全部状态') }, { value: 'draft', label: t('草稿') }, { value: 'review', label: t('待审核') }, { value: 'approved', label: t('已批准') }, { value: 'superseded', label: t('已替代') }, { value: 'void', label: t('已作废') }]),
           ]),
-          card(null, table([t('记录'), t('编号'), t('类型'), t('版本'), t('状态'), t('待确认'), t('起草'), t('更新')], list.value.map((r) => [r.title, r.docNo || '', r.kindLabel, `V${r.version}`, status(r), r.pending ? badge(String(r.pending), 'amber') : '', r.createdBy, time(r.updatedAt)]), { onRow: (i) => openRecord(list.value[i]), empty: t('暂无记录') })),
+          card(null, table([t('记录'), t('编号'), t('类型'), t('版本'), t('状态'), t('待确认'), t('起草'), t('更新')], list.value.map((r) => [r.ai ? h('span', null, [r.title, ' ', badge(t('AI 起草'), 'ai')]) : r.title, r.docNo || '', r.kindLabel, `V${r.version}`, status(r), r.pending ? badge(String(r.pending), 'amber') : '', r.createdBy, time(r.updatedAt)]), { onRow: (i) => openRecord(list.value[i]), empty: t('暂无记录') })),
         ]);
     },
   });
@@ -200,7 +200,7 @@ export function kbPage(app) {
               fileBtn(t('选择文件清单'), (fs) => { s.list = fs.slice(0, 1); }, { accept: '.xlsx,.csv' }),
               chips(s.list, () => { s.list = []; }),
               btn(t('开始核对'), async () => { const r = await run('chk', 'kb.checkList', { list: s.list[0] || null, docIds: s.checkScope }); if (r) openRecord(r); }, { pri: true, busy: 'chk' }),
-              btn(t('用示例清单'), async () => { s.list = [await call('demo.file', { name: '文件清单（示例）.csv' })]; }, { sm: true }),
+              app.showDemo() && btn(t('用示例清单'), async () => { s.list = [await call('demo.file', { name: '文件清单（示例）.csv' })]; }, { sm: true }),
             ]),
             h('details', null, [h('summary', { class: 'gxp-note', style: 'cursor:pointer' }, t('只核对部分文件的引用（不选 = 全部）')), multi(s, 'checkScope', store.kbDocs.map((d) => ({ value: d.id, label: d.title, sub: d.number })))]),
           ]),
