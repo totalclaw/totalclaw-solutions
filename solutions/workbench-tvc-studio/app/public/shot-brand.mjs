@@ -1,5 +1,5 @@
 import {assetBrandProducts,wornProducts} from './asset-brand.mjs'
-import {assetMarkRecords,brandContext,markLiterals,processShotMarkText,stripBrandRule,visualBrandRule,writerBrandRule} from './brand-marks.mjs'
+import {assetMarkRecords,brandContext,brandMarkSubjects,markLiterals,processShotMarkText,stripBrandRule,visualBrandRule,writerBrandRule} from './brand-marks.mjs'
 import {namedBriefPhotos} from './brief-product.mjs'
 import {garmentPart,mentionsWearableItem,wearableItemKind} from './featured-items.mjs'
 import {cutTimeline,shotWithPromptFraming} from './shot-cuts.mjs'
@@ -195,7 +195,8 @@ export function shotProductMarkBasis(project,refs){
 
 export function shotBrandContext(project,shot,refs,openingOnly=false,text,detailMarks=[],{includeCropEvidence=true}={}){
   shot=shotWithPromptFraming(shot,text)
-  const context=brandContext(project)
+  const markSubjects=brandMarkSubjects(project,refs)
+  const context={...brandContext(project),...(markSubjects.length?{markSubjects}:{})}
   const offscreen=new Set(shot.review?.offscreenProductIds||shot.offscreenProductIds||[])
   const {products,records}=boundProductMarks(project,refs,{detailMarks,includeCropEvidence})
   const inFrames=frames=>records.map(({record,ids})=>{

@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.22",
+      "version": "1.5.23",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 311,
-      "size": 6137726,
-      "treeDigest": "0d0c7f59f85de942274f98cfec89bc7fbb663fd6cfebc74ab461e9fd25d0a984",
+      "size": 6141718,
+      "treeDigest": "1acde80e4b3ccb15f1ac34c0006176c6313343e67604f0fb8ad390ad90d9a2c4",
       "largeAssets": [],
-      "changelog": "- 第一步脚本里的旁白，现在会一字不改地带进分镜，不用再勾选：\n  - 脚本有旁白时，AI 只写画面、景别和运镜，不再重写、精简或另编旁白；同一张卡包含多个镜头时，各镜头的旁白按顺序都保留。\n  - 每张卡的秒数按旁白长度安排。生成后可以在分镜卡用「修改字幕」或「编辑分镜」修改，之后也不会被改回。\n  - 旁白念不完时，方案卡片、「编辑方案」和分镜卡会提示约需几秒，由你决定精简还是加长片长。\n  - 脚本没有旁白时仍由 AI 补写；创意描述要求无旁白或少旁白时，仍按该要求。\n- 去掉 1.5.21 的「旁白照原文使用」勾选框。已有项目点「重新进入下一步」重新生成分镜即可。\n- 修复同一张卡既有多句旁白又有角色台词时，旁白可能重复的问题。",
+      "changelog": "- 修复 Logo 或字样本身就是画面主角时，镜头一直停在「本次提示词复核未能完成」的问题：\n  - 上传的 Logo 图按「参考图」保存，复核时查不到它的字样记录，会把创意里写明的「T 形标识点亮」「托举“AI”字样」当成擅自加标，反复要求删掉。现在按你上传的 Logo 图和创意原文核对，写对了就通过。\n  - 创意没提到的其他品牌，以及把标识印到衣服、瓶身等商品上，仍会拦下。\n- 已停住的项目更新后再点一次继续即可，不用重新生成分镜或资产。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

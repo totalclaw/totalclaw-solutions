@@ -1,5 +1,5 @@
 import {wearableItemKind} from './featured-items.mjs'
-import {namedBriefPhotos} from './brief-product.mjs'
+import {isBriefAsset,namedBriefPhotos,photoAssetId} from './brief-product.mjs'
 
 // Story and film brand clearance is separate from reproducing a photographed
 // product in an asset sheet. An absent brief decision denotes a
@@ -235,6 +235,44 @@ export function markLiterals(fact){
   return [...new Set(namedCopy(fact))]
 }
 
+// A logo or a glowing word can itself be the prop on screen. Its uploaded
+// picture is a reference rather than a product photo, so it has no visibleMarks.
+const markSuffix=/(?:的)?(?:品牌)?(?:标识|标志|徽标|徽记|商标|字标|字样|logo)(?:图案?)?$/iu
+const literalWords=text=>markLiterals(text).flatMap(copy=>copy.split(/\s+/u)).filter(Boolean).map(word=>word.toLowerCase())
+export function brandMarkSubjects(project,assets){
+  const {brief,brandMarkSource}=brandContext(project)
+  if(!brandMarkSource)return []
+  const photos=(project.briefReferences??namedBriefPhotos(project)).filter(p=>p.kind!=='product'&&markSuffix.test(p.name?.trim()||''))
+  const source=brief.toLowerCase()
+  return assets.flatMap(asset=>{
+    if(asset.type!=='prop'||!asset.name||wearableItemKind(asset))return []
+    const name=asset.name.trim()
+    const aliases=[name,...name.split(/[（）()]/u)].map(s=>s.trim().toLowerCase()).filter(Boolean)
+    const linked=photos.filter(p=>asset.referenceIds?.includes(isBriefAsset(p.id)?p.id:photoAssetId(p)))
+      .filter(p=>markSuffix.test(name)||aliases.includes(p.name.trim().replace(markSuffix,'').toLowerCase())||
+        literalWords(p.description||'').some(word=>aliases.includes(word)))
+    if(linked.length)return [{name,words:[...new Set([name,...linked.flatMap(p=>[p.name,p.description||''])].flatMap(literalWords))]}]
+    // Without an uploaded picture, the brief itself must spell the lettering.
+    const words=literalWords(name),stem=name.replace(markSuffix,'').toLowerCase()
+    return markSuffix.test(name)&&(words.length?words.every(word=>source.includes(word)):stem&&source.includes(stem))?[{name,words}]:[]
+  })
+}
+const appliedMark=/(?:印|绣|刻|贴|烙|喷涂)(?:着|有|上|在|了|于|的)/u
+const markCarrier=/包装|胸|衣|袖|领口|帽|鞋|瓶|表盘|表带|腕|灯座|盒[盖身底]/u
+const holding=/托|举|捧|持|握|拿/u
+// Holding, lighting up or framing the mark is the authored action. Applying
+// it to another object still needs that product's own inscription record.
+function depictsMarkSubject(clause,context,records){
+  const subjects=context.markSubjects||[],source=brandContext(context).brandMarkSource
+  if(!subjects.length||!source)return false
+  const text=withoutSurfaceDenials(clause.normalize('NFKC'))
+  const subject=markOwnerText(text,namedCopy(text))
+  if(appliedMark.test(subject)||(markCarrier.test(subject)&&!holding.test(subject))||wearableItemKind(subject)||
+    records.some(r=>r.observed.length&&!subjects.some(s=>s.name===r.name)&&subject.includes(r.name)))return false
+  const known=new Set([...subjects.flatMap(s=>s.words),...literalWords(source)])
+  return literalWords(text).every(word=>known.has(word))
+}
+
 function supportsLiteral(facts,literal){
   return facts.some(fact=>{
     const names=namedCopy(fact)
@@ -384,6 +422,7 @@ export function processShotMarkText(text,context,{validate=false}={}){
         if(namedCopy(clause).every(word=>supportsLiteral([setting.brandMarkSource],word)))return clause
         return invalid(clause,'创意没有指定该位置使用这段品牌文字。')
       }
+      if(depictsMarkSubject(clause,context,records))return clause
       const subject=markOwnerText(clause,namedCopy(clause))
       const local=allowed.filter(r=>!records.some(other=>other!==r&&other.name!==r.name&&subject.includes(other.name))||subject.includes(r.name))
       const known=local.flatMap(r=>[...r.instructions,...r.observed])

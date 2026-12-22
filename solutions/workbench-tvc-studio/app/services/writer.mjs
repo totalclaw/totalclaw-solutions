@@ -2577,7 +2577,8 @@ export async function generateStillPrompt(options){
   if(!Array.isArray(productMarks)||productMarks.some(row=>!row||typeof row.name!=='string'||!row.name||
     ![row.observed,row.instructions,row.suppressed??[]].every(list=>Array.isArray(list)&&list.every(s=>typeof s==='string'))))
     throw fail('本镜的商品标识资料不完整，请重新核对绑定的参考图。');
-  const marking={...brandContext(options),productMarks};
+  const markSubjects=Array.isArray(options.markSubjects)?options.markSubjects.filter(s=>typeof s?.name==='string'&&Array.isArray(s.words)&&s.words.every(w=>typeof w==='string')):[];
+  const marking={...brandContext(options),productMarks,...(markSubjects.length?{markSubjects}:{})};
   const input={ratio,shot:frame,assets:currentAssets,reviewedPrompt,...(productMarks.length?{productMarks}:{})};
   if(JSON.stringify(input).length>100000||String(options.brief??'').length>2000)throw fail('本镜资料过长，请精简分镜描述。');
   const deadline=AbortSignal.timeout(65000);

@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.5.22",
-  "treeDigest": "0d0c7f59f85de942274f98cfec89bc7fbb663fd6cfebc74ab461e9fd25d0a984",
+  "version": "1.5.23",
+  "treeDigest": "1acde80e4b3ccb15f1ac34c0006176c6313343e67604f0fb8ad390ad90d9a2c4",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 80245,
-      "sha256": "d42debed5106b44b4084de1117c0bda6fbd1e720116e7ace436832eb232817ba"
+      "size": 80869,
+      "sha256": "83b2b92edc0035dacd442731d2540ba9f8dcb49364f4788b759963ed3746d175"
     },
     {
       "path": "README.md",
@@ -255,8 +255,8 @@
     },
     {
       "path": "app/public/brand-marks.mjs",
-      "size": 29364,
-      "sha256": "1b82a1972d783b0e2e02fa8469a6bc10495f1c24299942e2ab24201abda0e147"
+      "size": 32168,
+      "sha256": "150df18cd8c22cede1da039799b2ef54f09ad0f8cf8ed83c62e4bd79d9bc366e"
     },
     {
       "path": "app/public/brand.mjs",
@@ -925,8 +925,8 @@
     },
     {
       "path": "app/public/shot-brand.mjs",
-      "size": 17353,
-      "sha256": "ad59e7a27a4ade39c83d754463372adf309ba945436fa25ed63d2a7229f03e41"
+      "size": 17472,
+      "sha256": "7c3cf92623a0b9e6b0a27ec30f53ea775635c6de2adf2d11368d91316856c87b"
     },
     {
       "path": "app/public/shot-caption.mjs",
@@ -975,8 +975,8 @@
     },
     {
       "path": "app/public/storyboard-frames.mjs",
-      "size": 14579,
-      "sha256": "734531278245dfd6f52d2baeeb89296e44ffbd1d4163047aed0fe976785e9af6"
+      "size": 14649,
+      "sha256": "1be00074544e2eeb70990d86142941a8717e972a7f2febc48bb51dbdc5ee25e1"
     },
     {
       "path": "app/public/storyboard-job.mjs",
@@ -1120,8 +1120,8 @@
     },
     {
       "path": "app/services/prompt-review.mjs",
-      "size": 51446,
-      "sha256": "84f48e0d41b7257eca8b6cc54339f65a2b80627418c423d874b50d7aa438abca"
+      "size": 51596,
+      "sha256": "f863b324ddaab19f6331d094aac479ba42194545b3d67c2b12562e6ca97241f3"
     },
     {
       "path": "app/services/review-content.mjs",
@@ -1185,8 +1185,8 @@
     },
     {
       "path": "app/services/writer.mjs",
-      "size": 314682,
-      "sha256": "4b6f9d4a59bbb02de387ab3b42589b11b5a4d98aa683f3d512c6c6d10f136aca"
+      "size": 314907,
+      "sha256": "89cbbebda0530fb6ae6d0659b06f6cef5f761779c43417054329adcca42d23ae"
     },
     {
       "path": "app/vendor/mediabunny-1.66.5.LICENSE",
@@ -1516,7 +1516,7 @@
     {
       "path": "solution.json",
       "size": 3290,
-      "sha256": "e391a09554d12d3ca10739f832b2e0b3d84e6714c587739be25249f26a724bd1"
+      "sha256": "c8df88769a0903d4a80598dfe130bc5b061e9d13a688af08c986301aa8322784"
     },
     {
       "path": "src/host-modules.json",
@@ -1560,6 +1560,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.5.23",
+      "ref": "workbench-tvc-studio@1.5.23",
+      "treeDigest": "1acde80e4b3ccb15f1ac34c0006176c6313343e67604f0fb8ad390ad90d9a2c4",
+      "filesRef": "index/workbench-tvc-studio/1.5.23.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-22"
+    },
     {
       "version": "1.5.22",
       "ref": "workbench-tvc-studio@1.5.22",

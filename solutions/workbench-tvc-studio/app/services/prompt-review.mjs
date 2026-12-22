@@ -565,7 +565,8 @@ export async function reviewVideoPrompts(options,generateJSON){
         const branding=shotBrandContext(project,shot,refs,false,revised)
         for(const subject of row.subjects){
           const asset=catalog.get(subject.assetId)
-          const context=shotBrandContext(project,shot,asset?[asset]:[],false,revised)
+          // One subject may hold or reveal the logo that is another subject.
+          const context={...shotBrandContext(project,shot,asset?[asset]:[],false,revised),...(branding.markSubjects?{markSubjects:branding.markSubjects}:{})}
           const index=submittedSubjects.findIndex(src=>src.name===subject.name&&src.direction===subject.direction)
           if(index<0)checkShotBrand(subject.direction,context)
           else reviewAt('subjects',()=>reviewAt(index,()=>reviewAt('direction',()=>checkShotBrand(subject.direction,context))))

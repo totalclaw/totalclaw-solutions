@@ -105,7 +105,8 @@ function stillWriterInput(project,shot,{refs,marking,opening,reviewedOpening}){
   const {id,title,stillPrompt}=shot
   return {...brandContext(project),planReferences:true,creativeCategory:projectCreativeCategory(project),ratio:project.ratio,
     shot:{id,title,visual,framing,lighting,opening:reviewedOpening,stillPrompt:stillPrompt&&withStillBrand(stillPrompt,marking)},
-    reviewedPrompt:shotBrandBody(reviewedPrompt,marking),assets:stillCandidates(project,refs),productMarks:marking.productMarks}
+    reviewedPrompt:shotBrandBody(reviewedPrompt,marking),assets:stillCandidates(project,refs),productMarks:marking.productMarks,
+    ...(marking.markSubjects?{markSubjects:marking.markSubjects}:{})}
 }
 
 // Image and video have separate durable request IDs. A retry can also reuse
