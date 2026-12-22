@@ -80,21 +80,31 @@ export function storyboardJobs({project,writer,flush,apply,adopt,render,announce
     }
   }
   async function repair(shotId,failureToken){
+    const blockage=visible()?.blockage
+    if(!blockage?.canRepair||blockage.shotId!==shotId||blockage.failureToken!==failureToken)return
+    await resume('repair',{shotId,failureToken})
+  }
+  async function retry(failureToken){
+    const blockage=visible()?.blockage
+    if(!blockage?.canRetry||blockage.failureToken!==failureToken)return
+    await resume('retry',{failureToken})
+  }
+  async function resume(action,target){
     const item=watch,job=visible()
-    if(!job?.blockage?.canRepair||job.blockage.shotId!==shotId||job.blockage.failureToken!==failureToken||item.repairing)return
+    if(item.repairing)return
     // An earlier status request can finish after the user starts the repair.
     item.revision++
-    item.repairing=true
+    item.repairing=action
     item.repairError=''
     clearTimeout(timer)
     render()
     try{
-      const update=await request('repair',job.jobId,undefined,writer(),{shotId,failureToken})
+      const update=await request(action,job.jobId,undefined,writer(),target)
       if(watch!==item||!visible())return
       await applyUpdate(item,update)
       if(watch===item)announce(item.owner.id)
     }catch(err){
-      if(watch===item&&visible())item.repairError=err.status?err.message:'修复请求暂未得到确认，正在核对任务状态。'
+      if(watch===item&&visible())item.repairError=err.status?err.message:action==='retry'?'重试请求暂未得到确认，正在核对任务状态。':'修复请求暂未得到确认，正在核对任务状态。'
     }finally{
       if(watch===item&&visible()){
         item.repairing=false
@@ -139,5 +149,5 @@ export function storyboardJobs({project,writer,flush,apply,adopt,render,announce
     attach(owner,job)
     announce(owner.id)
   }
-  return {visible,begin,repair,restore,stop}
+  return {visible,begin,repair,retry,restore,stop}
 }

@@ -14,7 +14,7 @@ test('tabs share storyboard authorization and commit it only once against the or
   await context.route('http://localhost:47833/**',async route=>{
     const filename=new URL(route.request().url()).pathname
     if(filename==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Storyboard</title>'})
-    if(!/^\/[a-z-]+\.mjs$/.test(filename))return route.abort()
+    if(!/^\/(?:i18n\/)?[a-z0-9-]+\.mjs$/.test(filename))return route.abort()
     return route.fulfill({contentType:'application/javascript',body:await readFile(new URL('../../public'+filename,import.meta.url))})
   })
   const page=await context.newPage(),peer=await context.newPage()

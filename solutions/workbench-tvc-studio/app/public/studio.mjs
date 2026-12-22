@@ -211,6 +211,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
     scheduleSoundChecks()
     const opened=root.querySelector('.storyboard-blockage[open]')?.dataset.blockage
     const focused=document.activeElement?.closest('.storyboard-blockage')&&document.activeElement.tagName
+    const retryFocused=document.activeElement?.matches('[data-blockage-retry]')
     // 忙时进度一更新就整页重画；语言下拉开着的话重画后照原样打开、焦点回到原来的选项
     const languageMenu=languageMenuState(root)
     root.innerHTML=workspace(p,{ownLimits:keys.account?.channel==='own'?keys.account.limits:null,busy:progressInPreview?'':busy,error,filter,media,imageRun,storyboardJob:localShotJobs?.visible(),mainProvider:keys.mainProvider||'',writingNarration:!!narrationController&&!narrationController.signal.aborted,narrationIssue,configured:keys.writer||hasFilmKey(),channel:'libtv'})
@@ -219,6 +220,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
       disclosure.open=disclosure.dataset.blockage===opened
       if(focused==='SUMMARY'||focused==='BUTTON')disclosure.querySelector(focused.toLowerCase())?.focus({preventScroll:true})
     }
+    if(retryFocused)root.querySelector('[data-blockage-retry]')?.focus({preventScroll:true})
     if(busy){
       root.querySelectorAll('button:not([data-action=imageview]):not([data-lang-toggle]),input,select:not(#studioLanguage),textarea').forEach(x=>x.disabled=true)
     }
@@ -2718,6 +2720,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
       close();render();return
     }
     if(action==='shots'){await makeShots();return}
+    if(action==='retryShots'){await localShotJobs?.retry(failureToken);return}
     if(action==='repairShot'){await localShotJobs?.repair(id,failureToken);return}
     if(action==='refineDirections'){await refineDirections();return}
     if(action==='assets'){await makeAssets();return}

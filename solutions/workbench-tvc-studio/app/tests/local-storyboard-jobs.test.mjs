@@ -355,3 +355,56 @@ test('older blocked cards use saved findings; an unavailable service has no edit
     await assert.rejects(job({...status,action:'repair',shotId:'shot-2'}),{status:kind==='review'?401:409})
   }
 })
+
+test('Retry runs a paused schedule failure once per click and pauses again when it still fails',async t=>{
+  const {directory,file,jobId,start,status}=await fixture(t)
+  await writeFile(file,JSON.stringify({jobId,input,status:'waiting',blockedBy:'review',failures:4,reviewFailures:4,blockageId:'first',
+    lastFailure:{status:422,kind:'review',phase:'planning',writerRevision:4,detail:'每张生成卡填写 1–3 个子镜'}}))
+  let calls=0
+  const job=storyboardJobs(directory,{writerRevision:4,retryDelays:[1],async generate(options){
+    if(++calls===1)throw Object.assign(Error('still invalid'),{status:422})
+    await options.onStoryboardCheckpoint({plan,shots})
+    return {shots}
+  }})
+  const paused=await job({...status,credentials:start.credentials})
+  assert.equal(paused.blockage.canRetry,true)
+  assert.equal(paused.blockage.canRepair,false)
+  const request={...status,action:'retry',failureToken:paused.blockage.failureToken}
+  const views=await Promise.all([job(request),job(request)])
+  assert.deepEqual(views.map(v=>v.status),['running','running'])
+  const again=await until(async()=>{const v=await job(status);return v.blockage&&v})
+  assert.equal(again.retryAt,undefined)
+  await job(request)
+  await wait(20)
+  assert.equal(calls,1)
+  await job({...request,failureToken:again.blockage.failureToken})
+  const done=await until(async()=>{const v=await job(status);return v.status==='done'&&v})
+  assert.deepEqual(done.result.shots,shots)
+  assert.equal(calls,2)
+})
+
+test('Retry skips the automatic wait and also restarts failed, account and service failures',async t=>{
+  for(const record of [
+    {status:'waiting',retryAt:Date.now()+600000,lastFailure:{kind:'review',status:422,phase:'planning',writerRevision:4}},
+    {status:'waiting',retryAt:Date.now()+600000,lastFailure:{kind:'service',status:503}},
+    {status:'waiting',blockedBy:'credentials',retryAt:Date.now()+600000,lastFailure:{kind:'account',status:402}},
+    {status:'failed',message:'本机分镜任务无法继续，制作进度已保留。',lastFailure:{kind:'request'}}
+  ]){
+    const {directory,file,jobId,start,status}=await fixture(t)
+    await writeFile(file,JSON.stringify({jobId,input,failures:1,checkpoint:{plan,shots:[shots[0]]},...record}))
+    let calls=0
+    const job=storyboardJobs(directory,{writerRevision:4,async generate(options){
+      calls++
+      assert.deepEqual(options.storyboardCheckpoint.shots,[shots[0]])
+      await options.onStoryboardCheckpoint({plan,shots})
+      return {shots}
+    }})
+    const {blockage}=await job(status)
+    assert.equal(blockage.canRetry,true)
+    const request={...status,action:'retry',failureToken:blockage.failureToken}
+    await assert.rejects(job(request),{status:401})
+    assert.equal((await job({...request,credentials:start.credentials})).status,'running')
+    await until(async()=>(await job(status)).status==='done')
+    assert.equal(calls,1)
+  }
+})

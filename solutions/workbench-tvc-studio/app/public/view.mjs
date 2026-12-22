@@ -450,10 +450,12 @@ import {rankNarrationPresets} from './narration-presets.mjs'
     if(message&&!ctx.imageRun){
       if(blockage){
         const token=blockage.failureToken?' data-failure-token="'+e(blockage.failureToken)+'"':''
-        const repair=blockage.canRepair&&blockage.shotId?button('repairShot',job.repairing?'正在提交修复…':'一键修复','wand','soft','data-value="'+e(blockage.shotId)+'"'+token+(job.repairing?' disabled':'')):''
-        progress=`<details class="busy storyboard-blockage" id="storyboard-status" data-blockage="${e(job.jobId+'/'+(blockage.shotId||blockage.phase))}">
+        const repair=blockage.canRepair&&blockage.shotId?button('repairShot',job.repairing==='repair'?'正在提交修复…':'一键修复','wand','soft','data-value="'+e(blockage.shotId)+'"'+token+(job.repairing?' disabled':'')):''
+        // 「重试」放在折叠条外面：失败后不用展开就能看到、点到
+        const retry=blockage.canRetry?button('retryShots',job.repairing==='retry'?'正在重试…':'重试','reload','soft','data-blockage-retry'+token+(job.repairing?' disabled':'')):''
+        progress=`<div class="blockage-row"><details class="busy storyboard-blockage" id="storyboard-status" data-blockage="${e(job.jobId+'/'+(blockage.shotId||blockage.phase))}">
           <summary title="${e(t('查看卡点'))}">${label}${icon('chevron',20)}</summary>
-          <div class="blockage-body"><p>${e(statusText(blockage.detail))}</p>${job.repairError?'<p role="alert">'+e(statusText(serviceMessage(job.repairError)))+'</p>':''}${repair}</div></details>`
+          <div class="blockage-body"><p>${e(statusText(blockage.detail))}</p>${repair}</div></details>${retry}${job.repairError?'<p role="alert">'+e(statusText(serviceMessage(job.repairError)))+'</p>':''}</div>`
       }else progress=`<div class="busy" role="status"${showJob?' id="storyboard-status"':''}><i class="dot-loader" aria-hidden="true"></i>${label}<span class="busy-eta" id="busyEta" hidden></span><i class="busy-bar" id="busyBar" hidden aria-hidden="true"><b></b></i></div>`
     }
     const problem=error||(job?.status==='failed'&&!job.blockage&&job.message)

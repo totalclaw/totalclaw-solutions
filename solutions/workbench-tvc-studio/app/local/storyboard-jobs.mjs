@@ -77,13 +77,14 @@ function blockageFor(r){
     const savedIssue=(!r.checkpoint?.draft||r.checkpoint.draft.id===shotId)&&issueSummary(r.checkpoint?.reviewIssue)
     const detail=failure?.detail||savedIssue||reviewReasons[failure?.reason]||
       (slot?'这次分镜未返回可保存的完整结果，记录里没有更具体的字段。':'分镜时间表未返回完整的镜号和排时，尚未确定要制作的分镜。')
-    return {phase,shotId,detail,canRepair:Boolean(slot?.id&&slot.id===shotId),
+    return {phase,shotId,detail,canRepair:Boolean(slot?.id&&slot.id===shotId),canRetry:true,
       failureToken:r.blockageId??[shotId??'plan',failure?.writerRevision??'legacy',r.reviewFailures??r.failures??0,r.retryAt??'paused'].join('/')}
   }
   if(!failure&&r.status!=='failed')return
   const detail=({account:r.message,'rate-limit':'文本服务暂时限流，工作台会按退避时间继续。',timeout:'文本服务在本次请求时限内没有返回完整结果。',
     service:'文本服务暂时无法完成请求，已保留本地进度。'})[failure?.kind]||r.message
-  return {phase,shotId,detail,canRepair:false}
+  return {phase,shotId,detail,canRepair:false,canRetry:true,
+    failureToken:[shotId??'plan',failure?.kind??'failed',r.failures??0,r.retryAt??'paused'].join('/')}
 }
 
 function preserveApproved(checkpoint,shots){
@@ -281,8 +282,26 @@ export function storyboardJobs(directory,{generate=generateShots,retryDelays=[40
     return snapshot(entry)
   }
 
+  // 「重试」：任何失败（排时、复核、服务、账户、存储）都能由用户立即再试一次，不等自动重试的时间。
+  // 不清零复核失败次数：点一次试一次，仍不通过就再停下等用户决定，不会接着自动扣费重试。
+  async function retry(entry,body){
+    if(entry.repairSave)await entry.repairSave
+    const r=entry.record
+    if(r.status==='done'||r.status==='running'||entry.worker)return snapshot(entry)
+    const blockage=blockageFor(r)
+    if(body.failureToken&&body.failureToken!==blockage?.failureToken)return snapshot(entry)
+    if(!blockage?.canRetry)throw problem(409,'当前没有可重试的分镜任务。')
+    if(!entry.key)throw problem(401,'连接文本模型后即可重试。')
+    clearTimeout(entry.timer)
+    entry.timer=undefined
+    entry.repairSave=commit(entry,{status:'running',blockedBy:undefined,retryAt:undefined,message:'正在继续分镜设计…'})
+    try{await entry.repairSave}finally{entry.repairSave=undefined}
+    schedule(entry,true)
+    return snapshot(entry)
+  }
+
   return async function dispatch(body){
-    if(!['start','status','repair'].includes(body.action)||typeof body.jobId!=='string'||!uuid.test(body.jobId))throw problem(400,'分镜任务编号无效。')
+    if(!['start','status','repair','retry'].includes(body.action)||typeof body.jobId!=='string'||!uuid.test(body.jobId))throw problem(400,'分镜任务编号无效。')
     const id=body.jobId.toLowerCase()
     const input=body.action==='start'?jobInput(body.input):undefined
     const entry=await entryFor(id,input)
@@ -290,6 +309,7 @@ export function storyboardJobs(directory,{generate=generateShots,retryDelays=[40
     const key=typeof body.credentials?.apiKey==='string'?body.credentials.apiKey.trim():''
     if(key)entry.key=key
     if(body.action==='repair')return repair(entry,body)
+    if(body.action==='retry')return retry(entry,body)
     if(entry.record.blockedBy==='credentials'&&entry.rejectedKey&&entry.key&&fingerprint(entry.key)!==entry.rejectedKey&&!entry.worker){
       clearTimeout(entry.timer)
       entry.timer=undefined

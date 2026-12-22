@@ -116,7 +116,10 @@
 .busy .image-pause{flex:none;margin-left:auto}
 .workspace-status{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:grid;gap:14px;margin-bottom:14px}
 .workspace-status>.busy,.workspace-status>.issue{margin-bottom:0}
-.busy.storyboard-blockage{display:block;margin:0;padding:0}
+.busy.storyboard-blockage{display:block;flex:1;min-width:0;margin:0;padding:0}
+.blockage-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
+.blockage-row>button{flex:none;min-height:44px;background:#202124;border-color:#627453}
+.blockage-row>p{flex-basis:100%;margin:0;padding:10px 14px;border:1px solid #6b4a3a;border-radius:8px;background:#2a201b;overflow-wrap:anywhere}
 .storyboard-blockage>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;list-style:none;color:inherit}
 .storyboard-blockage>summary::-webkit-details-marker{display:none}
 .storyboard-blockage>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:7px}
