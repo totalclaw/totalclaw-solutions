@@ -1326,6 +1326,7 @@ export default {
 "{0}。再点「生成视频」会换一种画面写法，不会原样重交。": "{0}. Yeniden “Video oluştur”a tıkladığınızda aynı istek yerine yeniden yazılmış bir görüntü açıklaması kullanılır.",
 "分镜参考图连续 {0} 次生成失败（{1}），换过写法仍未通过，多半不是网络问题。请编辑提示词简化画面，或更换参考图：{2}。": "Çekim referans görseli art arda {0} kez üretilemedi ({1}); açıklama yeniden yazıldığı hâlde sonuç değişmedi. Bu büyük olasılıkla bir ağ sorunu değil. Görüntüyü sadeleştirmek için istemi düzenleyin veya referans görseli değiştirin: {2}.",
 "生成失败，积分已返还": "Üretim başarısız oldu, krediler iade edildi",
+"分镜参考图连续 {0} 次生成失败（{1}），已换过写法，也试过减少参考图。请编辑提示词简化画面，或更换参考图：{2}。": "Çekim referans görseli art arda {0} kez üretilemedi ({1}); açıklama yeniden yazıldı ve daha az referans görseliyle de denendi. Görüntüyü sadeleştirmek için istemi düzenleyin veya referans görseli değiştirin: {2}.",
 "参考图「{0}」重新上传后仍未能绑定，请稍后再试。": "“{0}” referans görseli yeniden yüklendikten sonra da bağlanamadı. Daha sonra tekrar deneyin.",
 "LibTV 未返回可用的{0}，请再查询原节点。": "LibTV kullanılabilir bir dosya döndürmedi ({0}). Özgün düğümü yeniden sorgulayın.",
 "请在 API 配置中重新连接视频生成账号。": "Video üretim hesabını API ayarlarında yeniden bağlayın.",

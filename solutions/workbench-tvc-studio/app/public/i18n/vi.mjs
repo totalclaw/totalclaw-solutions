@@ -2059,6 +2059,7 @@ export default {
 "{0}。再点「生成视频」会换一种画面写法，不会原样重交。": "{0}. Nhấn Tạo video lần nữa để thử với mô tả hình ảnh được viết lại thay vì gửi lại yêu cầu cũ.",
 "分镜参考图连续 {0} 次生成失败（{1}），换过写法仍未通过，多半不是网络问题。请编辑提示词简化画面，或更换参考图：{2}。": "Ảnh tham chiếu phân cảnh thất bại {0} lần liên tiếp ({1}) dù đã viết lại. Nhiều khả năng đây không phải lỗi mạng. Hãy sửa prompt để đơn giản hóa hình ảnh hoặc thay ảnh tham chiếu: {2}.",
 "生成失败，积分已返还": "Tạo thất bại, điểm đã được hoàn lại",
+"分镜参考图连续 {0} 次生成失败（{1}），已换过写法，也试过减少参考图。请编辑提示词简化画面，或更换参考图：{2}。": "Ảnh tham chiếu phân cảnh thất bại {0} lần liên tiếp ({1}) dù đã viết lại mô tả và giảm bớt ảnh tham chiếu. Hãy sửa prompt để đơn giản hóa hình ảnh hoặc thay ảnh tham chiếu: {2}.",
 "参考图「{0}」重新上传后仍未能绑定，请稍后再试。": "Ảnh tham chiếu “{0}” vẫn chưa liên kết được sau khi tải lên lại. Vui lòng thử lại sau.",
 "LibTV 未返回可用的{0}，请再查询原节点。": "LibTV không trả về tệp dùng được ({0}). Hãy kiểm tra lại nút gốc.",
 "请在 API 配置中重新连接视频生成账号。": "Hãy kết nối lại tài khoản tạo video trong cấu hình API.",

@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.24",
+      "version": "1.5.25",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 312,
-      "size": 6152789,
-      "treeDigest": "e258fe5f81f8b00885612ecc1e82fce3d1b2f6adee0ad8c76a2797fa70571571",
+      "size": 6160108,
+      "treeDigest": "464502ca1abc5525ca41efd9f7cb35d8569afefda5d2fdddd2186c8518116afa",
       "largeAssets": [],
-      "changelog": "- 修复视频里的 Logo 和上传的不一样（节点变少、字母大小写变了、中文看不清）：\n  - 以前交给模型的是由 Logo 生成的六视图设定图，正面只占一小格，还带镜像的背面。现在分镜图和视频都直接用你上传的 Logo 原图，并要求图形、部件数量和文字逐一照原图还原。\n  - 新生成的 Logo 资产图只画一个正面，不再画侧面和镜像背面。\n  - 已有的视频不受影响；含 Logo 的镜头再点「生成视频」，会按原图重画分镜图。\n- 修复分镜参考图失败后怎么重试都失败：以前每次原样重交同一份内容。现在再点「生成视频」会换一种更简洁的画面写法；连续失败时直接说明，并列出可更换的参考图。积分不足、网络等问题仍照原样重试。\n- 修复界面按钮文字“开始对话”在视频提示词里被改成“保持沉默”。",
+      "changelog": "- 分镜参考图被生成服务拒绝时，工作台会自己接着试，不用反复点「生成视频」：先换一种更简洁的画面写法，再逐张减少场景或道具参考图。人物、上传的 Logo、你自己换上的图和带标识的商品图始终保留；减掉的图仍会用于视频。\n  - 只有服务明确说明积分已返还时才自动继续，每次点击最多自动重试 4 次；其他失败仍等你确认。\n  - 都没通过时，会说明已经试过哪些办法，并列出可更换的参考图。\n- 旧项目里被误改成“保持沉默”的按钮文字（如“开始对话”），打开项目时会按分镜原文自动改回；已生成的视频不变，重新生成后按钮文字才会更新。\n- 服务端「算力不足」不再被当成画面内容的问题。\n- 片中 Logo 需要白色衬底时，要求完整承托整个标识，减少只垫住下半部分的白色圆盘。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

@@ -15,13 +15,14 @@ const planVersion=4
 
 // The provider refused this exact picture. Account, quota and transport
 // failures say nothing about the content, so they keep the written prompt.
-const accountFailure=/积分不足|余额|额度|登录|授权|权限|并行|上限|超时|网络|连接|画布|绑定|模型配置|\b(?:credit|quota|login|timeout|network)/iu
+const accountFailure=/积分不足|算力|创建任务失败|余额|额度|登录|授权|权限|并行|上限|超时|网络|连接|画布|绑定|模型配置|\b(?:credit|quota|login|timeout|network)/iu
 const contentFailed=run=>!!run?.imageFailed&&!accountFailure.test(run.failReason||'')
 function imageFailure(run,reason,refs){
   const count=(run.previousFailure?.count||0)+1
   const cause=String(reason||'分镜参考图生成失败').replace(/[，,]?\s*请(?:稍后再试|重新生成此镜头)[。.]?$/u,'').replace(/[。.]$/u,'')
   if(accountFailure.test(cause))return reason
   if(count<2)return cause+'。再点「生成视频」会换一种画面写法，不会原样重交。'
+  if(run.skippedAssetIds?.length)return '分镜参考图连续 '+count+' 次生成失败（'+cause+'），已换过写法，也试过减少参考图。请编辑提示词简化画面，或更换参考图：'+refs.map(a=>a.name).join('、')+'。'
   return '分镜参考图连续 '+count+' 次生成失败（'+cause+'），换过写法仍未通过，多半不是网络问题。请编辑提示词简化画面，或更换参考图：'+(refs.map(a=>a.name).join('、')||'无')+'。'
 }
 
@@ -42,6 +43,30 @@ function legacySignature(project,shot,refs){
     '只输出一幅连续画面。参考图用于还原已经确认的主体与环境，不复制参考图的白底、网格或多视图排版。所有导演指令、镜号和时间码都留在画外。',
     '项目画幅：'+project.ratio,visuals].filter(Boolean).join('\n')
   return fingerprint(JSON.stringify([1,project.ratio,shotAssetSignature(project,shot,refs),approved,oldPrompt]))
+}
+
+// The provider never says which input it refused. After a rewrite also fails,
+// leave out one scenery or prop picture at a time, then all of them; the prompt
+// still describes them and the video still receives every picture. People,
+// uploaded logos, user pictures and marked products are never left out.
+const maxAutoRetries=4
+function skippableSets(project,refs,marking){
+  const marked=new Set(marking.productMarks.map(row=>row.name))
+  const ids=refs.filter(a=>a.type!=='character'&&!a.custom&&!markOriginal(project,a)&&!marked.has(a.name))
+    .sort((a,b)=>Number(b.type==='prop')-Number(a.type==='prop')).map(a=>a.id)
+  return [...ids.map(id=>[id]),...(ids.length>1?[ids]:[])]
+}
+// Refunded refusals continue by themselves within the one image the user
+// authorized. Anything that may have been charged waits for the user.
+function retryRefusedFrame(project,shot,run){
+  const count=(run.previousFailure?.count||0)+1
+  if(!/(?:返还|退还|退回)/u.test(run.failReason)||accountFailure.test(run.failReason)||
+    (run.autoRetries||0)>=maxAutoRetries||count>=2+(run.skippableCount||0))return false
+  Object.assign(run,{previousFailure:{count,prompt:run.stillPrompt},autoRetries:(run.autoRetries||0)+1,
+    frameId:crypto.randomUUID(),phase:'draw',stillPrompt:'',frameReady:false,frameSubmitted:false})
+  for(const key of ['binding','unboundSignature','skippedAssetIds','imageFailed','failReason'])delete run[key]
+  run.signature=storyboardPlan(project,shot).signature
+  return true
 }
 
 export function stillPromptBasis(project,shot){
@@ -172,7 +197,13 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
         const {assetIds}=assets.length?await selectReferences({stillPrompt,assets}):{assetIds:[]}
         check()
         if(!Array.isArray(assetIds)||new Set(assetIds).size!==assetIds.length||assetIds.some(id=>!plan.refs.some(ref=>ref.id===id)))throw new Error('分镜画面与参考资产未能逐一对应，请重新核对。')
-        const selected=plan.refs.filter(ref=>assetIds.includes(ref.id))
+        const chosen=plan.refs.filter(ref=>assetIds.includes(ref.id))
+        const sets=skippableSets(project,chosen,plan.marking),failures=run.previousFailure?.count||0
+        const skipped=failures>=2&&sets.length?sets[Math.min(failures-2,sets.length-1)]:[]
+        const selected=chosen.filter(ref=>!skipped.includes(ref.id))
+        run.skippableCount=sets.length
+        if(skipped.length)run.skippedAssetIds=skipped
+        else delete run.skippedAssetIds
         const binding={sourceSignature:plan.sourceSignature,prompt:stillPrompt,assetIds:selected.map(ref=>ref.id)}
         // A fresh photo scan may legitimately change the detail inventory. A
         // concurrent edit to the shot, source photo or active take may not.
@@ -216,7 +247,11 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
     if(result.status==='failed'){
       run.imageFailed=true
       run.failReason=result.reason||''
-      throw new Error(imageFailure(run,result.reason,plan.frameRefs||plan.refs))
+      if(!legacy&&retryRefusedFrame(project,shot,run)){
+        await save()
+        return
+      }
+      throw new Error(imageFailure(run,result.reason,run.skippedAssetIds?.length?plan.refs:plan.frameRefs||plan.refs))
     }
     if(legacy&&result.status==='quoted')throw new Error('此镜头的旧分镜图尚未提交，请重新生成此镜头以使用新的画面提示词。')
     run.frameReady=result.status==='done'

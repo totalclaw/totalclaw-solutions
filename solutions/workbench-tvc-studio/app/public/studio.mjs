@@ -43,6 +43,7 @@ import {assetFeatureField,certifyMarkCrops,needsMarkVerification,verifyMarkLocat
 import {markReviewOverview} from './mark-crop.mjs'
 import {advanceStoryboard,authorizeStoryboard,stillPromptBasis,storyboardPending,storyboardPlan} from './storyboard-frames.mjs'
 import {defaultVideoPrompt,saveVideoPrompt,withReviewedShotAudio,canRegenerateVideo,hasLatestVideo,awaitingVideoResult,needsVideo,reviewInput,reviewedShot,applyReviews,flagPreviousDirection,videoPrompt,videoReferences,shotAssetSignature,appearanceAssetIds,invalidateVideoAppearance} from './video-prompts.mjs'
+import {restoreSilencedLabels} from './premium-audio.mjs'
 import {removeSavedBodyInserts} from './body-inserts.mjs'
 import {archiveRemovedAssets,mergeInventoryArchive,restoreInventoryAsset} from './inventory-archive.mjs'
 import {videoPromptEditor} from './dialogs.mjs'
@@ -2291,6 +2292,10 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
     }
     const assets=project.assets
     const jobsChanged=migrateImageJobs(assets)
+    // Leave a take in progress alone; its prompt is repaired the next time the project opens.
+    const relabelled=(project.shots||[]).filter(shot=>!storyboardPending(shot)&&!awaitingVideoResult(shot)&&
+      !['preparing','quoted'].includes(shot.sample?.state)&&restoreSilencedLabels(shot))
+    for(const shot of relabelled)if(shot.video||shot.sample||shot.mediaKey)shot.promptChanged=true
     const unversioned=assets.filter(a=>a.type==='character'&&!a.wearableBindingAt)
     const wearers=[...syncUploadedWearers(project),...syncReplacedGarments(assets)]
     const unboundJobs=assets.filter(a=>a.type==='character'&&a.wearableBindingAt&&a.job&&!a.discardPendingImage&&
@@ -2309,7 +2314,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
         if(shot.video||shot.sample||shot.mediaKey||shot.job)shot.promptChanged=true
       }
     }
-    return legacy&&normalizeSceneSettings(assets)||wearers.length>0||jobsChanged||removed||needsReview||needsWearerAudit||
+    return legacy&&normalizeSceneSettings(assets)||wearers.length>0||jobsChanged||relabelled.length>0||removed||needsReview||needsWearerAudit||
       unversioned.some(a=>a.wearableBindingAt)||unboundJobs.length>0
   }
   async function flushDraft(){if(!saved||saveTimer)await persist();else await writeQueue}

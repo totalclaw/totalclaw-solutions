@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {submitAssetImage} from '../public/asset-images.mjs'
-import {cleanPremiumAudio} from '../public/premium-audio.mjs'
+import {cleanPremiumAudio,restoreSilencedLabels} from '../public/premium-audio.mjs'
 import {statusText,setLanguage} from '../public/locale.mjs'
 import {advanceStoryboard,authorizeStoryboard,storyboardPlan,stillPromptBasis} from '../public/storyboard-frames.mjs'
 import {markOriginal,readMarkReference} from '../public/mark-originals.mjs'
@@ -31,7 +31,7 @@ const services=calls=>({save:async()=>{},checkCurrent:()=>{},projectName:'片',
   makeVideo:async()=>assert.fail('no video after a failed frame')})
 
 test('a frame receives the uploaded logo, not its generated sheet, with a rule to copy it exactly',async()=>{
-  const {project,shot}=fixture(),calls={written:[],sent:[],reason:'生成失败，积分已返还，请稍后再试'}
+  const {project,shot}=fixture(),calls={written:[],sent:[],reason:'图片生成失败。'}
   await assert.rejects(advanceStoryboard(project,shot,authorizeStoryboard(shot,storyboardPlan(project,shot)),services(calls)))
   const [input]=calls.sent,ref=input.references.find(r=>r.id==='logo')
   assert.equal(ref.image,'white:data:original-logo')
@@ -47,32 +47,60 @@ test('the user replacement and objects that only mention a logo picture keep the
   assert.equal(await readMarkReference(project,desk,async a=>a.url),'data:desk')
 })
 
-test('a refused frame is rewritten on retry, then names the pictures to change',async()=>{
-  const {project,shot}=fixture(),calls={written:[],sent:[],reason:'生成失败，积分已返还，请稍后再试'}
-  const attempt=()=>advanceStoryboard(project,shot,authorizeStoryboard(shot,storyboardPlan(project,shot)),services(calls)).then(()=>'',error=>{
-    shot.storyboardRun.phase='stopped';return error.message})
-  assert.match(await attempt(),/^生成失败，积分已返还。再点「生成视频」会换一种画面写法/)
-  assert.equal(calls.written.length,0)
-  const second=await attempt()
-  assert.equal(calls.written.length,1)
+const refunded='生成失败，积分已返还，请稍后再试'
+async function drive(project,shot,sv){
+  const run=authorizeStoryboard(shot,storyboardPlan(project,shot))
+  for(let i=0;i<12;i++){
+    try{await advanceStoryboard(project,shot,run,sv)}catch(error){run.phase='stopped';return error.message}
+    if(run.phase==='complete')return ''
+  }
+  assert.fail('storyboard retries did not end')
+}
+
+test('refunded refusals are rewritten, then leave out scenery but never the logo, and stop',async()=>{
+  const {project,shot,desk}=fixture(),calls={written:[],sent:[],reason:refunded}
+  project.assets.push({...desk,id:'ui',type:'prop',name:'工作台界面',url:'data:ui'})
+  shot.review.assetIds=['desk','logo','ui'];shot.review.assetSignature=shotAssetSignature(project,shot)
+  const videoId=()=>shot.storyboardRun.videoId
+  const message=await drive(project,shot,services(calls))
+  assert.deepEqual(calls.sent.map(i=>i.references.map(r=>r.id).sort().join()),
+    ['desk,logo,ui','desk,logo,ui','desk,logo','logo,ui','logo'])
+  assert.deepEqual(calls.sent.map(i=>i.storyboardBindings.assetIds.length),[3,3,2,2,1])
+  assert.equal(new Set(calls.sent.map(i=>i.prompt)).size,5)
+  assert.equal(calls.written.length,4)
   assert.equal(calls.written[0].previousFailedPrompt,shot.stillPrompt)
   assert.deepEqual(calls.written[0].exactMarks,['泰途AI'])
-  assert.notEqual(calls.sent[1].prompt,calls.sent[0].prompt)
-  assert.match(second,/连续 2 次生成失败（生成失败，积分已返还）.*不是网络问题.*办公桌面、泰途AI。$/)
-  await attempt()
-  assert.equal(calls.written.length,2)
-  assert.equal(new Set(calls.sent.map(i=>i.prompt)).size,3)
+  assert.match(message,/连续 5 次.*也试过减少参考图.*工作台界面/)
   for(const language of ['en','tr','ar','ms','vi']){
     setLanguage(language,false)
-    assert.doesNotMatch(statusText(second).replace(/办公桌面、泰途AI/u,''),/\p{Script=Han}/u,language)
+    assert.doesNotMatch(statusText(message).replace(/(?:办公桌面|泰途AI|工作台界面)、?/gu,''),/\p{Script=Han}/u,language)
   }
   setLanguage('zh-CN',false)
+  // 再点一次只多试一张，不会又连跑一轮
+  const before=calls.sent.length;assert.ok(videoId())
+  await drive(project,shot,services(calls));assert.equal(calls.sent.length,before+1)
+})
+
+test('a frame accepted without one picture continues to the same authorized video',async()=>{
+  const {project,shot}=fixture(),calls={written:[],sent:[],reason:refunded};let made
+  const sv=services(calls),refuse=sv.call
+  sv.call=async(action,input,options)=>input.references?.some(r=>r.id==='desk')?refuse(action,input,options):{status:'done',taskId:options.requestId}
+  sv.makeVideo=async run=>{made=run.videoId}
+  const run=authorizeStoryboard(shot,storyboardPlan(project,shot)),authorized=run.videoId
+  for(let i=0;i<6&&run.phase!=='complete';i++)await advanceStoryboard(project,shot,run,sv)
+  assert.equal(made,authorized);assert.deepEqual(run.skippedAssetIds,['desk']);assert.equal(calls.sent.length,2)
+})
+
+test('a refusal that may have been charged waits for the user',async()=>{
+  const {project,shot}=fixture(),calls={written:[],sent:[],reason:'图片生成失败。'}
+  assert.match(await drive(project,shot,services(calls)),/换一种画面写法/);assert.equal(calls.sent.length,1)
+  await drive(project,shot,services(calls));assert.equal(calls.written.length,1);assert.equal(calls.sent.length,2)
 })
 
 test('account limits keep the written prompt and their own message',async()=>{
-  const {project,shot}=fixture(),calls={written:[],sent:[],reason:'积分不足，请充值。'}
+  const {project,shot}=fixture(),calls={written:[],sent:[],reason:'生成服务创建任务失败 [1200000136]：算力不足'}
   for(let i=0;i<2;i++){
-    await assert.rejects(advanceStoryboard(project,shot,authorizeStoryboard(shot,storyboardPlan(project,shot)),services(calls)),/^Error: 积分不足，请充值。$/)
+    await assert.rejects(advanceStoryboard(project,shot,authorizeStoryboard(shot,storyboardPlan(project,shot)),services(calls)),/算力不足$/)
     shot.storyboardRun.phase='stopped'
   }
   assert.equal(calls.written.length,0)
@@ -106,4 +134,25 @@ test('a new logo asset is drawn as one front view',async()=>{
 test('a button label is not rewritten as a silent performance',()=>{
   assert.equal(cleanPremiumAudio('画面：卡片带紫色“开始对话”按钮。'),'画面：卡片带紫色“开始对话”按钮。')
   assert.equal(cleanPremiumAudio('画面：两人开始对话。'),'画面：两人保持沉默。')
+})
+
+test('another open tab adopts the automatic retry instead of drawing its own',async()=>{
+  globalThis.indexedDB??={open:()=>({})}
+  const {mergeStoryboardReceipts}=await import('../public/projects.mjs')
+  const {project,shot}=fixture(),calls={written:[],sent:[],reason:refunded}
+  const run=authorizeStoryboard(shot,storyboardPlan(project,shot)),stale=structuredClone(project)
+  await advanceStoryboard(project,shot,run,services(calls))
+  assert.notEqual(run.frameId,stale.shots[0].storyboardRun.frameId)
+  const newer=structuredClone(project)
+  mergeStoryboardReceipts(newer,stale);assert.equal(newer.shots[0].storyboardRun.frameId,run.frameId)
+  mergeStoryboardReceipts(stale,project);assert.equal(stale.shots[0].storyboardRun.frameId,run.frameId)
+})
+
+test('a saved prompt gets its button label back only when the shot names exactly one',()=>{
+  const shot=(visual,prompt='画面：紫色“保持沉默”按钮。人物保持沉默。')=>({visual,cuts:[{visual}],review:{prompt}})
+  const damaged=shot('卡片带紫色“开始对话”按钮')
+  assert.equal(restoreSilencedLabels(damaged),true)
+  assert.equal(damaged.review.prompt,'画面：紫色“开始对话”按钮。人物保持沉默。')
+  assert.equal(restoreSilencedLabels(damaged),false)
+  for(const other of [shot('“开始对话”与“正在对话”两个按钮'),shot('“保持沉默”标语牌'),shot('没有按钮')])assert.equal(restoreSilencedLabels(other),false)
 })

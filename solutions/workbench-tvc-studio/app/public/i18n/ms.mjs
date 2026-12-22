@@ -2052,6 +2052,7 @@ export default {
 "{0}。再点「生成视频」会换一种画面写法，不会原样重交。": "{0}. Klik Jana video sekali lagi untuk mencuba dengan penerangan gambar yang ditulis semula, bukan permintaan yang sama.",
 "分镜参考图连续 {0} 次生成失败（{1}），换过写法仍未通过，多半不是网络问题。请编辑提示词简化画面，或更换参考图：{2}。": "Imej rujukan syot gagal {0} kali berturut-turut ({1}) walaupun selepas ditulis semula. Ini mungkin bukan masalah rangkaian. Edit gesaan untuk memudahkan gambar, atau ganti imej rujukan: {2}.",
 "生成失败，积分已返还": "Penjanaan gagal dan kredit telah dikembalikan",
+"分镜参考图连续 {0} 次生成失败（{1}），已换过写法，也试过减少参考图。请编辑提示词简化画面，或更换参考图：{2}。": "Imej rujukan syot gagal {0} kali berturut-turut ({1}) walaupun penerangan ditulis semula dan imej rujukan dikurangkan. Edit gesaan untuk memudahkan gambar, atau ganti imej rujukan: {2}.",
 "参考图「{0}」重新上传后仍未能绑定，请稍后再试。": "Imej rujukan “{0}” masih tidak dapat dipautkan selepas dimuat naik semula. Cuba lagi kemudian.",
 "LibTV 未返回可用的{0}，请再查询原节点。": "LibTV tidak memulangkan fail yang boleh digunakan ({0}). Semak nod asal sekali lagi.",
 "请在 API 配置中重新连接视频生成账号。": "Sambung semula akaun penjanaan video dalam tetapan API.",

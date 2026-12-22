@@ -364,7 +364,8 @@ function newerStoryboardRun(local,remote){
     // A late poll from an old take must not supersede a more recent authorization.
     return (remote.startedAt??remote.updatedAt)>(local.startedAt??local.updatedAt)
   }
-  if(local.frameId!==remote.frameId)return false
+  // An automatic retry keeps the authorized take but draws a new frame.
+  if(local.frameId!==remote.frameId)return (remote.previousFailure?.count||0)>(local.previousFailure?.count||0)
   if(local.signature!==remote.signature){
     // Another tab may have finished reading the final paragraph and binding
     // its images since this tab saved the unbound authorization for this take.

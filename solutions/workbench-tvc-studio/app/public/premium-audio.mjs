@@ -193,3 +193,25 @@ export function withShotSpeech(text,{speech,premium,cast,placement,references,na
   const referenceCue=narratorReference&&speech.some(s=>s.kind==='narration')?narratorSampleCue:sampleCue
   return [blocks.join('\n\n---\n\n'),references&&referenceCue,speech.length&&placementCues[placement],cue].filter(Boolean).join('\n')
 }
+
+// Up to 1.5.23 a quoted button label such as “开始对话” was saved in the reviewed
+// prompt as “保持沉默” and drawn that way. The shot's own text still has the
+// label; restore it only when that text names exactly one.
+const quotedText=/[“‘「『"']([^“”‘’「」『』"'\n]{1,40})[”’」』"']/gu
+const silencedLabel=/([“‘「『"'])保持沉默(?=[”’」』"'])/gu
+export function restoreSilencedLabels(shot){
+  const review=shot.review
+  const damaged=['prompt','defaultPrompt'].filter(key=>typeof review?.[key]==='string'&&review[key].search(silencedLabel)>=0)
+  if(!damaged.length)return false
+  const words=[]
+  const collect=value=>{
+    if(typeof value==='string')for(const match of value.matchAll(quotedText))words.push(match[1])
+    else if(value&&typeof value==='object')Object.values(value).forEach(collect)
+  }
+  collect([shot.visual,shot.beats,shot.cuts,review.coverage])
+  if(words.includes('保持沉默'))return false
+  const labels=[...new Set(words.filter(word=>performanceText(word)==='保持沉默'))]
+  if(labels.length!==1)return false
+  for(const key of damaged)review[key]=review[key].replace(silencedLabel,(_match,quote)=>quote+labels[0])
+  return true
+}

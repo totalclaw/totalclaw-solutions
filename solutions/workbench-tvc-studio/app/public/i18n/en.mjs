@@ -1323,6 +1323,7 @@ export default {
 "{0}。再点「生成视频」会换一种画面写法，不会原样重交。": "{0}. Click Generate video again to retry with a rewritten picture description instead of the same request.",
 "分镜参考图连续 {0} 次生成失败（{1}），换过写法仍未通过，多半不是网络问题。请编辑提示词简化画面，或更换参考图：{2}。": "The shot reference image failed {0} times in a row ({1}), even after rewriting. This is probably not a network problem. Edit the prompt to simplify the picture, or replace a reference image: {2}.",
 "生成失败，积分已返还": "Generation failed and the credits were refunded",
+"分镜参考图连续 {0} 次生成失败（{1}），已换过写法，也试过减少参考图。请编辑提示词简化画面，或更换参考图：{2}。": "The shot reference image failed {0} times in a row ({1}), even after rewriting the description and using fewer reference images. Edit the prompt to simplify the picture, or replace a reference image: {2}.",
 "参考图「{0}」重新上传后仍未能绑定，请稍后再试。": "Reference image “{0}” still couldn’t be linked after re-uploading. Try again later.",
 "LibTV 未返回可用的{0}，请再查询原节点。": "LibTV didn’t return a usable file ({0}). Check the original node again.",
 "请在 API 配置中重新连接视频生成账号。": "Reconnect the video generation account in API settings.",
