@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.27",
+      "version": "1.5.28",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 314,
-      "size": 6175529,
-      "treeDigest": "b787a8148b40feaceefff01630dbf24c164acbfd6edbbde0a45421ca956bbf65",
+      "size": 6177356,
+      "treeDigest": "1681e75ad8bd9eed4f47a99e3fb6c3b774e1e8a52be505ab18bee54ce72dd864",
       "largeAssets": [],
-      "changelog": "- 修复视频里的软件界面出现别人的 Logo：上传的界面截图以前被当成实景场景重画，提示词还要求“无 UI 元素、无标识”，AI 就编出了别的标志、菜单和内容。\n  - 分镜图和视频现在直接用你上传的界面截图，并要求标识、栏目和文字照截图还原。\n  - 新生成或重绘的界面资产图也按截图还原，不再套用场景模板。\n  - 创意里特意把浅色界面改成深色的，仍沿用已确认的深色设定图。\n- 修复界面里的品牌名被写成形近字（“泰途”变成“泰逸”“泰迪”）：直接用原截图，并把品牌名逐字写进提示词，标题栏放大到清晰可读。\n- 修复一个镜头里有两段不同画面时，复核把其中一段写成另一段（“广告视频工作台”消失，两段都是珠宝界面）：现在逐段核对内容和参考图名称，写串了会要求改回；已经写串的旧镜头会自动重新复核。\n- 要求画面不显示截图里的账号昵称、头像和手机号；上传前仍建议先遮住个人信息。\n- 含界面截图的镜头再点「生成视频」，会重画分镜图和视频；已有视频不变。",
+      "changelog": "- 修复换过参考图的镜头一直提示“本次提示词复核未能完成”：最后一步核对外观时，AI 对已经正确的一行给不出可用的改法，以前会反复要求重写直到整镜失败，现在保留已通过复核的原文继续。\n- 修复在「编辑提示词」里改过的「本镜道具交互」，保存后又被换回旧内容：现在以你改的为准。\n- 核对外观时不再允许改动参考图的名称和编号，避免两张相似的界面被对调。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

@@ -26,9 +26,13 @@ function lineStructure(value){
   ])
 }
 
+const changeRetry=(line,original)=>new Error('行 '+line+' 的原文为「'+original+'」。请按 lines 中的行号 '+line+' 返回 {line,text}，text 填按当前资产修订的完整行，保留原字段名、其他要求和参考图编号；本行已正确时将行号列入 keep。')
+// 「asset name」 {{Mixed n}} says which picture is which; wording edits never rename it.
+const imageLabels=text=>JSON.stringify(text.match(/「[^」\n]+」 \{\{Mixed \d+\}\}/gu)||[])
+
 function changeAppearanceLine(change,original){
   const {line}=change
-  const retry=()=>new Error('行 '+line+' 的原文为「'+original+'」。请按 lines 中的行号 '+line+' 返回 {line,text}，text 填按当前资产修订的完整行，保留原字段名、其他要求和参考图编号；本行已正确时将行号列入 keep。')
+  const retry=()=>changeRetry(line,original)
   if(typeof change.text==='string'){
     const text=change.text.trim()
     // Full-line repair is scoped to the original field and preserves the
@@ -125,6 +129,23 @@ function groupLines(entries){
 }
 
 function reviewLines(options,instructions,input,groups,generateJSON,stage,verify){
+  const malformed=new Map()
+  // The final wording already passed the shot review. When the auditor marks a
+  // line as changed but twice returns nothing usable, keep that line: the checks
+  // in verify still run on it. Otherwise one correct line stops the whole shot.
+  function readChange(item){
+    const {text}=groups[item.line]
+    try{
+      const change=changeAppearanceLine(item,text)
+      if(verify&&imageLabels(change.text)!==imageLabels(text))throw changeRetry(item.line,text)
+      return change
+    }catch(error){
+      if(!verify)throw error
+      const count=(malformed.get(item.line)||0)+1
+      malformed.set(item.line,count)
+      if(count<2&&!(typeof item.text==='string'&&item.text.trim()===text.trim()))throw error
+    }
+  }
   const lines=groups.map(({line,text,fields,shotId})=>({line,text,fields,shotId}))
   return generateJSON(options,instructions,{...input,lines},Math.min(16000,1200+groups.length*120),value=>{
     if(!Array.isArray(value?.keep)||!Array.isArray(value.changes))throw Error('请用 keep 和 changes 核对各行')
@@ -134,7 +155,7 @@ function reviewLines(options,instructions,input,groups,generateJSON,stage,verify
     const layer=[...value.changes.map((item,index)=>({item,index,key:'changes'})),...repairedKeep.map(r=>({...r,key:'keep'}))]
     const checked=[...value.keep.map(item=>verify&&typeof item==='object'?item?.line:item),...value.changes.map(c=>c?.line)]
     if(checked.length!==groups.length||new Set(checked).size!==groups.length||checked.some(i=>!Number.isInteger(i)||!groups[i]))throw Error('请逐行核对，所有行号必须且只能出现一次')
-    const updates=layer.map(({item,index,key})=>reviewAt(key,()=>reviewAt(index,()=>changeAppearanceLine(item,groups[item.line].text))))
+    const updates=layer.map(({item,index,key})=>reviewAt(key,()=>reviewAt(index,()=>readChange(item)))).filter(Boolean)
     function revise(line,issue){
       const target=layer.find(r=>r.item.line===line)
       return reviewAt(target?.key||'keep',()=>reviewAt(target?.index??value.keep.indexOf(line),()=>{

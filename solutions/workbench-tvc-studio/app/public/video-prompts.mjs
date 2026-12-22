@@ -136,7 +136,10 @@ export function appearanceAssetIds(project,shot,refs=videoReferences(project,sho
 
 export function withPropInteractions(text,shot,refs){
   const heading='本镜道具交互：'
-  const interactions=refs.flatMap(a=>a.type==='prop'&&a.shotInteractions?.[shot.id]?[a.name+'：'+a.shotInteractions[shot.id]]:[])
+  // A hand-edited line in the prompt editor is newer than the asset's saved one.
+  const edited=shot.promptDraft?text.split(/\n\s*---\s*\n/).find(block=>block.trimStart().startsWith(heading))?.trim().split('\n').slice(1)||[]:[]
+  const interactions=refs.flatMap(a=>a.type==='prop'&&a.shotInteractions?.[shot.id]?
+    [edited.find(line=>line.startsWith(a.name+'：')&&line.slice(a.name.length+1).trim())||a.name+'：'+a.shotInteractions[shot.id]]:[])
   if(!interactions.length&&!text.includes(heading))return text
   const sections=text.split(/\n\s*---\s*\n/).filter(block=>!block.trimStart().startsWith(heading))
   if(interactions.length){

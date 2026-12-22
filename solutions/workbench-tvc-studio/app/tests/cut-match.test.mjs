@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mixedUpCut} from '../public/cut-match.mjs'
 import {reviewVideoPrompts} from '../services/prompt-review.mjs'
-import {reviewInput} from '../public/video-prompts.mjs'
+import {reviewInput,withPropInteractions} from '../public/video-prompts.mjs'
 
 // 2026-12-22：两张深色界面，复核把第一段“广告视频工作台”整段写成了第二段的珠宝界面
 const ad='广告视频创作工作台，顶部相机镜头横幅，快速下摇至故事设定表单，右侧汽车、香氛灵感卡片点亮。'
@@ -35,4 +35,38 @@ test('review sends a mixed-up segment back with the cut it must show',async()=>{
   })
   assert.match(seen,/第 1 个卡内镜头写成了第 2 个镜头的内容/)
   assert.ok(review.prompt.includes('画面：'+ad))
+})
+
+// 2026-12-22：复核已把第一段改对，终稿外观核对却把这一行标成“要改”又给不出可用改法，整镜反复失败
+test('an unusable wording change on a correct line keeps that line instead of blocking the shot',async()=>{
+  for(const broken of [text=>text,text=>text.replace('「广告工作台界面」','「珠宝工作台界面」'),text=>text.replace(' {{Mixed 1}}','')]){
+    const shot={id:'s',title:'案例',duration:5,visual:ad+ring,framing:'全景',camera:'下摇',cuts,edit:{move:'下摇',detail:''},appearanceAssetIds:['a0'],beats:cuts.map(({visual,camera})=>({visual,camera}))}
+    const project={shots:[shot],assets:refs.map((r,i)=>({id:'a'+i,type:'scene',name:r.name,description:'界面',details:'',style:'',shotIds:['s'],url:'data:'+i}))}
+    let audits=0
+    const {reviews:[review]}=await reviewVideoPrompts({...reviewInput(project),shots:[shot],shotId:'s'},async(_o,_r,input,_b,validate)=>{
+      if(input.phase==='finalAppearance'){
+        const row=input.lines.find(l=>l.text.includes('「广告工作台界面」 {{Mixed 1}}'))
+        for(;;){
+          audits++
+          try{return validate({keep:input.lines.filter(l=>l!==row).map(l=>l.line),changes:[{line:row.line,text:broken(row.text)}]})}
+          catch(error){if(audits>2)throw error}
+        }
+      }
+      if(input.lines)return validate({keep:input.lines.map(l=>l.line),changes:[]})
+      return validate({shots:[{id:'s',subjects:refs.map((r,i)=>({type:'scene',name:r.name,assetId:'a'+i,direction:'全屏呈现。'})),patches:[]}]})
+    })
+    assert.ok(audits>=1&&audits<=2)
+    assert.ok(review.prompt.includes('「广告工作台界面」 {{Mixed 1}}'))
+    assert.ok(review.prompt.includes('画面：'+ad))
+  }
+})
+
+test('an edited prop interaction survives; untouched and newly bound props use the saved one',()=>{
+  const prop=(id,name,now)=>({id,type:'prop',name,shotInteractions:{s:now}})
+  const refs=[prop('a','冰雕','左右摆动两次后定格。'),prop('b','字样','右手托起。')]
+  const text='当前分镜的分段描述：\n0–9 秒\n画面：起舞。\n\n---\n\n本镜道具交互：\n冰雕：踏鼓起舞。'
+  const edited=withPropInteractions(text,{id:'s',promptDraft:{text,assetIds:['a']}},refs)
+  assert.match(edited,/冰雕：踏鼓起舞。\n字样：右手托起。/)
+  assert.doesNotMatch(edited,/摆动两次/)
+  assert.match(withPropInteractions(text,{id:'s'},refs),/冰雕：左右摆动两次后定格。/)
 })

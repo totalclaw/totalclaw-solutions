@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.5.27",
-  "treeDigest": "b787a8148b40feaceefff01630dbf24c164acbfd6edbbde0a45421ca956bbf65",
+  "version": "1.5.28",
+  "treeDigest": "1681e75ad8bd9eed4f47a99e3fb6c3b774e1e8a52be505ab18bee54ce72dd864",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 84931,
-      "sha256": "08bd87793017d59a6dde3d7f13a68982ee1f2fe32d318a650d4eab33674124a7"
+      "size": 85457,
+      "sha256": "ffcf6852b9239e4e2270ef6323e4d5126945e947cba988103007485d1e5a87e4"
     },
     {
       "path": "README.md",
@@ -1040,8 +1040,8 @@
     },
     {
       "path": "app/public/video-prompts.mjs",
-      "size": 45856,
-      "sha256": "483a2ec3d540d49e52bb6b83bf9a627878f5786c4bb82d42253cd0756a99d20c"
+      "size": 46176,
+      "sha256": "fa75029c0eb2eb52a57b5e0268b69ce17c3d32c7834896128b23f43b96b2a84b"
     },
     {
       "path": "app/public/video-viewer.mjs",
@@ -1085,8 +1085,8 @@
     },
     {
       "path": "app/services/appearance-review.mjs",
-      "size": 23422,
-      "sha256": "488ffd6a38e0e1a197b47f708d0b4b48831b55c6949dfcf23e2ce26b47b19ffc"
+      "size": 24403,
+      "sha256": "47bb83bf5edeb42e0140010ba9417f71ae0a19a141b692b8fa1d6f3640aaa15d"
     },
     {
       "path": "app/services/camera-coverage.mjs",
@@ -1531,7 +1531,7 @@
     {
       "path": "solution.json",
       "size": 3290,
-      "sha256": "50934b9bd03d07caaf3f06ecb93780e8375755d2ac25894e62e87d8c6e25fdd4"
+      "sha256": "d96463a82ea18c4c864eab0e60a874d57d3024761d8012727953c78ca21a6c35"
     },
     {
       "path": "src/host-modules.json",
@@ -1575,6 +1575,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.5.28",
+      "ref": "workbench-tvc-studio@1.5.28",
+      "treeDigest": "1681e75ad8bd9eed4f47a99e3fb6c3b774e1e8a52be505ab18bee54ce72dd864",
+      "filesRef": "index/workbench-tvc-studio/1.5.28.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-22"
+    },
     {
       "version": "1.5.27",
       "ref": "workbench-tvc-studio@1.5.27",
