@@ -124,7 +124,7 @@ async function hostWriter(path, body, signal) {
     if (response.status === 400 && hasImages(body)) {
       throw Object.assign(fail(reason || '当前模型未能识别这张图片。原图已保留，可手动填写，或在 qiye-app 配置支持看图的模型后点「重新识别」。', 400), { code: 'WRITER_IMAGE_REJECTED' });
     }
-    throw fail(reason || 'qiye-app 主模型暂时不可用，请稍后重试。', response.status === 400 ? 400 : response.status === 429 ? 429 : 502);
+    throw fail(reason || 'qiye-app 主模型暂时不可用，请稍后重试。', [400, 402, 429].includes(response.status) ? response.status : 502);
   }
   try {
     return await response.json();
@@ -1187,7 +1187,7 @@ async function writeStories(options,progress) {
     const draftBudget=storyDraftBudget(project.duration);
     async function preserveDrafts(error){
       const timedOut=options.signal.aborted&&options.signal.reason?.name==='TimeoutError';
-      if(!checkedDrafts.some(Boolean)||(!timedOut&&error.status!==429&&!(error.status>=500)))throw error;
+      if(!checkedDrafts.some(Boolean)||(!timedOut&&![402,429].includes(error.status)&&!(error.status>=500)))throw error;
       const partial=Array.from(checkedDrafts,draft=>{
         if(!draft)return null;
         if(highEnd)return draft.fields;
@@ -1274,7 +1274,7 @@ async function writeStories(options,progress) {
       return {stories,brandMarkSource,featuredSources,productNames};
     }catch(error){
       const timedOut=options.signal.aborted&&options.signal.reason?.name==='TimeoutError';
-      if(!timedOut&&!(error.status>=500||error.status===429))throw error;
+      if(!timedOut&&!(error.status>=500||[402,429].includes(error.status)))throw error;
       const failure=fail((timedOut?'本次故事审核等待超时。':error.message)+' 草稿已保留，可以继续审核。',timedOut?504:error.status);
       if(error.publicMessage)failure.publicMessage=error.publicMessage+' 草稿已保留。';
       if(timedOut||error.code==='STORY_REVIEW_RECORD')failure.retryStoryReview=true;

@@ -651,6 +651,8 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
     }catch(err){
       delete photo.recognizedFor
       photo.issue=err.message
+      // 账户没钱了：和哪张图无关，只说一次原因，调用方据此停下
+      if(err.status===402)throw Object.assign(new Error(t('参考图已保留，还没有识别。{0}',statusText(err.message))),{status:402,reason:err.message})
       throw new Error(t('图{0}（{1}）：{2}',photo.number,photo.fileName,statusText(err.message)))
     }
   }
@@ -687,7 +689,13 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
         const failures=[...issues]
         for(const photo of added){
           busy='正在识别图'+photo.number+'…';render()
-          try{await identifyPhoto(photo,photos)}catch(err){failures.push(err.message)}
+          try{await identifyPhoto(photo,photos)}catch(err){
+            failures.push(err.message)
+            if(err.status===402){
+              for(const rest of added.slice(added.indexOf(photo)+1))rest.issue=err.reason
+              break
+            }
+          }
         }
         if(failures.length)throw new Error(failures.join('；'))
       })

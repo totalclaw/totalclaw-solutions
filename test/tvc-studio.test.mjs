@@ -643,6 +643,32 @@ test('看图探测：给带思考的模型留够长度；同时几张图只探�
   }
 });
 
+test('模型账户余额不足：说清原因回 402，不带上游 JSON，不说成看不到图片或限流', async () => {
+  const { NO_BALANCE } = req('./host-writer.cjs');
+  const raw = '[QIYE_API_402] 读图失败 HTTP 402: {"error":{"message":"Insufficient Balance (request_id: 4290b780-429)","type":"insufficient_balance_error","param":null,"code":"insuffici';
+  let fail = new Error(raw);
+  const w = createHostWriter({ complete: async () => { throw fail; }, vision: async () => { throw fail; } });
+  const { base, token } = await w.start();
+  const port = Number(new URL(base).port);
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const image = JSON.stringify({ messages: [{ role: 'user', content: [{ type: 'text', text: '识别' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,A' } }] }] });
+  const text = JSON.stringify({ messages: [{ role: 'user', content: '写一句' }] });
+  try {
+    for (const e of [new Error(raw), Object.assign(new Error('Payment Required'), { status: 402 }), Object.assign(new Error('insufficient_quota'), { status: 429 }), Object.assign(new Error('账户余额不足'), { status: 400 })]) {
+      fail = e;
+      for (const body of [image, text]) {
+        const r = await call(port, { path: '/chat/completions', headers, body });
+        assert.equal(r.status, 402, r.text);
+        assert.equal(r.json.error.message, NO_BALANCE);
+      }
+    }
+    fail = Object.assign(new Error('rate limit'), { status: 429 });
+    assert.equal((await call(port, { path: '/chat/completions', headers, body: text })).status, 429, '真正的限流照旧');
+  } finally {
+    await w.stop();
+  }
+});
+
 // ── AI 剪辑：素材库分析（ffmpeg 镜头 / 停顿 / 缩略图 / 转写）→ 主模型出方案 → 本地校验 ──────────────
 const hasFfmpeg = (() => { try { return require_('node:child_process').spawnSync('ffmpeg', ['-version']).status === 0; } catch { return false; } })();
 function require_(m) { return createRequire(import.meta.url)(m); }

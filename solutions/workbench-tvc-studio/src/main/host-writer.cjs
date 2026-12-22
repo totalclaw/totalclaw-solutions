@@ -173,10 +173,19 @@ const rejectsImage = (e) => [400, 413, 415, 422].includes(Number(e && (e.status 
   || /\[QIYE_API_4(00|13|15|22)\]|HTTP 4(00|13|15|22)\b/.test(String(e && e.message || ''));
 const NO_VISION = '当前模型看不到图片，无法识别。请手动填写资产信息；如需自动识别，请在 qiye-app 设置里配置支持看图的「视觉理解」服务，或把主模型换成多模态模型后点「重新识别」。';
 
+/**
+ * 模型服务的账户没钱了：HTTP 402，或正文写明余额 / 配额用完（有的通道用 429 / 400 回 insufficient_quota）。
+ * 先于限流、超时等判断：上游正文里的 request_id 可能碰巧含 429 之类的数字。
+ */
+const NO_BALANCE = 'AI 模型账户余额不足。请到当前所用模型服务的平台充值，或在 qiye-app 设置里换一个可用的模型，然后重试。';
+const outOfBalance = (err) => Number(err && (err.status ?? err.statusCode)) === 402
+  || /\[QIYE_API_402\]|\bHTTP 402\b|insufficient[_ ](?:account[_ ])?(?:balance|quota|credits?)|余额不足|欠费/i.test(String(err && err.message || ''));
+
 /** 宿主的英文报错（带 [QIYE_API_x] 前缀）换成用户看得懂的中文；认不出的原样留着 */
 function friendlyError(err) {
   const raw = String(err && err.message || '').trim();
   const msg = raw.replace(/^\[QIYE_API_\w+\]\s*/, '');
+  if (outOfBalance(err)) return NO_BALANCE;
   if (/operation was aborted|aborted|timed? ?out|timeout|ETIMEDOUT|没有答完/i.test(msg)) return '主模型这一步在时限内没有答完，被中断了（主模型较慢或网络不稳）。已完成的部分会保留，可以直接点按钮继续。';
   if (/ECONNREFUSED|ECONNRESET|socket hang up|fetch failed|network/i.test(msg)) return '连不上系统主模型服务，请确认 qiye-app 正常运行后重试。';
   if (/not ready|未就绪/i.test(msg)) return '系统主模型服务还没准备好，请稍等几秒再试。';
@@ -184,8 +193,9 @@ function friendlyError(err) {
   return (msg || '主模型调用失败').slice(0, 500);
 }
 
-/** 宿主报错 → 给 writer 的状态码：内容 / 图片不被接受 = 400，限流 = 429，其它 = 502 */
+/** 宿主报错 → 给 writer 的状态码：内容 / 图片不被接受 = 400，余额不足 = 402，限流 = 429，其它 = 502 */
 function statusOf(err) {
+  if (outOfBalance(err)) return 402;
   const s = Number(err && (err.status ?? err.statusCode));
   if (s === 400 || s === 413 || s === 422) return 400;
   if (s === 429) return 429;
@@ -240,7 +250,7 @@ function createHostWriter(o) {
         : textOf(await o.complete({ messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: redPng() } }] }], maxTokens: PROBE_MAX_TOKENS, timeoutMs: 60_000, signal }));
     } catch (e) {
       // 通道拒收图片 = 看不到；超时、断网、限流等照实报错，不说成「看不到图片」，也不记结果
-      if (!rejectsImage(e)) throw e;
+      if (outOfBalance(e) || !rejectsImage(e)) throw e;
       text = '';
     }
     const ok = /红|red/i.test(text);
@@ -461,4 +471,4 @@ function createHostWriter(o) {
   return { start, stop, env: () => (server ? { FRAME_WRITER_BASE: base, FRAME_WRITER_TOKEN: token } : {}) };
 }
 
-module.exports = { createHostWriter, cleanJson, pickJson, jsonObjects, flatPrompt, NO_VISION };
+module.exports = { createHostWriter, cleanJson, pickJson, jsonObjects, flatPrompt, NO_VISION, NO_BALANCE };

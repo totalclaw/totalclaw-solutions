@@ -32,7 +32,7 @@ export function generationFailure(action,event,status=event.status){
   const error=Object.assign(new Error(event.error||'服务暂时不可用。'),{status})
   if(action==='reviewPrompts'&&status===422&&typeof event.reviewIssue==='string'&&event.reviewIssue)error.reviewIssue=event.reviewIssue
   const draft=event.storyDraft
-  if(action==='stories'&&(status===429||status>=500)&&draft?.version===1&&Array.isArray(draft.stories)&&draft.stories.length===3){
+  if(action==='stories'&&([402,429].includes(status)||status>=500)&&draft?.version===1&&Array.isArray(draft.stories)&&draft.stories.length===3){
     const partial=draft.phase==='drafting'
     const valid=draft.stories.every((story,index)=>partial&&story===null||story?.id==='story-'+(index+1)&&
       (partial?typeof story.title==='string'&&story.title.trim():typeof story.script==='string'&&story.script.trim()))

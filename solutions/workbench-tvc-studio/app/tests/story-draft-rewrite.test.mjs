@@ -259,3 +259,9 @@ test('unusable narration replies report the actual missing shot and keep validat
   assert.ok(calls.narration.length>0)
   assert.deepEqual(calls.reviews,[])
 })
+
+test('an empty model account keeps the finished drafts so the story can resume after a top-up',()=>{
+  const draft={version:1,stories:choices.map((choice,i)=>({id:'story-'+(i+1),...choice}))}
+  assert.equal(generationFailure('stories',{error:'x',storyDraft:draft},402).storyDraft,draft)
+  assert.equal(generationFailure('stories',{error:'x',storyDraft:draft},403).storyDraft,undefined)
+})

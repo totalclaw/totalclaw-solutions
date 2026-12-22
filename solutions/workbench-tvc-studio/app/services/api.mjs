@@ -12,7 +12,7 @@ async function numberedStories(options,progress){
 }
 
 const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
-const storyDraftOnFailure=(action,error)=>action==='stories'&&(error.status===429||error.status>=500)&&error.storyDraft?
+const storyDraftOnFailure=(action,error)=>action==='stories'&&([402,429].includes(error.status)||error.status>=500)&&error.storyDraft?
   {storyDraft:error.storyDraft,...(error.retryStoryReview&&{retryStoryReview:true})}:{}
 function errorBody(action,error,fallback){
   return {error:error.publicMessage||(error.status?error.message:fallback),...storyDraftOnFailure(action,error),

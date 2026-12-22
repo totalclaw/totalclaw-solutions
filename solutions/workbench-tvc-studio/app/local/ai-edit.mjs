@@ -35,7 +35,7 @@ async function chatOnce(messages, {signal, apiKey, maxTokens, parse = extractJso
     throw fail('未能连接文本模型，请稍后重试。', 502)
   }
   const data = await r.json().catch(() => null)
-  if (!r.ok) throw fail(data?.error?.message || '文本模型暂时不可用，请稍后重试。', r.status === 429 ? 429 : 502)
+  if (!r.ok) throw fail(data?.error?.message || '文本模型暂时不可用，请稍后重试。', [402, 429].includes(r.status) ? r.status : 502)
   const out = parse(data?.choices?.[0]?.message?.content)
   if (!out) throw fail('模型没有返回有效的剪辑方案，请重试或换个说法。', 502)
   return out
@@ -51,7 +51,7 @@ export async function chat(messages, {signal, apiKey, maxTokens = 6000, timeoutM
     } catch (e) {
       if (signal?.aborted) throw e
       last = timer.aborted ? fail('文本模型响应超时，请稍后重试。', 504) : e
-      if (e.status === 400 || timer.aborted) break
+      if ([400, 402].includes(e.status) || timer.aborted) break
     }
   }
   throw last

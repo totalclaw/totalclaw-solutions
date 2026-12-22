@@ -1585,6 +1585,8 @@ export default {
 "请选择模型，或填写自定义模型名称。": "Bir model seçin veya özel bir model adı girin.",
 "已配置：{0}，留空就沿用": "Yapılandırıldı: {0}. Korumak için boş bırakın",
 "已配置，留空就沿用已保存的 Key": "Yapılandırıldı. Kayıtlı anahtarı korumak için boş bırakın",
+"AI 模型账户余额不足。请到当前所用模型服务的平台充值，或在 qiye-app 设置里换一个可用的模型，然后重试。": "Yapay zekâ modeli hesabının bakiyesi yetersiz. Kullandığınız model sağlayıcısında bakiye yükleyin veya qiye-app ayarlarından kullanılabilir başka bir model seçin, ardından yeniden deneyin.",
+"参考图已保留，还没有识别。{0}": "Referans görseller kaydedildi ancak henüz tanınmadı. {0}",
 "提示词含有敏感词，请修改后再生成。": "İstem hassas kelimeler içeriyor. Lütfen düzenleyip yeniden oluşturun.",
 "参考图含有敏感内容，请换一张图再生成。": "Referans görsel hassas içerik barındırıyor. Lütfen başka bir görselle yeniden oluşturun.",
 "生成的内容含有敏感信息，请修改提示词后再生成。": "Oluşturulan içerik hassas bilgi barındırıyor. Lütfen istemi düzenleyip yeniden oluşturun.",

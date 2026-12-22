@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.5.16",
-  "treeDigest": "a43fae2e0a3f16fd520dccab8c90e4659e875ef17f17916d20946650aa4fcbf9",
+  "version": "1.5.17",
+  "treeDigest": "65ca2402ee27c0b8b0da6f4b970352d09c10eeff68ac8e39e4fd92d59b999046",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 76610,
-      "sha256": "1fc1e17945e46b39fb3c936c43f969d729f1b2a9dc6971ad8374180d2d50ecf4"
+      "size": 77197,
+      "sha256": "b25e8ec491aa746db26e1f75c608174df2f7218b3434b999ab5029ae752cd8fe"
     },
     {
       "path": "README.md",
@@ -75,8 +75,8 @@
     },
     {
       "path": "app/local/ai-edit.mjs",
-      "size": 26319,
-      "sha256": "da4e86f3f2ec15646f76bf594a7ba66f7331e446d0ec50753ea66da6563b64b3"
+      "size": 26350,
+      "sha256": "24454867027c18fcc3ff76b8ebe64c020c94075733f7789444c5f1d33fda6994"
     },
     {
       "path": "app/local/atomic-file.mjs",
@@ -405,28 +405,28 @@
     },
     {
       "path": "app/public/i18n/ar.mjs",
-      "size": 276983,
-      "sha256": "a5d12f6f62403b62373f18aedb4f061f96f15ce664d511596079eb019f2cfeb6"
+      "size": 277543,
+      "sha256": "bd343d5b71aeef1da8d15f3e5fb94a5efa6881b06d4ac1ea09c4c597ffee81b1"
     },
     {
       "path": "app/public/i18n/en.mjs",
-      "size": 152001,
-      "sha256": "9fada51fe8583cf1a387ed7de5177440abe54e1e4b172a4e8dd9d339049c6431"
+      "size": 152420,
+      "sha256": "651d397ee375bb86bd232d5ff736055feff766018b0b50b4d4edc20f18075ea6"
     },
     {
       "path": "app/public/i18n/ms.mjs",
-      "size": 217425,
-      "sha256": "0a1be592aacea81faed2776f8e9d74a78673e3e739f529b7153f81a8874478ee"
+      "size": 217866,
+      "sha256": "023088825a680dcb6986d98c8be1887326681cd86931f26c79164b4e94ddfc20"
     },
     {
       "path": "app/public/i18n/tr.mjs",
-      "size": 160908,
-      "sha256": "fcb1700a524b0f90e78215d0c826de8ab7cc799115fa36aa456ddd6f93b768f3"
+      "size": 161376,
+      "sha256": "9b113e78542fd64f60ea03ce9f5d61311323bf1f5c6436e4026f94a530f0d396"
     },
     {
       "path": "app/public/i18n/vi.mjs",
-      "size": 242095,
-      "sha256": "5b68c560f66a15ce99c514c19bce6e0ddfe8c4f4ca57081b973e9d6cae1cc5d4"
+      "size": 242581,
+      "sha256": "fafe03147c7eedc9c8d97d2592ce036033d4bb77cfd40b522f8edd3db89c0c79"
     },
     {
       "path": "app/public/icons.mjs",
@@ -970,8 +970,8 @@
     },
     {
       "path": "app/public/story-progress.mjs",
-      "size": 5276,
-      "sha256": "95f84578bfea6a76390bdd06d193c32b6c0034a449f352e4eb13e47ff8f0fa84"
+      "size": 5290,
+      "sha256": "9a73296dffa3ec3785c013d7828cf85f0d067fc3f5462250fb9574482c9c2fa7"
     },
     {
       "path": "app/public/storyboard-frames.mjs",
@@ -990,8 +990,8 @@
     },
     {
       "path": "app/public/studio.mjs",
-      "size": 175939,
-      "sha256": "008a6a4e17f30f8204866ca3304f498752bf1af5ec7cac4cee5ded7834d4be64"
+      "size": 176374,
+      "sha256": "d999f165dd9c6726fdaf659682a6d81913bc32142f49e980f5436f8987053c17"
     },
     {
       "path": "app/public/subtitles.mjs",
@@ -1065,8 +1065,8 @@
     },
     {
       "path": "app/services/api.mjs",
-      "size": 6539,
-      "sha256": "c29721dc0232e44aa22a558eae1a61174538567164437c0cbae8c79ad6fa341f"
+      "size": 6553,
+      "sha256": "ad662feaa7ad6a216a543b5bc1c272900b2a7b9b7b3d3bfccf00a1f867cba3a5"
     },
     {
       "path": "app/services/appearance-review.mjs",
@@ -1185,8 +1185,8 @@
     },
     {
       "path": "app/services/writer.mjs",
-      "size": 310289,
-      "sha256": "bbaf8359bc74836dce5790a16699d60bb417b983d7957788ece190acb6972d70"
+      "size": 310316,
+      "sha256": "79cd3d038e4508d6ecb266fb994e8f5114f3b1679c0736a5b194196253cbc024"
     },
     {
       "path": "app/vendor/mediabunny-1.66.5.LICENSE",
@@ -1516,7 +1516,7 @@
     {
       "path": "solution.json",
       "size": 3290,
-      "sha256": "66d3c804e161aacb9b4c8b5fe1c9b001d936c5ca702b3d239594519c4e33883a"
+      "sha256": "91dc771af0385b7af0637bced6959fe25bed2b61ab6bc02d434ee9977fa61daf"
     },
     {
       "path": "src/host-modules.json",
@@ -1530,8 +1530,8 @@
     },
     {
       "path": "src/main/host-writer.cjs",
-      "size": 29490,
-      "sha256": "83007209c9fb0207bd944e682e1302a92c8904d09ad4ef0d8ba07f7035c8efab"
+      "size": 30287,
+      "sha256": "9ea561e0f713e7f410331774d30822fa2c1aea98fdfc017584aa86d3f367ae30"
     },
     {
       "path": "src/main/index.cjs",
@@ -1560,6 +1560,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.5.17",
+      "ref": "workbench-tvc-studio@1.5.17",
+      "treeDigest": "65ca2402ee27c0b8b0da6f4b970352d09c10eeff68ac8e39e4fd92d59b999046",
+      "filesRef": "index/workbench-tvc-studio/1.5.17.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-22"
+    },
     {
       "version": "1.5.16",
       "ref": "workbench-tvc-studio@1.5.16",
