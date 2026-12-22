@@ -5,6 +5,7 @@ import {types} from '../public/templates.mjs'
 import {brandContext,stripBrandRule} from '../public/brand-marks.mjs'
 import {checkShotBrand,shotBrandBody,shotBrandContext,withShotBrand} from '../public/shot-brand.mjs'
 import {coverageBrief,withShotDirection} from '../public/shot-direction.mjs'
+import {mixedUpCut} from '../public/cut-match.mjs'
 import {cutShot,cutTimeline,validateShotCuts} from '../public/shot-cuts.mjs'
 import {dressingConflict,dressingFrame,showsClothingChange} from '../public/dressing-shots.mjs'
 import {bodyInsertRule,bodyPartOf,bodyInsertOwner,isAnonymousBodyShot,shotShowsPerson,withBodyInsertCue,videoOnlyBodyAssets} from '../public/body-inserts.mjs'
@@ -321,6 +322,24 @@ function correctedText(project,shot,refs,subjects,text,coverage,edit){
   return sourceVideoAudio(project,withShotBrand(withBodyInsertCue(text,shot,refs),shotBrandContext(project,approved,refs,false,text)),shot)
 }
 
+// A note the user wrote may repeat a cut on purpose; an AI rewrite may not.
+function checkCutSubjects(shot,text,refs){
+  const mixed=!shot.promptDraft&&mixedUpCut(shot,text,refs)
+  if(!mixed)return
+  if(mixed.ref)throw Error('参考图 {{Mixed '+mixed.image+'}} 是「'+mixed.ref+'」，却被写成「'+mixed.used+'」。逐张按目录中的名称对应，两张相似的界面或场景不能互换。')
+  throw Error('第 '+mixed.cut+' 个卡内镜头写成了第 '+mixed.used+' 个镜头的内容。恢复该段自己的主体与画面：「'+mixed.visual+'」，并同步改回该段的景别、光影、站位和动作意图。')
+}
+// The final wording pass may confuse two similar screens. Try it once more, then
+// keep the version that already passed the shot review instead of the mix-up.
+async function auditKeepingCuts(row,shot,refs,audit){
+  const approved=structuredClone(row),mixed=()=>mixedUpCut(shot,row.prompt,refs)||mixedUpCut(shot,row.defaultPrompt,refs)
+  if(shot.promptDraft||mixed())return audit()
+  await audit()
+  if(!mixed())return
+  Object.assign(row,structuredClone(approved))
+  await audit()
+  if(mixed())Object.assign(row,approved,{appearanceReviewVersion:row.appearanceReviewVersion})
+}
 function checkDressingSegments(shot,text){
   if(hasCuts(shot)){
     const narrative=text.split(timelineHeading).at(-1).split(/\n\s*---\s*\n/)[0]
@@ -576,7 +595,7 @@ export async function reviewVideoPrompts(options,generateJSON){
         const narrative=revised.split('当前分镜的分段描述：').at(-1).split(/\n\s*---\s*\n/)[0]
         const coverage=ready?checkCoverage(shot,row,refs,history,options,framingLine(firstBeat(narrative)),revised):undefined
         const prompt=ready?correctedText(project,shot,refs,row.subjects,revised,coverage,edit):''
-        if(ready)checkDressingSegments(shot,prompt)
+        if(ready){checkDressingSegments(shot,prompt);checkCutSubjects(shot,prompt,refs)}
         let defaultPrompt
         if(ready&&appearance.has(shot.id)){
           defaultPrompt=shot.promptDraft?defaultVideoPrompt(project,{...shot,promptDraft:undefined},refs):prompt
@@ -599,7 +618,7 @@ export async function reviewVideoPrompts(options,generateJSON){
       for(const s of row.subjects){
         if(!s.assetId||!catalog.get(s.assetId).hasImage)missing.push('镜头 '+(shots.indexOf(shot)+1)+'「'+shot.title+'」的'+types[s.type]+'「'+s.name+'」')
       }
-      if(row.prompt&&appearance.has(shot.id))await auditFinalAppearance(options,shot,row,editPlan.get(shot.id),appearanceCatalog,generateJSON,renderCameraSetup)
+      if(row.prompt&&appearance.has(shot.id))await auditKeepingCuts(row,shot,row.assetIds.map(id=>catalog.get(id)),()=>auditFinalAppearance(options,shot,row,editPlan.get(shot.id),appearanceCatalog,generateJSON,renderCameraSetup))
       if(row.coverage)lockedCoverage.push({id:shot.id,...row.coverage,subjects:row.assetIds.map(id=>cameraSubjectKey(catalog.get(id))).filter(Boolean)})
       if(!missing.length)reviews.push({id:shot.id,assetIds:row.assetIds,prompt:row.prompt,corrected:row.corrected,...(row.offscreenProductIds?{offscreenProductIds:row.offscreenProductIds}:{}),...(row.defaultPrompt?{defaultPrompt:row.defaultPrompt,appearanceReviewVersion:row.appearanceReviewVersion}:{}),...(row.coverage?{coverage:row.coverage}:{}),...(editPlan.has(shot.id)?{edit:editPlan.get(shot.id)}:{})})
     }

@@ -4,7 +4,7 @@ import {shotBrandBody,shotBrandContext,withStillBrand} from './shot-brand.mjs'
 import {needsMarkVerification,planMarkDetails,renderMarkDetails,verifyMarkLocations} from './product-mark-details.mjs'
 import {shotWithPromptFraming} from './shot-cuts.mjs'
 import {withoutPropBackdrop} from './studio-backdrop.mjs'
-import {markFidelityRule,markOriginal,markOriginalBasis,markOriginalNames,readMarkReference,withoutMarkBacking} from './mark-originals.mjs'
+import {markFidelityRule,markOriginal,markOriginalBasis,markOriginalNames,readMarkReference,uploadedOriginal,withoutMarkBacking} from './mark-originals.mjs'
 import {isHighEndProject,projectCreativeCategory} from './creative-category.mjs'
 import {premiumImageDirection,stripVideoDirection} from './creative-direction.mjs'
 import {environmentScene,projectCharacterNames,projectPropNames,propTerms} from './scene-contents.mjs'
@@ -222,7 +222,7 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
       const references=await Promise.all(plan.frameRefs.map(async asset=>({
         id:asset.id,name:asset.name,image:await readMarkReference(project,shot,asset,readReference),
         ...(plan.openingDetails.length?{type:asset.type}:{}),
-        ...(!markOriginal(project,asset)&&!asset.custom&&asset.imageRevision&&asset.lastImageRequest?.id===asset.imageRevision?{taskId:asset.imageRevision}:{})
+        ...(!uploadedOriginal(project,asset)&&!asset.custom&&asset.imageRevision&&asset.lastImageRequest?.id===asset.imageRevision?{taskId:asset.imageRevision}:{})
       })))
       const details=await renderMarkDetails(project,plan.frameRefs,plan.openingDetails,crop)
       for(const {assetId,label,kind,box,image} of details){

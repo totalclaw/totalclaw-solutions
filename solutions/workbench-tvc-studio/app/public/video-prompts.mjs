@@ -2,6 +2,7 @@ import {types} from './templates.mjs'
 import {normalizeMarkLabel} from './mark-crop.mjs'
 import {stripVideoDirection} from './creative-direction.mjs'
 import {isHighEndProject,premiumNarrationPreference,projectCreativeCategory} from './creative-category.mjs'
+import {mixedUpCut} from './cut-match.mjs'
 import {cleanPremiumAudio,narrationPassages,shotNarrationPlacement,sparseNarrationSlot,speechHeading,stripPremiumCue,withShotSpeech} from './premium-audio.mjs'
 export {premiumPromptNarrationMode} from './premium-audio.mjs'
 import {briefPhotos,isBriefAsset,photoAssetId,referenceContext} from './brief-product.mjs'
@@ -401,6 +402,7 @@ export function reviewedShot(project,shot,refs=videoReferences(project,shot)){
   if(review?.version!==requiredReviewVersion(project,shot)||!review.prompt||!Array.isArray(review.assetIds)||review.assetIds.length!==refs.length||!refs.every((a,i)=>a.id===review.assetIds[i]))return false
   if(missingWornProductRefs(project,shot,refs).length)return false
   if(obsoleteDressingCrop(shot,review.prompt)||obsoleteDressingCrop(shot,review.defaultPrompt))return false
+  if(mixedUpCut(shot,review.prompt,refs))return false
   if(review.assetSignature&&review.assetSignature!==shotAssetSignature(project,shot,refs))return false
   if(appearanceAssetIds(project,shot,refs).length&&
     (review.appearanceReviewVersion!==appearanceReviewVersion||!review.defaultPrompt||!review.assetSignature))return false

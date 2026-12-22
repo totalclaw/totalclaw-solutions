@@ -4,7 +4,7 @@ import {submitAssetImage} from '../public/asset-images.mjs'
 import {cleanPremiumAudio,restoreSilencedLabels} from '../public/premium-audio.mjs'
 import {statusText,setLanguage} from '../public/locale.mjs'
 import {advanceStoryboard,authorizeStoryboard,storyboardPlan,stillPromptBasis} from '../public/storyboard-frames.mjs'
-import {markOnDark,markOriginal,mostlyBlack,readMarkReference,withoutMarkBacking} from '../public/mark-originals.mjs'
+import {screenOriginalOf,markOnDark,markOriginal,mostlyBlack,readMarkReference,withoutMarkBacking} from '../public/mark-originals.mjs'
 import {shotAssetSignature} from '../public/video-prompts.mjs'
 import {api} from '../services/api.mjs'
 
@@ -183,4 +183,38 @@ test('the backing follows the cut that shows the logo',()=>{
   assert.equal(markOnDark({...night,visual:'白底上泰途AI标识浮现。'},logo),false)
   assert.equal(mostlyBlack([0,0,0,255, 20,20,20,255, 255,255,255,0]),true)
   assert.equal(mostlyBlack([0,60,255,255, 255,0,0,255, 0,0,0,0]),false)
+})
+
+// 2026-12-22：界面截图被当作实景重画，左上角的泰途AI标识变成了别的图案
+function screenFixture(){
+  const f=fixture(),{project,shot,desk}=f
+  Object.assign(desk,{name:'浅灰白外贸获客工作台界面',referenceIds:['brief-ref-p4'],imageRevision:'r4',lastImageRequest:{id:'r4'}})
+  project.briefPhotos.push({id:'p4',number:4,kind:'reference',url:'data:screenshot',name:'外贸获客工作台',description:'浅灰白企业级SaaS界面，采用三栏布局'})
+  shot.review.assetSignature=shotAssetSignature(project,shot)
+  return f
+}
+test('a frame of a software screen receives the uploaded screenshot, not its redrawn scene',async()=>{
+  const {project,shot}=screenFixture(),calls={written:[],sent:[],reason:'图片生成失败。'}
+  await assert.rejects(advanceStoryboard(project,shot,authorizeStoryboard(shot,storyboardPlan(project,shot)),services(calls)))
+  const ref=calls.sent[0].references.find(r=>r.id==='desk')
+  assert.equal(ref.image,'data:screenshot');assert.equal(ref.taskId,undefined)
+  assert.match(calls.sent[0].prompt,/界面还原.*「浅灰白外贸获客工作台界面」.*真实界面截图.*不换成其他标识/)
+})
+test('restyled screens, real places and user pictures keep their own image',()=>{
+  const {project,desk}=screenFixture()
+  assert.equal(screenOriginalOf(project,desk)?.url,'data:screenshot')
+  for(const other of [{...desk,name:'深色外贸获客工作台界面'},{...desk,name:'简洁办公桌面'},{...desk,custom:true},{...desk,referenceIds:[]}])
+    assert.equal(screenOriginalOf(project,other),undefined,other.name)
+  project.briefPhotos[1].description='左侧导航，中部是故事设定表单，底部绿色按钮'
+  assert.ok(screenOriginalOf(project,desk))
+  project.briefPhotos[1].description='明亮的开放办公室';project.briefPhotos[1].name='办公室'
+  assert.equal(screenOriginalOf(project,desk),undefined)
+})
+test('a screenshot asset is drawn without the empty-scene template',async()=>{
+  const {project,desk}=screenFixture();let sent
+  delete desk.url
+  await submitAssetImage(desk,{project,projectId:project.id,projectName:'片',assets:project.assets,save:async()=>{},
+    call:async(_a,input,id)=>{sent=input;return {taskId:id,status:'submitted'}}})
+  assert.equal(sent.assetType,'prop');assert.deepEqual(sent.references,['data:screenshot'])
+  assert.match(sent.prompt,/真实界面截图/);assert.doesNotMatch(sent.prompt,/空景|建筑|无标识|UI 元素|六视图/)
 })

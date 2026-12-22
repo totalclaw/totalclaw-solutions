@@ -4,6 +4,7 @@ import {highEndCategory,projectCreativeCategory} from './creative-category.mjs'
 import {currentVideoAppearance,recordAppearanceChange,videoPhotoRevision} from './asset-appearance.mjs'
 import {updateWearerCopy} from './garment-copy.mjs'
 import {propPortraitRule} from './prop-views.mjs'
+import {brandSpelling,screenOriginal,screenRule} from './mark-originals.mjs'
 import {acceptsBriefImage,namedBriefPhotos,photoAssetId,photoRecognitionFields,referenceContext} from './brief-product.mjs'
 import {brandContext,linkedMarkPhotos,withAssetBrand,withSceneBrand} from './brand-marks.mjs'
 import {assetBrandProducts} from './asset-brand.mjs'
@@ -147,7 +148,7 @@ export function signTextRule(prompt,asset){
     '字形端正完整、醒目易读，与材质协调（如雕刻、烫金或亚克力字），逐字照写，不写错、不增删、不换字，除这段文字外不加其他字样。'
 }
 
-async function assetImageInput(asset,assets,readReference,briefPhotos,branding,products){
+async function assetImageInput(asset,assets,readReference,briefPhotos,branding,products,project){
   if(asset.type==='prop'&&asset.garmentReference){
     const prompt=[assetText(asset,true),'图1是本次上传的单品实物。以照片为准还原颜色、廓形、裁剪和可见细节，只输出该单品本身的白底道具设定图。',propPortraitRule].join('\n')
     const photo=await readReference({...asset,url:asset.garmentReference.photo},'product')
@@ -167,6 +168,10 @@ async function assetImageInput(asset,assets,readReference,briefPhotos,branding,p
     // A style photo can depict a different hero product. Do not describe it in a prop portrait.
     notes.push('图'+binding.references.length+'：'+scope[photo.kind])
   }
+  // Scene and prop rules forbid screen elements and signage, so a screenshot
+  // goes out with its own instructions and no scene template.
+  if(screenOriginal(asset,briefPhotos))return {title:asset.name,assetType:'prop',
+    prompt:signTextRule('名称：'+asset.name+'\n图1是用户产品的真实界面截图。输出同一张界面的高清平面图，正面平视，铺满画面，不加设备外壳、桌面、环境或光效。'+screenRule+(project?brandSpelling(project,assets):''),asset),...binding}
   // A logo has one face. A six-view sheet would add mirrored lettering.
   const flatMark=asset.type==='prop'&&linkedMarkPhotos(asset,briefPhotos).length===1
   const singleLook=asset.type==='character'&&asset.look?'四个视图均为「'+asset.look.identity+' · '+asset.look.state+'」，正面、侧面、背面不得混穿另一套造型。':''
@@ -235,7 +240,7 @@ export async function submitAssetImage(asset,{project,projectId,projectName,bran
       if(!photo)throw new Error('无法读取单品照片，请重新选择。')
       input={...wardrobeInput(asset,{...wardrobe,photo},identity,assetBranding,products),projectId,projectName,title:asset.name+' · 换装',confirmed:true}
     }else{
-      input={...await assetImageInput(asset,assets,readReference,briefPhotos,assetBranding,products),projectId,projectName,confirmed:true}
+      input={...await assetImageInput(asset,assets,readReference,briefPhotos,assetBranding,products,project),projectId,projectName,confirmed:true}
     }
     const premium=projectCreativeCategory(project)===highEndCategory
     if(premium)input.creativeCategory=highEndCategory

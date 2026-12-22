@@ -1,5 +1,5 @@
 import {linkedMarkPhotos} from './brand-marks.mjs'
-import {namedBriefPhotos} from './brief-product.mjs'
+import {namedBriefPhotos,photoAssetId} from './brief-product.mjs'
 import {photoFingerprint} from './asset-appearance.mjs'
 
 // A generated multi-view sheet shrinks an uploaded logo to one cell and adds
@@ -10,6 +10,32 @@ export function markOriginal(project,asset){
   const photos=linkedMarkPhotos(asset,namedBriefPhotos(project)).filter(p=>p.url)
   return photos.length===1?photos[0]:undefined
 }
+// A software screenshot is not a location. Redrawn as an "empty scene without
+// signage" it loses the real logo, menus and wording and gets invented ones, so
+// frames and videos receive the uploaded screenshot itself.
+const screenPhoto=/(?:软件|系统|SaaS|应用|网页|网站|后台|平台|工作台|工作流|操作|产品|功能|三栏|主)[^，。；]{0,8}界面|界面截图|屏幕截图|网页截图|软件截图|仪表盘|\b(?:dashboard|screenshot|web ?app)\b/iu
+const showsScreen=text=>screenPhoto.test(text)||new Set(text.match(/导航|侧边栏|表单|按钮|卡片|标签栏|搜索栏|输入[区框]|下拉|菜单/gu)).size>=2
+const screenAsset=/界面|截图|页面|仪表盘|\b(?:dashboard|screenshot|UI)\b/iu
+const tone=text=>/(深色|暗色|暗调|黑色|深黑)|(浅色|浅灰|浅白|灰白|白色|明亮|亮色)/u.exec(text||'')
+const toneOf=text=>{const found=tone(text);return found&&(found[1]?'dark':'light')}
+export function screenOriginal(asset,photos){
+  if(!['scene','prop'].includes(asset?.type)||asset.custom||asset.garmentReference||asset.referenceIds?.length!==1||!screenAsset.test(asset.name||''))return
+  const photo=photos.find(p=>photoAssetId(p)===asset.referenceIds[0])
+  if(!photo?.url||photo.kind==='product'||!showsScreen([photo.name,photo.description].join('，')))return
+  // A screen deliberately restyled from light to dark keeps its approved design.
+  const wanted=toneOf(asset.name),actual=toneOf(photo.description)
+  return wanted&&actual&&wanted!==actual?undefined:photo
+}
+// Small interface titles are where a redraw swaps look-alike characters:
+// 泰途 came back as 泰逸 and 泰迪. Spell the brand out from its own logo asset.
+export function brandSpelling(project,assets=project.assets||[]){
+  const photos=namedBriefPhotos(project)
+  const words=[...new Set(assets.filter(a=>linkedMarkPhotos(a,photos).length).flatMap(a=>a.name.match(/\p{Script=Han}{2,}/gu)||[]))].slice(0,3)
+  return words.length?'品牌名逐字写作'+words.map(w=>'「'+w+'」').join('、')+'，标题和各处文字都不得写成形近字或同音字。品牌名所在的标题栏放大到清晰可读。':''
+}
+export const screenOriginalOf=(project,asset)=>screenOriginal(asset,namedBriefPhotos(project))
+export const uploadedOriginal=(project,asset)=>markOriginal(project,asset)||screenOriginalOf(project,asset)
+export const screenRule='界面布局、栏目、按钮、文字与配色，以及界面里的品牌标识，全部照截图还原。标识的图形、文字和颜色保持截图原样，不换成其他标识，不自创图案、菜单或内容。竖幅取景时放大裁切截图的局部，不重新排版。太小看不清的文字保持原有的行与块，不编造新字。账号昵称、头像、手机号等个人信息留空不显示。'
 // A transparent logo needs a backing colour before upload. White under a dark
 // shot comes back as a white plate behind part of the logo, so match the shot.
 const darkScene=/全黑|纯黑|漆黑|黑色(?:背景|空间|虚空)|黑场|背景(?:保持|为)?(?:纯|深)?黑|深黑|夜(?:晚|景|色|空|里|间|幕)|[冬春夏秋深]夜|暗场/u
@@ -27,7 +53,9 @@ export function markOnDark(shot,asset){
 }
 export function readMarkReference(project,shot,asset,readReference){
   const photo=markOriginal(project,asset)
-  return photo?readReference({...asset,url:photo.url},markOnDark(shot,asset)?'mark-dark':'mark'):readReference(asset)
+  if(photo)return readReference({...asset,url:photo.url},markOnDark(shot,asset)?'mark-dark':'mark')
+  const screen=screenOriginalOf(project,asset)
+  return readReference(screen?{...asset,url:screen.url}:asset)
 }
 // The generated sheet's wording (white studio backdrop, side views, a base
 // that carries the logo) contradicts a dark shot. The uploaded logo is the only
@@ -48,10 +76,14 @@ export function withoutMarkBacking(project,shot,refs,text){
 }
 export const markOriginalNames=(project,refs)=>refs.filter(a=>markOriginal(project,a)).map(a=>a.name)
 export const markOriginalBasis=(project,shot,refs)=>refs.flatMap(a=>{
-  const photo=markOriginal(project,a)
-  return photo?[[a.id,photoFingerprint(photo,photo.url),...(markOnDark(shot,a)?['dark']:[])]]:[]
+  const photo=uploadedOriginal(project,a)
+  return photo?[[a.id,photoFingerprint(photo,photo.url),...(markOriginal(project,a)&&markOnDark(shot,a)?['dark']:[])]]:[]
 })
 export function markFidelityRule(project,shot,refs){
+  const screens=refs.filter(a=>screenOriginalOf(project,a))
+  return [logoRule(project,shot,refs),screens.length&&'界面还原（优先于上文对界面外观的描述）：'+screens.map(a=>'「'+a.name+'」').join('、')+'的参考图是用户产品的真实界面截图，不是实景空间。'+screenRule+brandSpelling(project)].filter(Boolean).join('\n')
+}
+function logoRule(project,shot,refs){
   const marks=refs.filter(a=>markOriginal(project,a))
   if(!marks.length)return ''
   const dark=marks.some(a=>markOnDark(shot,a))
