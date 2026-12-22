@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.17",
+      "version": "1.5.18",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 311,
-      "size": 6113226,
-      "treeDigest": "65ca2402ee27c0b8b0da6f4b970352d09c10eeff68ac8e39e4fd92d59b999046",
+      "size": 6113911,
+      "treeDigest": "49013c2b7c31ee3fd1da800981358faddcdf9373e20e02ce3f229eff30551958",
       "largeAssets": [],
-      "changelog": "- 参考图识别等步骤遇到 AI 模型账户余额不足时，直接说明「AI 模型账户余额不足」和怎么处理，不再逐张显示上游返回的 JSON 原文。参考图本身已保留，充值或换模型后可重新识别。\n- 一次传多张参考图时，第一张遇到余额不足就停下，只提示一次，不再对剩下的图逐张发请求。\n- 余额不足不再当成临时故障：分镜生成会停下并提示余额不足（10 分钟后自动再试），写到一半的故事草稿照旧保留，AI 剪辑不再自动重试。",
+      "changelog": "- 余额不足的提示把「AI 模型账户余额不足」放在最前面。\n- 旧版本存在项目里的余额不足报错（上游 JSON 原文），打开项目时也显示成「AI 模型账户余额不足」和处理办法。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

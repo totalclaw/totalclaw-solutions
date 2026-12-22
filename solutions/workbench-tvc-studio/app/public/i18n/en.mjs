@@ -1632,7 +1632,7 @@ export default {
 "先写几句创意描述，或上传参考图并识别后再润色。": "Write a few lines of the brief, or upload and recognize reference images, before polishing.",
 "请描述你的创意。上传的图都是参考图，可写「图1参考建筑外观，图2参考室内布局」；写好后可点「AI 润色」结合参考图把创意写得更具体。": "Describe your idea. Every uploaded image is a reference, e.g. “Image 1 for the building exterior, Image 2 for the interior layout”. Then click “AI polish” to make the brief more specific using the references.",
 "AI 模型账户余额不足。请到当前所用模型服务的平台充值，或在 qiye-app 设置里换一个可用的模型，然后重试。": "The AI model account is out of credit. Top up with the model provider you are using, or switch to another available model in qiye-app settings, then try again.",
-"参考图已保留，还没有识别。{0}": "Your reference images are saved but not analyzed yet. {0}",
+"{0}（参考图已保留，还没有识别。）": "{0} (Your reference images are saved but not analyzed yet.)",
 "提示词含有敏感词，请修改后再生成。": "The prompt contains sensitive words. Please revise it and generate again.",
 "参考图含有敏感内容，请换一张图再生成。": "The reference image contains sensitive content. Please use a different image and generate again.",
 "生成的内容含有敏感信息，请修改提示词后再生成。": "The generated content contains sensitive material. Please revise the prompt and generate again.",

@@ -2322,7 +2322,7 @@ export default {
 "可选的服务": "Dịch vụ có thể chọn",
 "已就绪": "Sẵn sàng",
 "AI 模型账户余额不足。请到当前所用模型服务的平台充值，或在 qiye-app 设置里换一个可用的模型，然后重试。": "Tài khoản mô hình AI không đủ số dư. Hãy nạp tiền tại nhà cung cấp mô hình đang dùng, hoặc đổi sang mô hình khác khả dụng trong cài đặt qiye-app rồi thử lại.",
-"参考图已保留，还没有识别。{0}": "Ảnh tham chiếu đã được lưu nhưng chưa được nhận diện. {0}",
+"{0}（参考图已保留，还没有识别。）": "{0} (Ảnh tham chiếu đã được lưu nhưng chưa được nhận diện.)",
 "提示词含有敏感词，请修改后再生成。": "Câu lệnh có từ nhạy cảm. Vui lòng sửa rồi tạo lại.",
 "参考图含有敏感内容，请换一张图再生成。": "Ảnh tham chiếu có nội dung nhạy cảm. Vui lòng đổi ảnh khác rồi tạo lại.",
 "生成的内容含有敏感信息，请修改提示词后再生成。": "Nội dung tạo ra có thông tin nhạy cảm. Vui lòng sửa câu lệnh rồi tạo lại.",

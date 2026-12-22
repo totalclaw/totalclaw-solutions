@@ -41,10 +41,11 @@ test('an empty model account stops after the first reference photo, explains onc
     localStorage.setItem('frame-studio-active',p.id)
     return p.id
   })
-  await page.goto(origin+'/studio')
+  // 启动时页面会重画几次：等加载停下再选文件，否则选中的输入框可能已被换掉
+  await page.goto(origin+'/studio',{waitUntil:'networkidle'})
   const buffer=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')
   await page.locator('#briefPhotoInput').setInputFiles([1,2,3].map(i=>({name:'图'+i+'.png',mimeType:'image/png',buffer})))
-  await page.getByText('参考图已保留，还没有识别。'+empty,{exact:true}).waitFor()
+  await page.getByText(empty+'（参考图已保留，还没有识别。）',{exact:true}).waitFor()
   assert.deepEqual(actions,['identifyReference'])
   const photos=await page.evaluate(async id=>(await import('/projects.mjs')).getProject(id).then(async p=>(await import('/brief-product.mjs')).briefPhotos(p)),id)
   assert.deepEqual(photos.map(photo=>[photo.fileName,photo.issue]),[1,2,3].map(i=>['图'+i+'.png',empty]))

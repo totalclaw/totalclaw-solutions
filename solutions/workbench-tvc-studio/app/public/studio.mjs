@@ -652,7 +652,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
       delete photo.recognizedFor
       photo.issue=err.message
       // 账户没钱了：和哪张图无关，只说一次原因，调用方据此停下
-      if(err.status===402)throw Object.assign(new Error(t('参考图已保留，还没有识别。{0}',statusText(err.message))),{status:402,reason:err.message})
+      if(err.status===402)throw Object.assign(new Error(t('{0}（参考图已保留，还没有识别。）',statusText(err.message))),{status:402,reason:err.message})
       throw new Error(t('图{0}（{1}）：{2}',photo.number,photo.fileName,statusText(err.message)))
     }
   }

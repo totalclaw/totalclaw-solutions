@@ -2315,7 +2315,7 @@ export default {
 "可选的服务": "Perkhidmatan tersedia",
 "已就绪": "Sedia",
 "AI 模型账户余额不足。请到当前所用模型服务的平台充值，或在 qiye-app 设置里换一个可用的模型，然后重试。": "Baki akaun model AI tidak mencukupi. Tambah nilai di platform pembekal model yang digunakan, atau tukar kepada model lain yang tersedia dalam tetapan qiye-app, kemudian cuba lagi.",
-"参考图已保留，还没有识别。{0}": "Imej rujukan telah disimpan tetapi belum dikenal pasti. {0}",
+"{0}（参考图已保留，还没有识别。）": "{0} (Imej rujukan telah disimpan tetapi belum dikenal pasti.)",
 "提示词含有敏感词，请修改后再生成。": "Gesaan mengandungi perkataan sensitif. Sila ubah dan jana semula.",
 "参考图含有敏感内容，请换一张图再生成。": "Imej rujukan mengandungi kandungan sensitif. Sila guna imej lain dan jana semula.",
 "生成的内容含有敏感信息，请修改提示词后再生成。": "Kandungan yang dijana mengandungi maklumat sensitif. Sila ubah gesaan dan jana semula.",

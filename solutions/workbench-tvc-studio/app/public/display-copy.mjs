@@ -11,6 +11,10 @@ export const channelRatio=value=>channels.find(([key])=>key===value)?.[2]
 // job messages. Keep original diagnostics for recovery logic and API settings.
 export function serviceMessage(value){
   const message=String(value??'')
+  // 上游「余额不足」的原文（含旧版存在项目里的）一律换成说得清的提示，不露 JSON 和 request_id
+  if(/读图失败 HTTP 402|insufficient[_ ]balance|insufficient_quota/i.test(message)){
+    return 'AI 模型账户余额不足。请到当前所用模型服务的平台充值，或在 qiye-app 设置里换一个可用的模型，然后重试。'
+  }
   // Previous versions saved the editor's instructions in failed job messages.
   // Only the outcome belongs on the card; keep the record intact for recovery.
   const oldReview=/^((?:镜头\s*[\d–]+\s*[：:]\s*)?(?:(?:镜头\s*[\d–]+|分镜时间表|全片旁白)\s*复核未完成|(?:分镜提示词复核|本镜静帧画面提示词|资产清单复核)仍需修正))[。：:]\s*(.+)$/su.exec(message)

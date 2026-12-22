@@ -88,3 +88,14 @@ test('download names follow the UI language and stay filesystem-safe', () => {
   const csv = variantsCsv({variants: [{index: 1, seconds: 4, segments: [{id: 's1', start: 0, seconds: 4}]}]}, {}, {prefix: 'Cut', headers: ['Video', 'Seconds', 'Clips', 'Parts']})
   assert.match(csv, /^﻿"Video","Seconds","Clips","Parts"\r\n"Cut-01\.mp4","4\.0","1","s1 0\.0-4\.0"\r\n$/)
 })
+
+test('a raw empty-account error saved by an older version is shown as an insufficient balance notice',()=>{
+  const one='读图失败 HTTP 402: {"error":{"message":"Insufficient Balance (request_id: 583fb6f9)","type":"insufficient_balance_error","param":null,"code":"insuffici'
+  const shown=serviceMessage('图1（a.png）：'+one+'；图2（b.png）：'+one)
+  assert.match(shown,/^AI 模型账户余额不足。/)
+  assert.doesNotMatch(shown,/HTTP|request_id|\{/)
+  for(const [language,messages] of Object.entries({en,tr,ar,ms,vi})){
+    setLanguage(language,false)
+    assert.equal(statusText(shown),messages[shown])
+  }
+})
