@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.25",
+      "version": "1.5.26",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 312,
-      "size": 6160108,
-      "treeDigest": "464502ca1abc5525ca41efd9f7cb35d8569afefda5d2fdddd2186c8518116afa",
+      "fileCount": 313,
+      "size": 6167124,
+      "treeDigest": "a8a6cba17d6c381d76cbf821fe9407281b9ef90b6240f0f0306e8e6b79a9d25d",
       "largeAssets": [],
-      "changelog": "- 分镜参考图被生成服务拒绝时，工作台会自己接着试，不用反复点「生成视频」：先换一种更简洁的画面写法，再逐张减少场景或道具参考图。人物、上传的 Logo、你自己换上的图和带标识的商品图始终保留；减掉的图仍会用于视频。\n  - 只有服务明确说明积分已返还时才自动继续，每次点击最多自动重试 4 次；其他失败仍等你确认。\n  - 都没通过时，会说明已经试过哪些办法，并列出可更换的参考图。\n- 旧项目里被误改成“保持沉默”的按钮文字（如“开始对话”），打开项目时会按分镜原文自动改回；已生成的视频不变，重新生成后按钮文字才会更新。\n- 服务端「算力不足」不再被当成画面内容的问题。\n- 片中 Logo 需要白色衬底时，要求完整承托整个标识，减少只垫住下半部分的白色圆盘。",
+      "changelog": "- 修复暗色画面里 Logo 后面多出一块白底（只垫住下半部分的白色半圆）：\n  - 提示词同时写着“全黑画面”和“白底标识”，模型就画了半块白底。现在提交前会去掉暗场镜头里的“白底”“纯白背景”等矛盾描述，并明确标识没有底板。\n  - 透明底的 Logo 原图在暗场镜头里改为垫黑底，不再垫白底；本身是黑色的 Logo 仍垫白底，避免看不见。\n  - Logo 的侧面、背面等由系统推测的描述不再发给模型，外观只以上传的原图为准。\n- 同类问题在所有道具上一并修复：道具设定图用的“纯白背景”“影棚光”不再混进分镜图和视频提示词，画面背景与光线只按本镜设定；场景本身就是白色背景的不受影响。\n- 含 Logo 的暗场镜头再点「生成视频」，会重画分镜图和视频；已有视频不变。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

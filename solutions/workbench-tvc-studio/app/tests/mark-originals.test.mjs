@@ -4,7 +4,7 @@ import {submitAssetImage} from '../public/asset-images.mjs'
 import {cleanPremiumAudio,restoreSilencedLabels} from '../public/premium-audio.mjs'
 import {statusText,setLanguage} from '../public/locale.mjs'
 import {advanceStoryboard,authorizeStoryboard,storyboardPlan,stillPromptBasis} from '../public/storyboard-frames.mjs'
-import {markOriginal,readMarkReference} from '../public/mark-originals.mjs'
+import {markOnDark,markOriginal,mostlyBlack,readMarkReference,withoutMarkBacking} from '../public/mark-originals.mjs'
 import {shotAssetSignature} from '../public/video-prompts.mjs'
 import {api} from '../services/api.mjs'
 
@@ -24,7 +24,7 @@ function fixture(){
   return {project,shot,logo,desk}
 }
 const services=calls=>({save:async()=>{},checkCurrent:()=>{},projectName:'片',
-  readReference:async(asset,purpose)=>purpose==='mark'?'white:'+asset.url:asset.url,
+  readReference:async(asset,purpose)=>purpose==='mark'?'white:'+asset.url:purpose==='mark-dark'?'black:'+asset.url:asset.url,
   selectReferences:async({assets})=>({assetIds:assets.map(a=>a.id)}),
   writeStill:async input=>{calls.written.push(input);return {stillPrompt:'9:16，改写 '+calls.written.length+'：泰途AI标识在办公桌面上方点亮。'}},
   call:async(action,input,{requestId})=>{calls.sent.push(input);return {status:'failed',taskId:requestId,reason:calls.reason}},
@@ -44,7 +44,7 @@ test('the user replacement and objects that only mention a logo picture keep the
   const {project,logo,desk}=fixture()
   assert.ok(markOriginal(project,logo))
   for(const other of [{...logo,custom:true},{...logo,name:'帆布袋'},{...logo,referenceIds:[]},desk])assert.equal(markOriginal(project,other),undefined)
-  assert.equal(await readMarkReference(project,desk,async a=>a.url),'data:desk')
+  assert.equal(await readMarkReference(project,project.shots[0],desk,async a=>a.url),'data:desk')
 })
 
 const refunded='生成失败，积分已返还，请稍后再试'
@@ -155,4 +155,32 @@ test('a saved prompt gets its button label back only when the shot names exactly
   assert.equal(damaged.review.prompt,'画面：紫色“开始对话”按钮。人物保持沉默。')
   assert.equal(restoreSilencedLabels(damaged),false)
   for(const other of [shot('“开始对话”与“正在对话”两个按钮'),shot('“保持沉默”标语牌'),shot('没有按钮')])assert.equal(restoreSilencedLabels(other),false)
+})
+
+// 2026-12-22：“全黑画面”与“白底标识”同时出现，成片里 Logo 下半部分多出白色半圆
+test('a logo in a dark shot gets a black backing and no contradictory white base',async()=>{
+  const {project,shot,logo}=fixture(),calls={written:[],sent:[],reason:'图片生成失败。'}
+  shot.visual='全黑画面中，白底蓝色电路T形标识点亮。'
+  shot.stillPrompt='9:16，纯黑空间中，泰途AI标识为白底蓝色T形，旁边是白底卡片。'
+  shot.stillPromptBasis=stillPromptBasis(project,shot);shot.review.assetSignature=shotAssetSignature(project,shot)
+  await assert.rejects(advanceStoryboard(project,shot,authorizeStoryboard(shot,storyboardPlan(project,shot)),services(calls)))
+  const [input]=calls.sent
+  assert.equal(input.references.find(r=>r.id==='logo').image,'black:data:original-logo')
+  assert.match(input.prompt,/标识为蓝色T形，旁边是白底卡片/);assert.match(input.prompt,/没有底板/)
+  assert.match(shot.stillPrompt,/白底蓝色/) // 用户复核过的原文不改
+  logo.style='蓝白色调，纯白背景与影棚光'
+  const text='泰途AI，正面：纯白背景上的标识；侧面：薄片。\n[视觉风格：冷光；蓝白色调，纯白背景与影棚光]\n标识参考该道具图，白底区域仅作为标识承托与发光面，不扩张。\n白底卡片逐张浮现。'
+  assert.equal(withoutMarkBacking(project,shot,[logo],text),
+    '泰途AI：平面标识，图形、文字和颜色完全以参考图为准。\n[视觉风格：冷光；]\n标识参考该道具图。\n白底卡片逐张浮现。')
+})
+test('the backing follows the cut that shows the logo',()=>{
+  const {logo}=fixture(),dark=visual=>markOnDark({cuts:[{visual},{visual:'全黑舞台上的手机。'}]},logo)
+  assert.equal(dark('白色背景中，泰途AI标识浮现。'),false)
+  assert.equal(dark('明亮办公室里，泰途AI标识浮现。'),false)
+  assert.equal(dark('纯黑空间中，泰途AI标识浮现。'),true)
+  const night={visual:'兵马俑托举泰途AI标识。',review:{prompt:'背景场景：\n城墙舞台，冬夜室外。\n\n---\n\n当前分镜的分段描述：\n画面：托举标识。'}}
+  assert.equal(markOnDark(night,logo),true)
+  assert.equal(markOnDark({...night,visual:'白底上泰途AI标识浮现。'},logo),false)
+  assert.equal(mostlyBlack([0,0,0,255, 20,20,20,255, 255,255,255,0]),true)
+  assert.equal(mostlyBlack([0,60,255,255, 255,0,0,255, 0,0,0,0]),false)
 })

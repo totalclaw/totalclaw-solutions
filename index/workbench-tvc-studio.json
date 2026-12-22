@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.5.25",
-  "treeDigest": "464502ca1abc5525ca41efd9f7cb35d8569afefda5d2fdddd2186c8518116afa",
+  "version": "1.5.26",
+  "treeDigest": "a8a6cba17d6c381d76cbf821fe9407281b9ef90b6240f0f0306e8e6b79a9d25d",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 82776,
-      "sha256": "670e1b1a384714457a691a6a50647b754ee3d7b650b0ae6afdd9adf25f81f4dd"
+      "size": 83709,
+      "sha256": "d6629bb4f4f931a88e3e88cb0905e2e517ed3dd5d36af17f0154ff787c38333f"
     },
     {
       "path": "README.md",
@@ -470,8 +470,8 @@
     },
     {
       "path": "app/public/mark-originals.mjs",
-      "size": 1906,
-      "sha256": "67b8ef89d18407a828aeec802253870b9b7eda70a6535653f23d184a98fb9dd1"
+      "size": 5052,
+      "sha256": "d85b6d2d62bee884b4517d077fdb2f37b697a376cdbccc62360e3ea8df696a65"
     },
     {
       "path": "app/public/marketing-page.mjs",
@@ -900,8 +900,8 @@
     },
     {
       "path": "app/public/sample-videos.mjs",
-      "size": 14803,
-      "sha256": "966b8a9f7aef2129bb173a344306034e8e7ceb49073951b9a9392dbd8521a720"
+      "size": 14963,
+      "sha256": "9960dbc0b514870988e07bd001ecbad8c8eb675a35e46541570a56226bfedd2b"
     },
     {
       "path": "app/public/scene-contents.mjs",
@@ -980,13 +980,18 @@
     },
     {
       "path": "app/public/storyboard-frames.mjs",
-      "size": 18889,
-      "sha256": "181b6148e6ea461450ea606dcc38c64f6c7578d7094dc7d030c794e2365b6611"
+      "size": 19031,
+      "sha256": "346e8e64e36629de757449dd922b128fc5d3086824e3c2bad97993835c2b6aab"
     },
     {
       "path": "app/public/storyboard-job.mjs",
       "size": 6834,
       "sha256": "4b1c3f00781cc9b0b5c5061060a857fc5d9642df41472c45d26f889e46602c0a"
+    },
+    {
+      "path": "app/public/studio-backdrop.mjs",
+      "size": 2176,
+      "sha256": "33a296da5056970a2158136ad3f6aec14149afe73bc9986f4b0aaa1f2a6b8198"
     },
     {
       "path": "app/public/studio.css",
@@ -995,8 +1000,8 @@
     },
     {
       "path": "app/public/studio.mjs",
-      "size": 177181,
-      "sha256": "4166488897d2d8dc64f5ccc9d5bc4781c16bb19242de3666ebdbe1be8cc913e8"
+      "size": 177538,
+      "sha256": "4243ae2f0842cfbc7a7fa5552a391ccc4140ad3abfb9829179708ab64059c9e3"
     },
     {
       "path": "app/public/subtitles.mjs",
@@ -1190,8 +1195,8 @@
     },
     {
       "path": "app/services/writer.mjs",
-      "size": 315877,
-      "sha256": "23d2eb9d2b6960938169b0bb00d996cc56c0da4438fdbf6dece75cf1e97643c0"
+      "size": 315979,
+      "sha256": "454b2323afc5d85aaf1ca3fd30a002e5347a0614466a9a5621d43639d773d72c"
     },
     {
       "path": "app/vendor/mediabunny-1.66.5.LICENSE",
@@ -1521,7 +1526,7 @@
     {
       "path": "solution.json",
       "size": 3290,
-      "sha256": "0f3591611a1cd582030d82178b37d0d46e9c5c6824bc5ab11dd4ec9dbadc3d92"
+      "sha256": "9edc54b8662f877a338cdbec0f7f935edc16d097389bb6dd46ef8df536109c6c"
     },
     {
       "path": "src/host-modules.json",
@@ -1565,6 +1570,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.5.26",
+      "ref": "workbench-tvc-studio@1.5.26",
+      "treeDigest": "a8a6cba17d6c381d76cbf821fe9407281b9ef90b6240f0f0306e8e6b79a9d25d",
+      "filesRef": "index/workbench-tvc-studio/1.5.26.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-22"
+    },
     {
       "version": "1.5.25",
       "ref": "workbench-tvc-studio@1.5.25",

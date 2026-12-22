@@ -43,6 +43,7 @@ import {assetFeatureField,certifyMarkCrops,needsMarkVerification,verifyMarkLocat
 import {markReviewOverview} from './mark-crop.mjs'
 import {advanceStoryboard,authorizeStoryboard,stillPromptBasis,storyboardPending,storyboardPlan} from './storyboard-frames.mjs'
 import {defaultVideoPrompt,saveVideoPrompt,withReviewedShotAudio,canRegenerateVideo,hasLatestVideo,awaitingVideoResult,needsVideo,reviewInput,reviewedShot,applyReviews,flagPreviousDirection,videoPrompt,videoReferences,shotAssetSignature,appearanceAssetIds,invalidateVideoAppearance} from './video-prompts.mjs'
+import {mostlyBlack} from './mark-originals.mjs'
 import {restoreSilencedLabels} from './premium-audio.mjs'
 import {removeSavedBodyInserts} from './body-inserts.mjs'
 import {archiveRemovedAssets,mergeInventoryArchive,restoreInventoryAsset} from './inventory-archive.mjs'
@@ -1034,14 +1035,16 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
     }
     p.confirmed=false
   }
-  async function renderImage(url,product,productLimit=2048){
+  async function renderImage(url,product,productLimit=2048,onDark=false){
     try{
       const img=new Image();img.src=url;await img.decode()
       const scale=product?Math.min(1,productLimit/Math.max(img.naturalWidth,img.naturalHeight)):Math.min(2560/img.naturalWidth,1440/img.naturalHeight)
       const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale))
       const canvas=document.createElement('canvas');canvas.width=product?w:2560;canvas.height=product?h:1440
-      const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height)
-      ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h)
+      const ctx=canvas.getContext('2d');ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h)
+      // A mostly black logo would vanish on black, so it keeps the white backing.
+      const backing=onDark&&!mostlyBlack(ctx.getImageData(0,0,canvas.width,canvas.height).data)?'#000000':'#ffffff'
+      ctx.globalCompositeOperation='destination-over';ctx.fillStyle=backing;ctx.fillRect(0,0,canvas.width,canvas.height)
       return canvas.toDataURL('image/jpeg',.91)
     }catch{throw new Error('图片无法读取，请选择有效图片。')}
   }
@@ -1324,7 +1327,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
     byId('wardrobeRetry').querySelector('button').onclick=()=>{if(draft.photo)void identify(draft.photo)}
   }
   async function baseReference(asset,purpose){
-    if(purpose==='mark')return renderImage(asset.url,true)
+    if(purpose==='mark'||purpose==='mark-dark')return renderImage(asset.url,true,2048,purpose==='mark-dark')
     if(!asset.url||asset.url.startsWith('data:'))return asset.url
     try{
       const url=new URL(asset.url,location.href)

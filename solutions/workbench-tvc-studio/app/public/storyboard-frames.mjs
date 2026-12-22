@@ -3,7 +3,8 @@ import {brandContext,stripBrandRule} from './brand-marks.mjs'
 import {shotBrandBody,shotBrandContext,withStillBrand} from './shot-brand.mjs'
 import {needsMarkVerification,planMarkDetails,renderMarkDetails,verifyMarkLocations} from './product-mark-details.mjs'
 import {shotWithPromptFraming} from './shot-cuts.mjs'
-import {markFidelityRule,markOriginal,markOriginalBasis,markOriginalNames,readMarkReference} from './mark-originals.mjs'
+import {withoutPropBackdrop} from './studio-backdrop.mjs'
+import {markFidelityRule,markOriginal,markOriginalBasis,markOriginalNames,readMarkReference,withoutMarkBacking} from './mark-originals.mjs'
 import {isHighEndProject,projectCreativeCategory} from './creative-category.mjs'
 import {premiumImageDirection,stripVideoDirection} from './creative-direction.mjs'
 import {environmentScene,projectCharacterNames,projectPropNames,propTerms} from './scene-contents.mjs'
@@ -100,7 +101,7 @@ export function storyboardPlan(project,shot,confirmed,binding=shot.storyboardRun
   // Discovering another inscription on the very same upload updates the frame
   // references below. Only an edit to the authored shot or asset invalidates consent.
   const originalMarks=shotBrandContext(project,first,refs,true,undefined,[],{includeCropEvidence:false})
-  const marks=markOriginalBasis(project,refs)
+  const marks=markOriginalBasis(project,shot,refs)
   const sourceSignature=fingerprint(JSON.stringify([2,basis,shot.stillPrompt,shotAssetSignature(project,shot,refs),
     shot.review.prompt,shot.review.coverage?.opening,...(originalMarks.productMarks.length?[originalMarks.productMarks]:[]),
     ...(marks.length?[{markOriginals:marks}]:[])]))
@@ -127,7 +128,7 @@ function stillCandidates(project,refs){
   const terms=propTerms(projectPropNames(project.assets)),people=projectCharacterNames(project.assets)
   return refs.map(asset=>{
     const {id,type,name,description,details,style}={...asset,...currentVideoAppearance(asset)}
-    return environmentScene({id,type,name,description,details,style},terms,people)
+    return environmentScene(withoutPropBackdrop({id,type,name,description,details,style}),terms,people)
   })
 }
 
@@ -219,7 +220,7 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
       check()
       if(needsMarkVerification(project,shot,plan.frameRefs,{forStill:true}))throw new Error('商品参考图的完整标识还未核对，请按当前商品原图重新生成这一镜。')
       const references=await Promise.all(plan.frameRefs.map(async asset=>({
-        id:asset.id,name:asset.name,image:await readMarkReference(project,asset,readReference),
+        id:asset.id,name:asset.name,image:await readMarkReference(project,shot,asset,readReference),
         ...(plan.openingDetails.length?{type:asset.type}:{}),
         ...(!markOriginal(project,asset)&&!asset.custom&&asset.imageRevision&&asset.lastImageRequest?.id===asset.imageRevision?{taskId:asset.imageRevision}:{})
       })))
@@ -232,7 +233,7 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
       }
       check()
       result=await call('libtvImageSubmit',{mode:'storyboard',confirmed:true,projectId:project.id,projectName,
-        title:shot.title,ratio:project.ratio,prompt:[withStillBrand(plan.binding.prompt,plan.marking),markFidelityRule(markOriginalNames(project,plan.frameRefs))].filter(Boolean).join('\n'),references,storyboardBindings:{assetIds:plan.binding.assetIds,
+        title:shot.title,ratio:project.ratio,prompt:[withoutMarkBacking(project,shot,plan.frameRefs,withStillBrand(plan.binding.prompt,plan.marking)),markFidelityRule(project,shot,plan.frameRefs)].filter(Boolean).join('\n'),references,storyboardBindings:{assetIds:plan.binding.assetIds,
           markSites:plan.openingDetails.map(({assetId,box})=>({assetId,siteKey:box.join(',')}))}},{requestId:run.frameId,...(run.channel?{channel:run.channel}:{})})
     }else{
       // An older tab may already have submitted the image before its receipt was saved.

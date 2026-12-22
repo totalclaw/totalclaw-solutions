@@ -2581,7 +2581,7 @@ export async function generateStillPrompt(options){
   const marking={...brandContext(options),productMarks,...(markSubjects.length?{markSubjects}:{})};
   const exactMarks=Array.isArray(options.exactMarks)?options.exactMarks.filter(name=>typeof name==='string'&&name.trim()).slice(0,10):[];
   const previousFailedPrompt=typeof options.previousFailedPrompt==='string'?options.previousFailedPrompt.trim().slice(0,5000):'';
-  const retryRule=(exactMarks.length?' exactMarks 列出的标识由参考图逐一还原：按完整成形、全部图形和文字清晰可辨来写，只描述它的位置、大小与光效，不写某部分缺失、未亮到看不清或尚不可辨，也不自行改写部件数量和字样。':'')+
+  const retryRule=(exactMarks.length?' exactMarks 列出的标识由参考图逐一还原：按完整成形、全部图形和文字清晰可辨来写，只描述它的位置、大小与光效，不写某部分缺失、未亮到看不清或尚不可辨，也不自行改写部件数量和字样。标识没有底板：不写白底、底座、圆盘或承托面，直接写它处在本镜背景中。':'')+
     (previousFailedPrompt?' previousFailedPrompt 被图片服务拒绝过。保持本镜的主体、环境和取景，换一种更简洁的写法：不逐字引用界面文字、按钮名和表格内容，界面只写布局、色块与光感；去掉重复的细节，不沿用原句。':'');
   const input={ratio,shot:frame,assets:currentAssets,reviewedPrompt,...(productMarks.length?{productMarks}:{}),
     ...(exactMarks.length?{exactMarks}:{}),...(previousFailedPrompt?{previousFailedPrompt}:{})};
