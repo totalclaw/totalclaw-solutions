@@ -3,6 +3,7 @@ import {brandContext,stripBrandRule} from './brand-marks.mjs'
 import {shotBrandBody,shotBrandContext,withStillBrand} from './shot-brand.mjs'
 import {needsMarkVerification,planMarkDetails,renderMarkDetails,verifyMarkLocations} from './product-mark-details.mjs'
 import {shotWithPromptFraming} from './shot-cuts.mjs'
+import {markFidelityRule,markOriginal,markOriginalBasis,markOriginalNames,readMarkReference} from './mark-originals.mjs'
 import {isHighEndProject,projectCreativeCategory} from './creative-category.mjs'
 import {premiumImageDirection,stripVideoDirection} from './creative-direction.mjs'
 import {environmentScene,projectCharacterNames,projectPropNames,propTerms} from './scene-contents.mjs'
@@ -11,6 +12,18 @@ import {appearanceAssetIds,reviewedShot,reviewedVideoText,shotAssetSignature,vid
 
 export const storyboardPending = shot => ['draw','poll','video'].includes(shot.storyboardRun?.phase)
 const planVersion=4
+
+// The provider refused this exact picture. Account, quota and transport
+// failures say nothing about the content, so they keep the written prompt.
+const accountFailure=/积分不足|余额|额度|登录|授权|权限|并行|上限|超时|网络|连接|画布|绑定|模型配置|\b(?:credit|quota|login|timeout|network)/iu
+const contentFailed=run=>!!run?.imageFailed&&!accountFailure.test(run.failReason||'')
+function imageFailure(run,reason,refs){
+  const count=(run.previousFailure?.count||0)+1
+  const cause=String(reason||'分镜参考图生成失败').replace(/[，,]?\s*请(?:稍后再试|重新生成此镜头)[。.]?$/u,'').replace(/[。.]$/u,'')
+  if(accountFailure.test(cause))return reason
+  if(count<2)return cause+'。再点「生成视频」会换一种画面写法，不会原样重交。'
+  return '分镜参考图连续 '+count+' 次生成失败（'+cause+'），换过写法仍未通过，多半不是网络问题。请编辑提示词简化画面，或更换参考图：'+(refs.map(a=>a.name).join('、')||'无')+'。'
+}
 
 // Old pending jobs store only a digest. Recreate that digest locally to prevent
 // a paid frame from before a wardrobe or framing change being used for the new
@@ -62,13 +75,16 @@ export function storyboardPlan(project,shot,confirmed,binding=shot.storyboardRun
   // Discovering another inscription on the very same upload updates the frame
   // references below. Only an edit to the authored shot or asset invalidates consent.
   const originalMarks=shotBrandContext(project,first,refs,true,undefined,[],{includeCropEvidence:false})
+  const marks=markOriginalBasis(project,refs)
   const sourceSignature=fingerprint(JSON.stringify([2,basis,shot.stillPrompt,shotAssetSignature(project,shot,refs),
-    shot.review.prompt,shot.review.coverage?.opening,...(originalMarks.productMarks.length?[originalMarks.productMarks]:[])]))
+    shot.review.prompt,shot.review.coverage?.opening,...(originalMarks.productMarks.length?[originalMarks.productMarks]:[]),
+    ...(marks.length?[{markOriginals:marks}]:[])]))
   if(confirmed&&(!project.shots.includes(shot)||confirmed.sourceSignature!==sourceSignature)){
     throw new Error('分镜或参考资产已更新，请按最新内容重新生成。')
   }
   const old=shot.storyboardRun
-  if(binding?.sourceSignature!==sourceSignature||typeof binding.prompt!=='string'||!Array.isArray(binding.assetIds))binding=undefined
+  const rewrite=contentFailed(old)&&old.sourceSignature===sourceSignature
+  if(rewrite||binding?.sourceSignature!==sourceSignature||typeof binding.prompt!=='string'||!Array.isArray(binding.assetIds))binding=undefined
   const frameRefs=binding?refs.filter(ref=>binding.assetIds.includes(ref.id)):undefined
   if(frameRefs&&frameRefs.length!==binding.assetIds.length)throw new Error('分镜画面引用的资产已更新，请按最新内容重新生成。')
   const openingDetails=planMarkDetails(project,shot,frameRefs??refs,frameRefs?10-frameRefs.length:Infinity,{forStill:true})
@@ -77,7 +93,7 @@ export function storyboardPlan(project,shot,confirmed,binding=shot.storyboardRun
   const original=shot.stillPromptBasis===basis&&!shot.promptDraft&&!shot.promptChanged&&!shot.review.coverage?.opening&&
     !appearanceAssetIds(project,shot,refs).length&&(!marking.productMarks.length||
       shot.stillPrompt&&withStillBrand(shot.stillPrompt,marking)===shot.stillPrompt)
-  const prompt=binding?.prompt||(old?.planVersion===planVersion&&old.sourceSignature===sourceSignature?old.stillPrompt:'')||
+  const prompt=rewrite?'':binding?.prompt||(old?.planVersion===planVersion&&old.sourceSignature===sourceSignature?old.stillPrompt:'')||
     (original?shot.stillPrompt:'')
   return {refs,frameRefs,binding,sourceSignature,signature,marking,opening,openingDetails,reviewedOpening:staged.review.coverage?.opening,prompt}
 }
@@ -102,11 +118,12 @@ function stillWriterInput(project,shot,{refs,marking,opening,reviewedOpening}){
     return block.split('\n').filter(line=>!/^\s*(?:音效|本镜原声|画外旁白|本镜对白[／/]旁白|对白旁白|台词|运镜|运镜与切点|本镜主运镜)[：:]/u.test(line)).join('\n')
   }).filter(Boolean).join('\n')
   const {visual,framing,lighting}=opening
-  const {id,title,stillPrompt}=shot
+  const {id,title,stillPrompt}=shot,exactMarks=markOriginalNames(project,refs)
   return {...brandContext(project),planReferences:true,creativeCategory:projectCreativeCategory(project),ratio:project.ratio,
     shot:{id,title,visual,framing,lighting,opening:reviewedOpening,stillPrompt:stillPrompt&&withStillBrand(stillPrompt,marking)},
     reviewedPrompt:shotBrandBody(reviewedPrompt,marking),assets:stillCandidates(project,refs),productMarks:marking.productMarks,
-    ...(marking.markSubjects?{markSubjects:marking.markSubjects}:{})}
+    ...(marking.markSubjects?{markSubjects:marking.markSubjects}:{}),
+    ...(exactMarks.length?{exactMarks}:{}),...(shot.storyboardRun?.previousFailure?.prompt?{previousFailedPrompt:shot.storyboardRun.previousFailure.prompt}:{})}
 }
 
 // Image and video have separate durable request IDs. A retry can also reuse
@@ -117,11 +134,14 @@ export function authorizeStoryboard(shot,plan){
   const reuse=old?.signature===plan.signature&&!old.imageFailed
   const ready=!!(reuse&&old.frameReady),submitted=!!(reuse&&old.frameSubmitted)
   const startedAt=Math.max(Date.now(),(old?.updatedAt||0)+1)
+  const previousFailure=contentFailed(old)&&old.sourceSignature===plan.sourceSignature?
+    {count:(old.previousFailure?.count||0)+1,prompt:old.stillPrompt||''}:undefined
   return shot.storyboardRun={
     planVersion,sourceSignature:plan.sourceSignature,signature:plan.signature,stillPrompt:plan.prompt,binding:plan.binding,frameId:reuse?old.frameId:crypto.randomUUID(),videoId:crypto.randomUUID(),
     // 沿用已提交的分镜图时，通道（LibTV / 自有模型）跟着原回执
     ...(reuse&&old.channel?{channel:old.channel}:{}),
     frameReady:ready,frameSubmitted:submitted,phase:ready?'video':submitted?'poll':'draw',
+    ...(previousFailure?{previousFailure}:{}),
     startedAt,updatedAt:startedAt,previousSampleId:shot.sample?.id,
   }
 }
@@ -168,9 +188,9 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
       check()
       if(needsMarkVerification(project,shot,plan.frameRefs,{forStill:true}))throw new Error('商品参考图的完整标识还未核对，请按当前商品原图重新生成这一镜。')
       const references=await Promise.all(plan.frameRefs.map(async asset=>({
-        id:asset.id,name:asset.name,image:await readReference(asset),
+        id:asset.id,name:asset.name,image:await readMarkReference(project,asset,readReference),
         ...(plan.openingDetails.length?{type:asset.type}:{}),
-        ...(!asset.custom&&asset.imageRevision&&asset.lastImageRequest?.id===asset.imageRevision?{taskId:asset.imageRevision}:{})
+        ...(!markOriginal(project,asset)&&!asset.custom&&asset.imageRevision&&asset.lastImageRequest?.id===asset.imageRevision?{taskId:asset.imageRevision}:{})
       })))
       const details=await renderMarkDetails(project,plan.frameRefs,plan.openingDetails,crop)
       for(const {assetId,label,kind,box,image} of details){
@@ -181,7 +201,7 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
       }
       check()
       result=await call('libtvImageSubmit',{mode:'storyboard',confirmed:true,projectId:project.id,projectName,
-        title:shot.title,ratio:project.ratio,prompt:withStillBrand(plan.binding.prompt,plan.marking),references,storyboardBindings:{assetIds:plan.binding.assetIds,
+        title:shot.title,ratio:project.ratio,prompt:[withStillBrand(plan.binding.prompt,plan.marking),markFidelityRule(markOriginalNames(project,plan.frameRefs))].filter(Boolean).join('\n'),references,storyboardBindings:{assetIds:plan.binding.assetIds,
           markSites:plan.openingDetails.map(({assetId,box})=>({assetId,siteKey:box.join(',')}))}},{requestId:run.frameId,...(run.channel?{channel:run.channel}:{})})
     }else{
       // An older tab may already have submitted the image before its receipt was saved.
@@ -195,7 +215,8 @@ export async function advanceStoryboard(project,shot,run,{call,writeStill,select
     if(result.taskId!==run.frameId)throw new Error('分镜参考图回执与当前镜头不一致。')
     if(result.status==='failed'){
       run.imageFailed=true
-      throw new Error(result.reason||'分镜参考图生成失败，请重新生成此镜头。')
+      run.failReason=result.reason||''
+      throw new Error(imageFailure(run,result.reason,plan.frameRefs||plan.refs))
     }
     if(legacy&&result.status==='quoted')throw new Error('此镜头的旧分镜图尚未提交，请重新生成此镜头以使用新的画面提示词。')
     run.frameReady=result.status==='done'

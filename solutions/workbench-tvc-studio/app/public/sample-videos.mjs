@@ -1,3 +1,4 @@
+import {markFidelityRule,markOriginalNames,readMarkReference} from './mark-originals.mjs'
 import {accountRequest,ownMedia} from './jimeng-account.mjs'
 import {stripVideoDirection} from './creative-direction.mjs'
 import {premiumPromptNarrationMode} from './premium-audio.mjs'
@@ -33,7 +34,9 @@ function detailPlanKey(project,shot,linked,storyboard,own=false){
   return detailKey(planMarkDetails(project,shot,linked,detailCapacity(linked,storyboard,own)))
 }
 function magiPromptWithDetails(project,shot,linked,base,details,storyboard){
-  const prompt=details.length?markDetailVideoPrompt(project,shot,linked,base,details):base
+  const detailed=details.length?markDetailVideoPrompt(project,shot,linked,base,details):base
+  const fidelity=markFidelityRule(markOriginalNames(project,linked))
+  const prompt=fidelity?detailed+'\n\n---\n\n'+fidelity:detailed
   magiVideoPrompt(prompt,linked,!!storyboard,detailSlots(details,linked))
   return prompt
 }
@@ -76,7 +79,7 @@ async function inputFor(project,shot,linked,voices,readReference,prompt){
   for(const asset of linked){
     const owner=localMagi&&asset.type==='character'&&asset.look?.identity&&voiceOwnerFor(project.assets,asset)
     references.push({id:asset.id,name:asset.name,...(localMagi?{type:asset.type}:{}),
-      ...(owner&&owner.id!==asset.id?{voiceOwnerId:owner.id}:{}),image:await readReference(asset)})
+      ...(owner&&owner.id!==asset.id?{voiceOwnerId:owner.id}:{}),image:await readMarkReference(project,asset,readReference)})
   }
   return {projectId:project.id,projectName:projectName(project),title:shot.title,
     prompt,duration:Math.max(4,shot.duration),ratio:project.ratio,references,reviewedAssetIds,...(voices.length?{voices}:{})}

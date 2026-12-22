@@ -5,7 +5,7 @@ import {currentVideoAppearance,recordAppearanceChange,videoPhotoRevision} from '
 import {updateWearerCopy} from './garment-copy.mjs'
 import {propPortraitRule} from './prop-views.mjs'
 import {acceptsBriefImage,namedBriefPhotos,photoAssetId,photoRecognitionFields,referenceContext} from './brief-product.mjs'
-import {brandContext,withAssetBrand,withSceneBrand} from './brand-marks.mjs'
+import {brandContext,linkedMarkPhotos,withAssetBrand,withSceneBrand} from './brand-marks.mjs'
 import {assetBrandProducts} from './asset-brand.mjs'
 import {featuredItemContext} from './featured-items.mjs'
 import {environmentScene,projectCharacterNames,projectPropNames,propTerms,sceneEnvironmentText} from './scene-contents.mjs'
@@ -167,12 +167,14 @@ async function assetImageInput(asset,assets,readReference,briefPhotos,branding,p
     // A style photo can depict a different hero product. Do not describe it in a prop portrait.
     notes.push('图'+binding.references.length+'：'+scope[photo.kind])
   }
+  // A logo has one face. A six-view sheet would add mirrored lettering.
+  const flatMark=asset.type==='prop'&&linkedMarkPhotos(asset,briefPhotos).length===1
   const singleLook=asset.type==='character'&&asset.look?'四个视图均为「'+asset.look.identity+' · '+asset.look.state+'」，正面、侧面、背面不得混穿另一套造型。':''
   let subject=asset
   if(asset.type==='scene')subject=environmentScene(asset,propTerms(projectPropNames(assets)),projectCharacterNames(assets))
   if(asset.type==='prop'&&asset.propSubject&&!asset.featuredSources?.includes(asset.name))subject={...asset,name:asset.propSubject}
-  const portrait=asset.type==='prop'?'唯一绘制对象：'+subject.name+'。'+propPortraitRule:''
-  const body=[assetText(subject,true),singleLook,guidance,...notes,portrait].filter(Boolean).join('\n')
+  const portrait=flatMark?'唯一绘制对象：参考图中的标识。单幅正面平视，完整居中，纯白背景，只画这一个正面，不排多视图，不画侧面、背面或镜像。图形轮廓、部件数量与位置、图标、连线，以及全部文字的拼写、大小写、字形和颜色逐一照参考图还原，与上文描述不一致时以参考图为准。':asset.type==='prop'?'唯一绘制对象：'+subject.name+'。'+propPortraitRule:''
+  const body=[assetText(subject,!flatMark),singleLook,guidance,...(flatMark?[]:notes),portrait].filter(Boolean).join('\n')
   const prompt=signTextRule(asset.type==='scene'?withSceneBrand(body,branding):withAssetBrand(body,branding,products),asset)
   return {title:asset.type==='scene'?subject.name:asset.name,assetType:asset.type,prompt,...binding}
 }

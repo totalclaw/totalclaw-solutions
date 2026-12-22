@@ -4,11 +4,13 @@ import {assetMarkRecords,authorizedReplacementMarks} from './brand-marks.mjs'
 import {briefPhotos,briefProductAssetId,namedBriefPhotos,photoAssetId,photoVisibleMarks,uploadedPhotoMarkLabels,verifiedMarkRegionVersion} from './brief-product.mjs'
 import {createMarkCropper,locatedMarkLabel,markInscription,normalizeMarkRegions,unmarkedFeature} from './mark-crop.mjs'
 import {shotBrandContext,withShotBrand} from './shot-brand.mjs'
+import {markOriginal} from './mark-originals.mjs'
 
 // Coordinates always belong to one photograph. An old first-step photo and a
 // replacement can share the same asset ID, and the displayed asset can be padded.
 function photoSource(project,asset,forStill=false){
-  if(asset.type!=='prop')return
+  // The uploaded logo is submitted whole; crop boxes from its generated sheet do not apply.
+  if(asset.type!=='prop'||markOriginal(project,asset))return
   const originals=briefPhotos(project).filter(photo=>photo.kind==='product')
   const photo=asset.garmentReference?.photo||asset.markPhoto?.image||asset.url
   if(!photo)return

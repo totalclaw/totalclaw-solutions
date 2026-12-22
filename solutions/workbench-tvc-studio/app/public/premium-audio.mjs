@@ -128,6 +128,8 @@ const namedQuote=/^[\p{L}][\p{L}\p{M}· .'-]{0,31}(?:[（(][^）)]{0,18}[）)])?
 const technicalField=/^(?:参考图使用规则|禁止|约束|景别|光影|运镜|剪辑|站位与朝向|视觉重音|明暗与布光|画面构图|质感细节|本镜主运镜|本镜主机位|卡内首镜机位|穿戴取景边界)\s*[：:]/u
 const performanceText=text=>text.replace(actorSpeech,silentAction).replace(performSpeech,silentAction)
 function silentAction(match,offset,text){
+  // “开始对话” on a button is lettering on screen, not a performance.
+  if(/[“‘「『"']$/u.test(text.slice(0,offset))&&/^[”’」』"']/u.test(text.slice(offset+match.length)))return match
   return /(?:不(?:要|用|会|做|作)?|没有|避免|禁止)\s*$/u.test(text.slice(0,offset))?match:'保持沉默'
 }
 const audioCues={

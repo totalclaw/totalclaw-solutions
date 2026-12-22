@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.23",
+      "version": "1.5.24",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2685,11 +2685,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
-      "fileCount": 311,
-      "size": 6141718,
-      "treeDigest": "1acde80e4b3ccb15f1ac34c0006176c6313343e67604f0fb8ad390ad90d9a2c4",
+      "fileCount": 312,
+      "size": 6152789,
+      "treeDigest": "e258fe5f81f8b00885612ecc1e82fce3d1b2f6adee0ad8c76a2797fa70571571",
       "largeAssets": [],
-      "changelog": "- 修复 Logo 或字样本身就是画面主角时，镜头一直停在「本次提示词复核未能完成」的问题：\n  - 上传的 Logo 图按「参考图」保存，复核时查不到它的字样记录，会把创意里写明的「T 形标识点亮」「托举“AI”字样」当成擅自加标，反复要求删掉。现在按你上传的 Logo 图和创意原文核对，写对了就通过。\n  - 创意没提到的其他品牌，以及把标识印到衣服、瓶身等商品上，仍会拦下。\n- 已停住的项目更新后再点一次继续即可，不用重新生成分镜或资产。",
+      "changelog": "- 修复视频里的 Logo 和上传的不一样（节点变少、字母大小写变了、中文看不清）：\n  - 以前交给模型的是由 Logo 生成的六视图设定图，正面只占一小格，还带镜像的背面。现在分镜图和视频都直接用你上传的 Logo 原图，并要求图形、部件数量和文字逐一照原图还原。\n  - 新生成的 Logo 资产图只画一个正面，不再画侧面和镜像背面。\n  - 已有的视频不受影响；含 Logo 的镜头再点「生成视频」，会按原图重画分镜图。\n- 修复分镜参考图失败后怎么重试都失败：以前每次原样重交同一份内容。现在再点「生成视频」会换一种更简洁的画面写法；连续失败时直接说明，并列出可更换的参考图。积分不足、网络等问题仍照原样重试。\n- 修复界面按钮文字“开始对话”在视频提示词里被改成“保持沉默”。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

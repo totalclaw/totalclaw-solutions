@@ -1322,7 +1322,8 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
     if(draft.photo&&!draft.item)void identify(draft.photo)
     byId('wardrobeRetry').querySelector('button').onclick=()=>{if(draft.photo)void identify(draft.photo)}
   }
-  async function baseReference(asset){
+  async function baseReference(asset,purpose){
+    if(purpose==='mark')return renderImage(asset.url,true)
     if(!asset.url||asset.url.startsWith('data:'))return asset.url
     try{
       const url=new URL(asset.url,location.href)

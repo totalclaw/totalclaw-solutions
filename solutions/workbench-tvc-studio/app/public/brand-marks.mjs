@@ -239,18 +239,26 @@ export function markLiterals(fact){
 // picture is a reference rather than a product photo, so it has no visibleMarks.
 const markSuffix=/(?:的)?(?:品牌)?(?:标识|标志|徽标|徽记|商标|字标|字样|logo)(?:图案?)?$/iu
 const literalWords=text=>markLiterals(text).flatMap(copy=>copy.split(/\s+/u)).filter(Boolean).map(word=>word.toLowerCase())
+// The uploaded logo pictures this prop itself depicts. A tote bag that merely
+// refers to a logo picture is a different object and gets none.
+export function linkedMarkPhotos(asset,photos){
+  if(asset.type!=='prop'||!asset.name||wearableItemKind(asset))return []
+  const name=asset.name.trim()
+  const aliases=[name,...name.split(/[（）()]/u)].map(s=>s.trim().toLowerCase()).filter(Boolean)
+  return photos.filter(p=>p.kind!=='product'&&markSuffix.test(p.name?.trim()||'')&&
+    asset.referenceIds?.includes(isBriefAsset(p.id)?p.id:photoAssetId(p))&&
+    (markSuffix.test(name)||aliases.includes(p.name.trim().replace(markSuffix,'').toLowerCase())||
+      literalWords(p.description||'').some(word=>aliases.includes(word))))
+}
 export function brandMarkSubjects(project,assets){
   const {brief,brandMarkSource}=brandContext(project)
   if(!brandMarkSource)return []
-  const photos=(project.briefReferences??namedBriefPhotos(project)).filter(p=>p.kind!=='product'&&markSuffix.test(p.name?.trim()||''))
+  const photos=project.briefReferences??namedBriefPhotos(project)
   const source=brief.toLowerCase()
   return assets.flatMap(asset=>{
     if(asset.type!=='prop'||!asset.name||wearableItemKind(asset))return []
     const name=asset.name.trim()
-    const aliases=[name,...name.split(/[（）()]/u)].map(s=>s.trim().toLowerCase()).filter(Boolean)
-    const linked=photos.filter(p=>asset.referenceIds?.includes(isBriefAsset(p.id)?p.id:photoAssetId(p)))
-      .filter(p=>markSuffix.test(name)||aliases.includes(p.name.trim().replace(markSuffix,'').toLowerCase())||
-        literalWords(p.description||'').some(word=>aliases.includes(word)))
+    const linked=linkedMarkPhotos(asset,photos)
     if(linked.length)return [{name,words:[...new Set([name,...linked.flatMap(p=>[p.name,p.description||''])].flatMap(literalWords))]}]
     // Without an uploaded picture, the brief itself must spell the lettering.
     const words=literalWords(name),stem=name.replace(markSuffix,'').toLowerCase()

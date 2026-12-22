@@ -2579,7 +2579,12 @@ export async function generateStillPrompt(options){
     throw fail('本镜的商品标识资料不完整，请重新核对绑定的参考图。');
   const markSubjects=Array.isArray(options.markSubjects)?options.markSubjects.filter(s=>typeof s?.name==='string'&&Array.isArray(s.words)&&s.words.every(w=>typeof w==='string')):[];
   const marking={...brandContext(options),productMarks,...(markSubjects.length?{markSubjects}:{})};
-  const input={ratio,shot:frame,assets:currentAssets,reviewedPrompt,...(productMarks.length?{productMarks}:{})};
+  const exactMarks=Array.isArray(options.exactMarks)?options.exactMarks.filter(name=>typeof name==='string'&&name.trim()).slice(0,10):[];
+  const previousFailedPrompt=typeof options.previousFailedPrompt==='string'?options.previousFailedPrompt.trim().slice(0,5000):'';
+  const retryRule=(exactMarks.length?' exactMarks 列出的标识由参考图逐一还原：按完整成形、全部图形和文字清晰可辨来写，只描述它的位置、大小与光效，不写某部分缺失、未亮到看不清或尚不可辨，也不自行改写部件数量和字样。':'')+
+    (previousFailedPrompt?' previousFailedPrompt 被图片服务拒绝过。保持本镜的主体、环境和取景，换一种更简洁的写法：不逐字引用界面文字、按钮名和表格内容，界面只写布局、色块与光感；去掉重复的细节，不沿用原句。':'');
+  const input={ratio,shot:frame,assets:currentAssets,reviewedPrompt,...(productMarks.length?{productMarks}:{}),
+    ...(exactMarks.length?{exactMarks}:{}),...(previousFailedPrompt?{previousFailedPrompt}:{})};
   if(JSON.stringify(input).length>100000||String(options.brief??'').length>2000)throw fail('本镜资料过长，请精简分镜描述。');
   const deadline=AbortSignal.timeout(65000);
   const signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
@@ -2592,7 +2597,7 @@ export async function generateStillPrompt(options){
   try{
     const role=isHighEndProject(scoped)?premiumImageDirection:'你是商业摄影师与视觉策划，负责把已确认的分镜写成静态摄影画面。';
     const result=await generateVisualJSON(scoped,role,
-      stillPromptRule+' 依据本镜已复核的切入构图和可见内容撰写。assets 是整条视频卡片的候选资料，只有当前静帧实际取入的主体和环境才写进画面。其他切段才出场的角色、产品与场景留在画外；产品特写可以只有商品局部和背景。称呼已入画商品时沿用当前资产的 name，按当前可见部件取景，不因名称包含其他配件而将配件一并写入。名称本身不指示在图中贴字。以已入画对象的造型、颜色和材质为准。旧剧本、旧提示词和原先的服装颜色与现图冲突时，重写所有冲突描述。保持用户已确认的本镜编排和品牌露出范围。本次只返回 {"stillPrompt":"一段画面描述"}。',
+      stillPromptRule+' 依据本镜已复核的切入构图和可见内容撰写。assets 是整条视频卡片的候选资料，只有当前静帧实际取入的主体和环境才写进画面。其他切段才出场的角色、产品与场景留在画外；产品特写可以只有商品局部和背景。称呼已入画商品时沿用当前资产的 name，按当前可见部件取景，不因名称包含其他配件而将配件一并写入。名称本身不指示在图中贴字。以已入画对象的造型、颜色和材质为准。旧剧本、旧提示词和原先的服装颜色与现图冲突时，重写所有冲突描述。保持用户已确认的本镜编排和品牌露出范围。本次只返回 {"stillPrompt":"一段画面描述"}。'+retryRule,
       input,1600,value=>reviewAt('stillPrompt',()=>{
         const stillPrompt=readStillPrompt(value?.stillPrompt,ratio);
         checkShotBrand(stillPrompt,marking);
