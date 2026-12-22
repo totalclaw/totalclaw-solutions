@@ -1,6 +1,6 @@
 import {creativeRoles,premiumImageDirection,storyboardFrameDirection} from '../public/creative-direction.mjs'
 import {readStillPrompt,stillPromptRule} from './still-prompt.mjs'
-import {effectsOnly,narrationPassages,offscreenNarration,replaceOffscreenNarration} from '../public/premium-audio.mjs'
+import {effectsOnly,lockNarration,narrationPassages,offscreenNarration,replaceOffscreenNarration} from '../public/premium-audio.mjs'
 import {checkSceneEvidence,editedStoryDraft,sceneEvidenceCandidates,sceneReviewExcerpts,storyCorrectionInstruction,storyEditSuggestion,storyReviewOutcome,storyReviewRequirements} from './story-review.mjs'
 import {collectStoryChecks,storyReviewReceipt} from './story-review-batch.mjs'
 import {applyReviewProposal,reviewedTextEdit} from './review-text-edit.mjs'
@@ -16,7 +16,7 @@ import {highEndCategory,highEndPlanningRule,isHighEndBrief,isHighEndProject,prem
 import {reviewVideoPrompts,visibleNames} from './prompt-review.mjs'
 import {acceptsBriefImage,briefProductAssetId,isBriefAsset,photoVisibleMarks,referenceKinds,productPhotoMaxBytes,proposedMarkRegions,sharesProductNoun,uploadedPhotoMarkLabels} from '../public/brief-product.mjs'
 import {markInscription,normalizeMarkRegions,unmarkedFeature} from '../public/mark-crop.mjs'
-import {cardNarrationNeedsRewrite,narrationLineLimit,narrationStyleIssue,narrationStyleLimit,repeatedNarrationSentence,shotNarrationTiming,voiceSampleLimit} from '../public/narration-delivery.mjs'
+import {cardNarrationNeedsRewrite,narrationLineLimit,narrationStyleIssue,narrationStyleLimit,repeatedNarrationSentence,shotNarrationTiming,storyNarrationSeconds,voiceSampleLimit} from '../public/narration-delivery.mjs'
 import {isLegacyNarrationStyle,narrationAuditionStyle} from '../public/soundtrack.mjs'
 import {mergeRepair,repairTarget,reviewAt,reviewFeedback,reviewLocation,reviewRows,waitForRepair} from './writer-review.mjs'
 import {formatPropViews,propPortraitRule,propViewNames,readPropViews} from '../public/prop-views.mjs'
@@ -24,7 +24,7 @@ import {assetWriterBrandRule,brandContext,checkAssetBrand,checkVisualBrand,hasBr
 import {assetBrandProducts} from '../public/asset-brand.mjs'
 import {checkShotBrand,photographedPartOwners,shotBrandContext,shotWriterBrandRule,withStillBrand} from '../public/shot-brand.mjs'
 import {sceneAtmosphere} from './scene-atmosphere.mjs'
-import {checkStoryBrand,checkStoryNarration,formatStorySections,prepareStoryNarration,storyBrandRule,storyFormat,storyHasCharacterSpeech,storyInstructions,storySceneRule,storyScript,storySections,storySteps,unbrandedStoryText} from './story-formats.mjs'
+import {checkStoryBrand,checkStoryNarration,formatStorySections,lockedStoryCues,prepareStoryNarration,storyBrandRule,storyFormat,storyHasCharacterSpeech,storyInstructions,storySceneRule,storyScript,storySections,storySteps,unbrandedStoryText} from './story-formats.mjs'
 import {bindUploadedWearable,namedWearables,wornItemCues,wornItemsInClause,isIncidentalWearable,resolveFeaturedItems,uploadedWearableAmbiguities,uploadedWearableProductIds,uploadedWearerShotBindings} from '../public/character-looks.mjs'
 import {featuredItemContext,nameFeaturedAssets,wearableCategoryFields,wearableItemKind} from '../public/featured-items.mjs'
 import {bodyInsertRule,bodyInsertCue,bodyPartOf,bodyInsertOwner,isAnonymousBodyShot,mentionsBodyInText,shotShowsPerson,videoOnlyBodyAssets} from '../public/body-inserts.mjs'
@@ -1875,15 +1875,17 @@ function storyboardShot(row,timing,initial,sequence,options,storyChange){
       return field;
     });
   }
+  const premium=isHighEndProject(options);
+  const locked=timing.lockedNarration!==undefined;
+  if(locked)voiceover=lockedVoiceover(premium?'':cleanPhotoSpeech(row.voiceover??initial?.voiceover,photoWords),timing);
   const fields=shotText(voiceover===undefined?row:{...row,voiceover},shotFields);
   const originalVoice=fields.voiceover;
-  fields.voiceover=cleanPhotoSpeech(fields.voiceover,photoWords);
+  if(!locked)fields.voiceover=cleanPhotoSpeech(fields.voiceover,photoWords);
   if(!fields.voiceover&&offscreenNarration(originalVoice)&&premiumNarrationPreference(options.brief)==='none')fields.voiceover='无旁白';
   if(!fields.voiceover)reviewAt('voiceover',()=>{throw new Error('原句只含商品照片上的印字。请按本镜实际商品与动作补写一句可以朗读的短句，并保留说话人或旁白标记。')});
   fields.sound=cleanPhotoSpeech(fields.sound,photoWords)||'无音效';
-  const premium=isHighEndProject(options);
   if(premium){
-    fields.voiceover=reviewAt('voiceover',()=>premiumShotSpeech(fields.voiceover));
+    if(!locked)fields.voiceover=reviewAt('voiceover',()=>premiumShotSpeech(fields.voiceover));
     fields.sound=effectsOnly(fields.sound)||'无音效';
   }
   const direction=reviewAt('direction',()=>shotText(row.direction,Object.keys(directionFields)));
@@ -1933,7 +1935,8 @@ function storyboardShot(row,timing,initial,sequence,options,storyChange){
     beats=beats.map((beat,i)=>({...beat,visual:cuts[i].visual,framing:cuts[i].framing,camera:cuts[i].camera}));
   }
   const staged={...row,...fields,direction,beats,...(cuts?{cuts}:{})};
-  const checkedStill=checkDraftMarks({...staged,stillPrompt},options);
+  // 用户定稿的旁白不受品牌与字标改写约束，模型也无权改它
+  const checkedStill=checkDraftMarks({...staged,stillPrompt,...(locked&&{voiceover:'无旁白'})},options);
   const wardrobeChanges=readWardrobeChanges(staged,!!initial,sequence,storyChange);
   if(timing.edit&&!multi&&!fields.camera.includes(timing.edit.move))fields.camera=timing.edit.move+'。'+fields.camera;
   // The director compares the planned detail to what this interval depicts.
@@ -1942,6 +1945,16 @@ function storyboardShot(row,timing,initial,sequence,options,storyChange){
   const detailSegment=Number.isInteger(row.detailSegment)&&row.detailSegment>=1&&row.detailSegment<=count?row.detailSegment:undefined;
   return {id:timing.id,duration:timing.duration,...fields,stillPrompt:checkedStill,direction,directionVersion,beats,...(cuts?{cuts}:{}),...(timing.edit?{edit:timing.edit}:{}),...(timing.edit?.detail&&detailSegment?{detailSegment}:{}),...(wardrobeChanges.length?{wardrobeChanges}:{})};
 }
+
+// 用户在故事脚本里逐字定稿的旁白。空字符串表示本卡在脚本里没有旁白。
+function lockedVoiceover(value,slot){
+  return lockNarration(value,slot.lockedNarration);
+}
+function keepLockedNarration(shot,slot,options){
+  if(slot?.lockedNarration===undefined)return shot;
+  return {...shot,voiceover:lockedVoiceover(isHighEndProject(options)?'':shot.voiceover,slot),keepNarration:true};
+}
+const lockedNarrationRule=' schedule 中带 lockedNarration 的卡，独立旁白由用户逐字定稿，优先于其他旁白规则：voiceover 的旁白原样照抄 lockedNarration，空字符串表示本卡无旁白；不得改写、精简、合并或补写。句数、字数、朗读时长、品牌读法都不是问题，复核时不要就旁白提出任何意见，只让画面和音效与它相配。';
 
 function premiumShotSpeech(value){
   const passages=narrationPassages(value);
@@ -2138,6 +2151,7 @@ async function storyboardPass(options,stage,instructions,input,schedule){
   if(schedule.some(card=>card.sceneEvidence))instructions+=' schedule 中带 sceneEvidence 的卡承担故事的环境交代：在该卡实际入画的 visual 和对应分段中拍出 spaceQuote 所指的空间及 relationQuote 所述关系。初稿与导演复核均沿用这次取景，其余镜头可以只拍商品微距。';
   if(!input.shots&&schedule.some(card=>card.writeNarration))instructions+=' 标有 writeNarration 的卡在 voiceover 写一句贴合本卡画面的独立画外旁白。';
   if(!input.shots&&schedule.some(card=>card.narrationSources))instructions+=' narrationSources 是故事阶段的旁白素材。即使只有一句，也要按本卡商品和卖点完成广告文案。多个子镜提炼一个重点，已有贴切的品牌短句可沿用。';
+  if(schedule.some(card=>card.lockedNarration!==undefined))instructions+=lockedNarrationRule;
   if(input.shots&&[...schedule,...input.shots].some(card=>card.cuts?.length>1)){
     instructions+='\n多子镜卡按 cameraReview 核对。perCut 时，edit.move 是整卡代表运镜。cutsFrom 标明运镜依据所在的位置。逐段读取待审 shots 的 cuts[i].camera、beats[i].camera，与该段计划比较起幅、运动轨迹、先后及落点；未排定运镜的段落按该段动作和用户要求核对。framing 中的侧俯视、俯拍、仰拍描述静态取景角度。前段移焦、硬切后下一段俯仰跟随落点可以同时成立，各段只执行自己的摄影机运动。allCutsLocked 时，用户已指定锁机位，逐段核对摄影机保持固定，画内主体可以运动。旧复核若混淆两段，保留各段正确运镜；整卡概述确有歧义时直接改清硬切前后的分工。';
   }
@@ -2599,6 +2613,7 @@ export async function generateShotDirections(options){
   const photoWords=photoSpeechWords(options)
   const silentNarrator=premiumNarrationPreference(options.brief)==='none'
   function savedVoice(shot){
+    if(shot.keepNarration)return shot.voiceover
     const voice=cleanPhotoSpeech(shot.voiceover,photoWords)
     if(silentNarrator&&(premium||!voice)&&offscreenNarration(shot.voiceover))return '无旁白'
     return voice
@@ -2665,7 +2680,7 @@ export async function generateShotDirections(options){
             return sound===beat.sound?beat:{...beat,sound:sound||'无音效'}
           })
           if(options.ratio)plan.stillPrompt=reviewAt('stillPrompt',()=>readStillPrompt(stillPrompt,options.ratio))
-          const checkedStill=checkDraftMarks({...s,...row,...plan,voiceover:plan.voiceover??s.voiceover,sound:plan.sound??s.sound},options)
+          const checkedStill=checkDraftMarks({...s,...row,...plan,voiceover:s.keepNarration?'无旁白':plan.voiceover??s.voiceover,sound:plan.sound??s.sound},options)
           if(options.ratio)plan.stillPrompt=checkedStill
           return {id:s.id,...plan,...(changes.length||Object.hasOwn(s,'wardrobeChanges')?{wardrobeChanges:changes}:{})}
         })
@@ -2761,9 +2776,10 @@ async function planChapterSchedule(options,project,story,issue,chapter){
     '时间表将作为后续分镜依据。定稿前请用原商品图识别和选定故事核对 event、detail 和每个子镜中的商品本色、材质、零件及印字。光源或布景的颜色只描述环境；零件本色无依据时只写能确认的可见结构。'+
     '先估计每个动作从触发到结果所需时间，再决定切点。简短揭示可快切，操作过程、情绪转折和需要读完的'+spoken+'要留足时间。卡数必须在 shotCountRange 内。多张卡禁止平均分，最长卡必须比最短卡长，个别卡可以同长。用 pace 标出最需要展开的卡和最适合短切的卡，其余写常规。'+
     cardPlanningRule+cardOutputRule+' 应保留明确编号故事里的每个镜头；卡数受最低时长限制时优先用可行的卡数容纳这些拍法。例如 15 秒、5 个原镜头可规划为 3 张卡，把同场相邻镜头组合。只有原镜数超过卡容量时才把相邻、可在一个取景内完成的事件合并到同一子镜，列出全部源编号。'+packedCardRule(context,maxShots)+
+    (story.keepNarration?'本片旁白由用户逐字定稿，不改写也不精简，优先于前述旁白字数与句数要求。narrationSeconds 是各原故事镜头的旁白念完所需秒数：先按它分配每张卡的时长，让每卡尽量念得完；全片放不下时按比例分配，不要因此删改旁白或拒绝排卡。':'')+
     (context.continueStoryShots?'本片时长需要将长镜头接续到相邻视频卡。前卡最后和后卡最先的 storyShotIds 可共用正在延续的同一原镜号，动作沿时间继续，其余编号按顺序完整覆盖。':'')+
     editPlanRule+' 返回 {"productShowcase":布尔值,"plan":[{"event":"这张卡覆盖的故事事件","duration":整数秒数,"pace":"展开/短切/常规","move":"代表本卡的主运镜","detail":"具体特写或空字符串","detailSegment":承担特写的本卡段号（从1开始，无特写可省略）,"cuts":[...]}]}。多镜卡各段可用各自运镜，在承担特写的子镜 visual 中表现 detail 的商品部位、动作与可见结果。无原编号的单镜卡可省略 cuts。依故事顺序完整覆盖全片，每卡 4–30 秒，全部卡时长相加等于用户指定总时长。'+compactPlan,
-    {...project,story,shotCountRange:{min:minShots,max:maxShots},...(context.storyShots.length&&{numberedStoryShots:context.storyShots}),...(chapter&&{chapter}),...(issue&&{reviewIssue:issue})},tokenBudget,value=>{
+    {...project,story,shotCountRange:{min:minShots,max:maxShots},...(context.storyShots.length&&{numberedStoryShots:context.storyShots}),...(story.keepNarration&&context.storyShots.length&&{narrationSeconds:context.storyShots.map(({id,text})=>({id,seconds:storyNarrationSeconds(text)}))}),...(chapter&&{chapter}),...(issue&&{reviewIssue:issue})},tokenBudget,value=>{
       if(Array.isArray(value?.plan)&&value.plan.length>maxShots)correctingPacing=true;
       const min=correctingPacing?Math.min(maxShots,Math.max(2,minShots)):minShots;
       if(!Array.isArray(value?.plan)||value.plan.length<min||value.plan.length>maxShots){
@@ -2910,7 +2926,9 @@ function cardForStoryExcerpt(plan,script,index,excerpt){
 async function fitStoryboardNarration(options,cards,schedule=[]){
   const narrationEdits=[];
   for(const card of cards){
-    const sourceLines=schedule.find(slot=>slot.id===card.id)?.narrationSources??[];
+    const slot=schedule.find(slot=>slot.id===card.id);
+    if(card.keepNarration||slot?.lockedNarration!==undefined)continue;
+    const sourceLines=slot?.narrationSources??[];
     if(!cardNarrationNeedsRewrite(card.voiceover,card.duration,sourceLines))continue;
     const line=offscreenNarration(card.voiceover);
     const {estimatedSeconds,availableSeconds,targetChars}=shotNarrationTiming(line,card.duration);
@@ -2939,6 +2957,16 @@ async function fitStoryboardNarration(options,cards,schedule=[]){
     })), '旁白时长复核（镜头 '+narrationEdits[0].id.replace(/^shot-/,'')+'）');
   const byId=new Map(updates);
   return cards.map(card=>byId.has(card.id)?{...card,voiceover:byId.get(card.id)}:card);
+}
+
+// 用户改过旁白的脚本：每句原文按所在的故事镜头放进对应的卡，一字不改；同卡多句依次念。
+function lockStoryNarration(plan,script,cues){
+  for(const card of plan)card.lockedNarration='';
+  for(const cue of cues){
+    const card=cardForStoryExcerpt(plan,script,cue.index,cue.text.replace(/[。！？.!?]+$/u,''));
+    const before=card.lockedNarration;
+    card.lockedNarration=before+(before&&!/[。！？!?.…，,；;]$/u.test(before)?'。':'')+cue.text;
+  }
 }
 
 // Allocate the selected script's spoken lines once, before drafts and repairs split into batches.
@@ -3061,10 +3089,11 @@ async function rewriteBlockedShot(options,project,story,slot,saved,reason){
   const draft=saved.draft;
   const lockedCuts=slot.cuts??draft?.cuts;
   const previousVoice=slot.voiceover??draft?.voiceover;
-  const lockedVoice=slot.voiceover&&!slot.writeNarration?slot.voiceover:
+  const userNarration=slot.lockedNarration!==undefined;
+  const lockedVoice=userNarration?lockedVoiceover(isHighEndProject(options)?'':previousVoice,slot):slot.voiceover&&!slot.writeNarration?slot.voiceover:
     previousVoice&&briefSpecifiesNarration(project.brief,offscreenNarration(previousVoice)||previousVoice)?previousVoice:undefined;
   const defaultDetailSegment=reviewDetailSegment(draft??{},slot)??reviewDetailSegment({cuts:lockedCuts,beats:lockedCuts},slot);
-  const rule=[reviewerFinalizationRule,'你是广告分镜复核员。现在执行一键修复。对照所选故事、商品与用户要求，亲自从头重写卡住的这一张完整分镜卡。卡点描述用于定位错误。请直接交付可以拍摄的终稿，自己在本轮解决硬性问题。',
+  const rule=[reviewerFinalizationRule,'你是广告分镜复核员。现在执行一键修复。对照所选故事、商品与用户要求，亲自从头重写卡住的这一张完整分镜卡。'+(userNarration?lockedNarrationRule:'')+'卡点描述用于定位错误。请直接交付可以拍摄的终稿，自己在本轮解决硬性问题。',
     '输出 {"shot":{本镜完整定稿}}。只填写 schedule 对应的镜头。已通过的镜头仅用于连续性。逐项填写整卡画面、景别、光影、声音、运镜、导演调度和首帧，再按排定顺序重写子镜的动作、画面和运镜。多子镜卡每段只需在 beats 中写一次 visual、framing 和 camera，工作台将同步到 cuts，时间与故事镜号取自时间表。',
     '逐段对照商品外观、可见标识、角色与穿搭、动作顺序和旁白安排。发现硬伤直接在终稿中写对。需要换装时填写 wardrobeChanges 中的 identity、before、after。画面完备即可签发，个别措辞、节奏、构图偏好无需再往返。特写默认排在 defaultDetailSegment，按实际成稿在 detailSegment 填承担特写的段号，从 1 起算。',shotSchema(options)].join('\n');
   let path;
@@ -3099,7 +3128,7 @@ async function rewriteBlockedShot(options,project,story,slot,saved,reason){
         if(slot.writeNarration&&!offscreenNarration(signed.voiceover))throw Error('本镜已安排旁白，需要在 voiceover 填写一句可朗读的广告旁白。');
         if(!lockedVoice&&cardNarrationNeedsRewrite(signed.voiceover,slot.duration))throw Error('本镜 voiceover 需要精简为一句，在既定时长内可以自然读完。');
         if(isHighEndProject(options)){
-          signed.voiceover=premiumShotSpeech(required(signed.voiceover,'本镜旁白'));
+          if(!userNarration)signed.voiceover=premiumShotSpeech(required(signed.voiceover,'本镜旁白'));
           signed.sound=effectsOnly(required(signed.sound,'本镜音效'))||'无音效';
         }
         signed.beats=actions.map((beat,i)=>reviewAt('beats',()=>reviewAt(i,()=>{
@@ -3135,7 +3164,7 @@ async function rewriteBlockedShot(options,project,story,slot,saved,reason){
         }});
         const basis=lockedCuts?{cuts:lockedCuts.map(({duration,storyShotIds})=>({duration,storyShotIds}))}:{};
         const card=finalizeDirectorCard(signed,basis,slot);
-        return bindSignedDetail(card,draft??{},slot,signed.detailSegment);
+        return keepLockedNarration(bindSignedDetail(card,draft??{},slot,signed.detailSegment),slot,options);
       }catch(error){path=error.reviewPath;throw error}
     },'分镜导演复核（镜头 '+slot.id.slice(5)+' 一键修复）',true);
   }catch(error){
@@ -3162,7 +3191,10 @@ async function saveReviewedShot(run,plan,shots,shot){
 async function writeShots(options,project) {
   const story = stringFields(options.story, ['title', 'script']);
   const originalScript=story.script;
+  // 用户改过旁白并要求照原文使用
+  const keepNarration=options.story.keepNarration===true;
   function prepareNarration(){
+    if(keepNarration)return lockedStoryCues(originalScript);
     const words=photoSpeechWords(options);
     const {script,cues}=prepareStoryNarration(originalScript,copy=>cleanPhotoSpeech(copy,words));
     story.script=script;
@@ -3170,7 +3202,7 @@ async function writeShots(options,project) {
   }
   const highEnd=isHighEndProject(options);
   const initialBrandSource=options.brandMarkSource;
-  let cues=highEnd?prepareNarration():prepareStoryNarration(originalScript).cues;
+  let cues=highEnd||keepNarration?prepareNarration():prepareStoryNarration(originalScript).cues;
   if(isHighEndProject(options)&&premiumTreatments.includes(options.story.premiumTreatment))story.premiumTreatment=options.story.premiumTreatment;
   if(isHighEndProject(options)&&options.story.sceneEvidence){
     // An edited story or brief may have replaced the scene approved at step one.
@@ -3183,6 +3215,7 @@ async function writeShots(options,project) {
     const text = options.story[field];
     if (typeof text === 'string' && text.trim()) story[field] = text.trim();
   }
+  if(keepNarration)story.keepNarration=true;
   const run=options[storyboardRun];
   let saved=run?.checkpoint;
   // 长片分章排卡的中途进度：交给 planShotSchedule 从下一章继续
@@ -3215,7 +3248,8 @@ async function writeShots(options,project) {
     }
     // Older projects can recover their brand instructions while planning the timeline.
     if(highEnd&&options.brandMarkSource!==initialBrandSource)cues=prepareNarration();
-    assignStoryNarration(plan,story.script,cues,options);
+    if(keepNarration)lockStoryNarration(plan,story.script,cues);
+    else assignStoryNarration(plan,story.script,cues,options);
     if(story.sceneEvidence?.kind==='space'){
       const {relationQuote}=story.sceneEvidence;
       const index=quoteSpans(story.script,relationQuote)[0].start;
@@ -3257,6 +3291,7 @@ async function writeShots(options,project) {
     }
     const checked=await storyboardPass(options,'分镜导演复核','你是广告分镜复核导演。'+productDirection+'检查初稿中每一镜真正入画的角色、环境、被持握及展示的物品和动作连续性。把指代改为能关联资产的具体名称；已有出镜角色的局部写明归属及取景范围；逐人通读全片：能辨认脸或人物整体的，其局部镜头保留身份与裁切；全片仅有该人的匿名局部时，直接写可见动作，勿为其虚构身份或人物出场，保持产品主体和镜头时长。核对表情动作和可见眼部的眨眼是否自然、导演级布光能否落实、构图是否适配画幅，特写须交代焦点、清晰范围及前后景虚实。逐项检查七项调度与本镜动作、光源、材质和介质的一致性，修正空泛的形容词、错误的物理效果及不连贯的切点，将修订同步到 visual、framing、lighting、camera 与 beats。保留镜头意图、'+(isHighEndProject(options)?'独立旁白':'台词')+'、顺序与字段。按初稿 ID 在 shots 中逐镜交付复核结论；每项问题都给出本镜可直接采用的具体修改稿。\n'+directionBrief,{story,shotCount,...continuity,shots:batch},schedule);
     // 长片分章排卡：把章节号带到定稿分镜上，分镜页按章分组显示
+    for(const [i,shot] of checked.entries())checked[i]=keepLockedNarration(shot,schedule[i],options);
     for(const [i,shot] of checked.entries())if(Number.isInteger(schedule[i]?.chapter))shot.chapter=schedule[i].chapter;
     shots.push(...checked);
     if(run)await saveReviewedShot(run,plan,shots,checked[0]);

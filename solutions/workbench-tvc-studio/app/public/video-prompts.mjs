@@ -439,7 +439,7 @@ export function reviewInput(project){
     const filmedCamera=takeSection?.match(/^(?:卡内首镜机位|本镜主机位|本镜主运镜|切入首帧|画面|景别|站位与朝向|运镜)[：:][^\n]*/gm)?.slice(0,9).join('\n')
     const filmedCoverage=submitted&&s.sample.coverage
     const currentCoverage=s.review?.coverage&&currentReceipt(s.review)
-    return {id,title,visual,framing,lighting,voiceover,sound,camera,duration,beats,direction,...(s.cuts?{cuts:s.cuts}:{}),promptDraft:promptDraft?.text?{...promptDraft,text:stripVideoDirection(promptDraft.text)}:promptDraft,...(affected.length?{appearanceAssetIds:affected}:{}),...(s.edit?{edit:s.edit}:{}),...(currentCoverage?{coverage:s.review.coverage}:{}),...(filmedCamera?{filmedCamera}:{}),...(filmedCoverage?{filmedCoverage}:{}),...(wardrobeChanges?.length?{wardrobeChanges}:{})}
+    return {id,title,visual,framing,lighting,voiceover,sound,camera,duration,beats,direction,...(s.keepNarration?{keepNarration:true}:{}),...(s.cuts?{cuts:s.cuts}:{}),promptDraft:promptDraft?.text?{...promptDraft,text:stripVideoDirection(promptDraft.text)}:promptDraft,...(affected.length?{appearanceAssetIds:affected}:{}),...(s.edit?{edit:s.edit}:{}),...(currentCoverage?{coverage:s.review.coverage}:{}),...(filmedCamera?{filmedCamera}:{}),...(filmedCoverage?{filmedCoverage}:{}),...(wardrobeChanges?.length?{wardrobeChanges}:{})}
   })
   const terms=propTerms(projectPropNames(project.assets))
   const people=projectCharacterNames(project.assets)

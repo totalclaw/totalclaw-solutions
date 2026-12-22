@@ -246,13 +246,15 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
   initBrand()
   onBrand(()=>briefBrandHint())
   // 「编辑方案」保存和 AI 润色「采用」共用：同样的指纹处理、重画、保存
-  async function commitStoryEdit(story,fields){
+  async function commitStoryEdit(story,fields,keepNarration=!!story.keepNarration){
     // Keep the original story fingerprint when an older draft only gained display numbering.
     const previousContent=storyContent(story)
     for(const [key,text] of Object.entries(fields)){
       const previous=key==='script'?numberStoryScript(story.script,p.brief):(story[key]??'').trim()
       if(text!==previous)story[key]=text
     }
+    if(keepNarration)story.keepNarration=true
+    else delete story.keepNarration
     if(p.shots.length&&p.shotsStory===story.id&&!p.shotsStoryContent&&storyContent(story)!==previousContent)p.shotsStoryContent=previousContent
     render()
     await persist();toast(storageError||'方案修改已保存。')
@@ -2647,7 +2649,7 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
       const index=p.stories.findIndex(s=>s.id===id)
       if(index>=0){
         const story=p.stories[index]
-        storyEditor({...story,script:numberStoryScript(story.script,p.brief)},index+1)
+        storyEditor({...story,script:numberStoryScript(story.script,p.brief)},index+1,p.duration)
       }
       return
     }
@@ -2660,8 +2662,9 @@ import {WORK_TOOLS,workTool,workSig} from './work-state.mjs'
         byId(!fields.title?'storyTitle':'storyScript').focus()
         return
       }
+      const keepNarration=byId('storyKeepNarration').checked
       close()
-      await commitStoryEdit(story,fields)
+      await commitStoryEdit(story,fields,keepNarration)
       return
     }
     if(action==='storypick'){p.selected=id;changed();render();resumeLocalShotJob();return}

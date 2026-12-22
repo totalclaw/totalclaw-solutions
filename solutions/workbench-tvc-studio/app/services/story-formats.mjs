@@ -97,6 +97,13 @@ export function prepareStoryNarration(script,revise){
   return {script:edited+source.slice(cursor),cues}
 }
 
+// 用户逐字定稿的旁白。引号里带冒号的句子（“经典案例：珠宝设计工作台”）会被当成「角色名：台词」而丢掉，
+// 冒号换成逗号，念出来一样；长度不变，cue.index 仍对应原脚本。
+const quotedNarration=new RegExp('('+narrationField.source+'(?:\\r?\\n[ \\t]*)?)('+quotedText.source+')','giu')
+export function lockedStoryCues(script){
+  return prepareStoryNarration(String(script??'').replace(quotedNarration,(_match,label,quote)=>label+quote.replace(/[：:]/gu,'，'))).cues
+}
+
 export function storyNarrationCues(script){
   return prepareStoryNarration(script).cues
 }

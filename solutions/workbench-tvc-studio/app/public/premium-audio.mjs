@@ -70,6 +70,18 @@ export function replaceOffscreenNarration(field,line){
   return result.slice(0,first.start)+line+separator+tail
 }
 
+// 用户逐字定稿的旁白：本镜只念 line 这一段，角色台词和语气标注保留；line 为空表示本镜没有旁白。
+export function lockNarration(field,line){
+  const text=String(field??'').trim(),passages=narrationPassages(text)
+  if(line){
+    if(passages.length)return replaceOffscreenNarration(text,line)
+    return !text||emptySpeech.test(text)||placeholderSpeech.test(text)?'旁白：'+line:text+'\n旁白：'+line
+  }
+  let rest=text
+  for(const passage of [...passages].reverse())rest=rest.slice(0,passage.labelStart).replace(/[\s；;，,]+$/u,'')+rest.slice(passage.end)
+  return rest.trim()||'无旁白'
+}
+
 // A saved video draft or review must not add speech back to a quiet storyboard
 // card. Older boards can have a line on every card, so apply the film-wide cap.
 export function sparseNarrationSlot(project,shot){

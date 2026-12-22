@@ -44,9 +44,10 @@ export function captionVoiceover(project, shot, text) {
   }
   if (!value) return {voiceover: '无旁白'}
   if (value.length > captionTextLimit) return {error: '字幕太长了，请精简后再保存。'}
-  if (spokenSentenceCount(value) > 1) return {error: '一个镜头只念一句：请把句中的句号、问号或感叹号改成逗号，写成一句。'}
+  // 逐字使用用户旁白的镜头后面不会再改写，念不完由分镜卡提示，这里不拦
+  if (!shot.keepNarration && spokenSentenceCount(value) > 1) return {error: '一个镜头只念一句：请把句中的句号、问号或感叹号改成逗号，写成一句。'}
   const timing = shotNarrationTiming(value, shot.duration)
-  if (!timing.fits) {
+  if (!shot.keepNarration && !timing.fits) {
     return {error: ['对白旁白念完约需 {0} 秒，超过本镜可用的 {1} 秒，请压缩到约 {2} 字以内', timing.estimatedSeconds, timing.availableSeconds, timing.targetChars]}
   }
   const passages = narrationPassages(shot.voiceover)

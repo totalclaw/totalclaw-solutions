@@ -4,6 +4,7 @@ import {e,button,input,select,link,num,previewButton,regenerateButton} from './v
 import {types,rules,detailLabels,stages,shotFields} from './templates.mjs'
 import {directionFields,shotDirection} from './shot-direction.mjs'
 import {projectName,durationText} from './projects.mjs'
+import {storyNarrationLines,storyNarrationSeconds} from './narration-delivery.mjs'
 import {icon} from './icons.mjs'
 import {wardrobeParts} from './wardrobe.mjs'
 import {lookSources,wearableReferencePhoto} from './character-looks.mjs'
@@ -110,12 +111,25 @@ export function wardrobeDialog(asset, draft) {
     dialog(t('编辑图{0}',photo.number),body,button('close','取消')+button('saveBriefPhoto','保存修改','check','primary','data-value="'+e(photo.id)+'"'))
     document.getElementById('briefPhotoName').focus()
   }
-  function storyEditor(story,number){
+  function storyEditor(story,number,seconds){
     const body=`<div class="field"><label for="storyTitle">${t("方案标题")}</label>${input('storyTitle',story.title)}</div>
       <div class="field"><label for="storyAngle">${t("创意方向")}</label><textarea id="storyAngle" class="textarea" rows="2">${e(story.angle)}</textarea></div>
       <div class="field"><label for="storySummary">${t("故事梗概")}</label><textarea id="storySummary" class="textarea" rows="2">${e(story.summary)}</textarea></div>
-      <div class="field"><label for="storyScript">${t("脚本正文")}</label><textarea id="storyScript" class="textarea" rows="10">${e(story.script)}</textarea></div>`
+      <div class="field"><label for="storyScript">${t("脚本正文")}</label><textarea id="storyScript" class="textarea" rows="10">${e(story.script)}</textarea></div>
+      <div class="field"><label class="input-check"><input type="checkbox" id="storyKeepNarration" ${story.keepNarration?'checked':''}>${t("旁白照原文使用，AI 生成分镜时不改写")}</label><p class="tiny" id="storyNarrationHint" aria-live="polite"></p></div>`
     dialog(t('编辑方案 {0}',num(number)),body,button('close','取消')+button('saveStory','保存修改','check','primary',`data-value="${e(story.id)}"`),true)
+    const script=document.getElementById('storyScript'),keep=document.getElementById('storyKeepNarration'),hint=document.getElementById('storyNarrationHint')
+    const original=storyNarrationLines(script.value).join('\n')
+    let chosen=false
+    function update(){
+      // 改过旁白就默认照原文用；用户自己点过勾选框后听用户的
+      if(!chosen)keep.checked=!!story.keepNarration||storyNarrationLines(script.value).join('\n')!==original
+      const needed=storyNarrationSeconds(script.value)
+      hint.textContent=keep.checked&&needed>seconds?t('旁白念完约需 {0} 秒，全片 {1} 秒，可能念不完。建议精简旁白或加长片长。',needed,seconds):''
+    }
+    script.addEventListener('input',update)
+    keep.addEventListener('change',()=>{chosen=true;update()})
+    update()
     document.getElementById('storyTitle').focus()
   }
   export function shotEditor(shot,number){

@@ -11,7 +11,7 @@ async function serveStudioFile(route,path){
   if(path==='/studio')return route.fulfill({contentType:'text/html',body:await readFile(new URL('../../local/studio.html',import.meta.url))})
   if(path==='/local-session.js')return route.fulfill({contentType:'application/javascript',body:''})
   const type={mjs:'application/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp'}[path.split('.').at(-1)]
-  if(!type||!/^\/(?:media\/)?[a-z-]+\.[a-z]+$/.test(path))return route.abort()
+  if(!type||!/^\/(?:(?:media|i18n)\/)?[a-z-]+\.[a-z]+$/.test(path))return route.abort()
   return route.fulfill({contentType:type,body:await readFile(new URL('../../public'+path,import.meta.url))})
 }
 

@@ -566,6 +566,7 @@ export function signature(p){
 export function storyContent(story){
   const fields=[story.title,story.angle,story.summary,story.script]
   if(story.premiumTreatment)fields.push(story.premiumTreatment)
+  if(story.keepNarration)fields.push('keepNarration')
   return JSON.stringify(fields)
 }
 export function hasCurrentStories(p){return p.stories.length>0&&signature(p)===p.storySignature}

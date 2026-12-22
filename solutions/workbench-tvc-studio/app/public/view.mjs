@@ -17,7 +17,8 @@ import {storyboardPending} from './storyboard-frames.mjs'
 import {types,shotFields,stages,seeds} from './templates.mjs'
 import {cutTimeline} from './shot-cuts.mjs'
 import {soundTracks,currentSound,soundSignature,filmSoundtrack,narrationAuditionStyle,narrationDisabled,speechEnabled,shotSpeechLines} from './soundtrack.mjs'
-import {voiceSampleLimit,narrationStyleLimit} from './narration-delivery.mjs'
+import {voiceSampleLimit,narrationStyleLimit,shotNarrationTiming} from './narration-delivery.mjs'
+import {offscreenNarration} from './premium-audio.mjs'
 import {directionFields,shotDirection,needsDirectionReview} from './shot-direction.mjs'
 import {durationPresets,durationText,maxFilmSeconds,signature,projectName,hasCurrentStories,currentStoryDraft,hasCurrentShots,reachedStage} from './projects.mjs'
 import {numberStoryScript} from './story-numbering.mjs'
@@ -199,6 +200,12 @@ import {rankNarrationPresets} from './narration-presets.mjs'
     })
     return `<ol class="shot-cuts" aria-label="${t('卡内镜头')}">${items.join('')}</ol>`
   }
+  // 旁白照用户原文保留时不会自动精简，念不完要让用户看见
+  function longNarration(shot){
+    const line=shot.keepNarration&&offscreenNarration(shot.voiceover)
+    const timing=line&&shotNarrationTiming(line,shot.duration)
+    return timing&&!timing.fits?`<p class="error" data-long-narration>${e(t('旁白按你写的原文保留，念完约需 {0} 秒，本镜只有 {1} 秒，可能念不完。可点「修改字幕」精简，或加长片长后重新生成分镜。',timing.estimatedSeconds,shot.duration))}</p>`:''
+  }
   function storyboardCards(shots){
     const detailFields=Object.entries(shotFields).filter(([key])=>key!=='duration'&&key!=='visual')
     const rows=(entries,values)=>entries.map(([key,label])=>`<dt>${t(label)}</dt><dd>${e(values[key])}</dd>`).join('')
@@ -213,7 +220,7 @@ import {rankNarrationPresets} from './narration-presets.mjs'
       })():''
       return chapter+`<article class="shot"><div class="between"><span class="sectionmeta mono">${t('SHOT {0}',num(i+1))}${storyIds?.length?' · '+e(t('故事镜头 {0}',storyIds.join(' / '))):''}</span>${badge(t('{0} 秒',s.duration))}</div><h3>${e(s.title)}</h3>
         <dl><dt>${t(shotFields.visual)}</dt><dd>${e(s.visual)}</dd></dl>
-        ${cutList(s.cuts)}
+        ${cutList(s.cuts)}${longNarration(s)}
         <details class="shot-details"><summary>${t('分镜详情')}</summary>
           <dl>${rows(detailFields,s)}</dl>
           <h4>${t('本镜导演调度')}</h4><dl>${rows(Object.entries(directionFields),direction)}</dl>

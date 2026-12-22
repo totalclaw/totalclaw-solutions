@@ -5,7 +5,8 @@ export {showsClothingChange} from './dressing-shots.mjs'
 // The same ordered fields are used in the storyboard and the video request.
 export const directionVersion=4
 export function needsNarrationReview(shot){
-  return cardNarrationNeedsRewrite(shot.voiceover,shot.duration)
+  // 用户自己定稿的旁白不送去改写，念不完只在分镜卡上提示
+  return !shot.keepNarration&&cardNarrationNeedsRewrite(shot.voiceover,shot.duration)
 }
 export function needsDirectionReview(shot){
   return shot.directionVersion!==directionVersion||needsNarrationReview(shot)

@@ -47,6 +47,15 @@ export function shotNarrationTiming(line,seconds){
   return {fits:estimatedSeconds<=availableSeconds,estimatedSeconds,availableSeconds,targetChars:Math.floor(availableSeconds*3.2)}
 }
 
+// 脚本正文里标了「旁白：」的原句，只用来估算朗读时间（真正分到各镜由 services/story-formats.mjs 解析）
+const scriptNarration=/(?:旁白|画外音|叙述者|narrator|voice[- ]?over)[ \t]*(?:[（(][^）)\n]{0,36}[）)])?[ \t]*[：:][ \t]*(“[^”\n]*”|「[^」\n]*」|『[^』\n]*』|‘[^’\n]*’|"[^"\n]*"|[^\n]*)/giu
+export function storyNarrationLines(script){
+  return Array.from(String(script??'').matchAll(scriptNarration),match=>match[1].trim().replace(/^[“「『‘"]|[”」』’"]$/gu,'').trim()).filter(line=>/[\p{L}\p{N}]/u.test(line))
+}
+export function storyNarrationSeconds(script){
+  return Math.ceil(storyNarrationLines(script).reduce((sum,line)=>sum+shotNarrationTiming(line,0).estimatedSeconds,0))
+}
+
 export function spokenSentenceCount(line){
   const text=String(line??'').normalize('NFKC').replace(/\b(?:[a-z]\.){2,}/giu,abbr=>abbr.replaceAll('.',''))
   return text.split(/[。!?;\n]+|\.(?=\s|[”’」』"')]|\p{Script=Han}|$)|[”’」』"]\s*[“‘「『"]/u)
