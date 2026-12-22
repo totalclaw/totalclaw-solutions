@@ -1,0 +1,74 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-taitu-ceo",
+  "name": "泰途AI CEO 助理",
+  "aliases": [
+    "Taitu AI Chief of Staff",
+    "CEO"
+  ],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "智能体大赛",
+  "icon": "icon-solutions",
+  "order": 912,
+  "description": "迪拜 Create AI Agents Championship 参赛原型。CEO 的个人助理：把一天的消息变成日程、委派和一页简报，支持朗读与易读；动日程、发消息前都先问本人。 业务数据为模拟数据。",
+  "descriptionEn": "A personal chief of staff: turns a day of messages into a schedule, delegated tasks and a one-page brief, with easy-read and listen modes. Nothing moves or leaves before approval. Prototype; business data is simulated.",
+  "detail": "读消息 → 记事项（逐条带原文）→ 查日程与路程、礼拜、周五、斋月 → 排会与委派 → 可疑付款拦截 → 本人批准 → 简报、日历。",
+  "highlights": [
+    "智能体自己决定步骤",
+    "对外动作须人工批准",
+    "可开评委网页，免安装"
+  ],
+  "access": {
+    "requiresSolutionGrant": false,
+    "feature": null,
+    "hidden": false
+  },
+  "compat": {
+    "minAppVersion": "2.0.5",
+    "hostApi": 2
+  },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/taitu-ceo",
+    "renderer": "src/renderer/index.mjs",
+    "main": "src/main/index.cjs",
+    "hotSwap": false,
+    "routes": [
+      {
+        "path": "/workbenches/taitu-ceo",
+        "name": "TaituCeoWorkbench"
+      }
+    ],
+    "entries": {
+      "renderer": "src/renderer/index.mjs",
+      "main": "src/main/index.cjs",
+      "hostModules": "src/host-modules.json"
+    }
+  },
+  "dependsOn": [],
+  "data": {
+    "schemaVersion": 1,
+    "paths": [
+      "taitu-ceo/"
+    ],
+    "localStorage": []
+  },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-taitu-ceo",
+    "files": [
+      "solution.json",
+      "README.md",
+      "CHANGELOG.md",
+      "src/main/",
+      "src/renderer/",
+      "src/host-modules.json",
+      "resources/"
+    ]
+  }
+}

@@ -1,0 +1,352 @@
+{
+ "notice": "Organisations, teachers, partners and permits are invented for the prototype.",
+ "themes": [
+  "water",
+  "food",
+  "recycling",
+  "heat",
+  "online",
+  "neighbours",
+  "etiquette",
+  "service"
+ ],
+ "notes": [
+  {
+   "id": "N-water1",
+   "theme": "water",
+   "text": "Turn the tap off while you soap your hands. Report a dripping tap the same day. Use a cup when you brush your teeth.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-water2",
+   "theme": "water",
+   "text": "Measure first. Read the meter at the same time on two days, then change one habit and read it again.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-food1",
+   "theme": "food",
+   "text": "Take a small plate first and go back for more. Write the date on food before it goes into the fridge.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-food2",
+   "theme": "food",
+   "text": "Plan meals from what is already at home. Ask for a box for leftovers instead of throwing them away.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-recycling1",
+   "theme": "recycling",
+   "text": "Sort paper, plastic, metal and food waste. Rinse containers before they go in the recycling bin.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-recycling2",
+   "theme": "recycling",
+   "text": "Reuse comes before recycling. Carry a bottle and a bag, and repair things that can be repaired.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-heat1",
+   "theme": "heat",
+   "text": "Drink water before you feel thirsty. Rest in the shade and tell an adult or a supervisor if you feel dizzy.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-heat2",
+   "theme": "heat",
+   "text": "If a person is confused or stops sweating in the heat, call 998 for an ambulance and move them to a cool place.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-online1",
+   "theme": "online",
+   "text": "Never share a code, a password or a photo of an ID card. A real bank or police officer does not ask for a code.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-online2",
+   "theme": "online",
+   "text": "Stop, do not reply, keep a screenshot, and tell a person you trust.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-neighbours1",
+   "theme": "neighbours",
+   "text": "A neighbour is anyone who lives near you, of any nationality. Greet them and ask before you help.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-neighbours2",
+   "theme": "neighbours",
+   "text": "Offer one clear thing you can do, such as carrying shopping or teaching a phone setting, and keep their privacy.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-etiquette1",
+   "theme": "etiquette",
+   "text": "Greet first and use the right hand to give and to receive. Ask before you take a photo of a person.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-etiquette2",
+   "theme": "etiquette",
+   "text": "In Ramadan do not eat in front of people who are fasting without asking, and plan meetings in the morning.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-service1",
+   "theme": "service",
+   "text": "Choose a need that people name themselves. Agree who does what, when, and how you will count the result.",
+   "status": "sample course note, subject reviewer to confirm"
+  },
+  {
+   "id": "N-service2",
+   "theme": "service",
+   "text": "After the activity, thank the partner, write down one number and one thing to do better.",
+   "status": "sample course note, subject reviewer to confirm"
+  }
+ ],
+ "facts": [
+  {
+   "id": "F-sermon",
+   "theme": "water",
+   "text": "The UAE Friday sermon of 18 September 2026 asked people to protect water.",
+   "source": "The National, 18 Sep 2026"
+  },
+  {
+   "id": "F-conf",
+   "theme": "water",
+   "text": "The 2026 UN Water Conference is in Abu Dhabi from 8 to 10 December.",
+   "source": "The National, 18 Sep 2026"
+  },
+  {
+   "id": "F-taps",
+   "theme": "water",
+   "text": "Automatic shut-off taps tested at five Abu Dhabi mosques cut water use by up to 40 per cent.",
+   "source": "The National (older pilot)"
+  },
+  {
+   "id": "F-food",
+   "theme": "food",
+   "text": "The UAE wants to halve food loss and waste by 2030.",
+   "source": "WAM"
+  },
+  {
+   "id": "F-reuse",
+   "theme": "recycling",
+   "text": "Dubai reports a water reuse rate of 90 per cent and aims for 100 per cent by 2030.",
+   "source": "Dubai Media Office / Smart Water Magazine"
+  },
+  {
+   "id": "F-vol",
+   "theme": "service",
+   "text": "In Dubai an organiser needs a permit from the Community Development Authority before volunteer work.",
+   "source": "Dubai Law 5 of 2018"
+  }
+ ],
+ "activities": [
+  {
+   "id": "A-tap",
+   "name": "Tap check and repair list",
+   "themes": [
+    "water",
+    "service"
+   ],
+   "partner": "School or centre facilities team (simulated)",
+   "min_age": 9,
+   "capacity": 30,
+   "mode": "supervised",
+   "outdoor": false,
+   "permit": "not needed inside the school or centre",
+   "permitUntil": null,
+   "minutes": 40
+  },
+  {
+   "id": "A-food",
+   "name": "Canteen leftover log",
+   "themes": [
+    "food",
+    "service"
+   ],
+   "partner": "Canteen (simulated)",
+   "min_age": 7,
+   "capacity": 60,
+   "mode": "supervised",
+   "outdoor": false,
+   "permit": "not needed inside the school or centre",
+   "permitUntil": null,
+   "minutes": 30
+  },
+  {
+   "id": "A-ghaf",
+   "name": "Ghaf tree care in the garden",
+   "themes": [
+    "recycling",
+    "service",
+    "heat"
+   ],
+   "partner": "Sample Garden (simulated)",
+   "min_age": 11,
+   "capacity": 25,
+   "mode": "supervised",
+   "outdoor": true,
+   "permit": "site permission on file",
+   "permitUntil": "2027-06-30",
+   "minutes": 45
+  },
+  {
+   "id": "A-beach",
+   "name": "Beach clean-up",
+   "themes": [
+    "recycling",
+    "service"
+   ],
+   "partner": "Sample Volunteer Team (simulated)",
+   "min_age": 18,
+   "capacity": 40,
+   "mode": "volunteering",
+   "outdoor": true,
+   "permit": "CDA volunteering permit (simulated)",
+   "permitUntil": "2027-04-30",
+   "minutes": 90
+  },
+  {
+   "id": "A-phone",
+   "name": "Phone help hour for older residents",
+   "themes": [
+    "online",
+    "neighbours",
+    "service"
+   ],
+   "partner": "Sample Care Home (simulated)",
+   "min_age": 18,
+   "capacity": 12,
+   "mode": "volunteering",
+   "outdoor": false,
+   "permit": "CDA volunteering permit (simulated)",
+   "permitUntil": "2027-03-31",
+   "minutes": 60
+  },
+  {
+   "id": "A-cards",
+   "name": "Thank-you cards for cleaners and drivers",
+   "themes": [
+    "neighbours",
+    "etiquette",
+    "service"
+   ],
+   "partner": "Inside the school or centre",
+   "min_age": 5,
+   "capacity": 60,
+   "mode": "supervised",
+   "outdoor": false,
+   "permit": "not needed inside the school or centre",
+   "permitUntil": null,
+   "minutes": 25
+  },
+  {
+   "id": "A-clothes",
+   "name": "Sorting clothes at a charity store",
+   "themes": [
+    "recycling",
+    "neighbours",
+    "service"
+   ],
+   "partner": "Sample Charity D (simulated)",
+   "min_age": 18,
+   "capacity": 15,
+   "mode": "volunteering",
+   "outdoor": false,
+   "permit": "CDA volunteering permit (simulated)",
+   "permitUntil": "2026-10-31",
+   "minutes": 60
+  }
+ ],
+ "organisations": [
+  {
+   "id": "O-B",
+   "name": "Sample School B",
+   "aliases": [
+    "school b",
+    "مدرسة ب"
+   ],
+   "kind": "school",
+   "licenceUntil": "2027-06-30",
+   "authority": "KHDA (simulated record)",
+   "teachers": [
+    "Teacher T2",
+    "Teacher T3"
+   ],
+   "venueHours": [
+    "08:00",
+    "15:00"
+   ]
+  },
+  {
+   "id": "O-A",
+   "name": "Sample Community Centre A",
+   "aliases": [
+    "centre a",
+    "center a",
+    "مركز أ"
+   ],
+   "kind": "community_centre",
+   "licenceUntil": "2027-08-31",
+   "authority": "CDA (simulated record)",
+   "teachers": [
+    "Trainer T1"
+   ],
+   "venueHours": [
+    "08:00",
+    "21:00"
+   ]
+  },
+  {
+   "id": "O-C",
+   "name": "Sample Training Centre C",
+   "aliases": [
+    "centre c",
+    "center c",
+    "مركز ج"
+   ],
+   "kind": "training_centre",
+   "licenceUntil": "2026-09-30",
+   "authority": "KHDA (simulated record)",
+   "teachers": [
+    "Trainer T4"
+   ],
+   "venueHours": [
+    "08:00",
+    "21:00"
+   ]
+  },
+  {
+   "id": "O-D",
+   "name": "Sample Company D",
+   "aliases": [
+    "company d",
+    "شركة د"
+   ],
+   "kind": "employer",
+   "licenceUntil": "2027-12-31",
+   "authority": "DET trade licence (simulated record)",
+   "teachers": [
+    "HSE officer H1"
+   ],
+   "venueHours": [
+    "07:00",
+    "19:00"
+   ]
+  }
+ ],
+ "religious": {
+  "text": "Religious teaching and questions on rulings: Islamic Affairs and Charitable Activities Department (IACAD), Dubai, 800600",
+  "source": "https://iacad.gov.ae/en/services/request-fatwa-for-official-use"
+ },
+ "tutor": {
+  "text": "Private tutors need the Private Teacher Work Permit (MOHRE with the Ministry of Education)",
+  "source": "Ministerial Resolution 710 of 2023, u.ae"
+ }
+}

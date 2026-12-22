@@ -1,0 +1,7 @@
+{
+  "hostApi": 2,
+  "renderer": [],
+  "main": [
+    "apps/desktop-shell/src/main/services/workbenchLlm.ts"
+  ]
+}

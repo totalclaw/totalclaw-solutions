@@ -1,0 +1,571 @@
+{
+ "notice": "SIMULATED DATA. Seller, customers, orders, stock, costs, policies and articles are invented for the prototype.",
+ "seller": {
+  "name": "Sample Electrical Trading (simulated)",
+  "trn": "SAMPLE-TRN-NOT-REAL",
+  "city": "Dubai",
+  "area": "Deira"
+ },
+ "rules": {
+  "vatPct": 5,
+  "marginFloorPct": 12,
+  "managerTotalAed": 50000,
+  "validDays": 7,
+  "tierMaxDiscountPct": {
+   "A": 10,
+   "B": 6,
+   "C": 3,
+   "NEW": 0
+  },
+  "qtyBreaks": [
+   {
+    "min": 100,
+    "pct": 2
+   },
+   {
+    "min": 500,
+    "pct": 4
+   }
+  ],
+  "freeZones": [
+   "Jebel Ali Free Zone"
+  ]
+ },
+ "freight": {
+  "Dubai": {
+   "base": 60,
+   "perKg": 0.25,
+   "days": 1
+  },
+  "Sharjah": {
+   "base": 90,
+   "perKg": 0.3,
+   "days": 1
+  },
+  "Ajman": {
+   "base": 100,
+   "perKg": 0.3,
+   "days": 1
+  },
+  "Abu Dhabi": {
+   "base": 180,
+   "perKg": 0.4,
+   "days": 2
+  },
+  "Ras Al Khaimah": {
+   "base": 190,
+   "perKg": 0.4,
+   "days": 2
+  },
+  "Fujairah": {
+   "base": 210,
+   "perKg": 0.45,
+   "days": 2
+  },
+  "Pickup": {
+   "base": 0,
+   "perKg": 0,
+   "days": 0
+  },
+  "Jebel Ali Free Zone": {
+   "base": 110,
+   "perKg": 0.3,
+   "days": 1
+  }
+ },
+ "customers": [
+  {
+   "id": "C-101",
+   "name": "Alpha Contracting (sample)",
+   "aliases": [
+    "alpha contracting",
+    "alpha",
+    "alpha contr"
+   ],
+   "tier": "A",
+   "credit": "ok",
+   "terms": "30 days PDC (post-dated cheque) against LPO",
+   "emirate": "Dubai"
+  },
+  {
+   "id": "C-102",
+   "name": "Beta Maintenance (sample)",
+   "aliases": [
+    "beta maintenance",
+    "beta",
+    "بيتا"
+   ],
+   "tier": "B",
+   "credit": "ok",
+   "terms": "30 days PDC (post-dated cheque) against LPO",
+   "emirate": "Abu Dhabi"
+  },
+  {
+   "id": "C-103",
+   "name": "Gamma Hotels (sample)",
+   "aliases": [
+    "gamma hotels",
+    "gamma"
+   ],
+   "tier": "A",
+   "credit": "ok",
+   "terms": "45 days PDC (post-dated cheque) against LPO",
+   "emirate": "Dubai"
+  },
+  {
+   "id": "C-104",
+   "name": "Delta Trading (sample)",
+   "aliases": [
+    "delta trading",
+    "delta"
+   ],
+   "tier": "B",
+   "credit": "hold",
+   "terms": "cash in advance (account on hold)",
+   "emirate": "Sharjah"
+  },
+  {
+   "id": "C-105",
+   "name": "Epsilon Contracting (sample)",
+   "aliases": [
+    "epsilon",
+    "إبسلون"
+   ],
+   "tier": "B",
+   "credit": "ok",
+   "terms": "30 days PDC (post-dated cheque) against LPO",
+   "emirate": "Dubai"
+  },
+  {
+   "id": "C-106",
+   "name": "Zeta Electric (sample)",
+   "aliases": [
+    "zeta",
+    "زيتا"
+   ],
+   "tier": "C",
+   "credit": "ok",
+   "terms": "cash on delivery",
+   "emirate": "Ajman"
+  }
+ ],
+ "catalog": [
+  {
+   "sku": "LED-PNL-6060-40",
+   "name": "LED panel light 60x60 cm 40W 4000K",
+   "tags": "panel light ceiling 600x600 40w neutral white 4000k لوحة إضاءة लाइट लوحة لوحات بانل",
+   "uom": "pcs",
+   "cost": 38,
+   "list": 52,
+   "kg": 1.9,
+   "stock": 640,
+   "lead": 12
+  },
+  {
+   "sku": "LED-PNL-6060-48",
+   "name": "LED panel light 60x60 cm 48W 6500K",
+   "tags": "panel light ceiling 600x600 48w cool white 6500k بانل",
+   "uom": "pcs",
+   "cost": 43,
+   "list": 58,
+   "kg": 2.0,
+   "stock": 85,
+   "lead": 14
+  },
+  {
+   "sku": "LED-DL-12-3K",
+   "name": "LED downlight 12W 3000K, 5 inch",
+   "tags": "downlight spot recessed 12w warm white 3000k سبوت سبوت لايت",
+   "uom": "pcs",
+   "cost": 11.5,
+   "list": 17,
+   "kg": 0.35,
+   "stock": 2400,
+   "lead": 10
+  },
+  {
+   "sku": "LED-DL-18-4K",
+   "name": "LED downlight 18W 4000K, 6 inch",
+   "tags": "downlight spot recessed 18w neutral 4000k سبوت لايت",
+   "uom": "pcs",
+   "cost": 16,
+   "list": 23,
+   "kg": 0.5,
+   "stock": 120,
+   "lead": 10
+  },
+  {
+   "sku": "LED-DL-18-4K-B",
+   "name": "LED downlight 18W 4000K, 6 inch (Brand B)",
+   "tags": "downlight spot recessed 18w neutral 4000k alternative سبوت لايت",
+   "uom": "pcs",
+   "cost": 14.5,
+   "list": 21,
+   "kg": 0.5,
+   "stock": 900,
+   "lead": 10,
+   "altOf": "LED-DL-18-4K"
+  },
+  {
+   "sku": "LED-TUBE-T8-18",
+   "name": "LED tube T8 18W 120 cm 6500K",
+   "tags": "tube t8 18w 120cm 1.2m cool white لمبة فلورسنت tubelight",
+   "uom": "pcs",
+   "cost": 5.2,
+   "list": 8,
+   "kg": 0.25,
+   "stock": 5200,
+   "lead": 7
+  },
+  {
+   "sku": "LED-FLD-100",
+   "name": "LED flood light 100W IP66",
+   "tags": "flood light outdoor 100w ip66 كشاف بروجكتور",
+   "uom": "pcs",
+   "cost": 62,
+   "list": 88,
+   "kg": 2.8,
+   "stock": 210,
+   "lead": 15
+  },
+  {
+   "sku": "LED-FLD-200",
+   "name": "LED flood light 200W IP66",
+   "tags": "flood light outdoor 200w ip66 كشاف بروجكتور",
+   "uom": "pcs",
+   "cost": 118,
+   "list": 165,
+   "kg": 4.6,
+   "stock": 40,
+   "lead": 15
+  },
+  {
+   "sku": "CBL-3X25",
+   "name": "Copper cable 3x2.5 mm2, 100 m roll",
+   "tags": "cable wire copper 3 core 2.5mm 3x2.5 roll 100m كابل سلك كيبل wire taar तार",
+   "uom": "roll",
+   "cost": 258,
+   "list": 312,
+   "kg": 14,
+   "stock": 180,
+   "lead": 9
+  },
+  {
+   "sku": "CBL-3X40",
+   "name": "Copper cable 3x4 mm2, 100 m roll",
+   "tags": "cable wire copper 3 core 4mm 3x4 roll 100m كابل كيبل taar तार",
+   "uom": "roll",
+   "cost": 395,
+   "list": 470,
+   "kg": 20,
+   "stock": 75,
+   "lead": 9
+  },
+  {
+   "sku": "CBL-1X15",
+   "name": "Copper single wire 1x1.5 mm2, 100 yd roll",
+   "tags": "single wire copper 1.5mm 1x1.5 roll سلك taar تار",
+   "uom": "roll",
+   "cost": 48,
+   "list": 62,
+   "kg": 2.1,
+   "stock": 600,
+   "lead": 7
+  },
+  {
+   "sku": "MCB-1P-16",
+   "name": "Circuit breaker MCB 1P 16A C-curve 6kA",
+   "tags": "mcb breaker 16a single pole 1p قاطع قواطع breaker",
+   "uom": "pcs",
+   "cost": 9.5,
+   "list": 14,
+   "kg": 0.12,
+   "stock": 1800,
+   "lead": 8
+  },
+  {
+   "sku": "MCB-1P-20",
+   "name": "Circuit breaker MCB 1P 20A C-curve 6kA",
+   "tags": "mcb breaker 20a single pole 1p قاطع قواطع",
+   "uom": "pcs",
+   "cost": 9.8,
+   "list": 14.5,
+   "kg": 0.12,
+   "stock": 1500,
+   "lead": 8
+  },
+  {
+   "sku": "MCB-3P-63",
+   "name": "Circuit breaker MCB 3P 63A 10kA",
+   "tags": "mcb breaker 63a three pole 3p قاطع",
+   "uom": "pcs",
+   "cost": 46,
+   "list": 64,
+   "kg": 0.4,
+   "stock": 220,
+   "lead": 10
+  },
+  {
+   "sku": "RCCB-4P-63",
+   "name": "RCCB 4P 63A 30mA",
+   "tags": "rccb residual earth leakage 63a 4 pole 30ma",
+   "uom": "pcs",
+   "cost": 88,
+   "list": 118,
+   "kg": 0.45,
+   "stock": 160,
+   "lead": 12
+  },
+  {
+   "sku": "DB-12W",
+   "name": "Distribution board 12-way, metal, surface",
+   "tags": "distribution board db 12 way metal لوحة توزيع طبلون db box",
+   "uom": "pcs",
+   "cost": 96,
+   "list": 132,
+   "kg": 5.2,
+   "stock": 95,
+   "lead": 14
+  },
+  {
+   "sku": "DB-24W",
+   "name": "Distribution board 24-way, metal, surface",
+   "tags": "distribution board db 24 way metal لوحة توزيع طبلون db box",
+   "uom": "pcs",
+   "cost": 168,
+   "list": 225,
+   "kg": 8.4,
+   "stock": 30,
+   "lead": 14
+  },
+  {
+   "sku": "SKT-13A-D",
+   "name": "Double switched socket 13A, white",
+   "tags": "socket 13a double twin outlet مفتاح فيش سويتش plug سوكت",
+   "uom": "pcs",
+   "cost": 10.5,
+   "list": 15.5,
+   "kg": 0.2,
+   "stock": 3100,
+   "lead": 7
+  },
+  {
+   "sku": "SW-1G-1W",
+   "name": "Light switch 1 gang 1 way, white",
+   "tags": "switch 1 gang one way مفتاح سويتش button",
+   "uom": "pcs",
+   "cost": 4.1,
+   "list": 6.5,
+   "kg": 0.1,
+   "stock": 4200,
+   "lead": 7
+  },
+  {
+   "sku": "PVC-25",
+   "name": "PVC conduit 25 mm, 3 m length",
+   "tags": "pvc conduit pipe 25mm 3m أنبوب مواسير",
+   "uom": "length",
+   "cost": 3.4,
+   "list": 5,
+   "kg": 0.6,
+   "stock": 8000,
+   "lead": 5
+  },
+  {
+   "sku": "EXT-FAN-12",
+   "name": "Exhaust fan 12 inch wall mount",
+   "tags": "exhaust fan 12 inch ventilation مروحة شفط شفاط",
+   "uom": "pcs",
+   "cost": 74,
+   "list": 105,
+   "kg": 3.5,
+   "stock": 60,
+   "lead": 15
+  },
+  {
+   "sku": "EMG-LGT-3H",
+   "name": "Emergency exit light, 3 hour, LED",
+   "tags": "emergency exit light sign 3 hour إنارة طوارئ لوحة خروج",
+   "uom": "pcs",
+   "cost": 41,
+   "list": 58,
+   "kg": 0.9,
+   "stock": 340,
+   "lead": 12
+  }
+ ],
+ "orders": [
+  {
+   "id": "SO-2041",
+   "customer": "C-101",
+   "placed": "2026-11-10",
+   "status": "delivered",
+   "delivered": "2026-11-28",
+   "lines": [
+    {
+     "sku": "LED-PNL-6060-40",
+     "qty": 60,
+     "unit": 50.96
+    },
+    {
+     "sku": "MCB-1P-16",
+     "qty": 100,
+     "unit": 14
+    }
+   ]
+  },
+  {
+   "id": "SO-2055",
+   "customer": "C-103",
+   "placed": "2026-11-20",
+   "status": "in_transit",
+   "eta": "2026-12-01",
+   "carrier": "Own van",
+   "lines": [
+    {
+     "sku": "LED-DL-18-4K",
+     "qty": 120,
+     "unit": 23
+    }
+   ]
+  },
+  {
+   "id": "SO-1987",
+   "customer": "C-102",
+   "placed": "2026-02-12",
+   "status": "delivered",
+   "delivered": "2026-02-15",
+   "lines": [
+    {
+     "sku": "LED-FLD-100",
+     "qty": 30,
+     "unit": 88
+    }
+   ]
+  },
+  {
+   "id": "SO-1502",
+   "customer": "C-105",
+   "placed": "2024-05-03",
+   "status": "delivered",
+   "delivered": "2024-05-06",
+   "lines": [
+    {
+     "sku": "EXT-FAN-12",
+     "qty": 12,
+     "unit": 105
+    }
+   ]
+  },
+  {
+   "id": "SO-2060",
+   "customer": "C-104",
+   "placed": "2026-11-25",
+   "status": "on_hold",
+   "reason": "account on credit hold",
+   "lines": [
+    {
+     "sku": "MCB-1P-20",
+     "qty": 100,
+     "unit": 14.5
+    }
+   ]
+  },
+  {
+   "id": "SO-2031",
+   "customer": "C-106",
+   "placed": "2026-11-05",
+   "status": "delivered",
+   "delivered": "2026-11-20",
+   "lines": [
+    {
+     "sku": "SKT-13A-D",
+     "qty": 50,
+     "unit": 15.5
+    },
+    {
+     "sku": "SW-1G-1W",
+     "qty": 80,
+     "unit": 6.5
+    }
+   ]
+  }
+ ],
+ "policy": {
+  "damagedDays": 7,
+  "warrantyMonths": 24,
+  "returnDays": 14,
+  "restockPct": 10,
+  "managerRefundAed": 1000,
+  "note": "Company policy (sample). UAE consumer law still applies: a defective product is repaired or replaced without charge, and the invoice is in Arabic (u.ae)."
+ },
+ "sla": {
+  "urgent": 2,
+  "high": 4,
+  "normal": 8,
+  "hours": {
+   "weekday": [
+    "08:00",
+    "17:00"
+   ],
+   "friday": [
+    "08:00",
+    "11:30"
+   ],
+   "ramadan": [
+    "09:00",
+    "15:00"
+   ]
+  }
+ },
+ "teams": [
+  "service",
+  "warehouse",
+  "delivery",
+  "accounts",
+  "sales",
+  "safety"
+ ],
+ "articles": [
+  {
+   "id": "K1",
+   "title": "Warranty",
+   "text": "LED products and switches carry a 24 month warranty from the delivery date. Keep the order number. Damage from wrong wiring is not covered."
+  },
+  {
+   "id": "K2",
+   "title": "Returns",
+   "text": "Unused goods in closed boxes can be returned within 14 days of delivery. A restocking fee of 10 per cent applies. Cut cable cannot be returned."
+  },
+  {
+   "id": "K3",
+   "title": "Delivery",
+   "text": "Orders in Dubai are delivered in 1 working day, Abu Dhabi in 2 working days. Friday deliveries end at 11:30. There is no delivery on public holidays."
+  },
+  {
+   "id": "K4",
+   "title": "Dimming",
+   "text": "The 12W downlight can be dimmed with a trailing edge dimmer. The 18W downlight and the 60x60 panel cannot be dimmed."
+  },
+  {
+   "id": "K5",
+   "title": "Outdoor use",
+   "text": "Products marked IP65 or IP66 can be used outdoors. The 60x60 panel and the downlights (spotlights) are for indoor use only."
+  },
+  {
+   "id": "K6",
+   "title": "Invoice",
+   "text": "Every delivery has a dated tax invoice in Arabic and English. A copy can be sent by the accounts team. A change of TRN needs the trade licence."
+  },
+  {
+   "id": "K7",
+   "title": "Safety",
+   "text": "If a product smells, sparks or is hot, switch off at the breaker, do not touch it and keep people away. A qualified electrician must check it. If there is smoke or fire, leave the place and call Civil Defence on 997."
+  },
+  {
+   "id": "K8",
+   "title": "Payment",
+   "text": "Payment terms are those on the customer account. We never ask for card numbers or codes in a message."
+  }
+ ]
+}

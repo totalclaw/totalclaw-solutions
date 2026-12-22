@@ -1,0 +1,8 @@
+services:
+  agents:
+    build: { context: ../.., dockerfile: deploy/dubai-agents/Dockerfile }
+    restart: unless-stopped
+    env_file: .env
+    volumes: ["agent-data:/data"]
+    ports: ["127.0.0.1:8300:8300"]
+volumes: { agent-data: {} }

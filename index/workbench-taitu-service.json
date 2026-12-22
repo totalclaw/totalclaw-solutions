@@ -1,0 +1,165 @@
+{
+  "id": "workbench-taitu-service",
+  "version": "1.0.0",
+  "treeDigest": "9239dc839efe19c3fd6e8efec852af6b3380ae2ddd4c3cdff2cabb2347e8f8bc",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 35,
+      "sha256": "7f74b2564cad14003b73702ed7bbfe9ac9c781b66304be54662fecdfa80d07f4"
+    },
+    {
+      "path": "README.md",
+      "size": 194,
+      "sha256": "d6e3560da0a5140ed3e31eeca6f19b9f77045afa2e7e071d94d0cfbd0b5916d4"
+    },
+    {
+      "path": "resources/data.json",
+      "size": 11988,
+      "sha256": "61b60fb181f6e7f55c380177cdc296797ac7fec11b978a9ecd743d69f0d25edc"
+    },
+    {
+      "path": "resources/eval-report.json",
+      "size": 10860,
+      "sha256": "3d489987f1d7303278c29d02181ff2f730eb773b852e535212b878b18fc341a8"
+    },
+    {
+      "path": "solution.json",
+      "size": 2109,
+      "sha256": "73cc34e22cd81b9491df1da6934a67bbec83f421031c7f011615e6e7b38a423c"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 112,
+      "sha256": "f434d237e7a942809c48d7cbeaa343c2d681915acb43e869b31d16744db83645"
+    },
+    {
+      "path": "src/main/agent.cjs",
+      "size": 42976,
+      "sha256": "22f09efb1b5e3efe86d0dd3ad8d91d964e23d0d0477124fce35bc535967444ae"
+    },
+    {
+      "path": "src/main/ar.cjs",
+      "size": 1008,
+      "sha256": "5a18f27a4413462835d67e7071dcbb5284dfa533f4ac7412e6dab78154e53aa5"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 1058,
+      "sha256": "76b137b995d2902a8cf5f543435b2028bef243c3e2bb43727f99597dd95e7f9c"
+    },
+    {
+      "path": "src/main/kit/docText.cjs",
+      "size": 6027,
+      "sha256": "7a4997674c31ad11bc24288680cfbc75dd29fad1d49cb3bc85710b094db94973"
+    },
+    {
+      "path": "src/main/kit/docx.cjs",
+      "size": 9424,
+      "sha256": "82ec543d96781cfd366b0580bc7380f9d50310a08c9408fa206aa751416444bd"
+    },
+    {
+      "path": "src/main/kit/engine.cjs",
+      "size": 24404,
+      "sha256": "5feb5c11176e39c4ad25843a33b0cef0906b2e04e1715e509616b592bf37f227"
+    },
+    {
+      "path": "src/main/kit/llm.cjs",
+      "size": 3405,
+      "sha256": "fb8cbb6f0e232242172061322956e69cac0343d2d3cc3aca4ca37d0b1d327051"
+    },
+    {
+      "path": "src/main/kit/privacy.cjs",
+      "size": 2763,
+      "sha256": "c6954727dee25820cb6391bcceb84e1534b8f49fd2d20c80b05dda4997768163"
+    },
+    {
+      "path": "src/main/kit/schema.cjs",
+      "size": 3714,
+      "sha256": "da9c58074f5752d79617e3629579b541449e4429f8d840c5390d741a863f747d"
+    },
+    {
+      "path": "src/main/kit/server.cjs",
+      "size": 12686,
+      "sha256": "8f801d7272c6b6511293c9dd70373cabdeaaa9f96396656b8eaf6f086dd73223"
+    },
+    {
+      "path": "src/main/kit/solution.cjs",
+      "size": 4394,
+      "sha256": "6aa76cd84fa35dba13fa00bac79ba6c8da5c1671da16e720a53fcbbce0c1a094"
+    },
+    {
+      "path": "src/main/kit/standalone.cjs",
+      "size": 1938,
+      "sha256": "6ff511e4e321d21d2d0dd9b96894f5b656efbb043f74b683299d00dbeeb55668"
+    },
+    {
+      "path": "src/main/kit/store.cjs",
+      "size": 1956,
+      "sha256": "f3970cb35ee568c825b1f6ae039e61b353749cd4b46fad1464c72329a8263658"
+    },
+    {
+      "path": "src/main/kit/text.cjs",
+      "size": 1855,
+      "sha256": "6c35a44d6242ec3f573e02551349d2d7d3184e9b5885657d49ab695886c9a4ab"
+    },
+    {
+      "path": "src/main/kit/uae.cjs",
+      "size": 3032,
+      "sha256": "40dbdef1d22a10e17fa57a2c0b5d4c223696becc7d03ce6e4e4c6421c3f86a55"
+    },
+    {
+      "path": "src/main/kit/zip.cjs",
+      "size": 4221,
+      "sha256": "9c092411e47b0914072db3c3925a89cef3d348675d0448203683b3b4d38e261d"
+    },
+    {
+      "path": "src/main/zh.cjs",
+      "size": 5345,
+      "sha256": "5cb64510a50c691a4db8cef34b5105590096cecf4d2787e93ea030c4d450c21a"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 1501,
+      "sha256": "6d12e315eeb18245b1da3825f57f56af17fe8845138cb8791b5c981fdfa2a61e"
+    },
+    {
+      "path": "src/renderer/kit/index.html",
+      "size": 302,
+      "sha256": "b7734683c27c06f4e6be1e01da6b9027fdd8fa02c927596a8598d47bd48476e8"
+    },
+    {
+      "path": "src/renderer/kit/ui.mjs",
+      "size": 38822,
+      "sha256": "168737871cbdea5546cbf673b35dc39d681380f337b5ae5594baa6ab785b55e1"
+    },
+    {
+      "path": "src/renderer/kit/vue.js",
+      "size": 107457,
+      "sha256": "011045217355cf95bf14586fc4f091b78fa798fef536d27e52a852cbd757f041"
+    },
+    {
+      "path": "src/renderer/kit/web.mjs",
+      "size": 2927,
+      "sha256": "801fa9aa90b47a2339465e49b57d28e088063c0f1938f79493f2e2c47301215e"
+    },
+    {
+      "path": "src/renderer/kit/zh.mjs",
+      "size": 20652,
+      "sha256": "28ccaf54b2180bd390a55232ee6de63a4819913789208e4178263875bea54b5f"
+    }
+  ],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "ref": "workbench-taitu-service@1.0.0",
+      "treeDigest": "9239dc839efe19c3fd6e8efec852af6b3380ae2ddd4c3cdff2cabb2347e8f8bc",
+      "filesRef": "index/workbench-taitu-service/1.0.0.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-04"
+    }
+  ]
+}

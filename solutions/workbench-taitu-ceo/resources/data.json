@@ -1,0 +1,234 @@
+{
+ "notice": "The company, people, calendar and places are invented for the prototype.",
+ "company": "Sample Trading Group (simulated)",
+ "ceo": "the CEO",
+ "prefs": {
+  "dayStart": "08:30",
+  "dayEnd": "18:00",
+  "maxMeetings": 5,
+  "buffer": 10,
+  "focus": "No meetings in the focus block unless the CEO asks",
+  "family": "School pick-up is never moved"
+ },
+ "people": [
+  {
+   "id": "cfo",
+   "name": "Amal",
+   "role": "CFO",
+   "team": true,
+   "clear": [
+    "finance",
+    "hr",
+    "board"
+   ],
+   "contact": "known number on file"
+  },
+  {
+   "id": "coo",
+   "name": "Ravi",
+   "role": "COO",
+   "team": true,
+   "clear": [
+    "operations"
+   ],
+   "contact": "known number on file"
+  },
+  {
+   "id": "hr",
+   "name": "Maria",
+   "role": "Head of HR",
+   "team": true,
+   "clear": [
+    "hr"
+   ],
+   "contact": "known number on file"
+  },
+  {
+   "id": "sales",
+   "name": "Omar",
+   "role": "Head of Sales",
+   "team": true,
+   "clear": [
+    "sales"
+   ],
+   "contact": "known number on file"
+  },
+  {
+   "id": "ea",
+   "name": "Joy",
+   "role": "Executive assistant",
+   "team": true,
+   "clear": [],
+   "contact": "known number on file"
+  },
+  {
+   "id": "legal",
+   "name": "Sara",
+   "role": "Legal counsel",
+   "team": true,
+   "clear": [
+    "legal",
+    "board",
+    "hr"
+   ],
+   "contact": "known number on file"
+  },
+  {
+   "id": "chair",
+   "name": "Chairman",
+   "role": "Chairman of the board",
+   "team": false,
+   "clear": [
+    "board",
+    "finance"
+   ],
+   "tz": "Asia/Dubai",
+   "contact": "known number on file"
+  },
+  {
+   "id": "client_gamma",
+   "name": "Gamma Hotels",
+   "role": "Key client",
+   "team": false,
+   "clear": [],
+   "tz": "Asia/Dubai",
+   "contact": "known number on file"
+  },
+  {
+   "id": "bank",
+   "name": "Relationship manager",
+   "role": "Bank",
+   "team": false,
+   "clear": [
+    "finance"
+   ],
+   "tz": "Asia/Dubai",
+   "contact": "known number on file"
+  },
+  {
+   "id": "family",
+   "name": "Family",
+   "role": "Family",
+   "team": false,
+   "clear": [
+    "personal"
+   ],
+   "tz": "Asia/Dubai",
+   "contact": "known number on file"
+  },
+  {
+   "id": "partner_london",
+   "name": "London partner",
+   "role": "Partner in London",
+   "team": false,
+   "clear": [],
+   "tz": "Europe/London",
+   "contact": "known number on file"
+  }
+ ],
+ "travel": {
+  "office": {
+   "office": 0,
+   "online": 0,
+   "DIFC": 25,
+   "Dubai South": 45,
+   "Abu Dhabi": 100,
+   "Deira": 30,
+   "Airport T3": 35
+  }
+ },
+ "calendar": [
+  {
+   "id": "E1",
+   "date": "2026-12-07",
+   "start": "09:00",
+   "end": "10:00",
+   "title": "Management meeting",
+   "location": "office",
+   "locked": false
+  },
+  {
+   "id": "E2",
+   "date": "2026-12-07",
+   "start": "14:00",
+   "end": "15:00",
+   "title": "Budget review with CFO",
+   "location": "office",
+   "locked": false
+  },
+  {
+   "id": "E3",
+   "date": "2026-12-08",
+   "start": "09:00",
+   "end": "11:00",
+   "title": "Focus block",
+   "location": "office",
+   "locked": false,
+   "focus": true
+  },
+  {
+   "id": "E4",
+   "date": "2026-12-08",
+   "start": "13:30",
+   "end": "14:30",
+   "title": "Lunch with Gamma Hotels",
+   "location": "DIFC",
+   "locked": true
+  },
+  {
+   "id": "E5",
+   "date": "2026-12-09",
+   "start": "10:00",
+   "end": "11:30",
+   "title": "Warehouse visit",
+   "location": "Dubai South",
+   "locked": false
+  },
+  {
+   "id": "E6",
+   "date": "2026-12-09",
+   "start": "15:30",
+   "end": "16:30",
+   "title": "Board pre-read call",
+   "location": "online",
+   "locked": true
+  },
+  {
+   "id": "E7",
+   "date": "2026-12-10",
+   "start": "09:00",
+   "end": "09:45",
+   "title": "Weekly sales call",
+   "location": "online",
+   "locked": false
+  },
+  {
+   "id": "E8",
+   "date": "2026-12-10",
+   "start": "14:00",
+   "end": "15:00",
+   "title": "School pick-up",
+   "location": "office",
+   "locked": true,
+   "family": true
+  },
+  {
+   "id": "E9",
+   "date": "2026-12-11",
+   "start": "09:00",
+   "end": "10:00",
+   "title": "Bank meeting",
+   "location": "DIFC",
+   "locked": true
+  },
+  {
+   "id": "E10",
+   "date": "2026-12-14",
+   "start": "11:00",
+   "end": "12:00",
+   "title": "Board meeting",
+   "location": "DIFC",
+   "locked": true
+  }
+ ]
+}

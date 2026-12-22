@@ -2760,6 +2760,195 @@
       "filesRef": "index/workbench-jewelry.json"
     },
     {
+      "id": "workbench-taitu-learning",
+      "name": "泰途AI 社区学堂",
+      "aliases": [
+        "Taitu AI Community Learning",
+        "社区学堂"
+      ],
+      "kind": "workbench",
+      "category": "智能体大赛",
+      "icon": "icon-solutions",
+      "order": 911,
+      "description": "迪拜 Create AI Agents Championship 参赛原型。持牌伊斯兰中心与学校用：把一句需求变成“伊斯兰教育 + 可持续 + 社区服务”课程包；经文由代码逐字插入，有资质的人审核。 业务数据为模拟数据。",
+      "descriptionEn": "Turns one request into a course for licensed Islamic centres and schools: faith education, sustainability and community service. Scripture is inserted verbatim by code; a qualified person reviews. Prototype; business data is simulated.",
+      "version": "1.0.0",
+      "release": {
+        "channel": "stable",
+        "rollout": 100
+      },
+      "compat": {
+        "minAppVersion": "2.0.5",
+        "hostApi": 2
+      },
+      "access": {
+        "requiresSolutionGrant": false,
+        "feature": null,
+        "hidden": false
+      },
+      "runtime": {
+        "mode": "dynamic",
+        "runner": "workbench",
+        "route": "/workbenches/taitu-learning",
+        "renderer": "src/renderer/index.mjs",
+        "main": "src/main/index.cjs",
+        "hotSwap": false,
+        "routes": [
+          {
+            "path": "/workbenches/taitu-learning",
+            "name": "TaituLearningWorkbench"
+          }
+        ],
+        "entries": {
+          "renderer": "src/renderer/index.mjs",
+          "main": "src/main/index.cjs",
+          "hostModules": "src/host-modules.json"
+        }
+      },
+      "dependsOn": [],
+      "data": {
+        "schemaVersion": 1,
+        "paths": [
+          "taitu-learning/"
+        ],
+        "localStorage": []
+      },
+      "capabilities": [],
+      "path": "solutions/workbench-taitu-learning",
+      "fileCount": 29,
+      "size": 324109,
+      "treeDigest": "165b05f56524b5b5cfa1f5b323b44b5f9a650349f9b138f2070e22ef85235fdd",
+      "largeAssets": [],
+      "changelog": "- 首版",
+      "filesRef": "index/workbench-taitu-learning.json"
+    },
+    {
+      "id": "workbench-taitu-ceo",
+      "name": "泰途AI CEO 助理",
+      "aliases": [
+        "Taitu AI Chief of Staff",
+        "CEO"
+      ],
+      "kind": "workbench",
+      "category": "智能体大赛",
+      "icon": "icon-solutions",
+      "order": 912,
+      "description": "迪拜 Create AI Agents Championship 参赛原型。CEO 的个人助理：把一天的消息变成日程、委派和一页简报，支持朗读与易读；动日程、发消息前都先问本人。 业务数据为模拟数据。",
+      "descriptionEn": "A personal chief of staff: turns a day of messages into a schedule, delegated tasks and a one-page brief, with easy-read and listen modes. Nothing moves or leaves before approval. Prototype; business data is simulated.",
+      "version": "1.0.0",
+      "release": {
+        "channel": "stable",
+        "rollout": 100
+      },
+      "compat": {
+        "minAppVersion": "2.0.5",
+        "hostApi": 2
+      },
+      "access": {
+        "requiresSolutionGrant": false,
+        "feature": null,
+        "hidden": false
+      },
+      "runtime": {
+        "mode": "dynamic",
+        "runner": "workbench",
+        "route": "/workbenches/taitu-ceo",
+        "renderer": "src/renderer/index.mjs",
+        "main": "src/main/index.cjs",
+        "hotSwap": false,
+        "routes": [
+          {
+            "path": "/workbenches/taitu-ceo",
+            "name": "TaituCeoWorkbench"
+          }
+        ],
+        "entries": {
+          "renderer": "src/renderer/index.mjs",
+          "main": "src/main/index.cjs",
+          "hostModules": "src/host-modules.json"
+        }
+      },
+      "dependsOn": [],
+      "data": {
+        "schemaVersion": 1,
+        "paths": [
+          "taitu-ceo/"
+        ],
+        "localStorage": []
+      },
+      "capabilities": [],
+      "path": "solutions/workbench-taitu-ceo",
+      "fileCount": 29,
+      "size": 328278,
+      "treeDigest": "01ee40cc2a153589b431684b2d036f7fb4d22f49fa06e435e15dda2e95c20170",
+      "largeAssets": [],
+      "changelog": "- 首版",
+      "filesRef": "index/workbench-taitu-ceo.json"
+    },
+    {
+      "id": "workbench-taitu-service",
+      "name": "泰途AI 客服销售台",
+      "aliases": [
+        "Taitu AI Service Desk",
+        "客服销售台"
+      ],
+      "kind": "workbench",
+      "category": "智能体大赛",
+      "icon": "icon-solutions",
+      "order": 913,
+      "description": "迪拜 Create AI Agents Championship 参赛原型。一条消息里的投诉、保修、物流、报价一起办：规则定补救方案和时限，人批准后回复。 业务数据为模拟数据。",
+      "descriptionEn": "Handles complaint, warranty, delivery and quotation in one customer message: rules decide remedy and deadlines, a person approves the reply. Prototype; business data is simulated.",
+      "version": "1.0.0",
+      "release": {
+        "channel": "stable",
+        "rollout": 100
+      },
+      "compat": {
+        "minAppVersion": "2.0.5",
+        "hostApi": 2
+      },
+      "access": {
+        "requiresSolutionGrant": false,
+        "feature": null,
+        "hidden": false
+      },
+      "runtime": {
+        "mode": "dynamic",
+        "runner": "workbench",
+        "route": "/workbenches/taitu-service",
+        "renderer": "src/renderer/index.mjs",
+        "main": "src/main/index.cjs",
+        "hotSwap": false,
+        "routes": [
+          {
+            "path": "/workbenches/taitu-service",
+            "name": "TaituServiceWorkbench"
+          }
+        ],
+        "entries": {
+          "renderer": "src/renderer/index.mjs",
+          "main": "src/main/index.cjs",
+          "hostModules": "src/host-modules.json"
+        }
+      },
+      "dependsOn": [],
+      "data": {
+        "schemaVersion": 1,
+        "paths": [
+          "taitu-service/"
+        ],
+        "localStorage": []
+      },
+      "capabilities": [],
+      "path": "solutions/workbench-taitu-service",
+      "fileCount": 29,
+      "size": 327165,
+      "treeDigest": "9239dc839efe19c3fd6e8efec852af6b3380ae2ddd4c3cdff2cabb2347e8f8bc",
+      "largeAssets": [],
+      "changelog": "- 首版",
+      "filesRef": "index/workbench-taitu-service.json"
+    },
+    {
       "id": "legion-rd",
       "name": "产品研发部",
       "aliases": [

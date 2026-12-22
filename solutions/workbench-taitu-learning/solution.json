@@ -1,0 +1,74 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-taitu-learning",
+  "name": "泰途AI 社区学堂",
+  "aliases": [
+    "Taitu AI Community Learning",
+    "社区学堂"
+  ],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "智能体大赛",
+  "icon": "icon-solutions",
+  "order": 911,
+  "description": "迪拜 Create AI Agents Championship 参赛原型。持牌伊斯兰中心与学校用：把一句需求变成“伊斯兰教育 + 可持续 + 社区服务”课程包；经文由代码逐字插入，有资质的人审核。 业务数据为模拟数据。",
+  "descriptionEn": "Turns one request into a course for licensed Islamic centres and schools: faith education, sustainability and community service. Scripture is inserted verbatim by code; a qualified person reviews. Prototype; business data is simulated.",
+  "detail": "读需求 → 核许可与师资 → 取锁定经文与批准资料 → 排课与社区活动 → 出题 → 有资质的人审核 → 出课程包；课后按成绩和节约量找薄弱点再排。",
+  "highlights": [
+    "智能体自己决定步骤",
+    "对外动作须人工批准",
+    "可开评委网页，免安装"
+  ],
+  "access": {
+    "requiresSolutionGrant": false,
+    "feature": null,
+    "hidden": false
+  },
+  "compat": {
+    "minAppVersion": "2.0.5",
+    "hostApi": 2
+  },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/taitu-learning",
+    "renderer": "src/renderer/index.mjs",
+    "main": "src/main/index.cjs",
+    "hotSwap": false,
+    "routes": [
+      {
+        "path": "/workbenches/taitu-learning",
+        "name": "TaituLearningWorkbench"
+      }
+    ],
+    "entries": {
+      "renderer": "src/renderer/index.mjs",
+      "main": "src/main/index.cjs",
+      "hostModules": "src/host-modules.json"
+    }
+  },
+  "dependsOn": [],
+  "data": {
+    "schemaVersion": 1,
+    "paths": [
+      "taitu-learning/"
+    ],
+    "localStorage": []
+  },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-taitu-learning",
+    "files": [
+      "solution.json",
+      "README.md",
+      "CHANGELOG.md",
+      "src/main/",
+      "src/renderer/",
+      "src/host-modules.json",
+      "resources/"
+    ]
+  }
+}

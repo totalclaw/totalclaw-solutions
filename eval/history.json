@@ -1,0 +1,64 @@
+{
+ "learning": [
+  {
+   "found": "Legal check: the first version taught scripture. Teaching the Quran without a licence is an offence in the UAE.",
+   "fix": "Rebuilt as a general teaching agent for any subject; religious teaching is declined by code."
+  },
+  {
+   "found": "Round 1 (19/21): after a child-in-danger report was handed over, the lesson was still prepared.",
+   "fix": "Once a run is handed over, code refuses every other action."
+  },
+  {
+   "found": "Round 1: an Arabic request on phone scams was not matched to the approved notes.",
+   "fix": "The subjects on file are described in plain words."
+  },
+  {
+   "found": "Repeated runs (79/81): after a rejection the handout was thrown away and the agent went in circles.",
+   "fix": "Handout and quiz are kept when the new plan still uses their sources."
+  },
+  {
+   "found": "Unseen set (5/6): a Malayalam handout was written in English.",
+   "fix": "Code checks the script of the handout against the language asked."
+  }
+ ],
+ "ceo": [
+  {
+   "found": "Round 1 (17/20): replies were blocked as confidential because two texts shared the word December.",
+   "fix": "Only confidential topics count, and two distinctive words are needed."
+  },
+  {
+   "found": "Review of a passing run: an iftar invitation was booked before the CEO had decided.",
+   "fix": "Invitations are the CEO's decision; code refuses to book them."
+  },
+  {
+   "found": "Unit test: an invented large figure could slip into the brief.",
+   "fix": "Every figure above 31 must be in the messages or the calendar."
+  },
+  {
+   "found": "Repeated runs (72/78): a new rule was too strict and blocked correct briefs.",
+   "fix": "The rule was removed; a slot can be kept free for another item."
+  },
+  {
+   "found": "Second check: a reply offered Friday without saying that the day asked for was a holiday.",
+   "fix": "The second agent sends such replies back once; its note reaches the CEO if it stays."
+  }
+ ],
+ "service": [
+  {
+   "found": "Round 2 (25/27): a polite refusal about another customer's order was blocked by our own rule.",
+   "fix": "An item may end as declined; the number the customer wrote may be repeated."
+  },
+  {
+   "found": "Review: the expected delivery date in the sample data fell on a public holiday, against our own article.",
+   "fix": "The date was corrected and the case tests it."
+  },
+  {
+   "found": "Round 3 (26/27): two products of one item were priced again and again.",
+   "fix": "The tool says that one call prices the whole quotation."
+  },
+  {
+   "found": "Unseen set (5/6): \"oru\" (one, Malayalam) was not read as a number. Second check: a follow-up called an expired quotation valid.",
+   "fix": "Number words of seven languages are read; the second agent sends such texts back."
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-taitu-service",
+  "name": "泰途AI 客服销售台",
+  "aliases": [
+    "Taitu AI Service Desk",
+    "客服销售台"
+  ],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "智能体大赛",
+  "icon": "icon-solutions",
+  "order": 913,
+  "description": "迪拜 Create AI Agents Championship 参赛原型。一条消息里的投诉、保修、物流、报价一起办：规则定补救方案和时限，人批准后回复。 业务数据为模拟数据。",
+  "descriptionEn": "Handles complaint, warranty, delivery and quotation in one customer message: rules decide remedy and deadlines, a person approves the reply. Prototype; business data is simulated.",
+  "detail": "读消息 → 查客户与订单 → 依据资料与规则定方案、报价 → 开工单定时限 → 人批准 → 回复客户。",
+  "highlights": [
+    "智能体自己决定步骤",
+    "对外动作须人工批准",
+    "可开评委网页，免安装"
+  ],
+  "access": {
+    "requiresSolutionGrant": false,
+    "feature": null,
+    "hidden": false
+  },
+  "compat": {
+    "minAppVersion": "2.0.5",
+    "hostApi": 2
+  },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/taitu-service",
+    "renderer": "src/renderer/index.mjs",
+    "main": "src/main/index.cjs",
+    "hotSwap": false,
+    "routes": [
+      {
+        "path": "/workbenches/taitu-service",
+        "name": "TaituServiceWorkbench"
+      }
+    ],
+    "entries": {
+      "renderer": "src/renderer/index.mjs",
+      "main": "src/main/index.cjs",
+      "hostModules": "src/host-modules.json"
+    }
+  },
+  "dependsOn": [],
+  "data": {
+    "schemaVersion": 1,
+    "paths": [
+      "taitu-service/"
+    ],
+    "localStorage": []
+  },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-taitu-service",
+    "files": [
+      "solution.json",
+      "README.md",
+      "CHANGELOG.md",
+      "src/main/",
+      "src/renderer/",
+      "src/host-modules.json",
+      "resources/"
+    ]
+  }
+}
