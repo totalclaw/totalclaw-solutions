@@ -34,19 +34,13 @@ test('regenerating a five-shot story opens three cards with editable cut times t
   t.after(()=>rm(directory,{recursive:true,force:true}))
   const jobs=storyboardJobs(directory),submitted=new Set(),secondCard=Promise.withResolvers()
   t.after(()=>secondCard.resolve())
-  const shortVoice='旁白：袖口回弹，轻轻贴腕。'
-  let failTiming=false
+  const typedVoice='旁白：袖口回弹。抬手自如。'
   // Exercise the local job store, storyboard writer and review validators.
   // Only the external text provider is replaced.
   t.mock.method(globalThis,'fetch',async(_url,init)=>{
     const {messages}=JSON.parse(init.body)
     const input=JSON.parse(messages[1].content)
-    if(input.narrationEdits){
-      writerCalls.push('timing')
-      assert.deepEqual(input.narrationEdits.map(({id,duration})=>[id,duration]),[['shot-2',6]])
-      const revised={shots:[{id:'shot-2',voiceover:shortVoice}]}
-      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(revised)}}]})
-    }
+    assert.equal(input.narrationEdits,undefined)
     assert.equal(input.story.premiumTreatment,'inUse')
     const phase=input.shotCountRange?'plan':input.shots?'review':'draft'
     writerCalls.push(phase)
@@ -78,9 +72,8 @@ test('regenerating a five-shot story opens three cards with editable cut times t
     if(pathname==='/api/studio'){
       const {action,input}=route.request().postDataJSON()
       calls.push([action,input.story?.script])
-      if(action==='shotDirections'&&failTiming)return route.fulfill({status:503,json:{error:'文本服务暂时不可用。'}})
       if(action==='assets'){
-        assert.equal(input.shots[1].voiceover,shortVoice)
+        assert.equal(input.shots[1].voiceover,typedVoice)
         return route.fulfill({json:{inventoryReviewed:true,assets:[]}})
       }
       if(action!=='shots'&&action!=='shotDirections')return route.fulfill({status:400,json:{error:'Unexpected '+action}})
@@ -178,20 +171,12 @@ test('regenerating a five-shot story opens three cards with editable cut times t
   assert.deepEqual(writerCalls,['plan','draft','review','draft','review','draft','review'])
   assert.deepEqual(errors,[])
 
-  // Both short sentences fit in six seconds, but the card needs one line
-  // of narration. Reloading the saved edit must not call the writer.
+  // What the user types stays as typed, through reload and into the next step.
   await card.locator('[data-action="editShot"]').click()
-  await page.locator('#shot-voiceover').fill('旁白：袖口回弹。抬手自如。')
+  await page.locator('#shot-voiceover').fill(typedVoice)
   await page.locator('[data-action="saveShot"]').click()
   await page.locator('#shot-voiceover').waitFor({state:'hidden'})
   await page.reload()
-  await page.locator('[data-action="refineDirections"]').waitFor()
-  assert.equal(calls.length,1)
-  failTiming=true
-  await page.locator('[data-action="assets"]').click()
-  await page.getByText('文本服务暂时不可用。',{exact:true}).waitFor()
-  assert.deepEqual(calls.slice(1).map(([action])=>action),['shotDirections'])
-  failTiming=false
   await page.locator('[data-action="assets"]').click()
   await page.getByText('资产生成',{exact:true}).first().waitFor()
   await page.waitForFunction(async()=>{
@@ -202,9 +187,9 @@ test('regenerating a five-shot story opens three cards with editable cut times t
     const {getProject}=await import('/projects.mjs')
     return (await getProject('cuts-browser')).shots[1]
   })
-  assert.equal(saved.voiceover,shortVoice)
+  assert.equal(saved.voiceover,typedVoice)
   assert.deepEqual(saved.cuts,result.cuts)
-  assert.deepEqual(calls.slice(1).map(([action])=>action),['shotDirections','shotDirections','assets'])
-  assert.deepEqual(writerCalls,['plan','draft','review','draft','review','draft','review','timing'])
+  assert.deepEqual(calls.slice(1).map(([action])=>action),['assets'])
+  assert.deepEqual(writerCalls,['plan','draft','review','draft','review','draft','review'])
   assert.deepEqual(errors,[])
 })

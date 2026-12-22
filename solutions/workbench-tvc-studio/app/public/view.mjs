@@ -17,7 +17,7 @@ import {storyboardPending} from './storyboard-frames.mjs'
 import {types,shotFields,stages,seeds} from './templates.mjs'
 import {cutTimeline} from './shot-cuts.mjs'
 import {soundTracks,currentSound,soundSignature,filmSoundtrack,narrationAuditionStyle,narrationDisabled,speechEnabled,shotSpeechLines} from './soundtrack.mjs'
-import {voiceSampleLimit,narrationStyleLimit,shotNarrationTiming} from './narration-delivery.mjs'
+import {voiceSampleLimit,narrationStyleLimit,shotNarrationTiming,storyNarrationSeconds} from './narration-delivery.mjs'
 import {offscreenNarration} from './premium-audio.mjs'
 import {directionFields,shotDirection,needsDirectionReview} from './shot-direction.mjs'
 import {durationPresets,durationText,maxFilmSeconds,signature,projectName,hasCurrentStories,currentStoryDraft,hasCurrentShots,reachedStage} from './projects.mjs'
@@ -177,6 +177,7 @@ import {rankNarrationPresets} from './narration-presets.mjs'
           <strong class="story-title">${e(s.title)}</strong><span class="muted-text">${e(s.summary)}</span>
         </button>
         <details class="story-details"><summary>${t('脚本详情')}</summary><div class="script">${e(numberStoryScript(s.script,p.brief))}</div></details>
+        ${longStoryNarration(s.script,p.duration)?`<p class="tiny story-narration-long">${e(longStoryNarration(s.script,p.duration))}</p>`:''}
         <div class="actionrow end story-actions">${polishButton('story',s.id,{disabled:generating})}${button('editStory','编辑方案','edit','primary story-edit',`data-value="${e(s.id)}" aria-label="${t('编辑方案 {0}',num(i+1))}"`)}</div>
         ${polishPanel('story',s.id)}
       </article>`
@@ -199,6 +200,11 @@ import {rankNarrationPresets} from './narration-presets.mjs'
         <p>${e(cut.visual)}</p></div></li>`
     })
     return `<ol class="shot-cuts" aria-label="${t('卡内镜头')}">${items.join('')}</ol>`
+  }
+  // 第一步的旁白会逐字进分镜，念不完要在生成之前就说
+  export function longStoryNarration(script,seconds){
+    const needed=storyNarrationSeconds(script)
+    return needed>seconds?t('旁白念完约需 {0} 秒，全片 {1} 秒，可能念不完。建议精简旁白或加长片长。',needed,seconds):''
   }
   // 旁白照用户原文保留时不会自动精简，念不完要让用户看见
   function longNarration(shot){

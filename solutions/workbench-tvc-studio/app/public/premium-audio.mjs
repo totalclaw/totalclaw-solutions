@@ -17,7 +17,7 @@ export function narrationPassages(value){
   const offset=field.trimEnd().length-source.length
   let cursor=0
   let previous
-  return source.split(/\n|[；;，,]\s*(?=[^。！？；;：:，,“「”]{1,36}[：:])|[ \t]+(?=(?:旁白|画外旁白|画外音|叙述者)\s*[：:])|(?<=[。！？!”」』"])\s*(?=[^。！？；;：:，,“「”]{1,36}[：:])/u).flatMap(part=>{
+  return source.split(/\n|[；;，,]\s*(?=[^。！？；;：:，,“「”\n]{1,36}[：:])|[ \t]+(?=(?:旁白|画外旁白|画外音|叙述者)\s*[：:])|(?<=[。！？!”」』"])\s*(?=[^。！？；;：:，,“「”\n]{1,36}[：:])/u).flatMap(part=>{
     const partStart=source.indexOf(part,cursor)
     cursor=partStart+part.length
     const trimmed=part.trim()

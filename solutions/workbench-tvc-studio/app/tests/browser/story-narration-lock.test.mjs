@@ -7,7 +7,7 @@ const require=createRequire(import.meta.url)
 let chromium
 try{({chromium}=require('playwright'))}catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error}
 
-test('editing story narration locks it, warns when it cannot fit, and the choice reaches the storyboard request',{skip:!chromium,timeout:45000},async t=>{
+test('story narration that cannot fit is flagged in the editor, on the story and on the storyboard card',{skip:!chromium,timeout:45000},async t=>{
   const browser=await chromium.launch({channel:process.env.TEST_BROWSER_CHANNEL})
   t.after(()=>browser.close())
   const context=await browser.newContext({serviceWorkers:'block'})
@@ -43,38 +43,21 @@ test('editing story narration locks it, warns when it cannot fit, and the choice
   })
   const open=()=>page.locator('[data-action=editStory]').click()
   const save=async()=>{await page.locator('[data-action=saveStory]').click();await page.locator('#storyScript').waitFor({state:'hidden'})}
-  const keep=page.locator('#storyKeepNarration'),hint=page.locator('#storyNarrationHint')
+  const hint=page.locator('#storyNarrationHint'),line='仅需一句话下达任务指令，即可拿到最终结果。'
   await page.goto(origin+'/studio')
   await page.locator('[data-action=stage][data-value="1"]').click()
   assert.match(await page.locator('[data-long-narration]').innerText(),/本镜只有 4 秒/)
-  if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/card.png'})
   await page.locator('[data-action=stage][data-value="0"]').click()
+  assert.equal(await page.locator('.story-narration-long').count(),0)
   await open()
-  assert.equal(await keep.isChecked(),false)
-  await page.locator('#storyTitle').fill('点亮团队')
-  assert.equal(await keep.isChecked(),false,'only narration edits lock the narration')
-  const line='仅需一句话下达任务指令，即可拿到最终结果。'
-  await page.locator('#storyScript').fill('镜头1：面板亮起。\n旁白：“'+line+'”')
-  assert.equal(await keep.isChecked(),true)
   assert.equal(await hint.innerText(),'')
   await page.locator('#storyScript').fill('镜头1：面板亮起。\n旁白：“'+line.repeat(3)+'”')
   assert.match(await hint.innerText(),/念完约需 \d+ 秒，全片 10 秒/)
-  if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/editor.png'})
   await save()
-  let saved=await input()
-  assert.equal(saved.story.keepNarration,true)
-  assert.ok(saved.story.script.includes(line))
+  const saved=await input()
+  assert.ok(saved.story.script.includes(line.repeat(3)))
   assert.equal(saved.current,false)
-
-  await page.reload()
-  await open()
-  assert.equal(await keep.isChecked(),true)
-  await keep.uncheck()
-  await page.locator('#storyScript').fill('镜头1：面板亮起。\n旁白：“'+line+'”')
-  assert.equal(await keep.isChecked(),false,'an explicit choice is respected')
-  await save()
-  saved=await input()
-  assert.equal(saved.story.keepNarration,undefined)
-  assert.ok(saved.story.script.includes(line))
+  assert.match(await page.locator('.story-narration-long').innerText(),/念完约需 \d+ 秒/)
+  if(process.env.SHOT_DIR)await page.locator('.storycard').screenshot({path:process.env.SHOT_DIR+'/story.png'})
   assert.deepEqual(errors,[])
 })

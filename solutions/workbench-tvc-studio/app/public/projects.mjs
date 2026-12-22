@@ -566,6 +566,7 @@ export function signature(p){
 export function storyContent(story){
   const fields=[story.title,story.angle,story.summary,story.script]
   if(story.premiumTreatment)fields.push(story.premiumTreatment)
+  // 1.5.21 勾选过「旁白照原文使用」的方案，保留当时的指纹，已生成的分镜不失效
   if(story.keepNarration)fields.push('keepNarration')
   return JSON.stringify(fields)
 }

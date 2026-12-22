@@ -99,6 +99,7 @@ export function updateStoryboardShot(shot,fields,direction,editedCuts){
   const changed=key=>fields[key]!==shot[key]
   const directionChanged=key=>direction[key]!==previous[key]
   if(!cutsChanged&&!Object.keys(fields).some(changed)&&!Object.keys(directionFields).some(directionChanged))return false
+  if(changed('voiceover'))shot.keepNarration=true
   const oldBeats=shot.beats
   const visualChanged=changed('visual')
   const cameraChanged=changed('camera')||directionChanged('cut')

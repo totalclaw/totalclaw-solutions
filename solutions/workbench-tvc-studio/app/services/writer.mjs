@@ -1946,7 +1946,7 @@ function storyboardShot(row,timing,initial,sequence,options,storyChange){
   return {id:timing.id,duration:timing.duration,...fields,stillPrompt:checkedStill,direction,directionVersion,beats,...(cuts?{cuts}:{}),...(timing.edit?{edit:timing.edit}:{}),...(timing.edit?.detail&&detailSegment?{detailSegment}:{}),...(wardrobeChanges.length?{wardrobeChanges}:{})};
 }
 
-// 用户在故事脚本里逐字定稿的旁白。空字符串表示本卡在脚本里没有旁白。
+// 故事脚本里已经定稿的旁白。空字符串表示本卡在脚本里没有旁白。
 function lockedVoiceover(value,slot){
   return lockNarration(value,slot.lockedNarration);
 }
@@ -2381,7 +2381,7 @@ async function storyboardPass(options,stage,instructions,input,schedule){
   }
   async function completeBeats(timing){
     const row=beatRepairs.get(timing.id),initial=input.shots?.find(s=>s.id===timing.id);
-    const shot=withShotRequirements({...row,...timing,cuts:row.cuts??initial?.cuts??timing.cuts,beats:[]},changesById.get(timing.id));
+    const shot=withShotRequirements({...keepLockedNarration(row,timing,options),...timing,cuts:row.cuts??initial?.cuts??timing.cuts,beats:[]},changesById.get(timing.id));
     const result=await generateVisualJSON(options,creativeRoles.storyboard,
       reviewerFinalizationRule+'\n'+cardNarrationRule+(isHighEndProject(options)?premiumAudioRule:'')+'只补写当前镜头缺失的动作描述，沿用画面、导演调度、'+(isHighEndProject(options)?'本镜的旁白或留白安排':'台词')+'与切点。多镜卡一段 beat 对应一个子镜及其 camera。按正确时间段和先后顺序写出排定的商品细节，品牌与可见部位依据原图。'+cameraExecutionRule+beatRule+
       '返回 {"beats":[...]}，每段包含 '+beatFields.join('、')+' 七个非空文本字段。多段特写需要指定归属时，同时返回 detailSegment，对应实际拍摄该特写的段号，从 1 开始。',
@@ -2959,22 +2959,26 @@ async function fitStoryboardNarration(options,cards,schedule=[]){
   return cards.map(card=>byId.has(card.id)?{...card,voiceover:byId.get(card.id)}:card);
 }
 
-// 用户改过旁白的脚本：每句原文按所在的故事镜头放进对应的卡，一字不改；同卡多句依次念。
-function lockStoryNarration(plan,script,cues){
-  for(const card of plan)card.lockedNarration='';
-  for(const cue of cues){
-    const card=cardForStoryExcerpt(plan,script,cue.index,cue.text.replace(/[。！？.!?]+$/u,''));
-    const before=card.lockedNarration;
-    card.lockedNarration=before+(before&&!/[。！？!?.…，,；;]$/u.test(before)?'。':'')+cue.text;
+// 第一步脚本里的旁白：每句原文按所在的故事镜头放进对应的卡，一字不改；同卡多句依次念。
+function joinNarration(line,text){
+  if(!line)return text;
+  const spaced=!/^\p{Script=Han}/u.test(text)&&!/[\p{Script=Han}。！？，；…]$/u.test(line);
+  return line+(/[\p{L}\p{N}]$/u.test(line)?spaced?'.':'。':'')+(spaced?' ':'')+text;
+}
+function lockStoryNarration(plan,script,cues,options){
+  const {groups}=groupStoryNarration(plan,script,cues,options);
+  for(const card of plan){
+    delete card.voiceover;
+    delete card.writeNarration;
+    delete card.narrationSources;
+    card.lockedNarration=(groups.get(card)??[]).reduce(joinNarration,'');
   }
 }
 
 // Allocate the selected script's spoken lines once, before drafts and repairs split into batches.
-function assignStoryNarration(plan,script,cues,options){
+function groupStoryNarration(plan,script,cues,options){
   const premium=isHighEndProject(options);
   const preference=premium?premiumNarrationPreference(options.brief):'auto';
-  if(premium)for(const card of plan)card.voiceover='无旁白';
-  if(preference==='none')return;
   const {position,maxLines}=preference==='sparse'?premiumNarrationConstraints(options.brief):{maxLines:cues.length};
   let selected=cues.slice(0,maxLines);
   if(position==='ending')selected=cues.slice(-maxLines);
@@ -2989,6 +2993,15 @@ function assignStoryNarration(plan,script,cues,options){
     if(!groups.has(card))groups.set(card,[]);
     if(cue.text)groups.get(card).push(cue.text);
   }
+  return {groups,position,minimum};
+}
+
+// 脚本里没有旁白时，由分镜作者按简报补写。
+function assignStoryNarration(plan,script,cues,options){
+  const premium=isHighEndProject(options);
+  if(premium)for(const card of plan)card.voiceover='无旁白';
+  if(premium&&premiumNarrationPreference(options.brief)==='none')return;
+  const {groups,position,minimum}=groupStoryNarration(plan,script,cues,options);
   for(const [card,sources] of groups){
     if(sources.length>1)card.narrationSources=sources;
   }
@@ -3191,16 +3204,17 @@ async function saveReviewedShot(run,plan,shots,shot){
 async function writeShots(options,project) {
   const story = stringFields(options.story, ['title', 'script']);
   const originalScript=story.script;
-  // 用户改过旁白并要求照原文使用
-  const keepNarration=options.story.keepNarration===true;
+  const highEnd=isHighEndProject(options);
+  // 第一步脚本里有旁白，分镜就逐字照用；只有简报要求全片无旁白时除外。
+  const storyCues=highEnd&&premiumNarrationPreference(options.brief)==='none'?[]:lockedStoryCues(originalScript);
+  const keepNarration=storyCues.length>0;
   function prepareNarration(){
-    if(keepNarration)return lockedStoryCues(originalScript);
+    if(keepNarration)return storyCues;
     const words=photoSpeechWords(options);
     const {script,cues}=prepareStoryNarration(originalScript,copy=>cleanPhotoSpeech(copy,words));
     story.script=script;
     return cues;
   }
-  const highEnd=isHighEndProject(options);
   const initialBrandSource=options.brandMarkSource;
   let cues=highEnd||keepNarration?prepareNarration():prepareStoryNarration(originalScript).cues;
   if(isHighEndProject(options)&&premiumTreatments.includes(options.story.premiumTreatment))story.premiumTreatment=options.story.premiumTreatment;
@@ -3228,6 +3242,8 @@ async function writeShots(options,project) {
   };
   if(saved&&!saved.plan)saved=undefined;
   let plan=structuredClone(saved?.plan);
+  // 旧版本存下的时间表没有逐字旁白，续做时补上
+  if(plan&&keepNarration&&plan.some(card=>card.lockedNarration===undefined))lockStoryNarration(plan,story.script,cues,options);
   if(run&&options.storyboardRepair){
     const {shotId,reason}=options.storyboardRepair;
     const target=plan?.[saved.shots.length];
@@ -3248,7 +3264,7 @@ async function writeShots(options,project) {
     }
     // Older projects can recover their brand instructions while planning the timeline.
     if(highEnd&&options.brandMarkSource!==initialBrandSource)cues=prepareNarration();
-    if(keepNarration)lockStoryNarration(plan,story.script,cues);
+    if(keepNarration)lockStoryNarration(plan,story.script,cues,options);
     else assignStoryNarration(plan,story.script,cues,options);
     if(story.sceneEvidence?.kind==='space'){
       const {relationQuote}=story.sceneEvidence;
@@ -3296,7 +3312,7 @@ async function writeShots(options,project) {
     shots.push(...checked);
     if(run)await saveReviewedShot(run,plan,shots,checked[0]);
   }
-  return { shots };
+  return { shots:shots.map((shot,i)=>keepLockedNarration(shot,plan[i],options)) };
 }
 
 const assetFields = {

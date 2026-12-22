@@ -78,9 +78,9 @@ test('premium drafts, beat repairs and director reviews retain the selected stor
     const {messages}=JSON.parse(init.body),input=JSON.parse(messages[1].content)
     assert.equal(messages.length,2)
     if(input.shotCountRange)return planResponse(durations)
-    const makeShot=({id,edit,writeNarration})=>{
+    const makeShot=({id,edit})=>{
       const camera=edit.move
-      return {...exampleShot,id,camera,voiceover:writeNarration?expected[Number(id.slice(5))-1]:'旁白：不在选定故事里的句子。',
+      return {...exampleShot,id,camera,voiceover:'旁白：不在选定故事里的句子。',
         direction:{...direction,cut:camera},beats:[{...beat,camera,sound:'杯沿轻响'}]}
     }
     if(input.shot){
@@ -90,10 +90,10 @@ test('premium drafts, beat repairs and director reviews retain the selected stor
     }
     for(const card of input.schedule){
       const copy=expected[Number(card.id.slice(5))-1]
-      if(!input.shots&&card.writeNarration)assert.deepEqual(card.narrationSources,[copy.replace(/^旁白：/u,'')])
+      if(card.lockedNarration!==undefined)assert.equal(card.lockedNarration?'旁白：'+card.lockedNarration:'无旁白',copy)
       else assert.equal(card.voiceover,copy)
     }
-    if(input.shots)assert.deepEqual(input.shots.map(s=>s.voiceover),input.schedule.map(s=>s.voiceover))
+    if(input.shots)assert.deepEqual(input.shots.map(s=>s.voiceover),input.schedule.map(s=>expected[Number(s.id.slice(5))-1]))
     return answer({shots:input.schedule.map(card=>{
       const shot=makeShot(card)
       return !input.shots&&card.id==='shot-1'?{...shot,beats:[]}:shot
@@ -121,35 +121,25 @@ test('premium drafts, beat repairs and director reviews retain the selected stor
   assert.equal(repaired.length,5)
 })
 
-test('step two writes card-specific product copy from even a single story cue and carries it into the video prompt',async t=>{
+test('step two keeps the narration of step one word for word and carries it into the video prompt',async t=>{
   const cases=[
-    {brief:'耳机 TVC，卖点是贴合耳廓、佩戴舒适。',visual:'充电盒打开，耳机贴合耳廓。',source:'开盖，为耳廓而生的曲线就在眼前。',copy:'贴耳有形，轻戴自在。'},
-    {brief:'人体工学椅 TVC，卖点是转动灵活、坐姿稳当。',visual:'椅座平稳转向工作台。',source:'看这把椅子在桌前转了一圈。',copy:'转身自如，落座稳当。'},
-    {brief:'抱枕 TVC，强调午睡时舒适的陪伴感。',visual:'抱枕托住午睡者的手臂。',source:'舒服小憩，有我伴你。',copy:'舒服小憩，有我伴你。'},
-    {brief:'耳机 TVC，卖点是贴合耳廓、佩戴舒适。',visual:'充电盒打开，耳机贴合耳廓。',source:'开盖，为耳廓而生的曲线就在眼前。',copy:'轻贴耳廓，自在听。',omit:true},
-    {brief:'耳机 TVC，旁白请逐字朗读“这一声，留给你”。',visual:'耳机贴合耳廓。',source:'这一声，留给你。',copy:'这一声，留给你。',locked:true}
+    {brief:'耳机 TVC，卖点是贴合耳廓、佩戴舒适。',visual:'充电盒打开，耳机贴合耳廓。',source:'开盖，为耳廓而生的曲线就在眼前。'},
+    {brief:'人体工学椅 TVC，卖点是转动灵活、坐姿稳当。',visual:'椅座平稳转向工作台。',source:'看这把椅子在桌前转了一圈。'},
+    {brief:'抱枕 TVC，强调午睡时舒适的陪伴感。',visual:'抱枕托住午睡者的手臂。',source:'舒服小憩，有我伴你。'},
+    {brief:'耳机 TVC，卖点是贴合耳廓、佩戴舒适。',visual:'充电盒打开，耳机贴合耳廓。',source:'开盖，为耳廓而生的曲线就在眼前。',omit:true},
+    {brief:'耳机 TVC，旁白请逐字朗读“这一声，留给你”。',visual:'耳机贴合耳廓。',source:'这一声，留给你。'}
   ]
   let current
   const stages=[]
   t.mock.method(globalThis,'fetch',async(_url,init)=>{
     const {messages}=JSON.parse(init.body),input=JSON.parse(messages[1].content)
-    if(messages.length>2){
-      assert.ok(current.omit)
-      assert.deepEqual(JSON.parse(messages.at(-1).content).path,['shots',0,'voiceover'])
-      stages.push('repair')
-      return answer({replacement:'旁白：'+current.copy})
-    }
-    assert.match(messages[0].content,/专业品牌广告语/u)
+    assert.equal(messages.length,2,'the writer cannot fail over narration it does not own')
+    assert.match(messages[0].content,/原样照抄 lockedNarration/u)
     const [card]=input.schedule
     stages.push(input.shots?'review':'draft')
-    if(input.shots)assert.equal(input.shots[0].voiceover,'旁白：'+current.copy)
-    else if(current.locked)assert.equal(card.voiceover,'旁白：'+current.source)
-    else{
-      assert.deepEqual(card.narrationSources,[current.source])
-      assert.equal(card.writeNarration,1)
-      assert.equal(card.voiceover,undefined)
-    }
-    const line=input.shots||current.locked?'导演尝试改回旧稿。':current.copy
+    assert.equal(card.lockedNarration,current.source)
+    if(input.shots)assert.equal(input.shots[0].voiceover,'旁白：'+current.source)
+    const line=input.shots?'导演尝试改稿。':'贴耳有形，轻戴自在。'
     return answer({shots:[{...exampleShot,visual:current.visual,voiceover:current.omit&&!input.shots?'无旁白':'旁白：'+line}]})
   })
   for(current of cases){
@@ -157,9 +147,9 @@ test('step two writes card-specific product copy from even a single story cue an
     const project={brief:current.brief,brandMarkSource:'',duration:5,ratio:'9:16',platform:'抖音',
       story:{category:highEndCategory,title:'产品展示',script:current.visual+'旁白：“'+current.source+'”'}}
     const {shots}=await readStoryProgress(await streamShots(project),()=>{},'shots')
-    assert.deepEqual(stages,current.omit?['draft','repair','review']:['draft','review'])
-    assert.equal(shots[0].voiceover,'旁白：'+current.copy)
-    assert.ok(defaultVideoPrompt({...project,shots,assets:[]},shots[0],[]).includes(current.copy))
+    assert.deepEqual(stages,['draft','review'])
+    assert.equal(shots[0].voiceover,'旁白：'+current.source)
+    assert.ok(defaultVideoPrompt({...project,shots,assets:[]},shots[0],[]).includes(current.source))
   }
 })
 
@@ -248,9 +238,9 @@ test('a product photograph cannot supply unrequested spoken brand copy or a sepa
 })
 
 for(const authorized of [false,true]){
-  test('a four-shot stream '+(authorized?'keeps expressly requested spoken branding':'applies the photo-only brand correction to locked narration, including a trailing brand-only sentence'),async t=>{
+  test('a four-shot stream '+(authorized?'keeps expressly requested spoken branding':'keeps the step-one narration while removing photo-only brand words from sound'),async t=>{
     const copy='vivo真无线耳机，静享每一刻。 vivo。'
-    const expected='旁白：'+(authorized?'vivo真无线耳机，静享每一刻。':'真无线耳机，静享每一刻。')
+    const expected='旁白：'+copy.replace('。 ','。')
     const mark='盒盖正面深灰色“vivo”字标'
     const visuals=['耳机立在石砌窗台上。','充电仓映出窗框。','镜头沿耳柄边缘移动。','充电仓的'+mark+'清晰可见。']
     const otherCues=['从这一刻开始。','听见微风。','让喧嚣走远。']
@@ -261,11 +251,7 @@ for(const authorized of [false,true]){
     t.mock.method(globalThis,'fetch',async(_url,init)=>{
       const {messages}=JSON.parse(init.body),input=JSON.parse(messages[1].content)
       if(input.shotCountRange)return planResponse([6,5,4,5],visuals)
-      if(input.narrationEdits){
-        assert.ok(authorized)
-        assert.deepEqual(input.narrationEdits.map(card=>card.id),['shot-4'])
-        return answer({shots:[{id:'shot-4',voiceover:expected}]})
-      }
+      assert.equal(input.narrationEdits,undefined)
       passes.push(input.shots?'review':'draft')
       const shots=input.schedule.map(({id,edit})=>{
         const i=Number(id.slice(5))-1,visual=visuals[i]
@@ -291,43 +277,26 @@ for(const authorized of [false,true]){
   })
 }
 
-test('a four-second closing card automatically shortens its story narration and keeps the approved copy in the video prompt',async t=>{
+test('a four-second closing card keeps story narration that is too long for it, all the way to the video prompt',async t=>{
   const opening='听，杯底轻响。'
   const original='把搪瓷杯轻轻握在手里，窗外的晨光映在细密的釉面上，杯中刚刚沏好的热茶散发出缕缕清香，把清晨的温暖一直留在手心里。'
-  const shorter='一杯暖意，留在手心。'
   const visuals=['杯底触到木桌。','侧光扫过杯沿，杯壁映出窗框。']
   const project={brief:'搪瓷杯 TVC，片头和片尾各一句旁白。',brandMarkSource:'',duration:10,ratio:'9:16',platform:'抖音',
     story:{category:highEndCategory,title:'手心的暖意',script:visuals[0]+'旁白：“'+opening+'”\n'+visuals[1]+'旁白：“'+original+'”'}}
-  const compressed=[],repairs=[],directorCopies=[]
   t.mock.method(globalThis,'fetch',async(_url,init)=>{
     const {messages}=JSON.parse(init.body),input=JSON.parse(messages[1].content)
+    assert.equal(messages.length,2)
+    assert.equal(input.narrationEdits,undefined,'nothing shortens the approved narration')
     if(input.shotCountRange)return planResponse([6,4],visuals)
-    if(messages.length>2){
-      const {path}=JSON.parse(messages.at(-1).content)
-      repairs.push(path)
-      if(repairs.length===1)return answer({replacement:'旁白：请改写旁白。'})
-      return answer({replacement:'旁白：'+shorter})
-    }
-    if(input.narrationEdits){
-      assert.ok(messages[0].content.startsWith(reviewerFinalizationRule))
-      compressed.push(...input.narrationEdits.map(({id,duration,voiceover})=>[id,duration,voiceover]))
-      return answer({shots:[{id:'shot-2',voiceover:'旁白：'+original}]})
-    }
-    if(input.shots)directorCopies.push(input.shots.map(s=>s.voiceover))
     return answer({shots:input.schedule.map(({id,edit})=>{
-      const first=id==='shot-1',visual=visuals[first?0:1]
+      const visual=visuals[id==='shot-1'?0:1]
       return {...exampleShot,id,visual,camera:edit.move,stillPrompt:'商业静物摄影。'+visual,
-        voiceover:'旁白：'+(first?opening:original),direction:{...direction,cut:edit.move},beats:[{...beat,camera:edit.move,visual}]}
+        voiceover:'旁白：一杯暖意。',direction:{...direction,cut:edit.move},beats:[{...beat,camera:edit.move,visual}]}
     })})
   })
   const {shots}=await readStoryProgress(await streamShots(project),()=>{},'shots')
-  assert.deepEqual(compressed,[['shot-2',4,'旁白：'+original]])
-  assert.deepEqual(repairs,[['shots',0,'voiceover'],['shots',0,'voiceover']])
-  assert.deepEqual(directorCopies,[['旁白：'+opening,'旁白：'+shorter]])
-  assert.deepEqual(shots.map(s=>[s.duration,s.voiceover,s.visual]),[[6,'旁白：'+opening,visuals[0]],[4,'旁白：'+shorter,visuals[1]]])
-  const prompt=defaultVideoPrompt({...project,shots,assets:[]},shots[1],[])
-  assert.ok(prompt.includes(shorter))
-  assert.ok(!prompt.includes(original))
+  assert.deepEqual(shots.map(s=>[s.duration,s.voiceover,s.visual]),[[6,'旁白：'+opening,visuals[0]],[4,'旁白：'+original,visuals[1]]])
+  assert.ok(defaultVideoPrompt({...project,shots,assets:[]},shots[1],[]).includes(original))
 })
 
 test('new narration in an ordinary storyboard is timed while character speech and silent cards keep their wording',async t=>{
@@ -373,9 +342,9 @@ test('one continuous narration may bridge two cuts of the same four-second card'
   assert.equal(defaultVideoPrompt({...project,shots,assets:[]},shots[0],[]).split(line).length-1,1)
 })
 
-for(const premium of [true,false])test('merged '+(premium?'premium':'ordinary')+' story lines get fresh narration even when the pasted copy fits',async t=>{
+for(const premium of [true,false])test('merged '+(premium?'premium':'ordinary')+' story lines keep every sentence in order next to the dialogue',async t=>{
   const sources=['杯沿映光','手心留暖']
-  const pasted='旁白：杯沿映光，手心留暖。',revised='旁白：一口温暖正好。',dialogue=premium?'':'\n旅客：谢谢。'
+  const pasted='旁白：一口温暖正好。',kept='旁白：杯沿映光。手心留暖',dialogue=premium?'':'\n旅客：谢谢。'
   const cuts=['木桌上的杯口映出窗框。','近看杯柄上的手指。'].map((visual,i)=>({
     storyShotIds:[i+1],duration:3,scene:'窗前木桌',framing:i?'特写':'中景',camera:'固定',visual}))
   const project={apiKey:'test',brief:premium?'搪瓷杯 TVC，片头和片尾各一句旁白。':'旅客在窗前捧杯。',brandMarkSource:'',ratio:'9:16',platform:'抖音',duration:6,
@@ -384,27 +353,17 @@ for(const premium of [true,false])test('merged '+(premium?'premium':'ordinary')+
   t.mock.method(globalThis,'fetch',async(_url,init)=>{
     const {messages}=JSON.parse(init.body),input=JSON.parse(messages[1].content)
     assert.equal(messages.length,2)
-    if(input.narrationEdits){
-      passes.push('rewrite')
-      assert.deepEqual(input.narrationEdits.map(card=>card.id),['shot-1'])
-      return answer({shots:[{id:'shot-1',voiceover:revised}]})
-    }
+    assert.equal(input.narrationEdits,undefined)
     passes.push(input.shots?'review':'draft')
     const [card]=input.schedule
-    if(input.shots){
-      assert.equal(card.voiceover,revised+dialogue)
-      assert.equal(input.shots[0].voiceover,revised+dialogue)
-    }else{
-      assert.equal(card.writeNarration,premium?1:undefined)
-      assert.deepEqual(card.narrationSources,sources)
-      assert.equal(card.voiceover,undefined)
-    }
+    assert.equal(card.lockedNarration,sources.join('。'))
+    if(input.shots)assert.equal(input.shots[0].voiceover,kept+dialogue)
     return answer({shots:[{...exampleShot,visual:cuts.map(c=>c.visual).join(''),camera:'固定',direction:{...direction,cut:'固定'},
       cuts,beats:cuts.map(c=>({...beat,visual:c.visual,camera:c.camera})),voiceover:pasted+dialogue}]})
   })
   const {shots}=await generateShots(project)
-  assert.deepEqual(passes,['draft','rewrite','review'])
-  assert.deepEqual(shots.map(s=>s.voiceover),[revised+dialogue])
+  assert.deepEqual(passes,['draft','review'])
+  assert.deepEqual(shots.map(s=>s.voiceover),[kept+dialogue])
   assert.deepEqual(shots[0].cuts.map(c=>c.duration),[3,3])
 })
 
@@ -443,7 +402,7 @@ test('director review cannot release newly overlong narration on a card whose dr
   assert.equal(shots[0].voiceover,short)
 })
 
-test('a photo-only word as the entire mandatory narration gets new spoken copy within the same storyboarding request',async t=>{
+test('a photo-only word written as the entire mandatory narration of a silent script gets new spoken copy within the same storyboarding request',async t=>{
   const visual='充电盒正面深灰色“vivo”字标可见。'
   const labelOnly='旁白：vivo。',fresh='旁白：静下来，听见细节。'
   let requests=0,reviews=0
@@ -460,7 +419,7 @@ test('a photo-only word as the entire mandatory narration gets new spoken copy w
       stillPrompt:'商业商品摄影。'+visual,beats:[{...beat,visual}]}]})
   })
   const response=await streamShots({brief:'耳机 TVC，片尾要有一句旁白。',brandMarkSource:'',duration:5,platform:'抖音',ratio:'9:16',
-    story:{category:highEndCategory,title:'静听',script:visual+'旁白：“vivo。”'},
+    story:{category:highEndCategory,title:'静听',script:visual},
     briefReferences:[{id:'brief-ref-earbuds',kind:'product',number:1,name:'耳机及充电盒',description:visual}]})
   const {shots}=await readStoryProgress(response,()=>{},'shots')
   assert.equal(shots[0].voiceover,fresh)

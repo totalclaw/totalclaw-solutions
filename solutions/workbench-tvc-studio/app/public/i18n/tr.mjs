@@ -1264,7 +1264,7 @@ export default {
 "{0}（{1}）写得太长，请保持原来的篇幅": "{0} ({1}) çok uzadı; özgün uzunluğa yakın tutulmalı",
 "脚本应保持 {0} 个镜头，现在是 {1} 个": "Metin {0} çekimi korumalı, şu anda {1} çekim var",
 "请保留脚本里的时间段标记：{0}": "Metindeki zaman aralığı işaretleri korunmalı: {0}",
-"旁白照原文使用，AI 生成分镜时不改写": "Dış sesi yazıldığı gibi kullan; yapay zekâ storyboard’da yeniden yazmasın",
+"分镜会逐字使用这里的旁白，生成后可在分镜卡里修改。": "Storyboard bu dış sesi kelimesi kelimesine kullanır; oluşturduktan sonra storyboard kartlarında düzenleyebilirsiniz.",
 "旁白念完约需 {0} 秒，全片 {1} 秒，可能念不完。建议精简旁白或加长片长。": "Dış sesi okumak yaklaşık {0} sn sürüyor, film ise {1} sn; tamamı okunamayabilir. Dış sesi kısaltın veya filmi uzatın.",
 "旁白按你写的原文保留，念完约需 {0} 秒，本镜只有 {1} 秒，可能念不完。可点「修改字幕」精简，或加长片长后重新生成分镜。": "Dış sesiniz yazdığınız gibi korundu. Okumak yaklaşık {0} sn sürüyor, bu çekim ise yalnızca {1} sn; tamamı okunamayabilir. “Altyazıyı düzenle” ile kısaltın veya filmi uzatıp storyboard’u yeniden oluşturun.",
 "对白旁白念完约需 {0} 秒，超过本镜可用的 {1} 秒，请压缩到约 {2} 字以内": "Diyalog ve dış sesi okumak yaklaşık {0} sn sürüyor; bu çekimdeki {1} sn’yi aşıyor. Yaklaşık {2} karaktere kısaltılmalı",

@@ -1997,7 +1997,7 @@ export default {
 "{0}（{1}）写得太长，请保持原来的篇幅": "{0} ({1}) quá dài; hãy giữ độ dài gần như bản gốc",
 "脚本应保持 {0} 个镜头，现在是 {1} 个": "Kịch bản cần giữ {0} cảnh nhưng hiện có {1}",
 "请保留脚本里的时间段标记：{0}": "Hãy giữ các mốc thời gian trong kịch bản: {0}",
-"旁白照原文使用，AI 生成分镜时不改写": "Dùng nguyên văn lời dẫn; AI không viết lại khi tạo phân cảnh",
+"分镜会逐字使用这里的旁白，生成后可在分镜卡里修改。": "Phân cảnh dùng nguyên văn lời dẫn này; sau khi tạo, bạn có thể sửa trên thẻ phân cảnh.",
 "旁白念完约需 {0} 秒，全片 {1} 秒，可能念不完。建议精简旁白或加长片长。": "Đọc hết lời dẫn mất khoảng {0} giây nhưng phim chỉ dài {1} giây, có thể không đọc kịp. Hãy rút gọn lời dẫn hoặc tăng thời lượng phim.",
 "旁白按你写的原文保留，念完约需 {0} 秒，本镜只有 {1} 秒，可能念不完。可点「修改字幕」精简，或加长片长后重新生成分镜。": "Lời dẫn được giữ nguyên như bạn viết. Đọc hết mất khoảng {0} giây nhưng cảnh này chỉ có {1} giây, có thể không đọc kịp. Hãy rút gọn bằng “Sửa phụ đề”, hoặc tăng thời lượng phim rồi tạo lại phân cảnh.",
 "对白旁白念完约需 {0} 秒，超过本镜可用的 {1} 秒，请压缩到约 {2} 字以内": "Đọc hết lời thoại và lời dẫn mất khoảng {0} giây, vượt quá {1} giây của cảnh này; hãy rút xuống khoảng {2} ký tự",
