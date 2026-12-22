@@ -2709,7 +2709,7 @@
       "order": 645,
       "description": "戒指设计：写下构想、选金属 / 主石 / 工艺 / 风格等参数，一键生成四款候选图（LibTV · Seedream），为选定款式生成竖版参数提案，再用款式图重画的正视图和戒臂侧视图在 Tripo（官方国内站或阿里云百炼）生成可旋转的三维模型；项目图库按款式关联原图、提案与模型。",
       "descriptionEn": "Ring design: write an idea, pick metal, center stone, craft, style and more, and generate four candidate designs in one click (LibTV · Seedream). Create a portrait spec sheet for the design you pick, then turn the design and a band side view into a rotatable 3D model with Tripo (official China site or Alibaba Cloud Model Studio). The project gallery links each design to its source image, spec sheets and model.",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2752,11 +2752,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-jewelry",
-      "fileCount": 168,
-      "size": 6360927,
-      "treeDigest": "e14b80467c8a6e53843efb008587a5ea60ba4309a7d16c579eff35b8cedc0e69",
+      "fileCount": 203,
+      "size": 6669908,
+      "treeDigest": "981bff7676687cdbffcc1f522c02422748804702390357ebb8b9d22d72d3917a",
       "largeAssets": [],
-      "changelog": "- 「模型设置 → 3D 建模服务」里直接给出取 API Key 的入口：选「Tripo 官方（国内站）」时是 Tripo 国内站控制台的 API Keys 页和取密钥步骤说明；选「阿里云百炼」时是百炼控制台的 API-KEY 页、百炼上 Tripo 3D 的开通与计费说明，业务空间 ID 旁边另给出业务空间管理的入口。还没配密钥时多一句提示（百炼的密钥要用华北 2（北京）地域、首次还要在模型广场开通 Tripo 3D；Tripo 的密钥只在创建时显示一次）。在工作台里点这些链接，照旧由宿主用系统浏览器打开。\n- 修复在工作台里点图片放大时，先把整个工作台变成全屏、要按一次 Esc 才看见放大后的图：嵌入时不再请求浏览器全屏（全屏的是整个工作台页面，它会盖住放大浮层），点图直接在工作台里放大。单独用浏览器打开时仍可占满整块屏幕——改为对放大浮层本身请求全屏，不再对整页请求。",
+      "changelog": "- 修复「设计参数 → 尺寸」里圈号（5–30 号）和主石大小（10 分到 3 克拉）的图片全部显示不出来：1.1.0 加这两组参数时没有配图，现补齐 35 张。圈号图按内径等比例画并标出毫米数；主石图按圆形明亮式钻石的估算直径等比例画并标出毫米数，其他切工和宝石的实际尺寸会有出入。",
       "filesRef": "index/workbench-jewelry.json"
     },
     {

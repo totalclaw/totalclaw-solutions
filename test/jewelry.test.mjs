@@ -202,3 +202,11 @@ test('AI 润色：带上已选参数、关思考，清掉思考和前缀；空�
   await assert.rejects(createPolisher({ complete: async () => '<think>只有思考</think>' })({ idea: '三个钻石' }), /内容为空/);
   assert.equal(cleanPolished('x'.repeat(2000)).length, 1500);
 });
+
+test('设计参数：每个选项都有配图，而且在发布范围内', async () => {
+  const { catalog } = await import(join(DIR, 'app/dist/catalog.mjs'));
+  const files = new Set(published.map((f) => f.normalize('NFC')));
+  const missing = Object.values(catalog).flat().filter((g) => g.field !== 'metal') // 材质图另有文件名对照表
+    .flatMap((g) => g.values.map((v) => `app/dist/assets/options/${g.field}/${v}.jpg`)).filter((f) => !files.has(f));
+  assert.deepEqual(missing, []);
+});

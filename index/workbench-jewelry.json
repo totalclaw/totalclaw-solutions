@@ -1,12 +1,12 @@
 {
   "id": "workbench-jewelry",
-  "version": "1.2.1",
-  "treeDigest": "e14b80467c8a6e53843efb008587a5ea60ba4309a7d16c579eff35b8cedc0e69",
+  "version": "1.2.2",
+  "treeDigest": "981bff7676687cdbffcc1f522c02422748804702390357ebb8b9d22d72d3917a",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 19802,
-      "sha256": "61f01f8ae3bf30d8aaade914899847af1797d2c9de6632495477962655d51ea8"
+      "size": 20192,
+      "sha256": "82901da51d18866abe7d1f959daacfe6cb53cd9c9f156c8e170dc938e47f9fe7"
     },
     {
       "path": "README.md",
@@ -444,6 +444,136 @@
       "sha256": "e5cd6d15a474c4dbb8e55223773e0ee527a79fee7714ea7f6029c6e15a7975dc"
     },
     {
+      "path": "app/dist/assets/options/size/10号.jpg",
+      "size": 8279,
+      "sha256": "29c6311d18b2585c10968de906984217c88888b1160483e79b1375824218d2ec"
+    },
+    {
+      "path": "app/dist/assets/options/size/11号.jpg",
+      "size": 8398,
+      "sha256": "505ea8ac2e7be5226598186913dd1e286a87941a2941179362474a78df8b52ba"
+    },
+    {
+      "path": "app/dist/assets/options/size/12号.jpg",
+      "size": 8503,
+      "sha256": "594d39f9de11e3684c64d5d102b62c294304553231096d7ad1d63baa0feef8fb"
+    },
+    {
+      "path": "app/dist/assets/options/size/13号.jpg",
+      "size": 8405,
+      "sha256": "349a879e5502c45e5bca796af7591078cdc5168b9cce01cd60496f1b225be869"
+    },
+    {
+      "path": "app/dist/assets/options/size/14号.jpg",
+      "size": 8578,
+      "sha256": "ef0ecd3eb97df9c55af3521f0e3aa0a9fa79630856f3632ca5d14df4d77369a6"
+    },
+    {
+      "path": "app/dist/assets/options/size/15号.jpg",
+      "size": 8629,
+      "sha256": "688f545bcdfb7642910637f58c807a0a619c455b39fcd50979520289cf6c755d"
+    },
+    {
+      "path": "app/dist/assets/options/size/16号.jpg",
+      "size": 8564,
+      "sha256": "a9c296d714c4cb4813c156c9f01b831ad26f320ffa1996f4e59b8c46dbbee07c"
+    },
+    {
+      "path": "app/dist/assets/options/size/17号.jpg",
+      "size": 8857,
+      "sha256": "226db263167db52a44ebfba260110a7690223a83c43ab1f05dab1ba81f731c26"
+    },
+    {
+      "path": "app/dist/assets/options/size/18号.jpg",
+      "size": 9080,
+      "sha256": "026b877dbd03bb6c91e74a4d1748b0ac77750446cfbe2737a57c63e64fc73e01"
+    },
+    {
+      "path": "app/dist/assets/options/size/19号.jpg",
+      "size": 8863,
+      "sha256": "181a7bc3a05d63bcdb70a8d9aa7a01915cb11016f10fa8cc1b0715a4494d1ad7"
+    },
+    {
+      "path": "app/dist/assets/options/size/20号.jpg",
+      "size": 8861,
+      "sha256": "600b3d0e871a54cb62354a03d11ca963aa541ceb9daf8073221bae1d2b7dbdae"
+    },
+    {
+      "path": "app/dist/assets/options/size/21号.jpg",
+      "size": 9128,
+      "sha256": "98502c6b8ac7d3def8c2cff68e2b175c9976df1cf8176bd9049443114403b1ce"
+    },
+    {
+      "path": "app/dist/assets/options/size/22号.jpg",
+      "size": 9075,
+      "sha256": "8e37241f99b68f16a6fcb2dbef04ea4bc26db603b9a5a5633356aad55c741c4f"
+    },
+    {
+      "path": "app/dist/assets/options/size/23号.jpg",
+      "size": 9249,
+      "sha256": "346ed4ac24863cb1331546ef6586ec5b9d3bb470c9647760bdeb4588a973d324"
+    },
+    {
+      "path": "app/dist/assets/options/size/24号.jpg",
+      "size": 9529,
+      "sha256": "5356a8622f394a2181f93860cb50d13672f9c1d351f9f66bfef10118f06ea017"
+    },
+    {
+      "path": "app/dist/assets/options/size/25号.jpg",
+      "size": 9605,
+      "sha256": "1b223f0d34355c8458205a2d36764d19e2969e3a843fade7a6f236a9b0520afd"
+    },
+    {
+      "path": "app/dist/assets/options/size/26号.jpg",
+      "size": 8953,
+      "sha256": "a9b4e690d1cfccd0f8f8393a41742a685198647f2398e16bee79f3c65d69f0bf"
+    },
+    {
+      "path": "app/dist/assets/options/size/27号.jpg",
+      "size": 9432,
+      "sha256": "4b5662169365b6ed12e5f558de90675c689239ee0a8ba716490a367b2ef50b18"
+    },
+    {
+      "path": "app/dist/assets/options/size/28号.jpg",
+      "size": 9546,
+      "sha256": "0e65d24d005722d0112924f18592049838f06e673cf845659fb990d2bd2ad003"
+    },
+    {
+      "path": "app/dist/assets/options/size/29号.jpg",
+      "size": 9899,
+      "sha256": "520dc5ece9fdb00061b7d39a99ce5c63eb495f7a734c132d0091e5cdf4d142a5"
+    },
+    {
+      "path": "app/dist/assets/options/size/30号.jpg",
+      "size": 9922,
+      "sha256": "81b46ba618ff795eb66d0b34796f21074d1317c0a3221513b1d5a9f2528b4355"
+    },
+    {
+      "path": "app/dist/assets/options/size/5号.jpg",
+      "size": 7975,
+      "sha256": "f23e3c0517cd6b3c0336b7e6b687069d0b07bd13d7afe395647ec61a3d5cbcc1"
+    },
+    {
+      "path": "app/dist/assets/options/size/6号.jpg",
+      "size": 7571,
+      "sha256": "0a1d91cbc025973556141f2875eb3639278900cbd1ebbfef07c04d7402a6df03"
+    },
+    {
+      "path": "app/dist/assets/options/size/7号.jpg",
+      "size": 7806,
+      "sha256": "3eaa1323bde06b4c65c51d769c574632d4297a389616e61fc71a8939ac29eb9c"
+    },
+    {
+      "path": "app/dist/assets/options/size/8号.jpg",
+      "size": 7947,
+      "sha256": "76406124ae241ad4023f6b614fbba4a48e4fa90eccfda6b4ebc49eeb63d87eb3"
+    },
+    {
+      "path": "app/dist/assets/options/size/9号.jpg",
+      "size": 8242,
+      "sha256": "a3452844eb17a542bf44e3e4d34d30aead67c34f2a51e2e2da3882c6ae917a54"
+    },
+    {
       "path": "app/dist/assets/options/stone/坦桑石.jpg",
       "size": 16782,
       "sha256": "161f6212a39faee7c5688c35e94db37b81683e9fcdcb7a45288ec92629a187e3"
@@ -517,6 +647,51 @@
       "path": "app/dist/assets/options/stone/钻石.jpg",
       "size": 16541,
       "sha256": "beabe53c79e397215d4f2fa39179aae93adf7f5b051797642bf5e448417fe3f3"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/1.5克拉.jpg",
+      "size": 10003,
+      "sha256": "131a8fc85c3770a16ee974928b528f282ffbbd75c9eb20ec98009b8b05df0a24"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/10分.jpg",
+      "size": 6401,
+      "sha256": "80d6d7a7ae3bdd9d65463b14afb4e908c4c5afe0413de6c74765c68ac0aa3275"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/1克拉.jpg",
+      "size": 9411,
+      "sha256": "ec4fcc5171007896c3c02667d7cb9d318471b0fe7e4c1933c78a7d4054bef617"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/20分.jpg",
+      "size": 7072,
+      "sha256": "abd124e9921126937edbc141d685064d685bc2aea45d2d6b566170ddb62841dc"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/2克拉.jpg",
+      "size": 10890,
+      "sha256": "b2d32200fa374bbc1861d7ca2b6b5bc4774a14c4ed9541dfa33f61f73c5a0a73"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/30分.jpg",
+      "size": 7085,
+      "sha256": "547dcd06df3418852ab0a88a1db9ef368bbafe97c9c748863b38f0e0425f1672"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/3克拉.jpg",
+      "size": 12657,
+      "sha256": "000ba5555c318a0f1e682a6eab1ccb4e24e04f9593c8bb6cadb1ba7a7d531282"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/50分.jpg",
+      "size": 7722,
+      "sha256": "2ab0adc0cbf4edf3adec4aa47a3058ecca0fc0cb60592561bd768db2e499b09a"
+    },
+    {
+      "path": "app/dist/assets/options/stoneSize/70分.jpg",
+      "size": 8454,
+      "sha256": "2a2e451306e5a34ad7a60db17e8f3fa2623c9c9acf4f13e95acc9277afaa01de"
     },
     {
       "path": "app/dist/assets/options/structure/可开合.jpg",
@@ -816,7 +991,7 @@
     {
       "path": "solution.json",
       "size": 3170,
-      "sha256": "17d49298ce974574822d751c4f3867a6955a4dbb043ad51b21dc9b6334969e2c"
+      "sha256": "a15d7c838ab6a93375196abeff5af5bd165f2354c237fab3711fb04f51951e80"
     },
     {
       "path": "src/host-modules.json",
@@ -845,6 +1020,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.2.2",
+      "ref": "workbench-jewelry@1.2.2",
+      "treeDigest": "981bff7676687cdbffcc1f522c02422748804702390357ebb8b9d22d72d3917a",
+      "filesRef": "index/workbench-jewelry/1.2.2.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-22"
+    },
     {
       "version": "1.2.1",
       "ref": "workbench-jewelry@1.2.1",
