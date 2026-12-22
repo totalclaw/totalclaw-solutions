@@ -11,7 +11,7 @@ const inputFields=['brief','duration','platform','ratio','story','brandMarkSourc
 const problem=(status,message)=>Object.assign(new Error(message),{status})
 // Bump only when a new storyboard writer/validator can repair drafts that the
 // previous one could not. Network and account retry windows are independent.
-const storyboardWriterRevision=10
+const storyboardWriterRevision=11
 const maxReviewAttempts=4
 const legacyReviewWaitingMessage='正在调整这一镜的修订方案，已通过的分镜已保存。'
 const retryClock=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})

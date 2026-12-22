@@ -1,12 +1,12 @@
 {
   "id": "workbench-tvc-studio",
-  "version": "1.5.19",
-  "treeDigest": "aa1c8a7dfe8c1678d6ef2642f8e4caab4621797748b9cfdf5908a5c7119ce963",
+  "version": "1.5.20",
+  "treeDigest": "30ec3a31ed7f4f7ce655c4651f838fa74c232c22ba12760bd91f3b46b7d3d73e",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 77991,
-      "sha256": "4878813ddb208fc0add53c2d3d971f007d2b4cd6ba0d5001bcb1f0211e00f241"
+      "size": 78602,
+      "sha256": "59b237d1a36c51af4bbf4a004517cd47e3c20bc13beb1850cc342ed8eb0e6d3d"
     },
     {
       "path": "README.md",
@@ -191,7 +191,7 @@
     {
       "path": "app/local/storyboard-jobs.mjs",
       "size": 18187,
-      "sha256": "61cd510e52f69268ee6cfddac7ca4cc457f973566f411a41fc325ecf4b4f3e73"
+      "sha256": "85acf01274cf6b33347e1278554d8278ee6c53da5ec6901f4d94dd46f871e23e"
     },
     {
       "path": "app/local/studio.html",
@@ -1080,8 +1080,8 @@
     },
     {
       "path": "app/services/card-planning.mjs",
-      "size": 10566,
-      "sha256": "1b62ba57c4740321ccdd1fc850f17179fab08d754afb436132b64361dec36b15"
+      "size": 13898,
+      "sha256": "02569696502d80480839a56aa16c728ddf7e5b3ce5bae061383c3457fd0b1523"
     },
     {
       "path": "app/services/cut-framing.mjs",
@@ -1185,8 +1185,8 @@
     },
     {
       "path": "app/services/writer.mjs",
-      "size": 310316,
-      "sha256": "79cd3d038e4508d6ecb266fb994e8f5114f3b1679c0736a5b194196253cbc024"
+      "size": 310655,
+      "sha256": "bafc64e8781358cdd40de24753d11fcdff85d2877a643132135c4d577170404c"
     },
     {
       "path": "app/vendor/mediabunny-1.66.5.LICENSE",
@@ -1516,7 +1516,7 @@
     {
       "path": "solution.json",
       "size": 3290,
-      "sha256": "1881e311d7e08afdf59461f4facfdb70f29c88ad94401775ebed968ae50b570a"
+      "sha256": "b7b8d18489a43f13c26a9b3f2bf2f83fba1d3aea6436cfec171a263475d6cbba"
     },
     {
       "path": "src/host-modules.json",
@@ -1560,6 +1560,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.5.20",
+      "ref": "workbench-tvc-studio@1.5.20",
+      "treeDigest": "30ec3a31ed7f4f7ce655c4651f838fa74c232c22ba12760bd91f3b46b7d3d73e",
+      "filesRef": "index/workbench-tvc-studio/1.5.20.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-22"
+    },
     {
       "version": "1.5.19",
       "ref": "workbench-tvc-studio@1.5.19",

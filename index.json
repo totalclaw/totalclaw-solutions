@@ -2642,7 +2642,7 @@
       "order": 640,
       "description": "中文 TVC 广告制作：选投放规格、写一句话，检索同类广告后选故事，确认分镜、制作参考资产、对比最终提示词，再逐镜生成广告视频并合成导出；同一组素材可批量分剪出 20–30 条互不重复的成片。文本创作使用 qiye-app 主模型。",
       "descriptionEn": "Chinese TVC ad production: pick a delivery spec and write one line; after searching similar ads, choose a story, confirm the storyboard, build reference assets and compare the final prompts, then generate the ad shot by shot and export the finished film. One set of footage can be batch-cut into 20–30 distinct versions. Writing uses the qiye-app main model.",
-      "version": "1.5.19",
+      "version": "1.5.20",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2686,10 +2686,10 @@
       "capabilities": [],
       "path": "solutions/workbench-tvc-studio",
       "fileCount": 311,
-      "size": 6119126,
-      "treeDigest": "aa1c8a7dfe8c1678d6ef2642f8e4caab4621797748b9cfdf5908a5c7119ce963",
+      "size": 6123408,
+      "treeDigest": "30ec3a31ed7f4f7ce655c4651f838fa74c232c22ba12760bd91f3b46b7d3d73e",
       "largeAssets": [],
-      "changelog": "- 分镜生成失败后，状态条旁边直接显示「重试」按钮，不用展开就能点。分镜时间表没通过复核时也有（以前只能干等或停在「已暂停重试」）。\n- 已暂停时：点一次试一次，仍不通过就再停下等你决定，不会接着自动扣费重试。等待自动重试时：可以点「重试」立即开始，不用等到点。\n- 服务出错、限流、余额不足、密钥无效等失败同样可以重试；已通过的分镜都保留，不会重做。",
+      "changelog": "- 修复短片里原镜头多、场景又各不相同时（如 15 秒 8 个镜头），分镜时间表怎么重试都通不过的问题：\n  - 15 秒最多排 3 张卡，8 个镜头必须合卡，而旧规则又要求不同场景不能同卡，两条互相矛盾。现在只有在场景确实分不开时才允许跨场景同卡，用硬切衔接。\n  - 排时间表时直接给出可行的分法；某张卡放多了子镜，会重排整份时间表，不再只改那一张卡。\n- 之前停在「已暂停重试」的分镜任务，更新后打开项目会自动用新规则继续。",
       "filesRef": "index/workbench-tvc-studio.json"
     },
     {

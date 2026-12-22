@@ -95,7 +95,7 @@ test('regenerating a five-shot story opens three cards with editable cut times t
     if(pathname==='/studio')return route.fulfill({contentType:'text/html',body:await readFile(new URL('../../local/studio.html',import.meta.url))})
     if(pathname==='/local-session.js')return route.fulfill({contentType:'text/javascript',body:''})
     const type={mjs:'application/javascript',css:'text/css',webp:'image/webp',svg:'image/svg+xml'}[pathname.split('.').at(-1)]
-    if(!type||!/^\/(?:media\/)?[a-z-]+\.[a-z]+$/.test(pathname))return route.abort()
+    if(!type||!/^\/(?:(?:media|i18n)\/)?[a-z0-9-]+\.[a-z]+$/.test(pathname))return route.abort()
     return route.fulfill({contentType:type,body:await readFile(new URL('../../public'+pathname,import.meta.url))})
   })
   const page=await context.newPage()

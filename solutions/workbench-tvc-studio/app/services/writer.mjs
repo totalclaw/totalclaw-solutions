@@ -33,7 +33,7 @@ import {alignShotDirection,directionBrief,directionFields,directionVersion,shotD
 import {dressingConflict,dressingFrame,showsWardrobeTransition} from '../public/dressing-shots.mjs'
 import {cutShot,validateShotCuts} from '../public/shot-cuts.mjs'
 import {cameraExecutionRule,checkEditExecution,editPlanRule,lockedPremiumCamera,movementDirection,productDirection,readEditPlan,selectDetailSegment} from './edit-plan.mjs'
-import {cardOutputRule,cardPlanningRule,chapterScript,chapterSeconds,draftCuts,mapPlannedCuts,storyChapters,storyCutContext} from './card-planning.mjs'
+import {cardOutputRule,cardPlanningRule,chapterScript,chapterSeconds,draftCuts,mapPlannedCuts,packedCardRule,storyChapters,storyCutContext} from './card-planning.mjs'
 import {generationError,inventoryTimeoutMs,longStoryRule,promptReviewTimeoutMs,storyboardTimeoutMs,storyDeadlineMs,storyDraftBudget,writerAttemptMs,writerPace} from '../public/story-progress.mjs'
 import {currentAppearanceRule} from './appearance-review.mjs'
 // The browser supplies its visitor's DeepSeek API key for this request only.
@@ -2126,6 +2126,7 @@ async function storyboardPass(options,stage,instructions,input,schedule){
     instructions+=' 对标有 writeNarration 的卡，若识别出生成旁白含无依据的功效、错误商品信息或时长问题，须在 issue 指明旁白问题并直接修改 voiceover，格式为“旁白：一句文案”。用户指定的口播原文、无旁白卡及角色对白按原安排。';
   }
   if(run&&schedule.some(card=>card.cuts?.length>1))instructions+=' 每个 schedule.cuts[i] 已绑定相应故事编号。将该段的所有动作、先后顺序和最后落点落实到同序号的子镜和动作段，含一次运镜先展示再转焦的两个对象。edit.detail 是该段内的一个拍摄细节；用自然的画面语言写清这个细节和该段其余动作。请勿因构图偏好把已排定的落点或动作移给下一卡，也勿把整卡事件重复分配给每一个子镜。';
+  if(schedule.some(card=>card.mixedScenes))instructions+=' schedule 中带 mixedScenes 的卡因片长限制已确定跨场景同卡：scene 按顺序列出各段地点，各子镜之间硬切，每段画面只写自己的场景，不要改成同一地点，也不要因此要求拆卡。';
   if(run&&schedule.some(card=>card.edit?.detail))instructions+=' 每个动作只写一次。节奏偏快或个人取舍属于建议；原复核若要求删掉排定的动作，该解法不能执行。保持原顺序，必要时明确手与物件具体接触处、动作紧接关系、焦点与切点，只填写实际缺失的字段。';
   if(run&&input.shots&&schedule.some(card=>/[，,；;。]/u.test(card.edit?.detail||'')))instructions+=' 整句重复描述同一动作时，直接给对应 visual 的去重稿，保留该段其他实际动作。若需给使用该稿的视频提示词单独提供一句特写，可同时交付 revisedDetail:{segment:实际段号（从1开始）,from:时间表原 detail,to:精简后在本段定稿中的具体画面}。';
   if(input.story.premiumTreatment==='productOnly'||input.story.premiumTreatment==='inUse'){
@@ -2759,7 +2760,7 @@ async function planChapterSchedule(options,project,story,issue,chapter){
     chapterRule+reviewerFinalizationRule+'\n'+opening+cardNarrationRule+(isHighEndProject(options)?premiumAudioRule+'结合简报的旁白或留白要求，把对应的故事事件和旁白要传达的重点写入每卡 event。合并故事镜头时按一句精简旁白估时，并在对应卡的画面中落实故事交代环境的那次取景。':'')+
     '时间表将作为后续分镜依据。定稿前请用原商品图识别和选定故事核对 event、detail 和每个子镜中的商品本色、材质、零件及印字。光源或布景的颜色只描述环境；零件本色无依据时只写能确认的可见结构。'+
     '先估计每个动作从触发到结果所需时间，再决定切点。简短揭示可快切，操作过程、情绪转折和需要读完的'+spoken+'要留足时间。卡数必须在 shotCountRange 内。多张卡禁止平均分，最长卡必须比最短卡长，个别卡可以同长。用 pace 标出最需要展开的卡和最适合短切的卡，其余写常规。'+
-    cardPlanningRule+cardOutputRule+' 应保留明确编号故事里的每个镜头；卡数受最低时长限制时优先用可行的卡数容纳这些拍法。例如 15 秒、5 个原镜头可规划为 3 张卡，把同场相邻镜头组合。只有原镜数超过卡容量时才把相邻、可在一个取景内完成的事件合并到同一子镜，列出全部源编号。'+
+    cardPlanningRule+cardOutputRule+' 应保留明确编号故事里的每个镜头；卡数受最低时长限制时优先用可行的卡数容纳这些拍法。例如 15 秒、5 个原镜头可规划为 3 张卡，把同场相邻镜头组合。只有原镜数超过卡容量时才把相邻、可在一个取景内完成的事件合并到同一子镜，列出全部源编号。'+packedCardRule(context,maxShots)+
     (context.continueStoryShots?'本片时长需要将长镜头接续到相邻视频卡。前卡最后和后卡最先的 storyShotIds 可共用正在延续的同一原镜号，动作沿时间继续，其余编号按顺序完整覆盖。':'')+
     editPlanRule+' 返回 {"productShowcase":布尔值,"plan":[{"event":"这张卡覆盖的故事事件","duration":整数秒数,"pace":"展开/短切/常规","move":"代表本卡的主运镜","detail":"具体特写或空字符串","detailSegment":承担特写的本卡段号（从1开始，无特写可省略）,"cuts":[...]}]}。多镜卡各段可用各自运镜，在承担特写的子镜 visual 中表现 detail 的商品部位、动作与可见结果。无原编号的单镜卡可省略 cuts。依故事顺序完整覆盖全片，每卡 4–30 秒，全部卡时长相加等于用户指定总时长。'+compactPlan,
     {...project,story,shotCountRange:{min:minShots,max:maxShots},...(context.storyShots.length&&{numberedStoryShots:context.storyShots}),...(chapter&&{chapter}),...(issue&&{reviewIssue:issue})},tokenBudget,value=>{
