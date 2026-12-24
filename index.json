@@ -2773,7 +2773,7 @@
       "order": 645,
       "description": "从一个想法做到一条成片：AI 写脚本、拆分镜、统一角色和场景，逐镜生成图片和视频并保留每个版本，再配旁白、字幕、配乐，在本机合成 MP4。图片、视频、配音、配乐和文字模型全部用 qiye-app「模型配置」里设好的服务；没有配置也能用自己的素材剪。",
       "descriptionEn": "Take an idea to a finished film: AI writes the script and storyboard, keeps characters and locations consistent, generates images and clips shot by shot with every version kept, then adds narration, captions and music and renders an MP4 on this computer. All models come from the qiye-app model settings; you can also edit with only your own media.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -2783,7 +2783,7 @@
         "hostApi": 2
       },
       "access": {
-        "requiresSolutionGrant": false,
+        "requiresSolutionGrant": true,
         "feature": null,
         "hidden": false
       },
@@ -2817,10 +2817,10 @@
       "capabilities": [],
       "path": "solutions/workbench-video-director",
       "fileCount": 16,
-      "size": 255069,
-      "treeDigest": "3581cc255ca627c394afdce945571b844e1dd09f3adf2b28291d7c865e8a65bf",
+      "size": 255241,
+      "treeDigest": "b77b3ff7742a76a4115b3a98e9ad769d3479ac7555a8ed0b12c205d6bd3ded61",
       "largeAssets": [],
-      "changelog": "- 首个版本：故事 → 角色与场景 → 分镜画面 → 声音 → 成片，五步做完一条短片。\n- 文字、图片、视频、配音、配乐模型都用 qiye-app「模型配置」里设好的服务，工作台不保存密钥；换服务后自动更新。\n- 每次生成都保留版本；AI 改分镜、删除镜头可以撤销。\n- 提交前检查缺什么、当前模型支不支持参考图 / 尾帧 / 时长；退出 App 时没跑完的任务标成「不确定」，不自动重新提交。\n- 本机合成 1080p MP4（字幕、图片运镜、淡出淡入、旁白、配乐），可另存 SRT。没有配置图片和视频服务时，用自己的素材也能做完整条流程。",
+      "changelog": "- 改为按账号开通：需要管理员在后台给账号（或给组织）开通后才能使用。已经做好的片子不受影响，开通后照常打开。",
       "filesRef": "index/workbench-video-director.json"
     },
     {

@@ -1,12 +1,12 @@
 {
   "id": "workbench-video-director",
-  "version": "1.0.0",
-  "treeDigest": "3581cc255ca627c394afdce945571b844e1dd09f3adf2b28291d7c865e8a65bf",
+  "version": "1.0.1",
+  "treeDigest": "b77b3ff7742a76a4115b3a98e9ad769d3479ac7555a8ed0b12c205d6bd3ded61",
   "files": [
     {
       "path": "CHANGELOG.md",
-      "size": 725,
-      "sha256": "58afd5205cda9b9d8e86ac2cd352595b816587b1a0526153cb33e523b58a8c9f"
+      "size": 898,
+      "sha256": "f3ebf720fef113683b58178202ca84e82639bc1af6faa291529c7fbcecb0457e"
     },
     {
       "path": "README.md",
@@ -35,8 +35,8 @@
     },
     {
       "path": "solution.json",
-      "size": 2804,
-      "sha256": "65139b40b102452b7e093e2651bec9afe22095b8a1ff7d8a13a5496b985733f0"
+      "size": 2803,
+      "sha256": "e9d92e05623f3513d40b38a2afc3c708d7156f21a5cff1870bbdc888f6de508b"
     },
     {
       "path": "src/host-modules.json",
@@ -85,6 +85,17 @@
     }
   ],
   "versions": [
+    {
+      "version": "1.0.1",
+      "ref": "workbench-video-director@1.0.1",
+      "treeDigest": "b77b3ff7742a76a4115b3a98e9ad769d3479ac7555a8ed0b12c205d6bd3ded61",
+      "filesRef": "index/workbench-video-director/1.0.1.json",
+      "channel": "stable",
+      "rollout": 100,
+      "minAppVersion": "2.0.5",
+      "hostApi": 2,
+      "publishedAt": "2026-12-24"
+    },
     {
       "version": "1.0.0",
       "ref": "workbench-video-director@1.0.0",
