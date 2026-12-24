@@ -1034,8 +1034,8 @@
       "category": "财务",
       "icon": "icon-solutions",
       "order": 160,
-      "description": "凭证、税务申报、费用报销、往来对账、财务报表、风险巡检、预算、成本、合同审核、财税问答十个智能体，多账套持续跟进。",
-      "version": "2.0.6",
+      "description": "从发票到凭证、算税、申报、报表和风险检查，按月一步步带着做；另有报销、对账、预算、成本、合同审核和财税问答，支持多账套。",
+      "version": "2.1.0",
       "release": {
         "channel": "stable",
         "rollout": 100
@@ -1081,11 +1081,11 @@
       },
       "capabilities": [],
       "path": "solutions/workbench-finance-agent",
-      "fileCount": 8,
-      "size": 777128,
-      "treeDigest": "ae4fcea73b6fdb4ad0dffc630ee143516ff9968e1250f5d3aab7b6ff8a7ac58f",
+      "fileCount": 12,
+      "size": 1229629,
+      "treeDigest": "62c03771356885ef90646ed21ee20b70124bf6f022972e037fc7d51932f32ef1",
       "largeAssets": [],
-      "changelog": "- 报错说人话（K23）：后台接收服务状态、模型补字段 / 识别 / 审核失败的说明不再带异常原文，改为界面语言的一句话。",
+      "changelog": "- 新增「开始」页：列出这个月要做的五步（凭证 → 算税 → 申报与缴款 → 财务报表 → 风险巡检）、每步做到哪了、现在该做哪一步。\n- 菜单从顶部 13 个并排改到左侧，按「每月必做 / 费用与往来 / 按需使用」分组。「税务申报」改名「算税」，「申报上报」改名「申报与缴款」，不再容易混淆。\n- 每个功能标题下写明什么时候用；能力说明和模型选择收进折叠；可选步骤标明「可选」，不再挡住下一步。\n- 修复：数电票 XML 导入后读不出号码、金额和双方信息。\n- 修复：序时账和工作台凭证覆盖同一个月时，收入、费用被重复计算。现在有序时账的月份以序时账为准。\n- 修复：按凭证生成报表时，上级和下级科目都有发生额会漏掉一部分，导致资产负债表和试算不平。\n- 修复：重算税额后，申报记录提示「草稿不存在」，还会为同一所属期再建一条。现在沿用原记录，没报的税种更新为新数字，已申报的不动。\n- 修复：已有申报记录时，再选「同时报送财务报表」不生效。\n- 修复：手工选的进项 / 销项在保存账套后被改回去；没改过的字段也被标成「手工」。\n- 修复：付款回单固定冲「应付账款」，而费用发票挂在「其他应付款」，两边永远对不平。现在回单冲销发票当时挂的科目。\n- 修复：部分文件读取失败时没有提示；现在列出是哪个文件、什么原因。\n- 修复：工资表没有累计数时，个税按多个月扣除会明显算少，现在给出高风险提示。\n- 修复：早上 8 点前默认日期是前一天；台账没写到期日时，到期日早算一天；把模型改回「跟随系统默认」保存不住。\n- 有异常但核对过的票据可以「按无误处理」；报销结论可以撤销，撤销前票据不能再改。\n- 建账套之前就到期的税种不再显示「已逾期」。",
       "filesRef": "index/workbench-finance-agent.json"
     },
     {
@@ -2758,6 +2758,70 @@
       "largeAssets": [],
       "changelog": "- 修复「设计参数 → 尺寸」里圈号（5–30 号）和主石大小（10 分到 3 克拉）的图片全部显示不出来：1.1.0 加这两组参数时没有配图，现补齐 35 张。圈号图按内径等比例画并标出毫米数；主石图按圆形明亮式钻石的估算直径等比例画并标出毫米数，其他切工和宝石的实际尺寸会有出入。",
       "filesRef": "index/workbench-jewelry.json"
+    },
+    {
+      "id": "workbench-video-director",
+      "name": "视频导演台",
+      "aliases": [
+        "视频创作工作台",
+        "AI 短片工作台",
+        "video-director"
+      ],
+      "kind": "workbench",
+      "category": "全媒体运营",
+      "icon": "icon-solutions",
+      "order": 645,
+      "description": "从一个想法做到一条成片：AI 写脚本、拆分镜、统一角色和场景，逐镜生成图片和视频并保留每个版本，再配旁白、字幕、配乐，在本机合成 MP4。图片、视频、配音、配乐和文字模型全部用 qiye-app「模型配置」里设好的服务；没有配置也能用自己的素材剪。",
+      "descriptionEn": "Take an idea to a finished film: AI writes the script and storyboard, keeps characters and locations consistent, generates images and clips shot by shot with every version kept, then adds narration, captions and music and renders an MP4 on this computer. All models come from the qiye-app model settings; you can also edit with only your own media.",
+      "version": "1.0.0",
+      "release": {
+        "channel": "stable",
+        "rollout": 100
+      },
+      "compat": {
+        "minAppVersion": "2.0.5",
+        "hostApi": 2
+      },
+      "access": {
+        "requiresSolutionGrant": false,
+        "feature": null,
+        "hidden": false
+      },
+      "runtime": {
+        "mode": "dynamic",
+        "runner": "workbench",
+        "route": "/workbenches/video-director",
+        "renderer": "src/renderer/index.mjs",
+        "main": "src/main/index.cjs",
+        "hotSwap": false,
+        "routes": [
+          {
+            "path": "/workbenches/video-director",
+            "name": "VideoDirectorWorkbench"
+          }
+        ],
+        "entries": {
+          "renderer": "src/renderer/index.mjs",
+          "main": "src/main/index.cjs",
+          "hostModules": "src/host-modules.json"
+        }
+      },
+      "dependsOn": [],
+      "data": {
+        "schemaVersion": 1,
+        "paths": [
+          "video-director/"
+        ],
+        "localStorage": []
+      },
+      "capabilities": [],
+      "path": "solutions/workbench-video-director",
+      "fileCount": 16,
+      "size": 255069,
+      "treeDigest": "3581cc255ca627c394afdce945571b844e1dd09f3adf2b28291d7c865e8a65bf",
+      "largeAssets": [],
+      "changelog": "- 首个版本：故事 → 角色与场景 → 分镜画面 → 声音 → 成片，五步做完一条短片。\n- 文字、图片、视频、配音、配乐模型都用 qiye-app「模型配置」里设好的服务，工作台不保存密钥；换服务后自动更新。\n- 每次生成都保留版本；AI 改分镜、删除镜头可以撤销。\n- 提交前检查缺什么、当前模型支不支持参考图 / 尾帧 / 时长；退出 App 时没跑完的任务标成「不确定」，不自动重新提交。\n- 本机合成 1080p MP4（字幕、图片运镜、淡出淡入、旁白、配乐），可另存 SRT。没有配置图片和视频服务时，用自己的素材也能做完整条流程。",
+      "filesRef": "index/workbench-video-director.json"
     },
     {
       "id": "workbench-taitu-learning",

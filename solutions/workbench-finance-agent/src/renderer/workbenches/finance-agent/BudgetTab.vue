@@ -145,6 +145,7 @@ import {
   errorMessage, fa, faState, fmtMoney, fmtPct, modelLabel, openPath, refreshState, scrollToStep,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
+import { currentStep } from './shared';
 
 defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
@@ -176,8 +177,8 @@ const metas: StepMeta[] = [
   { key: 'bdg-input', title: i18nT('录入预算'), hint: i18nT('按部门 × 类别 × 月份录入额度') },
   { key: 'bdg-track', title: i18nT('跟踪执行'), hint: i18nT('各部门预算消耗与执行率') },
   { key: 'bdg-warn', title: i18nT('超预算预警'), hint: i18nT('执行率 ≥ 80% 预警，≥ 100% 超支') },
-  { key: 'bdg-comment', title: i18nT('差异解读'), hint: i18nT('模型写月度预算差异解读') },
-  { key: 'bdg-precheck', title: i18nT('支出预检'), hint: i18nT('花钱之前先看会不会超预算') },
+  { key: 'bdg-comment', title: i18nT('差异解读（可选）'), hint: i18nT('模型写月度预算差异解读') },
+  { key: 'bdg-precheck', title: i18nT('支出预检（可选）'), hint: i18nT('花钱之前先看会不会超预算') },
   { key: 'bdg-export', title: i18nT('导出'), hint: i18nT('预算执行表 Excel') },
 ];
 function st(key: string, done: boolean, summary?: string): StepRuntime {
@@ -194,7 +195,7 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     'bdg-export': st('bdg-export', !!c?.exportPath),
   };
 });
-const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'bdg-export');
+const currentKey = computed(() => currentStep(metas, runtime.value, 'bdg-export', ['bdg-comment', 'bdg-precheck']));
 
 function rowTotal(l: FaBudgetLine): number { return l.months.reduce((s, v) => s + (Number(v) || 0), 0); }
 function addRow(): void { draft.value.push({ dept: '', category: '', months: Array(12).fill(0) }); }

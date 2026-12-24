@@ -11,6 +11,7 @@
     <div v-show="mode === 'rec'" class="fa-split">
       <aside class="fa-list">
         <div class="ss-subhead">{{ $t('对账记录') }}</div>
+        <button type="button" class="ss-btn sm" :class="recId ? 'ghost' : 'primary'" @click="newRec"><i class="ri-add-line"></i>{{ $t('新建对账') }}</button>
         <ul>
           <li v-for="r in recs" :key="r.id" :class="{ active: r.id === recId }" @click="recId = r.id">
             <div class="fa-list__top">
@@ -110,6 +111,7 @@
     <div v-show="mode === 'aging'" class="fa-split">
       <aside class="fa-list">
         <div class="ss-subhead">{{ $t('账龄分析记录') }}</div>
+        <button type="button" class="ss-btn sm" :class="agingId ? 'ghost' : 'primary'" @click="newAging"><i class="ri-add-line"></i>{{ $t('新建账龄分析') }}</button>
         <ul>
           <li v-for="a in agings" :key="a.id" :class="{ active: a.id === agingId }" @click="agingId = a.id">
             <div class="fa-list__top">
@@ -208,7 +210,7 @@ import StickyProgress from '../service-settlement/StickyProgress.vue';
 import ModuleHeader from './ModuleHeader.vue';
 import FileDrop from './FileDrop.vue';
 import {
-  errorMessage, fa, faState, fmtMoney, levelChip, levelLabel, openPath, refreshState, scrollToStep,
+  errorMessage, fa, faState, fmtMoney, levelChip, levelLabel, openPath, refreshState, scrollToStep, today,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
 
@@ -216,7 +218,6 @@ defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
 const notif = useNotificationStore();
 
-const today = () => new Date().toISOString().slice(0, 10);
 const mode = ref<'rec' | 'aging'>('rec');
 const busy = ref('');
 const errors = ref<Record<string, string>>({});
@@ -227,16 +228,28 @@ const recId = ref('');
 const agingId = ref('');
 const rec = computed<FaReconcileRun | null>(() => recs.value.find((r) => r.id === recId.value) || null);
 const aging = computed<FaAgingRun | null>(() => agings.value.find((a) => a.id === agingId.value) || null);
-watch(recs, (l) => { if (!recId.value && l.length) recId.value = l[0].id; }, { immediate: true });
-watch(agings, (l) => { if (!agingId.value && l.length) agingId.value = l[0].id; }, { immediate: true });
+const recNew = ref(false);
+const agingNew = ref(false);
+watch(recs, (l) => { if (!recId.value && !recNew.value && l.length) recId.value = l[0].id; }, { immediate: true });
+watch(agings, (l) => { if (!agingId.value && !agingNew.value && l.length) agingId.value = l[0].id; }, { immediate: true });
 
 const recForm = reactive({ side: 'ar' as 'ar' | 'ap', counterparty: '', asOf: today(), oursPath: '', theirsPath: '' });
 const agingForm = reactive({ side: 'ar' as 'ar' | 'ap', asOf: today(), termsDays: 30 });
+// 选中一条旧记录：设置跟着这条记录显示，已选的文件清掉，免得拿旧文件比出新记录
+watch(recId, () => {
+  errors.value = {};
+  recForm.oursPath = '';
+  recForm.theirsPath = '';
+  Object.assign(recForm, rec.value ? { side: rec.value.side, counterparty: rec.value.counterparty, asOf: rec.value.asOf } : { side: 'ar', counterparty: '', asOf: today() });
+  if (rec.value) recNew.value = false;
+}, { immediate: true });
+function newRec(): void { recNew.value = true; recId.value = ''; void scrollToStep('rec-setup'); }
+function newAging(): void { agingNew.value = true; agingId.value = ''; void scrollToStep('age-run'); }
 const onlyDiff = ref(true);
 const dunningCp = ref('');
 const dunningText = ref('');
 const agingExport = ref('');
-watch(agingId, () => { dunningCp.value = ''; dunningText.value = ''; agingExport.value = ''; });
+watch(agingId, () => { if (agingId.value) agingNew.value = false; dunningCp.value = ''; dunningText.value = ''; agingExport.value = ''; });
 
 const recMetas: StepMeta[] = [
   { key: 'rec-setup', title: i18nT('对账设置'), hint: i18nT('方向、对方单位、截止日') },
@@ -335,7 +348,7 @@ function jump(key: string): void { void scrollToStep(key); }
 .fa-sub__btn.active { border-color: var(--color-brand); color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 8%, var(--color-bg-card)); }
 .fa-split { display: grid; grid-template-columns: minmax(220px, 270px) 1fr; gap: 14px; align-items: start; }
 @media (max-width: 960px) { .fa-split { grid-template-columns: 1fr; } }
-.fa-list { display: grid; gap: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); padding: 10px; position: sticky; top: 0; max-height: calc(100vh - 160px); overflow: hidden; grid-template-rows: auto 1fr; }
+.fa-list { display: grid; gap: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); padding: 10px; position: sticky; top: 0; max-height: calc(100vh - 160px); overflow: hidden; grid-template-rows: auto auto 1fr; }
 .fa-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; overflow-y: auto; align-content: start; }
 .fa-list li { padding: 8px 10px; border-radius: var(--radius-4); border: 1px solid transparent; cursor: pointer; display: grid; gap: 3px; background: var(--color-bg-primary); }
 .fa-list li.active { border-color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 8%, var(--color-bg-card)); }

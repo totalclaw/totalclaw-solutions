@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 2,
+  "schemaVersion": 1,
+  "id": "workbench-video-director",
+  "name": "视频导演台",
+  "aliases": ["视频创作工作台", "AI 短片工作台", "video-director"],
+  "version": "1.0.0",
+  "kind": "workbench",
+  "category": "全媒体运营",
+  "icon": "icon-solutions",
+  "order": 645,
+  "description": "从一个想法做到一条成片：AI 写脚本、拆分镜、统一角色和场景，逐镜生成图片和视频并保留每个版本，再配旁白、字幕、配乐，在本机合成 MP4。图片、视频、配音、配乐和文字模型全部用 qiye-app「模型配置」里设好的服务；没有配置也能用自己的素材剪。",
+  "descriptionEn": "Take an idea to a finished film: AI writes the script and storyboard, keeps characters and locations consistent, generates images and clips shot by shot with every version kept, then adds narration, captions and music and renders an MP4 on this computer. All models come from the qiye-app model settings; you can also edit with only your own media.",
+  "detail": "五步：① 故事（AI 写脚本，或自己贴；AI 拆分镜，或按段落直接拆）② 角色与场景（设定图，生成画面时作参考）③ 分镜画面（先出图定样子，再用图作首帧出视频；每次生成都留版本；一句话让 AI 改整个分镜，可撤销）④ 声音（旁白配音或上传录音、配乐）⑤ 成片（字幕、运镜、转场，本机合成 1080p MP4，可另存 SRT）。提交前会检查缺什么、当前模型支不支持；退出 App 时还没跑完的任务不会自动重新提交，避免重复计费。生成费用按用户自己的模型账号结算。",
+  "shortcuts": ["写一个想法", "生成分镜画面", "合成 MP4"],
+  "highlights": ["一个想法到一条成片", "每镜保留所有版本", "模型用 App 里配好的"],
+  "access": { "requiresSolutionGrant": false, "feature": null, "hidden": false },
+  "compat": { "minAppVersion": "2.0.5", "hostApi": 2 },
+  "runtime": {
+    "mode": "dynamic",
+    "runner": "workbench",
+    "route": "/workbenches/video-director",
+    "renderer": "src/renderer/index.mjs",
+    "main": "src/main/index.cjs",
+    "hotSwap": false,
+    "routes": [{ "path": "/workbenches/video-director", "name": "VideoDirectorWorkbench" }],
+    "entries": { "renderer": "src/renderer/index.mjs", "main": "src/main/index.cjs", "hostModules": "src/host-modules.json" }
+  },
+  "dependsOn": [],
+  "data": { "schemaVersion": 1, "paths": ["video-director/"], "localStorage": [] },
+  "capabilities": [],
+  "largeAssets": [],
+  "distribution": {
+    "channel": "stable",
+    "path": "solutions/workbench-video-director",
+    "files": ["solution.json", "README.md", "CHANGELOG.md", "src/main/", "src/renderer/", "src/host-modules.json", "i18n/"]
+  }
+}

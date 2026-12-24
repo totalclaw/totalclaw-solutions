@@ -44,6 +44,7 @@ var import_node_crypto2 = require("node:crypto");
 var import_ipc_contracts = require("npm:@totalclaw/ipc-contracts");
 var import_i18n4 = require("npm:@totalclaw/i18n");
 var import_userFacingError = require("host:apps/desktop-shell/src/main/utils/userFacingError.ts");
+var import_openPathGuarded = require("host:apps/desktop-shell/src/main/utils/openPathGuarded.ts");
 var import_quitRegistry = require("host:apps/desktop-shell/src/main/util/quitRegistry.ts");
 var import_workbenchLlm = require("host:apps/desktop-shell/src/main/services/workbenchLlm.ts");
 var import_store = require("host:apps/desktop-shell/src/main/services/financeAgent/store.ts");
@@ -720,7 +721,7 @@ function parseAgingRows(table, defaultTermsDays) {
     const paid = c.amount && c.paid ? (0, import_common3.toAmount)(r[c.paid]) : c.amount && c.balance ? (0, import_common3.round2)(amount - (0, import_common3.toAmount)(r[c.balance])) : 0;
     const terms = c.terms ? Number(String(r[c.terms]).replace(/\D/g, "")) || defaultTermsDays : defaultTermsDays;
     const due = (0, import_common3.normDate)(c.dueDate && r[c.dueDate]);
-    const dueDate = due || new Date(Date.parse(`${date}T00:00:00`) + terms * 864e5).toISOString().slice(0, 10);
+    const dueDate = due || (0, import_common3.addDays)(date, terms);
     if (!amount) continue;
     out.push({ counterparty: cp, docNo: String(c.ref && r[c.ref] || ""), date, dueDate, amount: (0, import_common3.round2)(amount), paid: (0, import_common3.round2)(paid) });
   }
@@ -982,6 +983,118 @@ function filingInstruction(input) {
   ].join("\n");
 }
 
+// ../../../totalclaw-solutions/solutions/workbench-finance-agent/src/main/services/financeAgent/ledgerLogic.ts
+var cents = (n) => Math.round((Number(n) || 0) * 100);
+var monthOf = (date) => /^\d{4}-\d{2}/.test(date || "") ? String(date).slice(0, 7) : "";
+function coveredMonths(imported) {
+  return new Set(imported.map((r) => monthOf(r.date)).filter(Boolean));
+}
+function mergeJournal(imported, fromVouchers) {
+  const months = coveredMonths(imported);
+  return [...imported, ...fromVouchers.filter((r) => !months.has(monthOf(r.date)))];
+}
+var firstName = (name) => String(name || "").split(/[-_/\\—]/)[0].trim();
+function rollupBalances(rows, chartNameOf = () => void 0) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    const coded = /^\d{4,}$/.test(r.accountCode || "");
+    const code = coded ? r.accountCode.slice(0, 4) : "";
+    const key = code || firstName(r.accountName);
+    const g = groups.get(key) || { code, names: [], ownName: "", debit: 0, credit: 0 };
+    if (coded && r.accountCode === code) g.ownName ||= firstName(r.accountName);
+    const chart = coded ? chartNameOf(r.accountCode) : void 0;
+    const isTail = !!chart && chart !== r.accountName && chart.endsWith(`-${r.accountName}`);
+    g.names.push(isTail ? firstName(chart) : firstName(r.accountName));
+    g.debit += cents(r.debit);
+    g.credit += cents(r.credit);
+    groups.set(key, g);
+  }
+  return [...groups.values()].map((g) => {
+    const net = g.debit - g.credit;
+    return {
+      code: g.code,
+      name: g.ownName || g.names[0],
+      openingDebit: 0,
+      openingCredit: 0,
+      debit: g.debit / 100,
+      credit: g.credit / 100,
+      closingDebit: net > 0 ? net / 100 : 0,
+      closingCredit: net < 0 ? -net / 100 : 0
+    };
+  }).sort((a, b) => a.code.localeCompare(b.code));
+}
+var unescapeXml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
+function tag(xml, name) {
+  const m = xml.match(new RegExp(`<(?:[\\w.-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?${name}>`));
+  return m ? m[1] : "";
+}
+var textOf = (xml, name) => {
+  const v = tag(xml, name);
+  return /</.test(v) ? "" : unescapeXml(v);
+};
+var numOf = (s) => {
+  const n = Number(String(s).replace(/[,¥￥\s]/g, ""));
+  return s !== "" && Number.isFinite(n) ? n : void 0;
+};
+function rateOf(s) {
+  if (!s) return void 0;
+  if (/免税|不征税/.test(s)) return 0;
+  const n = numOf(s.replace("%", ""));
+  if (n === void 0) return void 0;
+  return /%/.test(s) || n >= 1 ? n / 100 : n;
+}
+function parseInvoiceXml(raw) {
+  const xml = String(raw || "");
+  if (!/<(?:[\w.-]+:)?EInvoice[\s>]/.test(xml)) return null;
+  const amount = numOf(textOf(xml, "TotalAmWithoutTax"));
+  const tax = numOf(textOf(xml, "TotalTaxAm"));
+  const total = numOf(textOf(xml, "TotalTax-includedAmount"));
+  const items = [...xml.matchAll(/<(?:[\w.-]+:)?IssuItemInformation(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?IssuItemInformation>/g)].map((m) => ({
+    name: textOf(m[1], "ItemName").slice(0, 60),
+    amount: numOf(textOf(m[1], "Amount")) ?? 0,
+    taxRate: rateOf(textOf(m[1], "TaxRate")) ?? 0,
+    tax: numOf(textOf(m[1], "ComTaxAm")) ?? 0
+  }));
+  const rates = [...new Set(items.map((i) => i.taxRate))];
+  const date = (textOf(xml, "IssueTime") || textOf(xml, "RequestTime")).match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+  const out = {
+    kind: /专用/.test(tag(xml, "GeneralOrSpecialVAT")) ? "vat_special" : "vat_normal",
+    invoiceNo: textOf(xml, "InvoiceNumber") || textOf(xml, "EIid") || void 0,
+    date: date ? `${date[1]}-${date[2].padStart(2, "0")}-${date[3].padStart(2, "0")}` : void 0,
+    sellerName: textOf(xml, "SellerName") || void 0,
+    sellerTaxId: textOf(xml, "SellerIdNum") || void 0,
+    buyerName: textOf(xml, "BuyerName") || void 0,
+    buyerTaxId: textOf(xml, "BuyerIdNum") || void 0,
+    amount,
+    tax,
+    total: total ?? (amount != null && tax != null ? Math.round((amount + tax) * 100) / 100 : void 0),
+    taxRate: rates.length === 1 ? rates[0] : void 0,
+    items
+  };
+  return out.invoiceNo || out.total != null ? out : null;
+}
+function changedFields(before, patch, allowed) {
+  const norm = (v) => v == null ? "" : String(v).trim();
+  return Object.keys(patch || {}).filter((k) => allowed.includes(k) && (["amount", "tax", "total"].includes(k) ? cents(before[k]) !== cents(patch[k]) : norm(before[k]) !== norm(patch[k])));
+}
+function payableCodeFor(vouchers, payee) {
+  if (!payee) return "";
+  const hits = vouchers.flatMap((v) => v.lines).filter((l) => l.credit > 0 && l.aux === payee && ["2202", "2241"].includes(l.accountCode));
+  return hits.length ? hits[hits.length - 1].accountCode : "";
+}
+function mergeFilingItems(current, fresh) {
+  const settled = (i) => i.status === "filed" || i.status === "paid";
+  const out = fresh.map((f) => {
+    const old = current.find((c) => c.tax === f.tax);
+    if (!old) return f;
+    return settled(old) ? old : { ...old, amount: f.amount };
+  });
+  return [...out, ...current.filter((c) => settled(c) && !fresh.some((f) => f.tax === c.tax))];
+}
+function missingYtdRows(rows) {
+  return rows.filter((r) => r.monthIndex > 1 && !r.ytdSalary && r.salary > 0);
+}
+
 // ../../../totalclaw-solutions/solutions/workbench-finance-agent/src/main/ipc/financeAgent.ipc.ts
 var import_filing = require("host:apps/desktop-shell/src/main/services/financeAgent/filing.ts");
 var import_brandPaths = require("host:apps/desktop-shell/src/main/services/brandPaths.ts");
@@ -1021,7 +1134,7 @@ async function extractTextRaw(path) {
   }
   if (ext === ".xml") {
     const raw = (0, import_node_fs.readFileSync)(path, "utf-8");
-    const text = [...raw.matchAll(/<(\w+)>([^<]{1,300})<\/\1>/g)].map((m) => `${m[1]}: ${m[2].trim()}`).join("\n");
+    const text = [...raw.matchAll(/<([\w:.-]+)>([^<]{1,300})<\/\1>/g)].map((m) => `${m[1]}: ${m[2].trim()}`).join("\n");
     return { text, ocr: false };
   }
   const { extractDocument, mergeOcrPages } = await Promise.resolve().then(() => __toESM(require("host:apps/desktop-shell/src/main/services/documentExtractor.ts"), 1));
@@ -1080,7 +1193,7 @@ function registerFinanceAgentHandlers(deps) {
   const llmJson = (module2, prompt, timeoutMs) => models.llmJson(module2, prompt, timeoutMs);
   const journal = () => {
     const d = store.data();
-    return [...d.journal?.rows || [], ...(0, import_voucher.vouchersToJournal)(d.vouchers)];
+    return mergeJournal(d.journal?.rows || [], (0, import_voucher.vouchersToJournal)(d.vouchers));
   };
   const latestBalances = () => store.data().balances[0] || null;
   async function recognize(path, opts) {
@@ -1089,8 +1202,15 @@ function registerFinanceAgentHandlers(deps) {
     const dest = (0, import_node_path.join)(store.filesDir(), `${id}${(0, import_node_path.extname)(path).toLowerCase()}`);
     (0, import_node_fs.copyFileSync)(path, dest);
     progress(opts.progressKey, (0, import_i18n4.t)("\u6B63\u5728\u8BC6\u522B\uFF1A{p0}", { p0: (0, import_node_path.basename)(path) }));
-    const ex = await extractText(dest);
-    const parsed = (0, import_invoice.parseInvoiceText)(ex.text);
+    let ex;
+    try {
+      ex = await extractText(dest);
+    } catch (error) {
+      (0, import_node_fs.rmSync)(dest, { force: true });
+      throw error;
+    }
+    const xml = (0, import_node_path.extname)(path).toLowerCase() === ".xml" ? parseInvoiceXml((0, import_node_fs.readFileSync)(dest, "utf-8")) : null;
+    const parsed = xml || (0, import_invoice.parseInvoiceText)(ex.text);
     const fieldSource = {};
     const doc = {
       id,
@@ -1163,7 +1283,7 @@ function registerFinanceAgentHandlers(deps) {
         if (typeof r.json?.category === "string" && (0, import_common4.categoryNames)().includes(r.json.category)) llmCategory = r.json.category;
       } catch (error) {
         logger?.warn?.("finance-agent", "invoice llm fill failed", { error: error?.message });
-        doc.checks.push({ code: "llm_failed", level: "warn", message: (0, import_i18n4.t)("\u6A21\u578B\u8865\u5B57\u6BB5\u5931\u8D25\uFF1A{p0}", { p0: error?.message || "" }) });
+        doc.checks.push({ code: "llm_failed", level: "warn", message: (0, import_i18n4.t)("\u6A21\u578B\u8865\u5B57\u6BB5\u5931\u8D25\uFF1A{p0}", { p0: (0, import_userFacingError.userFacingError)(error, (0, import_i18n4.t)("\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")) }) });
       }
       if (!doc.amount && doc.total && doc.tax != null) doc.amount = (0, import_common4.round2)(doc.total - doc.tax);
       if (!doc.total && doc.amount) doc.total = (0, import_common4.round2)(doc.amount + doc.tax);
@@ -1177,9 +1297,18 @@ function registerFinanceAgentHandlers(deps) {
     doc.status = (0, import_invoice.docStatus)(doc.checks);
     return doc;
   }
+  function voucherOf(doc, existing) {
+    const v = (0, import_voucher.buildVoucher)(doc, ledger(), existing);
+    const code = doc.kind === "bank_receipt" && doc.direction === "in" ? payableCodeFor(existing, doc.payee) : "";
+    if (v && code && v.lines[0].accountCode !== code) {
+      v.lines = (0, import_voucher.normalizeLines)(v.lines.map((l, i) => i === 0 ? { ...l, accountCode: code } : l));
+      v.basis = (0, import_i18n4.t)("\u94F6\u884C\u4ED8\u6B3E\u56DE\u5355\uFF1A\u51B2\u9500\u6536\u7968\u65F6\u6302\u7684{p0}\uFF0C\u8D37\u94F6\u884C\u5B58\u6B3E", { p0: v.lines[0].accountName });
+    }
+    return v;
+  }
   function recheck(doc) {
     const l = ledger();
-    doc.direction = (0, import_invoice.directionOf)(doc, l);
+    if (doc.fieldSource.direction !== "manual") doc.direction = (0, import_invoice.directionOf)(doc, l);
     const others = store.data().docs.filter((d) => d.id !== doc.id);
     doc.checks = (0, import_invoice.checkDoc)(doc, l, others);
     if (doc.status !== "confirmed") doc.status = (0, import_invoice.docStatus)(doc.checks);
@@ -1302,7 +1431,7 @@ function registerFinanceAgentHandlers(deps) {
         import_electron.shell.showItemInFolder(p.path);
         return true;
       }
-      const err = await import_electron.shell.openPath(p.path);
+      const err = await (0, import_openPathGuarded.openPathGuarded)(p.path);
       if (err) throw new Error(err);
       return true;
     },
@@ -1391,6 +1520,7 @@ function registerFinanceAgentHandlers(deps) {
     // ① 凭证处理
     "doc.import": async (p) => {
       const out = [];
+      const failed = [];
       for (const path of p?.paths || []) {
         try {
           const doc = await recognize(path, { progressKey: "voucher" });
@@ -1401,27 +1531,34 @@ function registerFinanceAgentHandlers(deps) {
           pushState();
         } catch (error) {
           logger?.warn?.("finance-agent", "recognize failed", { path, error: error?.message });
-          progress("voucher", (0, import_i18n4.t)("{p0} \u8BC6\u522B\u5931\u8D25\uFF1A{p1}", { p0: (0, import_node_path.basename)(path), p1: error?.message || "" }));
+          failed.push({ file: (0, import_node_path.basename)(path), reason: (0, import_node_fs.existsSync)(path) ? (0, import_userFacingError.userFacingError)(error, (0, import_i18n4.t)("\u5904\u7406\u5931\u8D25")) : (0, import_i18n4.t)("\u6587\u4EF6\u4E0D\u5B58\u5728") });
         }
       }
       progress("voucher", "");
-      return { count: out.length, flagged: out.filter((d) => d.status === "flagged").length };
+      return { count: out.length, flagged: out.filter((d) => d.status === "flagged").length, failed };
     },
     "doc.update": (p) => {
+      const allowed = ["kind", "direction", "invoiceCode", "invoiceNo", "date", "sellerName", "sellerTaxId", "buyerName", "buyerTaxId", "amount", "tax", "total", "taxRate", "payer", "payee", "purpose", "category"];
       const out = store.update((d) => {
         const doc = requireFound(d.docs.find((x) => x.id === p.id), (0, import_i18n4.t)("\u7968\u636E"));
-        const allowed = ["kind", "direction", "invoiceCode", "invoiceNo", "date", "sellerName", "sellerTaxId", "buyerName", "buyerTaxId", "amount", "tax", "total", "taxRate", "payer", "payee", "purpose", "category", "status"];
-        for (const [k, v] of Object.entries(p.patch || {})) {
-          if (!allowed.includes(k)) continue;
-          doc[k] = ["amount", "tax", "total"].includes(k) ? (0, import_common4.round2)(Number(v) || 0) : v;
-          if (k !== "status" && k !== "category") doc.fieldSource[k] = "manual";
+        const changed = changedFields(doc, p.patch || {}, allowed);
+        for (const k of changed) {
+          const v2 = p.patch[k];
+          doc[k] = ["amount", "tax", "total"].includes(k) ? (0, import_common4.round2)(Number(v2) || 0) : v2;
+          if (k !== "category") doc.fieldSource[k] = "manual";
         }
-        const manualDirection = p.patch && "direction" in p.patch;
-        const keepDir = doc.direction;
+        if (changed.includes("direction") && doc.direction === "unknown") delete doc.fieldSource.direction;
+        if (changed.length && doc.status === "confirmed") doc.status = "recognized";
         recheck(doc);
-        if (manualDirection) doc.direction = keepDir;
         if (p.patch?.status === "confirmed") doc.status = "confirmed";
-        return doc;
+        let staleVoucher = "";
+        const v = changed.length && doc.voucherId ? d.vouchers.find((x) => x.id === doc.voucherId) : void 0;
+        if (v) {
+          const fresh = v.status === "draft" && !v.edited ? voucherOf(doc, d.vouchers.filter((x) => x.id !== v.id)) : null;
+          if (fresh) Object.assign(v, { lines: fresh.lines, basis: fresh.basis, date: fresh.date, period: fresh.period, no: fresh.period === v.period ? v.no : fresh.no });
+          else staleVoucher = v.no;
+        }
+        return { ...doc, staleVoucher };
       });
       pushState();
       return out;
@@ -1435,17 +1572,16 @@ function registerFinanceAgentHandlers(deps) {
       return true;
     },
     "voucher.generate": (p) => {
-      const l = ledger();
       const res = store.update((d) => {
         let created = 0;
         const skipped = [];
-        const targets = d.docs.filter((x) => !x.claimId && !x.voucherId && (!p?.docIds?.length || p.docIds.includes(x.id)));
+        const targets = d.docs.filter((x) => !x.claimId && !x.voucherId && (!p?.docIds?.length || p.docIds.includes(x.id))).sort((a, b) => Number(a.kind === "bank_receipt") - Number(b.kind === "bank_receipt"));
         for (const doc of targets) {
           if (doc.status === "flagged" && !p?.includeFlagged) {
             skipped.push((0, import_i18n4.t)("{p0}\uFF1A\u6709\u5F02\u5E38\u672A\u5904\u7406", { p0: doc.fileName }));
             continue;
           }
-          const v = (0, import_voucher.buildVoucher)(doc, l, d.vouchers);
+          const v = voucherOf(doc, d.vouchers);
           if (!v) {
             skipped.push((0, import_i18n4.t)("{p0}\uFF1A\u5224\u65AD\u4E0D\u51FA\u662F\u8FDB\u9879\u8FD8\u662F\u9500\u9879\uFF0C\u8BF7\u5148\u786E\u8BA4\u62AC\u5934", { p0: doc.fileName }));
             continue;
@@ -1479,9 +1615,14 @@ function registerFinanceAgentHandlers(deps) {
         v.lines = lines;
         if (p.date && (0, import_common4.normDate)(p.date)) {
           v.date = (0, import_common4.normDate)(p.date);
-          v.period = (0, import_common4.periodOf)(v.date);
+          const period = (0, import_common4.periodOf)(v.date);
+          if (period !== v.period) {
+            v.no = (0, import_voucher.nextVoucherNo)(d.vouchers.filter((x) => x.id !== v.id), period);
+            v.period = period;
+          }
         }
         v.status = "draft";
+        v.edited = true;
         return v;
       });
       pushState();
@@ -1556,9 +1697,29 @@ function registerFinanceAgentHandlers(deps) {
       const s = settings().tax;
       const result = (0, import_tax.computeTax)(p.inputs, l, s, p.iitRows || []);
       const findings = (0, import_tax.taxFindings)(p.inputs, result, l, s, store.data().docs, p.period);
-      const run = { id: (0, import_common4.newId)("tax"), period: p.period, inputs: p.inputs, iitRows: p.iitRows || [], result, findings, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+      const noYtd = missingYtdRows(p.iitRows || []);
+      if (noYtd.length) {
+        findings.unshift({
+          code: "iit_no_ytd",
+          level: "high",
+          title: (0, import_i18n4.t)("{n} \u4EBA\u6CA1\u6709\u586B\u7D2F\u8BA1\u6536\u5165\uFF0C\u4E2A\u7A0E\u53EF\u80FD\u7B97\u5C11", { n: noYtd.length }),
+          detail: (0, import_i18n4.t)("{p0} \u7B49\u6309\u7B2C {m} \u4E2A\u6708\u7D2F\u8BA1\u6263\u9664\uFF0C\u4F46\u6B64\u524D\u7684\u7D2F\u8BA1\u6536\u5165\u662F 0", { p0: noYtd.slice(0, 5).map((x) => x.name).join((0, import_i18n4.t)("\u3001")), m: noYtd[0].monthIndex }),
+          suggestion: (0, import_i18n4.t)("\u5728\u300C\u5DE5\u8D44\u4E2A\u7A0E\u300D\u91CC\u8865\u4E0A\u7D2F\u8BA1\u6536\u5165\u3001\u7D2F\u8BA1\u4E09\u9669\u4E00\u91D1\u3001\u7D2F\u8BA1\u4E13\u9879\u9644\u52A0\u548C\u7D2F\u8BA1\u5DF2\u9884\u6263\uFF1B\u672C\u5E74\u521A\u5165\u804C\u7684\u628A\u6708\u6570\u6539\u6210\u5728\u804C\u6708\u6570")
+        });
+      }
+      const previous = store.data().taxRuns.find((x) => x.period === p.period);
+      const run = { id: previous?.id || (0, import_common4.newId)("tax"), period: p.period, inputs: p.inputs, iitRows: p.iitRows || [], result, findings, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
       store.update((d) => {
         d.taxRuns = [run, ...d.taxRuns.filter((x) => x.period !== p.period)].slice(0, 36);
+        const changed = !previous || JSON.stringify(previous.result) !== JSON.stringify(run.result);
+        for (const f of d.filings.filter((x) => x.taxRunId === run.id || x.period === run.period)) {
+          f.taxRunId = run.id;
+          f.items = mergeFilingItems(f.items, (0, import_filing.buildFilingItems)(run, d.statements.find((x) => x.id === f.statementId) || null));
+          if (changed) {
+            delete f.checklist.draft_reviewed;
+            delete f.checklist.gap_explained;
+          }
+        }
       });
       pushState();
       return run;
@@ -1604,6 +1765,7 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       return { path };
     },
     "tax.remove": (p) => {
+      if (store.data().filings.some((f) => f.taxRunId === p.id)) throw new Error((0, import_i18n4.t)("\u8FD9\u4EFD\u8349\u7A3F\u5DF2\u7ECF\u7528\u5728\u300C\u7533\u62A5\u4E0E\u7F34\u6B3E\u300D\u7684\u7533\u62A5\u8BB0\u5F55\u91CC\uFF0C\u8BF7\u5148\u5220\u9664\u90A3\u6761\u7533\u62A5\u8BB0\u5F55"));
       store.update((d) => {
         d.taxRuns = d.taxRuns.filter((x) => x.id !== p.id);
       });
@@ -1615,14 +1777,24 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       checklist: (0, import_filing.checklistItems)(),
       provinces: (0, import_filing.provinces)(),
       portal: (0, import_filing.portalUrl)(settings().taxPortal),
-      deadlines: (0, import_filing.upcomingDeadlines)(ledger(), store.data().filings).map((d) => ({ ...d, label: (0, import_filing.taxLabel)(d.tax) }))
+      // 建账套之前就到期的，这里不可能有记录：标出来，不当成逾期报警
+      deadlines: (0, import_filing.upcomingDeadlines)(ledger(), store.data().filings).map((d) => ({ ...d, label: (0, import_filing.taxLabel)(d.tax), beforeStart: !d.done && d.due < (0, import_common4.localDate)(new Date(ledger().createdAt)) }))
     }),
     "filing.create": (p) => {
       const d = store.data();
       const run = requireFound(d.taxRuns.find((x) => x.id === p.taxRunId), (0, import_i18n4.t)("\u7533\u62A5\u8349\u7A3F"));
       const stmt = p.statementId ? d.statements.find((x) => x.id === p.statementId) || null : null;
-      const existing = d.filings.find((f2) => f2.taxRunId === run.id);
-      if (existing) return existing;
+      const existing = d.filings.find((f2) => f2.taxRunId === run.id || f2.period === run.period);
+      if (existing) {
+        const out = store.update(() => {
+          existing.taxRunId = run.id;
+          existing.statementId = stmt?.id;
+          existing.items = mergeFilingItems(existing.items, (0, import_filing.buildFilingItems)(run, stmt));
+          return existing;
+        });
+        pushState();
+        return out;
+      }
       const f = { id: (0, import_common4.newId)("fil"), period: run.period, taxRunId: run.id, statementId: stmt?.id, items: (0, import_filing.buildFilingItems)(run, stmt), checklist: {}, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
       store.update((dd) => {
         dd.filings.unshift(f);
@@ -1645,7 +1817,7 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       const f = requireFound(d.filings.find((x) => x.id === p.id), (0, import_i18n4.t)("\u7533\u62A5\u8BB0\u5F55"));
       const missing = (0, import_filing.checklistItems)().filter((c) => !f.checklist[c.key]);
       if (missing.length) throw new Error((0, import_i18n4.t)("\u7533\u62A5\u524D\u6838\u5BF9\u6E05\u5355\u8FD8\u6709 {n} \u9879\u6CA1\u52FE\uFF1A{p0}", { n: missing.length, p0: missing.map((c) => c.label).join((0, import_i18n4.t)("\uFF1B")) }));
-      const run = requireFound(d.taxRuns.find((x) => x.id === f.taxRunId), (0, import_i18n4.t)("\u7533\u62A5\u8349\u7A3F"));
+      const run = requireFound(d.taxRuns.find((x) => x.id === f.taxRunId) || d.taxRuns.find((x) => x.period === f.period), (0, import_i18n4.t)("\u7533\u62A5\u8349\u7A3F"));
       const l = ledger();
       const lines = (arr) => arr.map((x) => `${x.label}\uFF1A${x.value < 1 && x.value > 0 ? (0, import_common4.pct)(x.value) : (0, import_common4.fmt)(x.value)}\uFF08${x.formula}\uFF09`);
       const sections = [];
@@ -1751,7 +1923,8 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       return claim;
     },
     "claim.addDocs": async (p) => {
-      requireFound(store.data().claims.find((c) => c.id === p.id), (0, import_i18n4.t)("\u62A5\u9500\u5355"));
+      openClaim(p.id);
+      const failed = [];
       for (const path of p.paths || []) {
         try {
           const doc = await recognize(path, { claimId: p.id, progressKey: "expense" });
@@ -1761,14 +1934,19 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
             c?.items.push({ docId: doc.id, category: doc.category, amount: doc.total, date: doc.date, checks: [] });
           });
         } catch (error) {
-          progress("expense", (0, import_i18n4.t)("{p0} \u8BC6\u522B\u5931\u8D25\uFF1A{p1}", { p0: (0, import_node_path.basename)(path), p1: error?.message || "" }));
+          logger?.warn?.("finance-agent", "claim recognize failed", { error: error?.message });
+          failed.push({ file: (0, import_node_path.basename)(path), reason: (0, import_node_fs.existsSync)(path) ? (0, import_userFacingError.userFacingError)(error, (0, import_i18n4.t)("\u5904\u7406\u5931\u8D25")) : (0, import_i18n4.t)("\u6587\u4EF6\u4E0D\u5B58\u5728") });
         }
       }
       progress("expense", "");
+      return { ...reviewOne(p.id), failed };
+    },
+    "claim.review": (p) => {
+      openClaim(p.id);
       return reviewOne(p.id);
     },
-    "claim.review": (p) => reviewOne(p.id),
     "claim.setCategory": (p) => {
+      openClaim(p.id);
       store.update((d) => {
         const doc = d.docs.find((x) => x.id === p.docId);
         if (doc) doc.category = p.category;
@@ -1776,6 +1954,7 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       return reviewOne(p.id);
     },
     "claim.removeDoc": (p) => {
+      openClaim(p.id);
       store.update((d) => {
         d.docs = d.docs.filter((x) => x.id !== p.docId);
         const c = d.claims.find((x) => x.id === p.id);
@@ -1793,6 +1972,15 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       });
       pushState();
       return out;
+    },
+    /** 撤销通过 / 驳回，回到预审，才能再改票据 */
+    "claim.reopen": (p) => {
+      store.update((d) => {
+        const c = requireFound(d.claims.find((x) => x.id === p.id), (0, import_i18n4.t)("\u62A5\u9500\u5355"));
+        c.decision = void 0;
+        c.decidedAt = void 0;
+      });
+      return reviewOne(p.id);
     },
     "claim.remove": (p) => {
       store.update((d) => {
@@ -1950,7 +2138,7 @@ ${(0, import_i18n4.t)("\u589E\u503C\u7A0E\u7A0E\u8D1F\u7387")}\uFF1A${(0, import
       } else {
         jr = journal().filter((r) => (0, import_common4.periodOf)(r.date) === p.period);
         if (!jr.length) throw new Error((0, import_i18n4.t)("{p0} \u6CA1\u6709\u5DF2\u5BA1\u6838\u7684\u51ED\u8BC1\u6216\u5BFC\u5165\u7684\u5E8F\u65F6\u8D26", { p0: p.period }));
-        rows = (0, import_voucher.journalToBalances)(jr);
+        rows = rollupBalances(jr, (code) => import_common4.ACCOUNTS.find((a) => a.code === code)?.name);
       }
       const prior = d.statements.find((s) => s.period < p.period);
       const out = (0, import_statements.buildStatements)(rows, jr, prior?.income);
@@ -2206,7 +2394,7 @@ ${f.detail}`).join("\n\n")));
           review.clauses.push(...verifyClauses(r.json?.clauses, ex.text));
           review.findings.push(...verifyLlmRisks(r.json?.risks, ex.text, review.findings));
         } catch (error) {
-          review.findings.push({ code: "llm_failed", level: "info", title: (0, import_i18n4.t)("\u6A21\u578B\u5BA1\u6838\u6CA1\u6709\u5B8C\u6210"), detail: error?.message || "", suggestion: (0, import_i18n4.t)("\u4E0A\u9762\u662F\u56FA\u5B9A\u89C4\u5219\u7684\u7ED3\u679C\uFF1B\u53EF\u4EE5\u6362\u4E2A\u6A21\u578B\u91CD\u8BD5") });
+          review.findings.push({ code: "llm_failed", level: "info", title: (0, import_i18n4.t)("\u6A21\u578B\u5BA1\u6838\u6CA1\u6709\u5B8C\u6210"), detail: (0, import_userFacingError.userFacingError)(error, (0, import_i18n4.t)("\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5")), suggestion: (0, import_i18n4.t)("\u4E0A\u9762\u662F\u56FA\u5B9A\u89C4\u5219\u7684\u7ED3\u679C\uFF1B\u53EF\u4EE5\u6362\u4E2A\u6A21\u578B\u91CD\u8BD5") });
         }
       }
       const order = { high: 0, warn: 1, info: 2 };
@@ -2266,7 +2454,16 @@ ${f.detail}`).join("\n\n")));
       pushState();
       const citations = (0, import_knowledge.citationsFor)(q, store.policies());
       const l = ledger();
-      const r = await llm("qa", qaPrompt(q, citations, history, { name: l.name, taxpayer: l.taxpayerType === "general" ? (0, import_i18n4.t)("\u4E00\u822C\u7EB3\u7A0E\u4EBA") : (0, import_i18n4.t)("\u5C0F\u89C4\u6A21\u7EB3\u7A0E\u4EBA"), notes: l.notes }));
+      let r;
+      try {
+        r = await llm("qa", qaPrompt(q, citations, history, { name: l.name, taxpayer: l.taxpayerType === "general" ? (0, import_i18n4.t)("\u4E00\u822C\u7EB3\u7A0E\u4EBA") : (0, import_i18n4.t)("\u5C0F\u89C4\u6A21\u7EB3\u7A0E\u4EBA"), notes: l.notes }));
+      } catch (error) {
+        store.update((d) => {
+          d.qa = d.qa.filter((m) => m.id !== userMsg.id);
+        });
+        pushState();
+        throw error;
+      }
       const answer = { id: (0, import_common4.newId)("qa"), role: "assistant", text: r.text.trim(), citations, model: r.model, at: (/* @__PURE__ */ new Date()).toISOString() };
       store.update((d) => {
         d.qa.push(answer);
@@ -2283,10 +2480,18 @@ ${f.detail}`).join("\n\n")));
     },
     "policy.import": async (p) => {
       let total = 0;
+      const failed = [];
       for (const path of p.paths || []) {
         progress("qa", (0, import_i18n4.t)("\u6B63\u5728\u8BFB\u53D6\u5236\u5EA6\uFF1A{p0}", { p0: (0, import_node_path.basename)(path) }));
-        const ex = await extractText(path);
-        if (!ex.text.trim()) continue;
+        const ex = await extractText(path).catch((error) => {
+          failed.push({ file: (0, import_node_path.basename)(path), reason: (0, import_node_fs.existsSync)(path) ? (0, import_userFacingError.userFacingError)(error, (0, import_i18n4.t)("\u5904\u7406\u5931\u8D25")) : (0, import_i18n4.t)("\u6587\u4EF6\u4E0D\u5B58\u5728") });
+          return null;
+        });
+        if (!ex) continue;
+        if (!ex.text.trim()) {
+          failed.push({ file: (0, import_node_path.basename)(path), reason: (0, import_i18n4.t)("\u6587\u4EF6\u91CC\u6CA1\u6709\u8BFB\u5230\u6587\u5B57") });
+          continue;
+        }
         const id = (0, import_common4.newId)("pol");
         const chunks = (0, import_knowledge.chunkPolicy)(id, (0, import_node_path.basename)(path), ex.text);
         store.savePolicies([...store.policies(), ...chunks]);
@@ -2297,7 +2502,7 @@ ${f.detail}`).join("\n\n")));
       }
       progress("qa", "");
       pushState();
-      return { chunks: total };
+      return { chunks: total, failed };
     },
     "policy.remove": (p) => {
       store.savePolicies(store.policies().filter((c) => c.docId !== p.id));
@@ -2326,11 +2531,16 @@ ${f.detail}`).join("\n\n")));
       };
     }
   };
+  function openClaim(claimId) {
+    const claim = requireFound(store.data().claims.find((c) => c.id === claimId), (0, import_i18n4.t)("\u62A5\u9500\u5355"));
+    if (claim.decision) throw new Error((0, import_i18n4.t)("\u8FD9\u5F20\u62A5\u9500\u5355\u5DF2\u6709\u8D22\u52A1\u7ED3\u8BBA\uFF0C\u8981\u4FEE\u6539\u8BF7\u5148\u70B9\u300C\u64A4\u9500\u7ED3\u8BBA\u300D"));
+    return claim;
+  }
   function reviewOne(claimId) {
     const d = store.data();
     const claim = requireFound(d.claims.find((c) => c.id === claimId), (0, import_i18n4.t)("\u62A5\u9500\u5355"));
     const month = (0, import_common4.localDate)().slice(0, 7);
-    const monthUsed = (0, import_common4.sum)(d.claims.filter((c) => c.id !== claim.id && c.employee === claim.employee && c.createdAt.startsWith(month) && (c.decision === "approved" || !c.decision && c.verdict === "pass")).map((c) => c.total));
+    const monthUsed = (0, import_common4.sum)(d.claims.filter((c) => c.id !== claim.id && c.employee === claim.employee && (0, import_common4.localDate)(new Date(c.createdAt)).startsWith(month) && (c.decision === "approved" || !c.decision && c.verdict === "pass")).map((c) => c.total));
     const reviewed = (0, import_expense.reviewClaim)(claim, d.docs.filter((x) => x.claimId === claim.id), { ledger: ledger(), rules: settings().expense, allDocs: d.docs, monthUsed });
     reviewed.notice = (0, import_expense.claimNotice)(reviewed, ledger().name);
     const out = store.update((dd) => {
@@ -2369,7 +2579,7 @@ var hostApi = 2;
 var registerFunction = "registerFinanceAgentHandlers";
 var cleanup;
 function activate(ctx) {
-  cleanup = registerFinanceAgentHandlers(ctx.host.deps);
+  cleanup = registerFinanceAgentHandlers(ctx.host.deps, ctx);
 }
 async function deactivate() {
   const c = cleanup;

@@ -7,7 +7,7 @@
         <div>
           <p class="eyebrow">{{ $t('行业工作台') }}</p>
           <h1>{{ $t('财务智能体') }}</h1>
-          <p class="subtitle">{{ $t('财务智能体不是替代会计，是帮财务做重复、数据核对、信息提取、预审分析工作，把财务从机械单据处理释放到管理决策。') }}</p>
+          <p class="subtitle">{{ $t('从发票到申报、报表，按月一步步带着做。结果都是草稿，由你核对确认。') }}</p>
         </div>
       </div>
       <div class="header-actions">
@@ -28,17 +28,12 @@
         <button type="button" class="ss-link" @click="editLedger(ledger)">{{ $t('编辑') }}</button>
         <button type="button" class="ss-link" @click="editLedger(null)">{{ $t('新建账套') }}</button>
       </label>
-      <label class="fa-bar__pkg">
-        <i class="ri-gift-line"></i>
-        <span>{{ $t('套餐') }}</span>
+      <label class="fa-bar__pkg" :title="$t('只影响左侧菜单显示哪些功能，不影响数据')">
+        <span>{{ $t('菜单显示') }}</span>
         <select :value="state.settings.package" @change="setPackage(($event.target as HTMLSelectElement).value as FaPackage)">
           <option v-for="p in PACKAGES" :key="p" :value="p">{{ packageLabel(p) }}</option>
         </select>
       </label>
-      <p class="fa-bar__rule">
-        <span class="no"><i class="ri-close-circle-line"></i>{{ $t('不自动提交申报、不电子签名、不改正式账套') }}</span>
-        <span class="yes"><i class="ri-checkbox-circle-line"></i>{{ $t('只做解析、草稿、风险提示、辅助计算，由财务人员复核确认') }}</span>
-      </p>
     </section>
 
     <!-- 账套编辑 -->
@@ -68,35 +63,43 @@
       </div>
     </section>
 
-    <!-- 十个智能体 -->
-    <nav class="fa-tabs" role="tablist">
-      <button
-        v-for="m in visibleModules" :key="m.key" type="button" role="tab"
-        class="fa-tab" :class="{ active: active === m.key }" :aria-selected="active === m.key" :title="m.desc"
-        @click="select(m.key)"
-      >
-        <i :class="m.icon"></i>
-        <span>{{ m.title }}</span>
-        <em v-if="badge(m.key)" class="fa-badge">{{ badge(m.key) }}</em>
+    <div class="fa-layout">
+    <!-- 左侧菜单：开始 + 按用途分组的功能 + 设置 -->
+    <nav class="fa-tabs" role="tablist" :aria-label="$t('功能菜单')">
+      <button type="button" role="tab" class="fa-tab" :class="{ active: active === 'home' }" :aria-selected="active === 'home'" @click="select('home')">
+        <i class="ri-home-4-line"></i><span>{{ $t('开始') }}</span>
       </button>
-      <span class="fa-tabs__grow"></span>
-      <button type="button" role="tab" class="fa-tab" :class="{ active: active === 'overview' }" @click="select('overview')">
-        <i class="ri-book-open-line"></i><span>{{ $t('方案说明') }}</span>
-      </button>
-      <button type="button" role="tab" class="fa-tab" :class="{ active: active === 'settings' }" @click="select('settings')">
+      <template v-for="g in visibleGroups" :key="g.key">
+        <span class="fa-tabs__group">{{ g.title }}</span>
+        <button
+          v-for="m in g.items" :key="m.key" type="button" role="tab"
+          class="fa-tab" :class="{ active: active === m.key }" :aria-selected="active === m.key" :title="m.when"
+          @click="select(m.key)"
+        >
+          <i :class="m.icon"></i>
+          <span>{{ m.title }}</span>
+          <em v-if="badge(m.key)" class="fa-badge">{{ badge(m.key) }}</em>
+        </button>
+      </template>
+      <span class="fa-tabs__line"></span>
+      <button type="button" role="tab" class="fa-tab" :class="{ active: active === 'settings' }" :aria-selected="active === 'settings'" @click="select('settings')">
         <i class="ri-settings-3-line"></i><span>{{ $t('设置') }}</span>
       </button>
     </nav>
 
+    <div class="fa-main">
     <p v-if="progressText" class="ss-note info fa-progress"><i class="ri-loader-4-line spin"></i>{{ progressText }}</p>
 
     <div v-if="ready" class="fa-body">
-      <OverviewTab v-if="active === 'overview'" @goto="goto" />
+      <HomeTab v-if="active === 'home'" :key="state?.activeLedgerId" @goto="goto" @setup="editLedger(ledger)" />
+      <OverviewTab v-else-if="active === 'overview'" @goto="goto" />
       <SettingsTab v-else-if="active === 'settings'" />
       <component :is="tabComponent" v-else :key="`${active}-${state?.activeLedgerId}`" :meta="activeMeta" :focus="focus[active] || null" @goto="goto" />
     </div>
     <p v-else-if="loadError" class="ss-note danger"><i class="ri-error-warning-line"></i>{{ loadError }}</p>
     <p v-else class="ss-note"><i class="ri-loader-4-line spin"></i>{{ $t('正在加载工作台…') }}</p>
+    </div>
+    </div>
   </div>
 </template>
 
@@ -104,16 +107,16 @@
 /**
  * 解决方案 · 财务智能体工作台。
  *
- * tab 按方案目录组织：十个核心财务智能体各一个 tab（凭证 / 税务申报 / 费用报销 / 往来对账 / 财务报表 /
- * 风险巡检 / 预算管控 / 成本核算 / 合同审核 / 财税问答），右侧「方案说明」收配套能力、业务定位、
- * 合规区分与打包套餐，「设置」收模型、规则与数据对接。套餐决定显示哪些智能体。
- * 每个智能体自己是分步向导（每步独立状态 + 粘性进度条，见 docs/solution-workbench-ux-guidelines.md）。
+ * 左侧菜单：「开始」告诉用户本月做到哪、下一步做什么；十一个功能按「每月必做 / 费用与往来 / 按需使用」分组；
+ * 「设置」收模型、规则与数据对接。套餐只决定菜单里显示哪些功能；「方案说明」从开始页底部进。
+ * 每个功能自己是分步向导（每步独立状态 + 粘性进度条，见 docs/solution-workbench-ux-guidelines.md）。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, type Component } from 'vue';
 import type { FaLedger, FaLedgerInput, FaModuleKey, FaPackage } from '@totalclaw/ipc-contracts';
 import { t as i18nT } from '../i18n';
 import { useNotificationStore } from '../stores/notification';
 import PageBackButton from '../components/PageBackButton.vue';
+import HomeTab from '../workbenches/finance-agent/HomeTab.vue';
 import OverviewTab from '../workbenches/finance-agent/OverviewTab.vue';
 import SettingsTab from '../workbenches/finance-agent/SettingsTab.vue';
 import VoucherTab from '../workbenches/finance-agent/VoucherTab.vue';
@@ -128,7 +131,7 @@ import CostTab from '../workbenches/finance-agent/CostTab.vue';
 import ContractTab from '../workbenches/finance-agent/ContractTab.vue';
 import QaTab from '../workbenches/finance-agent/QaTab.vue';
 import {
-  errorMessage, fa, faProgress, faState, loadModels, moduleMetas, onFaEvent, packageLabel, packageModules, refreshState,
+  errorMessage, fa, faProgress, faState, loadModels, moduleGroups, moduleMetas, onFaEvent, packageLabel, packageModules, refreshState,
 } from '../workbenches/finance-agent/shared';
 import '../workbenches/service-settlement/styles.css';
 import '../workbenches/foreign-trade/styles.css';
@@ -140,13 +143,14 @@ const COMPONENTS: Record<FaModuleKey, Component> = {
   voucher: VoucherTab, tax: TaxTab, filing: FilingTab, expense: ExpenseTab, reconcile: ReconcileTab, statements: StatementsTab,
   risk: RiskTab, budget: BudgetTab, cost: CostTab, contract: ContractTab, qa: QaTab,
 };
-const TAB_KEY = 'totalclaw:finance-agent-tab:v1';
-type TabKey = FaModuleKey | 'overview' | 'settings';
+const TAB_KEY = 'totalclaw:finance-agent-tab:v2';
+const PAGES = ['home', 'overview', 'settings'];
+type TabKey = FaModuleKey | 'home' | 'overview' | 'settings';
 function savedTab(): TabKey {
   try {
     const v = localStorage.getItem(TAB_KEY);
-    return v === 'settings' || v === 'overview' || modules.some((m) => m.key === v) ? (v as TabKey) : 'voucher';
-  } catch { return 'voucher'; }
+    return PAGES.includes(v || '') || modules.some((m) => m.key === v) ? (v as TabKey) : 'home';
+  } catch { return 'home'; }
 }
 
 const state = faState;
@@ -159,12 +163,14 @@ const loadError = ref('');
 const ledgerForm = ref<(FaLedgerInput & { taxpayerType: 'general' | 'small'; cityTier: 'urban' | 'county' | 'other'; smallLowProfit: boolean }) | null>(null);
 
 const ledger = computed(() => state.value?.ledgers.find((l) => l.id === state.value?.activeLedgerId) || null);
-const visibleModules = computed(() => {
+const visibleGroups = computed(() => {
   const keys = packageModules(state.value?.settings.package || 'all');
-  return modules.filter((m) => keys.includes(m.key));
+  return moduleGroups()
+    .map((g) => ({ ...g, items: g.modules.filter((k) => keys.includes(k)).map((k) => modules.find((m) => m.key === k)!) }))
+    .filter((g) => g.items.length);
 });
 const activeMeta = computed(() => modules.find((m) => m.key === active.value) || modules[0]);
-const tabComponent = computed(() => (active.value === 'settings' || active.value === 'overview' ? null : COMPONENTS[active.value]));
+const tabComponent = computed(() => (PAGES.includes(active.value) ? null : COMPONENTS[active.value as FaModuleKey]));
 const progressText = computed(() => faProgress[active.value] || '');
 
 function badge(key: FaModuleKey): string {
@@ -180,13 +186,15 @@ function badge(key: FaModuleKey): string {
 }
 
 function select(key: TabKey): void {
+  // 从菜单点进来的不带定位；goto 会在这之后重新写入
+  if (active.value !== key) delete focus[key];
   active.value = key;
   try { localStorage.setItem(TAB_KEY, key); } catch { /* 忽略 */ }
 }
 function goto(key: string, payload?: any): void {
-  if (key !== 'overview' && key !== 'settings' && !modules.some((m) => m.key === key)) return;
-  focus[key] = { ...(payload || {}), at: Date.now() };
+  if (!PAGES.includes(key) && !modules.some((m) => m.key === key)) return;
   select(key as TabKey);
+  focus[key] = { ...(payload || {}), at: Date.now() };
 }
 
 async function switchLedger(id: string): Promise<void> {
@@ -216,7 +224,7 @@ async function setPackage(p: FaPackage): Promise<void> {
     await fa('settings.patch', { patch: { package: p } });
     await refreshState();
     const keys = packageModules(p);
-    if (active.value !== 'overview' && active.value !== 'settings' && !keys.includes(active.value)) select(keys[0]);
+    if (!PAGES.includes(active.value) && !keys.includes(active.value as FaModuleKey)) select('home');
   } catch (e) { notif.error(errorMessage(e)); }
 }
 
@@ -277,22 +285,31 @@ h1 { margin: 2px 0 4px; font-size: 22px; }
 .fa-bar label > i { color: var(--color-brand); font-size: 16px; }
 .fa-bar select { height: 30px; border-radius: var(--radius-3); border: 1px solid var(--color-border); background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; padding: 0 6px; max-width: 260px; }
 .fa-bar__ledger select { border-color: var(--color-brand); font-weight: 600; }
-.fa-bar__rule { margin: 0 0 0 auto; display: flex; gap: 12px; flex-wrap: wrap; color: var(--color-text-secondary); }
-.fa-bar__rule span { display: inline-flex; gap: 4px; align-items: center; }
-.fa-bar__rule .no i { color: var(--color-danger); }
-.fa-bar__rule .yes i { color: var(--color-success); }
+.fa-bar__pkg { margin-inline-start: auto; color: var(--color-text-secondary); }
 .fa-ledger-form textarea { width: 100%; box-sizing: border-box; }
 .ss-panel > header strong { display: flex; gap: 6px; align-items: center; }
 .ss-check { flex-direction: row !important; align-items: center; gap: 6px; }
 .grow { flex: 1; }
 
-/* 横向可滚动的 tab 条是滚动容器，min-height 默认会算成 0：外层网格高度固定、内容溢出时这一行被压扁成一条线 */
-.fa-tabs { display: flex; gap: 2px; overflow-x: auto; overflow-y: hidden; min-height: 44px; align-items: stretch; border-bottom: 1px solid var(--color-border); scrollbar-width: thin; }
-.fa-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; cursor: pointer; font: inherit; font-size: var(--font-size-md); font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; flex: 0 0 auto; border-radius: var(--radius-3) var(--radius-3) 0 0; transition: color .15s, border-color .15s, background-color .15s; }
-.fa-tab i { font-size: 16px; }
-.fa-tab:hover { color: var(--color-brand); background: var(--color-bg-hover); }
-.fa-tab.active { color: var(--color-brand); border-bottom-color: var(--color-brand); }
-.fa-tabs__grow { flex: 1 1 auto; }
+.fa-layout { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 18px; align-items: start; }
+.fa-main { display: grid; gap: 12px; min-width: 0; }
+.fa-tabs { display: grid; gap: 2px; position: sticky; top: 0; align-content: start; }
+.fa-tabs__group { padding: 12px 10px 4px; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-secondary); }
+.fa-tabs__line { height: 1px; margin: 10px; background: var(--color-border); }
+.fa-tab { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: none; background: transparent; cursor: pointer; font: inherit; font-size: var(--font-size-md); color: var(--color-text-primary); text-align: start; border-radius: var(--radius-4); transition: color .15s, background-color .15s; }
+.fa-tab i { font-size: 16px; color: var(--color-text-secondary); }
+.fa-tab > span { flex: 1; min-width: 0; }
+.fa-tab:hover { background: var(--color-bg-hover); }
+.fa-tab:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.fa-tab.active { color: var(--color-brand); font-weight: 600; background: color-mix(in srgb, var(--color-brand) 10%, transparent); }
+.fa-tab.active i { color: var(--color-brand); }
+/* 窄窗口：菜单收成顶部一行，可横向滚动 */
+@media (max-width: 1080px) {
+  .fa-layout { grid-template-columns: minmax(0, 1fr); }
+  .fa-tabs { display: flex; position: static; overflow-x: auto; min-height: 44px; border-bottom: 1px solid var(--color-border); scrollbar-width: thin; }
+  .fa-tab { flex: 0 0 auto; white-space: nowrap; }
+  .fa-tabs__group, .fa-tabs__line { display: none; }
+}
 .fa-badge { font-style: normal; font-size: 10.5px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-3); background: var(--color-danger); color: var(--color-on-accent); display: inline-flex; align-items: center; justify-content: center; }
 .fa-progress { position: sticky; top: 0; z-index: 5; }
 .fa-body { display: grid; gap: 14px; }

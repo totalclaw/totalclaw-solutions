@@ -1,0 +1,67 @@
+{
+  "id": "workbench-finance-agent",
+  "version": "2.1.0",
+  "treeDigest": "62c03771356885ef90646ed21ee20b70124bf6f022972e037fc7d51932f32ef1",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 4094,
+      "sha256": "9ced9a48cced4d2db05582884bdd5f3263311bcf13006e2ea3391fbea4009fe2"
+    },
+    {
+      "path": "README.md",
+      "size": 1428,
+      "sha256": "93be45b50053a98af1a838faf2dab8a70c1539116059091d59d7e9c3445025f6"
+    },
+    {
+      "path": "dist/host-modules.json",
+      "size": 1987,
+      "sha256": "bb22b5e1c02e53afe01d878a4aacdfbbcd6ae4213af7e99bf03e9463ef955124"
+    },
+    {
+      "path": "dist/main.cjs",
+      "size": 153969,
+      "sha256": "145350aae100793ea9235380a01f328e8cd808947eda9f9677daee683a1a5866"
+    },
+    {
+      "path": "dist/renderer.mjs",
+      "size": 613609,
+      "sha256": "52bff64334b90facfc7054d801866c8819ed98f3620f708abe2277347ec6a262"
+    },
+    {
+      "path": "dist/style.css",
+      "size": 48581,
+      "sha256": "b1cc73cd6172d01f1eef27e04fde69a062315a32ec1bb19d1fe5dbf60fc7f120"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 120295,
+      "sha256": "684c7df2eea6bd16961443e842def0ab413060dfec7767dc929e758a7f897a6f"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 90996,
+      "sha256": "1dada49a5d8142ff39fd340edd5c27fd9e16c7e3eca6c9188a559fe0df2af7dd"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 90449,
+      "sha256": "16c39150e3f2bb73fa5dac344a286925363cf8932863fe2c740031c2135ef0cf"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 101549,
+      "sha256": "788a4ab32b0c1880fac4dbb1296fb3c8910af1402998df31a6d4b165517e707e"
+    },
+    {
+      "path": "migrations/README.md",
+      "size": 296,
+      "sha256": "6c3df3a98c2e1edd97d979407b0361a4361842982960b8e6cab3dccd620c9f1e"
+    },
+    {
+      "path": "solution.json",
+      "size": 2376,
+      "sha256": "ff34f27dd803540010e2f58889b6b539ba913561c89c5fc74b8032e8522d2f91"
+    }
+  ]
+}

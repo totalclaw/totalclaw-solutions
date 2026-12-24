@@ -1,0 +1,87 @@
+{
+  "id": "workbench-video-director",
+  "version": "1.0.0",
+  "treeDigest": "3581cc255ca627c394afdce945571b844e1dd09f3adf2b28291d7c865e8a65bf",
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 725,
+      "sha256": "58afd5205cda9b9d8e86ac2cd352595b816587b1a0526153cb33e523b58a8c9f"
+    },
+    {
+      "path": "README.md",
+      "size": 2734,
+      "sha256": "a7fcc234965bfe6ab2818e29a555d2fc949cd9d0097776d94da849947a5bcdad"
+    },
+    {
+      "path": "i18n/ar.json",
+      "size": 29230,
+      "sha256": "38e5664cbfc077b634b192e085432cac3d3b7e276bbc13664816eed37aac7432"
+    },
+    {
+      "path": "i18n/en.json",
+      "size": 23398,
+      "sha256": "3f0e7115b01297614cd377784dfdbaf719ed5ad473f93b270a3e2668f535a82e"
+    },
+    {
+      "path": "i18n/ms.json",
+      "size": 23679,
+      "sha256": "8c80a3a895591b43f7975a67f5d6df4b8130d77049332c4199bfbcdc1d03701c"
+    },
+    {
+      "path": "i18n/vi.json",
+      "size": 26121,
+      "sha256": "ee36c871535c2b699834cebaf53761ee0d303a61e99357fbc7f7a9792cb8bd62"
+    },
+    {
+      "path": "solution.json",
+      "size": 2804,
+      "sha256": "65139b40b102452b7e093e2651bec9afe22095b8a1ff7d8a13a5496b985733f0"
+    },
+    {
+      "path": "src/host-modules.json",
+      "size": 507,
+      "sha256": "8c9863eb605b8587f8004d538ec553860f0fac574cc8b998c3767f2183593f7d"
+    },
+    {
+      "path": "src/main/director.cjs",
+      "size": 32509,
+      "sha256": "a195d499f66bc52a6a992a8f5a71debf2a910c1db7c4d45ae3568f4b7121f583"
+    },
+    {
+      "path": "src/main/index.cjs",
+      "size": 5315,
+      "sha256": "ba7e3c6ceaa18233c934e9dbae8279acf9b9681e1e3d112ac35ef349d0e117dc"
+    },
+    {
+      "path": "src/main/models.cjs",
+      "size": 15488,
+      "sha256": "eb6285626b87b6bf2b650fcbe2c9e40e285cb46546918032f806d61c0ef8cd70"
+    },
+    {
+      "path": "src/main/render.cjs",
+      "size": 8523,
+      "sha256": "0729873b2ef760b008c6c55928ea678efc73483713e156c24846d73bcef90e75"
+    },
+    {
+      "path": "src/main/story.cjs",
+      "size": 19615,
+      "sha256": "b2b60ce970baaf890bfe344b23bb8313240268b3a26b9e8ead1ed26227d6935e"
+    },
+    {
+      "path": "src/renderer/draw.mjs",
+      "size": 2497,
+      "sha256": "916b0b523f57ed089f8c6ca90405976c7d0b0f95758ce33db7b1f9a88a050ef5"
+    },
+    {
+      "path": "src/renderer/index.mjs",
+      "size": 54057,
+      "sha256": "d57f9f5e1e72f8df304a742db9775d56aeef623c779a889431a284f4a2a792eb"
+    },
+    {
+      "path": "src/renderer/style.mjs",
+      "size": 7867,
+      "sha256": "affb3c66f26af204c9ae1844843db067e293addd6e8c38a009ebd18d98490953"
+    }
+  ]
+}

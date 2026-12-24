@@ -42,6 +42,11 @@
           <div class="ss-steps">
             <StepCard step-key="docs" :index="0" :title="metas[0].title" :hint="metas[0].hint" :runtime="runtime.docs">
               <FileDrop kind="invoice" :label="$t('上传报销票据')" :disabled="!!busy || !!current.decision" @picked="addDocs" />
+              <p v-if="current.decision" class="ss-muted">{{ $t('已有财务结论。要加票据或改类别，先在第 3 步撤销结论。') }}</p>
+              <div v-if="failedDocs.length" class="ss-note danger fa-failed">
+                <strong>{{ $t('{n} 个文件没有读成功，其余已导入：', { n: failedDocs.length }) }}</strong>
+                <ul><li v-for="(x, i) in failedDocs" :key="i">{{ x.file }}：{{ x.reason }}</li></ul>
+              </div>
               <p class="ss-muted">{{ $t('报销人：{a}　部门：{b}　职级：{c}　事由：{d}', { a: current.employee, b: current.dept || '—', c: current.level || '—', d: current.reason || '—' }) }}</p>
             </StepCard>
 
@@ -70,7 +75,7 @@
               </div>
               <div class="ss-actions">
                 <span class="ss-chip" :class="verdictChip(current)">{{ $t('预审结论：{p0}', { p0: verdictText(current.verdict) }) }}</span>
-                <button type="button" class="ss-btn ghost sm" :disabled="!!busy || !current.items.length" @click="reReview"><i class="ri-refresh-line"></i>{{ $t('重新预审') }}</button>
+                <button type="button" class="ss-btn ghost sm" :disabled="!!busy || !current.items.length || !!current.decision" @click="reReview"><i class="ri-refresh-line"></i>{{ $t('重新预审') }}</button>
               </div>
               <ul v-if="current.rejectReasons.length" class="fa-reasons">
                 <li v-for="(r, i) in current.rejectReasons" :key="i"><i class="ri-close-circle-line"></i>{{ r }}</li>
@@ -79,9 +84,10 @@
 
             <StepCard step-key="decide" :index="2" :title="metas[2].title" :hint="metas[2].hint" :runtime="runtime.decide">
               <div class="ss-actions">
-                <button type="button" class="ss-btn primary" :disabled="!!busy || !current.items.length" @click="decide('approved')"><i class="ri-check-line"></i>{{ $t('通过') }}</button>
-                <button type="button" class="ss-btn danger" :disabled="!!busy || !current.items.length" @click="decide('rejected')"><i class="ri-close-line"></i>{{ $t('驳回') }}</button>
+                <button type="button" class="ss-btn primary" :disabled="!!busy || !current.items.length || !!current.decision" @click="decide('approved')"><i class="ri-check-line"></i>{{ $t('通过') }}</button>
+                <button type="button" class="ss-btn danger" :disabled="!!busy || !current.items.length || !!current.decision" @click="decide('rejected')"><i class="ri-close-line"></i>{{ $t('驳回') }}</button>
                 <span v-if="current.decision" class="ss-muted">{{ $t('{p0}（{p1}）', { p0: current.decision === 'approved' ? $t('已通过') : $t('已驳回'), p1: fmtDateTime(current.decidedAt) }) }}</span>
+                <button v-if="current.decision" type="button" class="ss-link" :disabled="!!busy" @click="reopen">{{ $t('撤销结论') }}</button>
               </div>
             </StepCard>
 
@@ -148,11 +154,12 @@ const busy = ref('');
 const errors = ref<Record<string, string>>({});
 const summary = ref<Array<{ dept: string; category: string; amount: number; count: number }>>([]);
 const exported = ref('');
+const failedDocs = ref<Array<{ file: string; reason: string }>>([]);
 
 const claims = computed(() => faState.value?.data.claims || []);
 const current = computed<FaExpenseClaim | null>(() => claims.value.find((c) => c.id === selectedId.value) || null);
 watch(claims, (l) => { if (!l.some((c) => c.id === selectedId.value)) selectedId.value = l[0]?.id || ''; }, { immediate: true });
-watch(selectedId, () => { errors.value = {}; });
+watch(selectedId, () => { errors.value = {}; failedDocs.value = []; });
 
 const metas: StepMeta[] = [
   { key: 'docs', title: i18nT('上传单据'), hint: i18nT('员工的发票、客票、收据，逐张识别') },
@@ -227,7 +234,8 @@ async function removeClaim(c: FaExpenseClaim): Promise<void> {
 async function addDocs(paths: string[]): Promise<void> {
   if (!current.value) return;
   const id = current.value.id;
-  await run('docs', () => fa('claim.addDocs', { id, paths }));
+  failedDocs.value = [];
+  await run('docs', async () => { failedDocs.value = (await fa<{ failed?: Array<{ file: string; reason: string }> }>('claim.addDocs', { id, paths })).failed || []; });
 }
 async function reReview(): Promise<void> {
   if (!current.value) return;
@@ -249,6 +257,12 @@ async function decide(decision: 'approved' | 'rejected'): Promise<void> {
   const c = current.value;
   if (decision === 'approved' && c.verdict === 'reject' && !window.confirm(i18nT('预审建议驳回，确定仍然通过？'))) return;
   await run('decide', () => fa('claim.decide', { id: c.id, decision }));
+  void loadSummary();
+}
+async function reopen(): Promise<void> {
+  if (!current.value || !window.confirm(i18nT('撤销后要重新审核并通知员工，确定撤销？'))) return;
+  const id = current.value.id;
+  await run('decide', () => fa('claim.reopen', { id }));
   void loadSummary();
 }
 async function polish(): Promise<void> {
@@ -278,6 +292,8 @@ onMounted(() => { void loadSummary(); });
 </script>
 
 <style scoped>
+.fa-failed { display: grid; gap: 4px; }
+.fa-failed ul { margin: 0; padding-inline-start: 18px; }
 .fa-split { display: grid; grid-template-columns: minmax(230px, 290px) 1fr; gap: 14px; align-items: start; }
 @media (max-width: 960px) { .fa-split { grid-template-columns: 1fr; } }
 .fa-list { display: grid; gap: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); padding: 10px; position: sticky; top: 0; max-height: calc(100vh - 160px); overflow: hidden; grid-template-rows: auto auto auto 1fr; }

@@ -174,6 +174,7 @@ import {
   currentMonth, errorMessage, fa, faState, fmtDateTime, fmtMoney, fmtPct, levelChip, levelLabel, modelLabel, openPath, refreshState, scrollToStep,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
+import { currentStep } from './shared';
 
 defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
@@ -200,7 +201,7 @@ const metas: StepMeta[] = [
   { key: 'materials', title: i18nT('领料（料）'), hint: i18nT('各产品领用的材料；填 BOM 单耗才能判断超耗') },
   { key: 'overhead', title: i18nT('人工与制造费用（工、费）'), hint: i18nT('直接人工按工时分摊，制造费用按选定标准分摊') },
   { key: 'compute', title: i18nT('计算单品成本'), hint: i18nT('料工费归集、分摊、单位成本、与上期比、异常损耗') },
-  { key: 'commentary', title: i18nT('成本分析'), hint: i18nT('模型按计算结果写分析，数字不改') },
+  { key: 'commentary', title: i18nT('成本分析（可选）'), hint: i18nT('模型按计算结果写分析，数字不改') },
   { key: 'export', title: i18nT('导出'), hint: i18nT('成本计算单、分配过程、异常清单（Excel）') },
 ];
 const runtime = computed<Record<string, StepRuntime>>(() => {
@@ -216,7 +217,7 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     export: st('export', !!c?.exportPath),
   };
 });
-const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'export');
+const currentKey = computed(() => currentStep(metas, runtime.value, 'export', ['commentary']));
 
 function selectRun(id: string): void {
   selectedId.value = id;

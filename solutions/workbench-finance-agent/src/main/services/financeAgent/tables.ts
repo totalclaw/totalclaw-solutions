@@ -7,7 +7,7 @@ import type {
   FaBalanceRow, FaBudgetLine, FaCostMaterial, FaCostProduct, FaIitRow, FaJournalRow, FaRecRow,
 } from '@totalclaw/ipc-contracts';
 import { readTable, type SheetTable } from '../serviceSettlement/excel';
-import { normDate, round2, toAmount } from './common';
+import { addDays, normDate, round2, toAmount } from './common';
 import KW from './columnKeywords.json';
 
 const KEYWORDS = KW as unknown as Record<string, string[]>;
@@ -151,7 +151,7 @@ export function parseAgingRows(table: SheetTable, defaultTermsDays: number): Agi
     const paid = c.amount && c.paid ? toAmount(r[c.paid]) : c.amount && c.balance ? round2(amount - toAmount(r[c.balance])) : 0;
     const terms = c.terms ? Number(String(r[c.terms]).replace(/\D/g, '')) || defaultTermsDays : defaultTermsDays;
     const due = normDate(c.dueDate && r[c.dueDate]);
-    const dueDate = due || new Date(Date.parse(`${date}T00:00:00`) + terms * 86_400_000).toISOString().slice(0, 10);
+    const dueDate = due || addDays(date, terms);
     if (!amount) continue;
     out.push({ counterparty: cp, docNo: String((c.ref && r[c.ref]) || ''), date, dueDate, amount: round2(amount), paid: round2(paid) });
   }

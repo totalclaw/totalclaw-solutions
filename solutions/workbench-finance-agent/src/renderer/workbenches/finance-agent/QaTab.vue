@@ -81,6 +81,7 @@ import {
   errorMessage, fa, faState, fmtDateTime, modelLabel, refreshState, scrollToStep,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
+import { currentStep } from './shared';
 
 defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
@@ -106,7 +107,7 @@ const quick = [
 const metas: StepMeta[] = [
   { key: 'sources', title: i18nT('知识来源'), hint: i18nT('内置税法 / 会计准则要点 + 企业内部财务制度') },
   { key: 'ask', title: i18nT('提问'), hint: i18nT('按资料作答并标明依据，记住同一账套的上下文') },
-  { key: 'memory', title: i18nT('账套记忆'), hint: i18nT('记下这个账套的要点，分析和问答都会参考') },
+  { key: 'memory', title: i18nT('账套记忆（可选）'), hint: i18nT('记下这个账套的要点，分析和问答都会参考') },
 ];
 const runtime = computed<Record<string, StepRuntime>>(() => {
   const st = (key: string, done: boolean, summary?: string): StepRuntime => (busy.value === key ? { state: 'running' }
@@ -118,7 +119,7 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     memory: st('memory', !!ledger.value?.notes),
   };
 });
-const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'ask');
+const currentKey = computed(() => currentStep(metas, runtime.value, 'ask', ['memory']));
 
 watch(() => messages.value.length, async () => {
   await nextTick();
@@ -130,7 +131,11 @@ async function run(key: string, fn: () => Promise<unknown>): Promise<boolean> {
   errors.value = { ...errors.value, [key]: '' };
   try { await fn(); await refreshState(); return true; } catch (e) { errors.value = { ...errors.value, [key]: errorMessage(e) }; return false; } finally { busy.value = ''; }
 }
-function importPolicies(paths: string[]): void { void run('sources', () => fa('policy.import', { paths })); }
+function importPolicies(paths: string[]): void { void run('sources', async () => {
+  const r = await fa<{ failed?: Array<{ file: string; reason: string }> }>('policy.import', { paths });
+  await refreshState();
+  if (r.failed?.length) throw new Error(`${i18nT('{n} 个文件没有读成功，其余已导入：', { n: r.failed.length })}${r.failed.map((x) => `${x.file}（${x.reason}）`).join(i18nT('、'))}`);
+}); }
 async function removePolicy(id: string): Promise<void> {
   if (!window.confirm(i18nT('删除这份制度？'))) return;
   try { await fa('policy.remove', { id }); await refreshState(); } catch (e) { notif.error(errorMessage(e)); }

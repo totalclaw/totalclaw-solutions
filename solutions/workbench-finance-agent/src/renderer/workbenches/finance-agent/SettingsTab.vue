@@ -4,7 +4,7 @@
     <section class="ss-panel">
       <header>
         <strong><i class="ri-folder-3-line"></i> {{ $t('结果文件存到') }}</strong>
-        <span class="ss-muted">{{ $t('凭证导入文件、申报表草稿、报表、报告都存在这里，按账套、按智能体分目录。') }}</span>
+        <span class="ss-muted">{{ $t('凭证导入文件、申报表草稿、报表、报告都存在这里，按账套、按功能分目录。') }}</span>
       </header>
       <div class="ss-actions">
         <code class="fa-path">{{ state?.outputDir || '—' }}</code>
@@ -16,12 +16,12 @@
     <!-- 各智能体模型 -->
     <section class="ss-panel">
       <header>
-        <strong><i class="ri-cpu-line"></i> {{ $t('各智能体使用的模型') }}</strong>
-        <span class="ss-muted">{{ $t('每个智能体单独指定；不指定就用系统默认模型（{p0}）。金额一律由规则计算，不经过模型。', { p0: faModels.defaultLabel || $t('未配置') }) }}</span>
+        <strong><i class="ri-cpu-line"></i> {{ $t('各功能使用的模型') }}</strong>
+        <span class="ss-muted">{{ $t('每个功能可以单独指定；不指定就用系统默认模型（{p0}）。金额一律由规则计算，不经过模型。', { p0: faModels.defaultLabel || $t('未配置') }) }}</span>
       </header>
       <div class="ss-table-wrap">
         <table class="ss-table">
-          <thead><tr><th>{{ $t('智能体') }}</th><th>{{ $t('使用模型') }}</th></tr></thead>
+          <thead><tr><th>{{ $t('功能') }}</th><th>{{ $t('使用模型') }}</th></tr></thead>
           <tbody>
             <tr v-for="m in modules" :key="m.key">
               <td><i :class="m.icon" class="fa-icon"></i> {{ m.title }}</td>
@@ -60,7 +60,7 @@
     <section class="ss-panel">
       <header>
         <strong><i class="ri-receipt-line"></i> {{ $t('报销规则') }}</strong>
-        <span class="ss-muted">{{ $t('费用报销智能体按这些规则预审；上限填 0 表示不限。') }}</span>
+        <span class="ss-muted">{{ $t('费用报销按这些规则预审；上限填 0 表示不限。') }}</span>
       </header>
       <div class="ss-table-wrap">
         <table class="ss-table">
@@ -238,9 +238,7 @@ async function copyToken(): Promise<void> {
 async function setModel(key: FaModuleKey, value: string): Promise<void> {
   savingModel.value = key;
   try {
-    const models: Record<string, string> = { ...(state.value?.settings.moduleModels || {}) };
-    if (value) models[key] = value; else delete models[key];
-    await fa('settings.patch', { patch: { moduleModels: models } });
+    await fa('settings.patch', { patch: { moduleModels: { [key]: value } } });
     await refreshState();
   } catch (e) { notif.error(errorMessage(e)); } finally { savingModel.value = ''; }
 }

@@ -1,10 +1,11 @@
 <template>
   <div class="ss-module fa-ov">
-    <!-- 一、核心财务智能体清单 -->
+    <button type="button" class="ss-link fa-ov__back" @click="$emit('goto', 'home')"><i class="ri-arrow-left-line"></i>{{ $t('回到开始') }}</button>
+    <!-- 一、功能清单 -->
     <section class="ss-panel">
       <header>
-        <strong><i class="ri-apps-2-line"></i> {{ $t('一、核心财务智能体清单') }}</strong>
-        <span class="ss-muted">{{ $t('按业务模块划分，点卡片进入对应智能体') }}</span>
+        <strong><i class="ri-apps-2-line"></i> {{ $t('一、功能清单') }}</strong>
+        <span class="ss-muted">{{ $t('点卡片进入对应功能') }}</span>
       </header>
       <div class="fa-grid">
         <button v-for="m in modules" :key="m.key" type="button" class="fa-card fa-card--click" :class="{ dim: !inPackage(m.key) }" @click="$emit('goto', m.key)">
@@ -16,7 +17,7 @@
 
     <!-- 二、配套能力 -->
     <section class="ss-panel">
-      <header><strong><i class="ri-stack-line"></i> {{ $t('二、配套能力（智能体公共能力）') }}</strong></header>
+      <header><strong><i class="ri-stack-line"></i> {{ $t('二、配套能力') }}</strong></header>
       <div class="fa-grid">
         <div class="fa-card">
           <div class="fa-card__head"><i class="ri-scan-2-line"></i><strong>{{ $t('文档 / OCR 识别') }}</strong></div>
@@ -61,7 +62,7 @@
       <div class="ss-subhead">{{ $t('本工作台怎么落实') }}</div>
       <ul class="fa-list">
         <li>{{ $t('凭证只生成草稿并导出成导入文件，由财务导入自己的账套软件；本工作台不连接、不修改正式账套。') }}</li>
-        <li>{{ $t('税务申报只出申报表草稿、申报备注与风险预检，不对接电子税务局，申报由人在税务局系统里核对后提交。') }}</li>
+        <li>{{ $t('「算税」只出申报表草稿；「申报与缴款」里数字员工可以按草稿代填，但登录、提交、缴款都由你本人在电子税务局完成。') }}</li>
         <li>{{ $t('所有金额（税额、分录、分摊、账龄、预算执行）由固定规则计算，每一步有公式可查；模型不参与算钱。') }}</li>
         <li>{{ $t('模型从票据、合同里抽出的值必须能在原文里找到，找不到的丢弃或标记「未核实」；模型写的文字只许引用规则算好的数字。') }}</li>
         <li>{{ $t('报销结论是预审意见，通过 / 驳回由财务点确认；对账函、催款函是草稿，签章后才发出。') }}</li>
@@ -72,9 +73,9 @@
     <section class="ss-panel">
       <header>
         <strong><i class="ri-gift-line"></i> {{ $t('五、可选：打包套餐') }}</strong>
-        <span class="ss-muted">{{ $t('启用套餐后，顶部只显示套餐内的智能体') }}</span>
+        <span class="ss-muted">{{ $t('启用后，左侧菜单只显示套餐里的功能') }}</span>
         <span class="grow"></span>
-        <button type="button" class="ss-btn sm" :class="current === 'all' ? 'primary' : 'ghost'" @click="setPackage('all')">{{ $t('显示全部智能体') }}</button>
+        <button type="button" class="ss-btn sm" :class="current === 'all' ? 'primary' : 'ghost'" @click="setPackage('all')">{{ $t('显示全部功能') }}</button>
       </header>
       <div class="fa-grid">
         <div v-for="p in packs" :key="p.key" class="fa-card fa-pack" :class="{ active: current === p.key }">
@@ -139,6 +140,7 @@ onMounted(async () => { try { ov.value = await fa('overview'); } catch { /* 概�
 </script>
 
 <style scoped>
+.fa-ov__back { justify-self: start; }
 .ss-panel > header strong { display: flex; gap: 6px; align-items: center; }
 .grow { flex: 1; }
 .fa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }

@@ -111,6 +111,7 @@ import {
   errorMessage, fa, faState, fmtDateTime, levelChip, levelLabel, modelLabel, openPath, refreshState, scrollToStep,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
+import { currentStep } from './shared';
 
 defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
@@ -144,7 +145,7 @@ const metas: StepMeta[] = [
   { key: 'rsk-scope', title: i18nT('巡检范围'), hint: i18nT('当前账套的票据、凭证、序时账、账龄表') },
   { key: 'rsk-scan', title: i18nT('全量扫描'), hint: i18nT('按固定规则识别风险点') },
   { key: 'rsk-detail', title: i18nT('风险明细'), hint: i18nT('按高 / 中 / 低分组，附整改建议') },
-  { key: 'rsk-summary', title: i18nT('总体结论'), hint: i18nT('模型写优先处理顺序，不改数字') },
+  { key: 'rsk-summary', title: i18nT('总体结论（可选）'), hint: i18nT('模型写优先处理顺序，不改数字') },
   { key: 'rsk-export', title: i18nT('风险报告'), hint: i18nT('导出 Markdown 报告') },
 ];
 function st(key: string, done: boolean, summary?: string): StepRuntime {
@@ -161,7 +162,7 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     'rsk-export': st('rsk-export', !!c?.reportPath),
   };
 });
-const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'rsk-export');
+const currentKey = computed(() => currentStep(metas, runtime.value, 'rsk-export', ['rsk-summary']));
 
 async function run(key: string, fn: () => Promise<unknown>): Promise<void> {
   busy.value = key;

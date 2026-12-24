@@ -1,9 +1,11 @@
 <template>
-  <section class="ss-panel fa-data">
-    <header>
-      <strong><i class="ri-database-2-line"></i> {{ $t('账套数据（数据对接）') }}</strong>
-      <span class="ss-muted">{{ $t('从财务软件导出序时账、科目余额表，导进来给报表、税务、风险、预算用。只读分析，不回写正式账套。') }}</span>
-    </header>
+  <details class="fa-data" :open="open || undefined">
+    <summary>
+      <strong>{{ $t('导入财务软件数据') }}</strong>
+      <span class="ss-chip" :class="journal ? 'ok' : ''">{{ journal ? $t('序时账 {n} 行', { n: journal.rows.length }) : $t('序时账未导入') }}</span>
+      <span class="ss-chip" :class="balances.length ? 'ok' : ''">{{ balances.length ? $t('余额表 {p0}', { p0: balances.map((b) => b.period).slice(0, 3).join(' / ') }) : $t('余额表未导入') }}</span>
+    </summary>
+    <p class="ss-muted">{{ $t('从财务软件导出这两张表再选进来。只读取，不改你的正式账套；导入一次，各功能共用。') }}</p>
     <div class="fa-data__grid">
       <div class="fa-data__item">
         <div class="fa-data__head">
@@ -12,7 +14,8 @@
           <span v-else class="ss-chip">{{ $t('未导入') }}</span>
         </div>
         <p v-if="journal" class="ss-muted">{{ $t('{p0}，{p1} 导入', { p0: journal.fileName, p1: fmtDateTime(journal.importedAt) }) }}</p>
-        <p v-if="reviewed" class="ss-muted">{{ $t('另有本工作台已审核凭证 {n} 张，一并计入', { n: reviewed }) }}</p>
+        <p v-if="extraVouchers" class="ss-muted">{{ $t('另有 {n} 张在这里审核过的凭证一并计入', { n: extraVouchers }) }}</p>
+        <p v-if="coveredVouchers" class="ss-muted">{{ $t('{n} 张审核过的凭证所在月份已有序时账，以序时账为准，不重复计算', { n: coveredVouchers }) }}</p>
         <FileDrop compact kind="excel" :multi="false" :label="journal ? $t('重新导入序时账') : $t('导入序时账')" :hint="$t('需要：日期、科目、借方、贷方；可选：凭证号、摘要、往来单位、部门')" :disabled="!!busy" @picked="(p) => importJournal(p[0])" />
         <button v-if="journal" type="button" class="ss-link" @click="clear('journal')">{{ $t('清除') }}</button>
       </div>
@@ -27,7 +30,7 @@
       </div>
     </div>
     <p v-if="message" class="ss-note" :class="messageOk ? 'ok' : 'danger'"><i :class="messageOk ? 'ri-check-line' : 'ri-error-warning-line'"></i>{{ message }}</p>
-  </section>
+  </details>
 </template>
 
 <script setup lang="ts">
@@ -41,7 +44,11 @@ import { errorMessage, fa, faState, fmtDateTime, fmtMoney, prevMonth, refreshSta
 
 const journal = computed(() => faState.value?.data.journal || null);
 const balances = computed(() => faState.value?.data.balances || []);
-const reviewed = computed(() => (faState.value?.data.vouchers || []).filter((v) => v.status === 'reviewed').length);
+withDefaults(defineProps<{ open?: boolean }>(), { open: false });
+const reviewed = computed(() => (faState.value?.data.vouchers || []).filter((v) => v.status === 'reviewed'));
+const covered = computed(() => new Set((journal.value?.rows || []).map((r) => r.date.slice(0, 7))));
+const coveredVouchers = computed(() => reviewed.value.filter((v) => covered.value.has(v.period)).length);
+const extraVouchers = computed(() => reviewed.value.length - coveredVouchers.value);
 const period = ref(prevMonth());
 const busy = ref('');
 const message = ref('');
@@ -69,13 +76,15 @@ async function importBalances(path: string): Promise<void> {
 }
 async function clear(kind: 'journal' | 'balances'): Promise<void> {
   if (!window.confirm(i18nT('清除已导入的数据？'))) return;
-  await fa('data.clear', { kind });
-  await refreshState();
+  try { await fa('data.clear', { kind }); message.value = ''; await refreshState(); } catch (e) { messageOk.value = false; message.value = errorMessage(e); }
 }
 </script>
 
 <style scoped>
-.ss-panel > header strong { display: flex; gap: 6px; align-items: center; }
+.fa-data { border: 1px solid var(--color-border); border-radius: var(--radius-5); background: var(--color-bg-card); padding: 10px 12px; }
+.fa-data[open] { display: grid; gap: 10px; }
+.fa-data summary { cursor: pointer; font-size: var(--font-size-md); }
+.fa-data summary .ss-chip { margin-inline-start: 8px; }
 .fa-data__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 .fa-data__item { display: grid; gap: 8px; align-content: start; padding: 10px; border-radius: var(--radius-5); background: var(--color-bg-primary); }
 .fa-data__head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-weight: 600; font-size: var(--font-size-md); }

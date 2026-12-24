@@ -1,8 +1,6 @@
 <template>
   <div class="ss-module">
     <ModuleHeader :meta="meta" />
-    <p class="ss-note warn fa-compliance"><i class="ri-alarm-warning-line"></i>{{ $t('本智能体不对接电子税务局、不自动提交申报：只做数据整理、草稿生成和风险自查，申报由财务人员在电子税务局核对后自行提交。') }}</p>
-
     <DataSourcePanel />
 
     <div class="fa-split">
@@ -22,7 +20,7 @@
       </aside>
 
       <section class="fa-detail">
-        <StickyProgress :title="$t('税务申报 {p0}', { p0: period })" :metas="metas" :runtime="runtime" :current-key="currentKey" @jump="scrollTo" />
+        <StickyProgress :title="$t('算税 {p0}', { p0: period })" :metas="metas" :runtime="runtime" :current-key="currentKey" @jump="scrollTo" />
         <div class="ss-steps">
           <!-- ① 所属期与取数 -->
           <StepCard step-key="derive" :index="0" :title="metas[0].title" :hint="metas[0].hint" :runtime="runtime.derive">
@@ -168,6 +166,7 @@
               <button type="button" class="ss-btn ghost sm" @click="openFile(run.exportPath)"><i class="ri-external-link-line"></i>{{ $t('打开') }}</button>
               <button type="button" class="ss-btn ghost sm" @click="openFile(run.exportPath, true)"><i class="ri-folder-line"></i>{{ $t('在文件夹中显示') }}</button>
             </div>
+            <NextStep v-if="run" to="filing" :payload="{ period: run.period }" :text="$t('税额算好了，但还没有报给税务局。')" @goto="(k, p) => $emit('goto', k, p)" />
           </StepCard>
         </div>
       </section>
@@ -188,13 +187,15 @@ import StepCard from '../service-settlement/StepCard.vue';
 import StickyProgress from '../service-settlement/StickyProgress.vue';
 import ModuleHeader from './ModuleHeader.vue';
 import FileDrop from './FileDrop.vue';
+import NextStep from './NextStep.vue';
 import DataSourcePanel from './DataSourcePanel.vue';
 import {
   errorMessage, fa, faState, fmtDateTime, fmtMoney, fmtPct, levelChip, levelLabel, modelLabel, openPath, prevMonth, refreshState, scrollToStep,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
+import { currentStep, fileNameOf } from './shared';
 
-defineProps<{ meta: FaModuleMeta; focus?: any }>();
+const props = defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
 const notif = useNotificationStore();
 
@@ -232,7 +233,7 @@ const metas: StepMeta[] = [
   { key: 'iit', title: i18nT('工资个税'), hint: i18nT('导入工资表，按累计预扣法计算') },
   { key: 'compute', title: i18nT('计算税额'), hint: i18nT('增值税、附加税、企业所得税、个税，每行带公式') },
   { key: 'check', title: i18nT('账税差异与风险预检'), hint: i18nT('账面收入 vs 申报、税负率、进项抵扣异常') },
-  { key: 'note', title: i18nT('申报备注'), hint: i18nT('给复核人看的说明，模型只引用算好的数字') },
+  { key: 'note', title: i18nT('申报备注（可选）'), hint: i18nT('给复核人看的说明，模型只引用算好的数字') },
   { key: 'export', title: i18nT('导出草稿'), hint: i18nT('申报表草稿 + 个税明细 + 风险预检 Excel') },
 ];
 const runtime = computed<Record<string, StepRuntime>>(() => {
@@ -247,10 +248,10 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     compute: st('compute', !!r, r ? i18nT('增值税 {a}，附加 {b}，所得税 {c}', { a: fmtMoney(r.result.vatPayable), b: fmtMoney(r.result.surchargeTotal), c: fmtMoney(r.result.citPayable) }) : ''),
     check: st('check', !!r && (checked.value || !r.findings.length), r ? i18nT('{n} 项提示', { n: r.findings.length }) : ''),
     note: st('note', !!r?.note),
-    export: st('export', !!r?.exportPath, r?.exportPath),
+    export: st('export', !!r?.exportPath, fileNameOf(r?.exportPath)),
   };
 });
-const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'export');
+const currentKey = computed(() => currentStep(metas, runtime.value, 'export', ['note']));
 
 function syncRatePct(): void {
   ratePct.value = (inputs.value?.salesByRate || []).map((g) => Math.round(g.rate * 10000) / 100);
@@ -266,6 +267,24 @@ function viewRun(r: FaTaxRun): void {
   checked.value = false;
   errors.value = {};
 }
+/** 打开页面：带着所属期来的就定位到那一期，否则默认期；这一期算过就直接显示结果 */
+function openPeriod(p: string): void {
+  const saved = runs.value.find((r) => r.period === p);
+  if (saved) { viewRun(saved); return; }
+  const q = p.match(/^(\d{4})-Q([1-4])$/);
+  if (q) { mode.value = 'quarter'; year.value = Number(q[1]); quarter.value = Number(q[2]); } else if (/^\d{4}-\d{2}$/.test(p)) { mode.value = 'month'; month.value = p; }
+}
+// 换了所属期：手上的取数和结果都是上一期的，清掉重来；这一期算过就调出来
+watch(period, (p) => {
+  if (run.value?.period === p) return;
+  const saved = runs.value.find((r) => r.period === p);
+  if (saved) { viewRun(saved); return; }
+  viewId.value = '';
+  inputs.value = null;
+  iitRows.value = [];
+  iitTouched.value = false;
+  errors.value = {};
+}, { flush: 'sync' });
 function addRate(): void {
   inputs.value?.salesByRate.push({ rate: small.value ? 0.01 : 0.13, amount: 0, tax: 0 });
   syncRatePct();
@@ -337,10 +356,10 @@ function openFile(path: string, reveal = false): void {
   openPath(path, reveal).catch((e) => notif.error(errorMessage(e)));
 }
 function scrollTo(key: string): void { void scrollToStep(key); }
+openPeriod(String(props.focus?.period || period.value));
 </script>
 
 <style scoped>
-.fa-compliance { font-weight: 600; }
 .fa-split { display: grid; grid-template-columns: minmax(200px, 250px) 1fr; gap: 14px; align-items: start; }
 @media (max-width: 960px) { .fa-split { grid-template-columns: 1fr; } }
 .fa-list { display: grid; gap: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-6); background: var(--color-bg-card); padding: 10px; position: sticky; top: 0; max-height: calc(100vh - 160px); overflow: hidden; grid-template-rows: auto 1fr; }

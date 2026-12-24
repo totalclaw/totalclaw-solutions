@@ -1,7 +1,7 @@
 /**
  * 解决方案 · 财务智能体工作台（主进程）。
  *
- * 一条动作通道 WORKBENCH_FA_INVOKE，按 action 分发到十个智能体 + 账套 / 数据对接 / 设置；
+ * 一条动作通道 WORKBENCH_FA_INVOKE，按 action 分发到十一个智能体 + 账套 / 数据对接 / 设置；
  * 状态变化经 WORKBENCH_FA_EVENT 推给渲染层。
  *
  * 合规边界（产品介绍里也这么写）：
@@ -11,7 +11,7 @@
  *   - 每个智能体用设置里明确指定的模型，结果上记下是哪个模型。
  */
 import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import {
@@ -32,7 +32,7 @@ import {
   amountFoundIn, normalizePdfText, categoryNames, foundIn, localDate, newId, normDate, periodOf, round2, sum, fmt, pct, ACCOUNTS,
 } from '../services/financeAgent/common';
 import { checkDoc, classifyDoc, directionOf, docStatus, LLM_FILLABLE, parseInvoiceText } from '../services/financeAgent/invoice';
-import { buildVoucher, isBalanced, journalToBalances, nextVoucherNo, normalizeLines, voucherExportRows, vouchersToJournal } from '../services/financeAgent/voucher';
+import { buildVoucher, isBalanced, nextVoucherNo, normalizeLines, voucherExportRows, vouchersToJournal } from '../services/financeAgent/voucher';
 import { computeTax, deriveTaxInputs, inPeriod, taxDraftRows, taxFindings } from '../services/financeAgent/tax';
 import { claimNotice, deptSummary, reviewClaim } from '../services/financeAgent/expense';
 import { buildAging, dunningLetter, matchRows, recSummary, reconcileLetter } from '../services/financeAgent/reconcile';
@@ -49,6 +49,7 @@ import {
 } from '../services/financeAgent/tables';
 import { FinanceApiReceiver, type ApiImportRequest } from '../services/financeAgent/apiReceiver';
 import * as P from '../services/financeAgent/prompts';
+import { changedFields, mergeFilingItems, mergeJournal, missingYtdRows, payableCodeFor, parseInvoiceXml, rollupBalances } from '../services/financeAgent/ledgerLogic';
 import {
   buildFilingItems, checklistItems, portalUrl, provinces, taxLabel, upcomingDeadlines,
 } from '../services/financeAgent/filing';
@@ -98,7 +99,7 @@ async function extractTextRaw(path: string): Promise<{ text: string; ocr: boolea
   }
   if (ext === '.xml') {
     const raw = readFileSync(path, 'utf-8');
-    const text = [...raw.matchAll(/<(\w+)>([^<]{1,300})<\/\1>/g)].map((m) => `${m[1]}: ${m[2].trim()}`).join('\n');
+    const text = [...raw.matchAll(/<([\w:.-]+)>([^<]{1,300})<\/\1>/g)].map((m) => `${m[1]}: ${m[2].trim()}`).join('\n');
     return { text, ocr: false };
   }
   const { extractDocument, mergeOcrPages } = await import('../services/documentExtractor');
@@ -159,11 +160,11 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
   const llm = (module: FaModuleKey, prompt: string, timeoutMs?: number) => models.llm(module, prompt, timeoutMs);
   const llmJson = (module: FaModuleKey, prompt: string, timeoutMs?: number) => models.llmJson(module, prompt, timeoutMs);
 
-  // ─── 统一数据口径：分析用的序时账 = 导入的序时账 + 本工作台审核过的凭证 ───────
+  // ─── 统一数据口径：分析用的序时账 = 导入的序时账 + 没有导入序时账的月份里本工作台审核过的凭证 ───
 
   const journal = (): FaJournalRow[] => {
     const d = store.data();
-    return [...(d.journal?.rows || []), ...vouchersToJournal(d.vouchers)];
+    return mergeJournal(d.journal?.rows || [], vouchersToJournal(d.vouchers));
   };
   const latestBalances = () => store.data().balances[0] || null;
 
@@ -175,8 +176,11 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
     const dest = join(store.filesDir(), `${id}${extname(path).toLowerCase()}`);
     copyFileSync(path, dest);
     progress(opts.progressKey, i18nT('正在识别：{p0}', { p0: basename(path) }));
-    const ex = await extractText(dest);
-    const parsed = parseInvoiceText(ex.text);
+    let ex: Awaited<ReturnType<typeof extractText>>;
+    try { ex = await extractText(dest); } catch (error) { rmSync(dest, { force: true }); throw error; }
+    // 数电票 XML 本身就是结构化数据，按标签读；其它走版式规则
+    const xml = extname(path).toLowerCase() === '.xml' ? parseInvoiceXml(readFileSync(dest, 'utf-8')) : null;
+    const parsed: ReturnType<typeof parseInvoiceText> = xml || parseInvoiceText(ex.text);
     const fieldSource: FaDoc['fieldSource'] = {};
     const doc: FaDoc = {
       id, fileName: basename(path), path: dest, kind: parsed.kind, direction: 'unknown',
@@ -233,9 +237,21 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
     return doc;
   }
 
+  /** 票据 → 凭证；付款回单冲销这家供应商发票当时挂的科目，不然一个挂其他应付款、一个冲应付账款，永远对不平 */
+  function voucherOf(doc: FaDoc, existing: FaVoucher[]): FaVoucher | null {
+    const v = buildVoucher(doc, ledger(), existing);
+    const code = doc.kind === 'bank_receipt' && doc.direction === 'in' ? payableCodeFor(existing, doc.payee) : '';
+    if (v && code && v.lines[0].accountCode !== code) {
+      v.lines = normalizeLines(v.lines.map((l, i) => (i === 0 ? { ...l, accountCode: code } : l)));
+      v.basis = i18nT('银行付款回单：冲销收票时挂的{p0}，贷银行存款', { p0: v.lines[0].accountName });
+    }
+    return v;
+  }
+
   function recheck(doc: FaDoc): FaDoc {
     const l = ledger();
-    doc.direction = directionOf(doc, l);
+    // 人手选过的进项 / 销项不再自动改回去
+    if (doc.fieldSource.direction !== 'manual') doc.direction = directionOf(doc, l);
     const others = store.data().docs.filter((d) => d.id !== doc.id);
     doc.checks = checkDoc(doc, l, others);
     if (doc.status !== 'confirmed') doc.status = docStatus(doc.checks);
@@ -429,6 +445,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
     // ① 凭证处理
     'doc.import': async (p: { paths: string[] }) => {
       const out: FaDoc[] = [];
+      const failed: Array<{ file: string; reason: string }> = [];
       for (const path of p?.paths || []) {
         try {
           const doc = await recognize(path, { progressKey: 'voucher' });
@@ -437,27 +454,37 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
           pushState();
         } catch (error) {
           logger?.warn?.('finance-agent', 'recognize failed', { path, error: (error as Error)?.message });
-          progress('voucher', i18nT('{p0} 识别失败：{p1}', { p0: basename(path), p1: userFacingError(error, i18nT('处理失败')) }));
+          failed.push({ file: basename(path), reason: existsSync(path) ? userFacingError(error, i18nT('处理失败')) : i18nT('文件不存在') });
         }
       }
       progress('voucher', '');
-      return { count: out.length, flagged: out.filter((d) => d.status === 'flagged').length };
+      return { count: out.length, flagged: out.filter((d) => d.status === 'flagged').length, failed };
     },
     'doc.update': (p: { id: string; patch: Partial<FaDoc> }) => {
+      const allowed = ['kind', 'direction', 'invoiceCode', 'invoiceNo', 'date', 'sellerName', 'sellerTaxId', 'buyerName', 'buyerTaxId', 'amount', 'tax', 'total', 'taxRate', 'payer', 'payee', 'purpose', 'category'];
       const out = store.update((d) => {
         const doc = requireFound(d.docs.find((x) => x.id === p.id), i18nT('票据'));
-        const allowed = ['kind', 'direction', 'invoiceCode', 'invoiceNo', 'date', 'sellerName', 'sellerTaxId', 'buyerName', 'buyerTaxId', 'amount', 'tax', 'total', 'taxRate', 'payer', 'payee', 'purpose', 'category', 'status'];
-        for (const [k, v] of Object.entries(p.patch || {})) {
-          if (!allowed.includes(k)) continue;
+        const changed = changedFields(doc, p.patch || {}, allowed);
+        for (const k of changed) {
+          const v = (p.patch as any)[k];
           (doc as any)[k] = ['amount', 'tax', 'total'].includes(k) ? round2(Number(v) || 0) : v;
-          if (k !== 'status' && k !== 'category') doc.fieldSource[k] = 'manual';
+          if (k !== 'category') doc.fieldSource[k] = 'manual';
         }
-        const manualDirection = p.patch && 'direction' in p.patch;
-        const keepDir = doc.direction;
+        // 改回「未判断」= 交还给系统按抬头判断
+        if (changed.includes('direction') && doc.direction === 'unknown') delete doc.fieldSource.direction;
+        // 确认过的票据又改了内容：重新按校验结果定状态，不能带着新错误还显示「已确认」
+        if (changed.length && doc.status === 'confirmed') doc.status = 'recognized';
         recheck(doc);
-        if (manualDirection) doc.direction = keepDir;
         if (p.patch?.status === 'confirmed') doc.status = 'confirmed';
-        return doc;
+        // 已经生成的凭证跟着票据改；审核过或人工改过分录的不动，提示人去看
+        let staleVoucher = '';
+        const v = changed.length && doc.voucherId ? d.vouchers.find((x) => x.id === doc.voucherId) : undefined;
+        if (v) {
+          const fresh = v.status === 'draft' && !(v as any).edited ? voucherOf(doc, d.vouchers.filter((x) => x.id !== v.id)) : null;
+          if (fresh) Object.assign(v, { lines: fresh.lines, basis: fresh.basis, date: fresh.date, period: fresh.period, no: fresh.period === v.period ? v.no : fresh.no });
+          else staleVoucher = v.no;
+        }
+        return { ...doc, staleVoucher };
       });
       pushState();
       return out;
@@ -471,14 +498,15 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       return true;
     },
     'voucher.generate': (p: { docIds?: string[]; includeFlagged?: boolean }) => {
-      const l = ledger();
       const res = store.update((d) => {
         let created = 0;
         const skipped: string[] = [];
-        const targets = d.docs.filter((x) => !x.claimId && !x.voucherId && (!p?.docIds?.length || p.docIds.includes(x.id)));
+        const targets = d.docs.filter((x) => !x.claimId && !x.voucherId && (!p?.docIds?.length || p.docIds.includes(x.id)))
+          // 先发票后回单：回单要看发票挂在哪个往来科目
+          .sort((a, b) => Number(a.kind === 'bank_receipt') - Number(b.kind === 'bank_receipt'));
         for (const doc of targets) {
           if (doc.status === 'flagged' && !p?.includeFlagged) { skipped.push(i18nT('{p0}：有异常未处理', { p0: doc.fileName })); continue; }
-          const v = buildVoucher(doc, l, d.vouchers);
+          const v = voucherOf(doc, d.vouchers);
           if (!v) { skipped.push(i18nT('{p0}：判断不出是进项还是销项，请先确认抬头', { p0: doc.fileName })); continue; }
           d.vouchers.push(v);
           doc.voucherId = v.id;
@@ -507,8 +535,14 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       const out = store.update((d) => {
         const v = requireFound(d.vouchers.find((x) => x.id === p.id), i18nT('凭证'));
         v.lines = lines;
-        if (p.date && normDate(p.date)) { v.date = normDate(p.date); v.period = periodOf(v.date); }
+        if (p.date && normDate(p.date)) {
+          v.date = normDate(p.date);
+          const period = periodOf(v.date);
+          // 换了月份就按新月份重新编号，避免和那个月已有的凭证撞号
+          if (period !== v.period) { v.no = nextVoucherNo(d.vouchers.filter((x) => x.id !== v.id), period); v.period = period; }
+        }
         v.status = 'draft';
+        (v as any).edited = true;
         return v;
       });
       pushState();
@@ -566,8 +600,27 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       const s = settings().tax;
       const result = computeTax(p.inputs, l, s, p.iitRows || []);
       const findings = taxFindings(p.inputs, result, l, s, store.data().docs, p.period);
-      const run: FaTaxRun = { id: newId('tax'), period: p.period, inputs: p.inputs, iitRows: p.iitRows || [], result, findings, createdAt: new Date().toISOString() };
-      store.update((d) => { d.taxRuns = [run, ...d.taxRuns.filter((x) => x.period !== p.period)].slice(0, 36); });
+      const noYtd = missingYtdRows(p.iitRows || []);
+      if (noYtd.length) {
+        findings.unshift({
+          code: 'iit_no_ytd', level: 'high', title: i18nT('{n} 人没有填累计收入，个税可能算少', { n: noYtd.length }),
+          detail: i18nT('{p0} 等按第 {m} 个月累计扣除，但此前的累计收入是 0', { p0: noYtd.slice(0, 5).map((x) => x.name).join(i18nT('、')), m: noYtd[0].monthIndex }),
+          suggestion: i18nT('在「工资个税」里补上累计收入、累计三险一金、累计专项附加和累计已预扣；本年刚入职的把月数改成在职月数'),
+        });
+      }
+      // 同一所属期重算沿用原编号：申报记录、报送清单都靠它关联
+      const previous = store.data().taxRuns.find((x) => x.period === p.period);
+      const run: FaTaxRun = { id: previous?.id || newId('tax'), period: p.period, inputs: p.inputs, iitRows: p.iitRows || [], result, findings, createdAt: new Date().toISOString() };
+      store.update((d) => {
+        d.taxRuns = [run, ...d.taxRuns.filter((x) => x.period !== p.period)].slice(0, 36);
+        const changed = !previous || JSON.stringify(previous.result) !== JSON.stringify(run.result);
+        for (const f of d.filings.filter((x) => x.taxRunId === run.id || x.period === run.period)) {
+          f.taxRunId = run.id;
+          f.items = mergeFilingItems(f.items, buildFilingItems(run, d.statements.find((x) => x.id === f.statementId) || null));
+          // 数字变了，「公式已复核」「差异已处理」要重新勾
+          if (changed) { delete f.checklist.draft_reviewed; delete f.checklist.gap_explained; }
+        }
+      });
       pushState();
       return run;
     },
@@ -597,21 +650,37 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       pushState();
       return { path };
     },
-    'tax.remove': (p: { id: string }) => { store.update((d) => { d.taxRuns = d.taxRuns.filter((x) => x.id !== p.id); }); pushState(); return true; },
+    'tax.remove': (p: { id: string }) => {
+      if (store.data().filings.some((f) => f.taxRunId === p.id)) throw new Error(i18nT('这份草稿已经用在「申报与缴款」的申报记录里，请先删除那条申报记录'));
+      store.update((d) => { d.taxRuns = d.taxRuns.filter((x) => x.id !== p.id); });
+      pushState();
+      return true;
+    },
 
     // ②b 申报上报：人登录电子税务局 → 数字员工按草稿代填、停在提交前 → 人点提交 → 登记回执与缴款
     'filing.meta': () => ({
       checklist: checklistItems(),
       provinces: provinces(),
       portal: portalUrl(settings().taxPortal),
-      deadlines: upcomingDeadlines(ledger(), store.data().filings).map((d) => ({ ...d, label: taxLabel(d.tax) })),
+      // 建账套之前就到期的，这里不可能有记录：标出来，不当成逾期报警
+      deadlines: upcomingDeadlines(ledger(), store.data().filings).map((d) => ({ ...d, label: taxLabel(d.tax), beforeStart: !d.done && d.due < localDate(new Date(ledger().createdAt)) })),
     }),
     'filing.create': (p: { taxRunId: string; statementId?: string }) => {
       const d = store.data();
       const run = requireFound(d.taxRuns.find((x) => x.id === p.taxRunId), i18nT('申报草稿'));
       const stmt = p.statementId ? d.statements.find((x) => x.id === p.statementId) || null : null;
-      const existing = d.filings.find((f) => f.taxRunId === run.id);
-      if (existing) return existing;
+      const existing = d.filings.find((f) => f.taxRunId === run.id || f.period === run.period);
+      if (existing) {
+        // 同一所属期只有一条申报记录：更新关联的草稿和要报送的报表
+        const out = store.update(() => {
+          existing.taxRunId = run.id;
+          existing.statementId = stmt?.id;
+          existing.items = mergeFilingItems(existing.items, buildFilingItems(run, stmt));
+          return existing;
+        });
+        pushState();
+        return out;
+      }
       const f: FaFiling = { id: newId('fil'), period: run.period, taxRunId: run.id, statementId: stmt?.id, items: buildFilingItems(run, stmt), checklist: {}, createdAt: new Date().toISOString() };
       store.update((dd) => { dd.filings.unshift(f); dd.filings.splice(60); });
       pushState();
@@ -627,7 +696,8 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       const f = requireFound(d.filings.find((x) => x.id === p.id), i18nT('申报记录'));
       const missing = checklistItems().filter((c) => !f.checklist[c.key]);
       if (missing.length) throw new Error(i18nT('申报前核对清单还有 {n} 项没勾：{p0}', { n: missing.length, p0: missing.map((c) => c.label).join(i18nT('；')) }));
-      const run = requireFound(d.taxRuns.find((x) => x.id === f.taxRunId), i18nT('申报草稿'));
+      // 老数据里重算过税额的申报记录指着已经被替换的草稿：按所属期找
+      const run = requireFound(d.taxRuns.find((x) => x.id === f.taxRunId) || d.taxRuns.find((x) => x.period === f.period), i18nT('申报草稿'));
       const l = ledger();
       const lines = (arr: { label: string; formula: string; value: number }[]) => arr.map((x) => `${x.label}：${x.value < 1 && x.value > 0 ? pct(x.value) : fmt(x.value)}（${x.formula}）`);
       const sections: Array<{ title: string; lines: string[] }> = [];
@@ -707,7 +777,8 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       return claim;
     },
     'claim.addDocs': async (p: { id: string; paths: string[] }) => {
-      requireFound(store.data().claims.find((c) => c.id === p.id), i18nT('报销单'));
+      openClaim(p.id);
+      const failed: Array<{ file: string; reason: string }> = [];
       for (const path of p.paths || []) {
         try {
           const doc = await recognize(path, { claimId: p.id, progressKey: 'expense' });
@@ -717,18 +788,21 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
             c?.items.push({ docId: doc.id, category: doc.category, amount: doc.total, date: doc.date, checks: [] });
           });
         } catch (error) {
-          progress('expense', i18nT('{p0} 识别失败：{p1}', { p0: basename(path), p1: userFacingError(error, i18nT('处理失败')) }));
+          logger?.warn?.('finance-agent', 'claim recognize failed', { error: (error as Error)?.message });
+          failed.push({ file: basename(path), reason: existsSync(path) ? userFacingError(error, i18nT('处理失败')) : i18nT('文件不存在') });
         }
       }
       progress('expense', '');
-      return reviewOne(p.id);
+      return { ...reviewOne(p.id), failed };
     },
-    'claim.review': (p: { id: string }) => reviewOne(p.id),
+    'claim.review': (p: { id: string }) => { openClaim(p.id); return reviewOne(p.id); },
     'claim.setCategory': (p: { id: string; docId: string; category: string }) => {
+      openClaim(p.id);
       store.update((d) => { const doc = d.docs.find((x) => x.id === p.docId); if (doc) doc.category = p.category; });
       return reviewOne(p.id);
     },
     'claim.removeDoc': (p: { id: string; docId: string }) => {
+      openClaim(p.id);
       store.update((d) => {
         d.docs = d.docs.filter((x) => x.id !== p.docId);
         const c = d.claims.find((x) => x.id === p.id);
@@ -746,6 +820,15 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       });
       pushState();
       return out;
+    },
+    /** 撤销通过 / 驳回，回到预审，才能再改票据 */
+    'claim.reopen': (p: { id: string }) => {
+      store.update((d) => {
+        const c = requireFound(d.claims.find((x) => x.id === p.id), i18nT('报销单'));
+        c.decision = undefined;
+        c.decidedAt = undefined;
+      });
+      return reviewOne(p.id);
     },
     'claim.remove': (p: { id: string }) => {
       store.update((d) => { d.claims = d.claims.filter((c) => c.id !== p.id); d.docs = d.docs.filter((x) => x.claimId !== p.id); });
@@ -850,7 +933,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       } else {
         jr = journal().filter((r) => periodOf(r.date) === p.period);
         if (!jr.length) throw new Error(i18nT('{p0} 没有已审核的凭证或导入的序时账', { p0: p.period }));
-        rows = journalToBalances(jr);
+        rows = rollupBalances(jr, (code) => ACCOUNTS.find((a) => a.code === code)?.name);
       }
       const prior = d.statements.find((s) => s.period < p.period);
       const out = buildStatements(rows, jr, prior?.income);
@@ -1070,7 +1153,15 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       pushState();
       const citations = citationsFor(q, store.policies());
       const l = ledger();
-      const r = await llm('qa', P.qaPrompt(q, citations, history, { name: l.name, taxpayer: l.taxpayerType === 'general' ? i18nT('一般纳税人') : i18nT('小规模纳税人'), notes: l.notes }));
+      let r: Awaited<ReturnType<typeof llm>>;
+      try {
+        r = await llm('qa', P.qaPrompt(q, citations, history, { name: l.name, taxpayer: l.taxpayerType === 'general' ? i18nT('一般纳税人') : i18nT('小规模纳税人'), notes: l.notes }));
+      } catch (error) {
+        // 没答上来的问题不留在记录里：界面会把问题放回输入框，重发才不会出现两条
+        store.update((d) => { d.qa = d.qa.filter((m) => m.id !== userMsg.id); });
+        pushState();
+        throw error;
+      }
       const answer: FaQaMessage = { id: newId('qa'), role: 'assistant', text: r.text.trim(), citations, model: r.model, at: new Date().toISOString() };
       store.update((d) => { d.qa.push(answer); });
       pushState();
@@ -1079,10 +1170,15 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
     'qa.clear': () => { store.update((d) => { d.qa = []; }); pushState(); return true; },
     'policy.import': async (p: { paths: string[] }) => {
       let total = 0;
+      const failed: Array<{ file: string; reason: string }> = [];
       for (const path of p.paths || []) {
         progress('qa', i18nT('正在读取制度：{p0}', { p0: basename(path) }));
-        const ex = await extractText(path);
-        if (!ex.text.trim()) continue;
+        const ex = await extractText(path).catch((error) => {
+          failed.push({ file: basename(path), reason: existsSync(path) ? userFacingError(error, i18nT('处理失败')) : i18nT('文件不存在') });
+          return null;
+        });
+        if (!ex) continue;
+        if (!ex.text.trim()) { failed.push({ file: basename(path), reason: i18nT('文件里没有读到文字') }); continue; }
         const id = newId('pol');
         const chunks = chunkPolicy(id, basename(path), ex.text);
         store.savePolicies([...store.policies(), ...chunks]);
@@ -1091,7 +1187,7 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
       }
       progress('qa', '');
       pushState();
-      return { chunks: total };
+      return { chunks: total, failed };
     },
     'policy.remove': (p: { id: string }) => {
       store.savePolicies(store.policies().filter((c) => c.docId !== p.id));
@@ -1117,11 +1213,18 @@ export function registerFinanceAgentHandlers(deps: WorkbenchIpcDeps): () => void
     },
   };
 
+  /** 财务已经通过 / 驳回的报销单不能再改：先撤销结论 */
+  function openClaim(claimId: string): FaExpenseClaim {
+    const claim = requireFound(store.data().claims.find((c) => c.id === claimId), i18nT('报销单'));
+    if (claim.decision) throw new Error(i18nT('这张报销单已有财务结论，要修改请先点「撤销结论」'));
+    return claim;
+  }
+
   function reviewOne(claimId: string): FaExpenseClaim {
     const d = store.data();
     const claim = requireFound(d.claims.find((c) => c.id === claimId), i18nT('报销单'));
     const month = localDate().slice(0, 7);
-    const monthUsed = sum(d.claims.filter((c) => c.id !== claim.id && c.employee === claim.employee && c.createdAt.startsWith(month) && (c.decision === 'approved' || (!c.decision && c.verdict === 'pass'))).map((c) => c.total));
+    const monthUsed = sum(d.claims.filter((c) => c.id !== claim.id && c.employee === claim.employee && localDate(new Date(c.createdAt)).startsWith(month) && (c.decision === 'approved' || (!c.decision && c.verdict === 'pass'))).map((c) => c.total));
     const reviewed = reviewClaim(claim, d.docs.filter((x) => x.claimId === claim.id), { ledger: ledger(), rules: settings().expense, allDocs: d.docs, monthUsed });
     reviewed.notice = claimNotice(reviewed, ledger().name);
     const out = store.update((dd) => { const i = dd.claims.findIndex((c) => c.id === claimId); dd.claims[i] = reviewed; return reviewed; });

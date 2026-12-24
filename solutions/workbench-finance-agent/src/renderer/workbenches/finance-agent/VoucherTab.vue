@@ -8,6 +8,10 @@
       <!-- ① 上传票据 -->
       <StepCard step-key="upload" :index="0" :title="metas[0].title" :hint="metas[0].hint" :runtime="runtime.upload">
         <FileDrop kind="invoice" :label="$t('上传发票、电子客票、银行回单')" :hint="$t('支持 PDF / OFD / XML 电子发票与图片（图片走本机 OCR），可多选')" :disabled="!!busy" @picked="importDocs" />
+        <div v-if="importFailed.length" class="ss-note danger fa-failed" data-test="fa-import-failed">
+          <strong>{{ $t('{n} 个文件没有读成功，其余已导入：', { n: importFailed.length }) }}</strong>
+          <ul><li v-for="(x, i) in importFailed" :key="i">{{ x.file }}：{{ x.reason }}</li></ul>
+        </div>
         <div v-if="docs.length" class="ss-table-wrap">
           <table class="ss-table fa-docs">
             <thead>
@@ -64,6 +68,7 @@
                       <div class="ss-actions">
                         <button type="button" class="ss-btn primary sm" :disabled="!!busy" @click="saveDoc(d.id)"><i class="ri-save-line"></i>{{ $t('保存并重新校验') }}</button>
                         <button type="button" class="ss-btn ghost sm" @click="openFile(d.path)"><i class="ri-external-link-line"></i>{{ $t('打开原件') }}</button>
+                        <button v-if="d.status === 'flagged'" type="button" class="ss-btn ghost sm" :disabled="!!busy" @click="acceptDoc(d)"><i class="ri-check-line"></i>{{ $t('核对过，按无误处理') }}</button>
                         <span v-if="d.model" class="ss-muted">{{ $t('部分字段由 {p0} 补全（已回原文核对）', { p0: modelLabel(d.model) }) }}</span>
                       </div>
                       <ul class="fa-checks">
@@ -118,6 +123,7 @@
           </button>
           <span class="ss-muted">{{ $t('分录按固定规则生成（进项专票拆税额、普票全额入费用、销项拆收入与销项税），不经过模型') }}</span>
         </div>
+        <p v-if="undecided.length" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('{n} 张票据分不清是进项还是销项，不能生成凭证。请在第 1 步点开它，选好「方向」：{p0}', { n: undecided.length, p0: undecided.slice(0, 5).map((d) => d.fileName).join(' / ') }) }}</p>
         <ul v-if="skipped.length" class="fa-skipped">
           <li v-for="(s, i) in skipped" :key="i"><i class="ri-information-line"></i>{{ s }}</li>
         </ul>
@@ -206,6 +212,7 @@
           <button type="button" class="ss-btn ghost sm" @click="openFile(exported)"><i class="ri-external-link-line"></i>{{ $t('打开') }}</button>
           <button type="button" class="ss-btn ghost sm" @click="openFile(exported, true)"><i class="ri-folder-line"></i>{{ $t('在文件夹中显示') }}</button>
         </div>
+        <NextStep v-if="exported" to="tax" :text="$t('凭证导出好了，把文件导入你的财务软件。')" @goto="(k, p) => $emit('goto', k, p)" />
       </StepCard>
     </div>
   </div>
@@ -215,7 +222,7 @@
 /**
  * 凭证处理智能体：上传票据 → 识别校验 → 生成凭证草稿 → 人工审核 → 导出导入文件。
  */
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import type { FaAccount, FaDoc, FaDocKind, FaVoucher, FaVoucherLine } from '@totalclaw/ipc-contracts';
 import { useNotificationStore } from '../../stores/notification';
 import { t as i18nT } from '../../i18n';
@@ -223,8 +230,9 @@ import StepCard from '../service-settlement/StepCard.vue';
 import StickyProgress from '../service-settlement/StickyProgress.vue';
 import ModuleHeader from './ModuleHeader.vue';
 import FileDrop from './FileDrop.vue';
+import NextStep from './NextStep.vue';
 import {
-  errorMessage, fa, faProgress, faState, fmtMoney, levelChip, levelLabel, modelLabel, openPath, refreshState, scrollToStep,
+  errorMessage, fa, fileNameOf, faProgress, faState, fmtMoney, levelChip, levelLabel, modelLabel, openPath, refreshState, scrollToStep, today,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
 
@@ -239,16 +247,18 @@ const openId = ref('');
 const edit = ref<Partial<FaDoc> | null>(null);
 const includeFlagged = ref(false);
 const skipped = ref<string[]>([]);
-const generatedOnce = ref(false);
+const importFailed = ref<Array<{ file: string; reason: string }>>([]);
 const selected = ref<string[]>([]);
 const periodFilter = ref('');
 const exportPeriod = ref('');
 const onlyReviewed = ref(false);
-const exported = ref('');
+/** 导出结果按账套记在模块里：切走再回来还在 */
+const exported = computed({ get: () => lastExport[ledgerId.value] || '', set: (v: string) => { lastExport[ledgerId.value] = v; } });
 const accounts = ref<FaAccount[]>([]);
 type EditVoucher = { id?: string; no?: string; date: string; lines: Array<Omit<FaVoucherLine, 'accountName'> & { accountName?: string }> };
 const editing = ref<EditVoucher | null>(null);
 
+const ledgerId = computed(() => faState.value?.activeLedgerId || '');
 const data = computed(() => faState.value?.data);
 const docs = computed(() => (data.value?.docs || []).filter((d) => !d.claimId));
 const vouchers = computed(() => [...(data.value?.vouchers || [])].sort((a, b) => a.date.localeCompare(b.date) || a.no.localeCompare(b.no)));
@@ -256,7 +266,8 @@ const flagged = computed(() => docs.value.filter((d) => d.status === 'flagged'))
 const recognized = computed(() => docs.value.filter((d) => d.status === 'recognized'));
 const inDocs = computed(() => docs.value.filter((d) => d.direction === 'in'));
 const outDocs = computed(() => docs.value.filter((d) => d.direction === 'out'));
-const pendingDocs = computed(() => docs.value.filter((d) => !d.voucherId && (includeFlagged.value || d.status !== 'flagged')));
+const pendingDocs = computed(() => docs.value.filter((d) => !d.voucherId && d.direction !== 'unknown' && (includeFlagged.value || d.status !== 'flagged')));
+const undecided = computed(() => docs.value.filter((d) => !d.voucherId && d.direction === 'unknown'));
 const periods = computed(() => [...new Set(vouchers.value.map((v) => v.period).filter(Boolean))].sort().reverse());
 const shownVouchers = computed(() => vouchers.value.filter((v) => !periodFilter.value || v.period === periodFilter.value));
 const allSelected = computed(() => shownVouchers.value.length > 0 && shownVouchers.value.every((v) => selected.value.includes(v.id)));
@@ -288,9 +299,9 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
   return {
     upload: st('upload', docs.value.length > 0, i18nT('{n} 张票据', { n: docs.value.length })),
     check: st('check', docs.value.length > 0 && !recognized.value.length, i18nT('{a} 张已确认，{b} 张异常', { a: docs.value.filter((d) => d.status === 'confirmed').length, b: flagged.value.length })),
-    generate: st('generate', vouchers.value.length > 0 && (generatedOnce.value || !pendingDocs.value.length), i18nT('{n} 张凭证草稿', { n: vouchers.value.length })),
+    generate: st('generate', vouchers.value.length > 0 && !pendingDocs.value.length, i18nT('{n} 张凭证草稿', { n: vouchers.value.length })),
     review: st('review', vouchers.value.length > 0 && reviewed === vouchers.value.length, i18nT('{n} 张已审核', { n: reviewed })),
-    export: st('export', !!exported.value, exported.value),
+    export: st('export', !!exported.value, fileNameOf(exported.value)),
   };
 });
 const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'export');
@@ -348,15 +359,24 @@ async function run(key: string, fn: () => Promise<unknown>): Promise<boolean> {
 }
 
 async function importDocs(paths: string[]): Promise<void> {
+  importFailed.value = [];
   await run('upload', async () => {
-    const r = await fa<{ count: number; flagged: number }>('doc.import', { paths });
-    if (r.count < paths.length) throw new Error(i18nT('{a} 个文件里识别了 {b} 个，其余见进度提示', { a: paths.length, b: r.count }));
+    const r = await fa<{ count: number; flagged: number; failed?: Array<{ file: string; reason: string }> }>('doc.import', { paths });
+    importFailed.value = r.failed || [];
+    if (!r.count && importFailed.value.length) throw new Error(i18nT('选的文件都没有读成功，原因见下方'));
     if (r.flagged) notif.warn(i18nT('{n} 张票据有异常，请在第 2 步处理', { n: r.flagged }));
   });
 }
 async function saveDoc(id: string): Promise<void> {
   if (!edit.value) return;
-  await run('check', () => fa('doc.update', { id, patch: edit.value }));
+  await run('check', async () => {
+    const r = await fa<{ staleVoucher?: string }>('doc.update', { id, patch: edit.value });
+    if (r.staleVoucher) notif.warn(i18nT('票据已保存。凭证 {p0} 审核过或手工改过，没有自动跟着改，请到第 4 步核对', { p0: r.staleVoucher }));
+  });
+}
+async function acceptDoc(d: FaDoc): Promise<void> {
+  if (!window.confirm(i18nT('这张票据有异常提示，确定核对过、按无误处理？'))) return;
+  await run('check', () => fa('doc.update', { id: d.id, patch: { status: 'confirmed' } }));
 }
 async function removeDoc(id: string): Promise<void> {
   if (!window.confirm(i18nT('删除这张票据？对应的凭证草稿会一起删除。'))) return;
@@ -372,7 +392,6 @@ async function generate(): Promise<void> {
   await run('generate', async () => {
     const r = await fa<{ created: number; skipped: string[] }>('voucher.generate', { includeFlagged: includeFlagged.value });
     skipped.value = r.skipped || [];
-    generatedOnce.value = true;
   });
 }
 async function review(undo: boolean): Promise<void> {
@@ -392,7 +411,7 @@ async function startEdit(v: FaVoucher): Promise<void> {
 }
 async function startNew(): Promise<void> {
   await ensureAccounts();
-  editing.value = { date: new Date().toISOString().slice(0, 10), lines: [blankLine(), blankLine()] };
+  editing.value = { date: today(), lines: [blankLine(), blankLine()] };
 }
 async function saveVoucher(): Promise<void> {
   const e = editing.value;
@@ -417,7 +436,13 @@ function openFile(path: string, reveal = false): void {
 function scrollTo(key: string): void { void scrollToStep(key); }
 </script>
 
+<script lang="ts">
+const lastExport = reactive<Record<string, string>>({});
+</script>
+
 <style scoped>
+.fa-failed { display: grid; gap: 4px; }
+.fa-failed ul { margin: 0; padding-inline-start: 18px; }
 .fa-docs td { white-space: nowrap; }
 .fa-row { cursor: pointer; }
 .fa-row.fa-open td { background: color-mix(in srgb, var(--color-brand) 6%, transparent); }

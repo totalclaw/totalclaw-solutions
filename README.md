@@ -71,6 +71,7 @@ test/                    node:test
 | kit-automation-ops | 自动化运营控制台 | kit |
 | oneclick-video / daizhang-accounting / dev-pipeline / website-test | 市场流水线包 | runner / pipeline |
 | demo-dynamic-workbench | 动态方案样例（开发者模板，hidden） | workbench（dynamic） |
+| workbench-video-director | 视频导演台（想法 → 分镜 → 画面 → 声音 → MP4，模型用 App「模型配置」） | workbench（dynamic，hostApi 2） |
 | workbench-legion-hq | 运营中心（军团集群指挥，含内网指挥大屏） | workbench（dynamic，hostApi 2） |
 | workbench-legal-agent | 法务部 · 合同审查（七步，原文定位、法条格式核对、Word 修订稿） | workbench（dynamic，hostApi 2） |
 | workbench-hr-agent | 人事部 · 招聘（JD 体检、三层筛选、面试 / 邀约 / offer / 入职） | workbench（dynamic，hostApi 2） |

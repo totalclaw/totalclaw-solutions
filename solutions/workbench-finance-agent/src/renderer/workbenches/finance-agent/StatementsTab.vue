@@ -27,9 +27,9 @@
             <DataSourcePanel />
             <div class="ss-grid">
               <label class="ss-field"><span>{{ $t('取数来源') }}</span>
-                <select v-model="form.source">
+                <select :value="form.source" @change="sourcePicked = true; pickSource(($event.target as HTMLSelectElement).value as any)">
                   <option value="balances">{{ $t('导入的科目余额表') }}</option>
-                  <option value="vouchers">{{ $t('本工作台已审核凭证 + 序时账') }}</option>
+                  <option value="vouchers">{{ $t('这里审核过的凭证 / 序时账') }}</option>
                 </select>
               </label>
               <label v-if="form.source === 'balances'" class="ss-field"><span>{{ $t('期间') }}</span>
@@ -40,7 +40,7 @@
               </label>
               <label v-else class="ss-field"><span>{{ $t('月份') }}</span><input v-model="form.period" type="month" /></label>
             </div>
-            <p v-if="form.source === 'balances' && !balances.length" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('还没有导入科目余额表：在上面的数据对接里导入，或改用「本工作台已审核凭证」') }}</p>
+            <p v-if="form.source === 'balances' && !balances.length" class="ss-note warn"><i class="ri-information-line"></i>{{ $t('还没有导入科目余额表：在上面导入，或改用「这里审核过的凭证 / 序时账」') }}</p>
           </StepCard>
 
           <StepCard step-key="stm-build" :index="1" :title="metas[1].title" :hint="metas[1].hint" :runtime="runtime['stm-build']">
@@ -103,6 +103,7 @@
                 <button type="button" class="ss-link" @click="open(current.exportPath, true)">{{ $t('所在文件夹') }}</button>
               </template>
             </div>
+            <NextStep v-if="current?.exportPath" to="risk" :text="$t('报表导出好了。')" @goto="(k, p) => $emit('goto', k, p)" />
             <p class="ss-muted">{{ $t('三张报表 + 勾稽校验在一个 Excel 里；有经营分析时另存一份 Markdown。') }}</p>
           </StepCard>
         </div>
@@ -122,11 +123,13 @@ import { t as i18nT } from '../../i18n';
 import StepCard from '../service-settlement/StepCard.vue';
 import StickyProgress from '../service-settlement/StickyProgress.vue';
 import ModuleHeader from './ModuleHeader.vue';
+import NextStep from './NextStep.vue';
 import DataSourcePanel from './DataSourcePanel.vue';
 import {
   errorMessage, fa, faState, fmtMoney, modelLabel, openPath, prevMonth, refreshState, scrollToStep,
   type FaModuleMeta, type StepMeta, type StepRuntime,
 } from './shared';
+import { currentStep } from './shared';
 
 defineProps<{ meta: FaModuleMeta; focus?: any }>();
 defineEmits<{ (e: 'goto', module: string, payload?: any): void }>();
@@ -139,11 +142,18 @@ const current = computed<FaStatementRun | null>(() => history.value.find((s) => 
 watch(history, (l) => { if (!selectedId.value && l.length) selectedId.value = l[0].id; }, { immediate: true });
 
 const form = reactive<{ source: 'balances' | 'vouchers'; period: string }>({ source: 'balances', period: '' });
-watch(balances, (b) => {
-  if (!b.length && form.source === 'balances' && !form.period) { form.source = 'vouchers'; form.period = prevMonth(); }
-  else if (b.length && form.source === 'balances' && !form.period) form.period = b[0].period;
+/** 用户自己选过取数来源就不再替他切换 */
+const sourcePicked = ref(false);
+function pickSource(s: 'balances' | 'vouchers'): void {
+  form.source = s;
+  form.period = s === 'balances' ? (balances.value.find((b) => b.period === form.period)?.period || balances.value[0]?.period || '') : (form.period || prevMonth());
+}
+// 有余额表就用余额表（有期初数，报表才完整），没有才按凭证；后来导入了余额表也会切过来
+watch(balances, (b, old) => {
+  if (!sourcePicked.value) pickSource(b.length ? 'balances' : 'vouchers');
+  const added = b.find((x) => !old?.some((o) => o.period === x.period));
+  if (old && added && form.source === 'balances') form.period = added.period;
 }, { immediate: true });
-watch(() => form.source, (s) => { form.period = s === 'balances' ? (balances.value[0]?.period || '') : (form.period || prevMonth()); });
 
 const report = ref<'balanceSheet' | 'income' | 'cashflow'>('balanceSheet');
 const reportTabs = computed(() => [
@@ -160,7 +170,7 @@ const metas: StepMeta[] = [
   { key: 'stm-build', title: i18nT('生成报表'), hint: i18nT('资产负债表、利润表、现金流量表') },
   { key: 'stm-view', title: i18nT('查看报表'), hint: i18nT('本期与期初 / 上期对比') },
   { key: 'stm-check', title: i18nT('勾稽校验'), hint: i18nT('资产 = 负债 + 权益、试算平衡、净利润与未分配利润、现金变动') },
-  { key: 'stm-analyze', title: i18nT('经营简要分析'), hint: i18nT('营收、毛利、费用波动说明') },
+  { key: 'stm-analyze', title: i18nT('经营简要分析（可选）'), hint: i18nT('营收、毛利、费用波动说明') },
   { key: 'stm-export', title: i18nT('导出'), hint: i18nT('Excel + Markdown') },
 ];
 function st(key: string, done: boolean, summary?: string): StepRuntime {
@@ -173,12 +183,12 @@ const runtime = computed<Record<string, StepRuntime>>(() => {
     'stm-source': st('stm-source', !!form.period, form.period),
     'stm-build': st('stm-build', !!c, c?.period),
     'stm-view': st('stm-view', !!c),
-    'stm-check': c && errs ? { state: 'failed', error: i18nT('{n} 项勾稽不通过', { n: errs }) } : st('stm-check', !!c, c ? i18nT('全部通过') : ''),
+    'stm-check': c && errs ? { state: 'failed', error: i18nT('有 {n} 处对不上，原因见下方。先改正数据，再重新生成报表', { n: errs }) } : st('stm-check', !!c, c ? i18nT('全部通过') : ''),
     'stm-analyze': st('stm-analyze', !!c?.analysis),
     'stm-export': st('stm-export', !!c?.exportPath),
   };
 });
-const currentKey = computed(() => metas.find((m) => runtime.value[m.key].state !== 'done')?.key || 'stm-export');
+const currentKey = computed(() => currentStep(metas, runtime.value, 'stm-export', ['stm-analyze']));
 
 async function run(key: string, fn: () => Promise<unknown>): Promise<void> {
   busy.value = key;
